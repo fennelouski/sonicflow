@@ -1,0 +1,66 @@
+{
+  "buttons": {
+    "activeStyle": "outline",
+    "borderWidth": 1,
+    "cornerRadius": 8,
+    "iconSize": 24,
+    "labelPosition": "inside",
+    "pressedStyle": "darken",
+    "shape": "rounded"
+  },
+  "dark": {
+    "accent": "#F2A93B",
+    "accentHover": "#FFC466",
+    "background": "#141517",
+    "border": "#33373D",
+    "error": "#FF9B8C",
+    "info": "#7FB2FF",
+    "onAccent": "#141517",
+    "sidebar": "#1B1D20",
+    "success": "#4FD1B5",
+    "surface": "#22252A",
+    "text": "#F2F3F4",
+    "textMuted": "#A9AFB6",
+    "warning": "#F2A93B"
+  },
+  "density": "regular",
+  "design": "console",
+  "feedback": {
+    "clickSounds": false,
+    "haptics": false
+  },
+  "id": "console-amber",
+  "layout": {
+    "hiddenSidebarSections": [],
+    "showSidebarLabels": true,
+    "sidebarOrder": [
+      "library",
+      "decks",
+      "triggers",
+      "team",
+      "branding",
+      "sync",
+      "connections",
+      "settings",
+      "troubleshooting",
+      "help"
+    ],
+    "switchDecksWithApp": true,
+    "toolbarButtons": [
+      "run",
+      "dryRun",
+      "stepThrough"
+    ]
+  },
+  "mode": "dark",
+  "name": "Console Amber",
+  "schemaVersion": 1,
+  "typography": {
+    "baseSize": 14,
+    "labelFont": "IBM Plex Mono",
+    "monoFont": "IBM Plex Mono",
+    "scale": 1.0,
+    "uiFont": "IBM Plex Sans",
+    "weight": "regular"
+  }
+}

@@ -60,6 +60,9 @@ public struct SearchResult: Hashable, Sendable, Identifiable {
     public var title: String
     public var subtitle: String
     public var score: Int
+    public init(kind: Kind, id: String, title: String, subtitle: String, score: Int) {
+        self.kind = kind; self.id = id; self.title = title; self.subtitle = subtitle; self.score = score
+    }
 }
 
 /// The command library on disk. Everything is plain files: one file per command, deck, surface and theme.
@@ -432,8 +435,8 @@ public enum AppInfo {
 }
 
 extension JSONEncoder {
-    static var iso: JSONEncoder { let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601; e.outputFormatting = [.sortedKeys]; return e }
+    public static var iso: JSONEncoder { let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601; e.outputFormatting = [.sortedKeys]; return e }
 }
 extension JSONDecoder {
-    static var iso: JSONDecoder { let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d }
+    public static var iso: JSONDecoder { let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d }
 }

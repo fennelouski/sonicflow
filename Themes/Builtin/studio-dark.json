@@ -1,0 +1,66 @@
+{
+  "buttons": {
+    "activeStyle": "outline",
+    "borderWidth": 1,
+    "cornerRadius": 6,
+    "iconSize": 24,
+    "labelPosition": "inside",
+    "pressedStyle": "darken",
+    "shape": "rounded"
+  },
+  "dark": {
+    "accent": "#5AA2FF",
+    "accentHover": "#86BBFF",
+    "background": "#1E1E20",
+    "border": "#3A3A3E",
+    "error": "#FF8A7A",
+    "info": "#5AA2FF",
+    "onAccent": "#0B0B0C",
+    "sidebar": "#232326",
+    "success": "#4FD1B5",
+    "surface": "#2A2A2D",
+    "text": "#F2F2F4",
+    "textMuted": "#AEAEB4",
+    "warning": "#F2C14E"
+  },
+  "density": "regular",
+  "design": "studio",
+  "feedback": {
+    "clickSounds": false,
+    "haptics": false
+  },
+  "id": "studio-dark",
+  "layout": {
+    "hiddenSidebarSections": [],
+    "showSidebarLabels": true,
+    "sidebarOrder": [
+      "library",
+      "decks",
+      "triggers",
+      "team",
+      "branding",
+      "sync",
+      "connections",
+      "settings",
+      "troubleshooting",
+      "help"
+    ],
+    "switchDecksWithApp": true,
+    "toolbarButtons": [
+      "run",
+      "dryRun",
+      "stepThrough"
+    ]
+  },
+  "mode": "dark",
+  "name": "Studio Dark",
+  "schemaVersion": 1,
+  "typography": {
+    "baseSize": 13,
+    "labelFont": "IBM Plex Mono",
+    "monoFont": "IBM Plex Mono",
+    "scale": 1.0,
+    "uiFont": "IBM Plex Sans",
+    "weight": "regular"
+  }
+}

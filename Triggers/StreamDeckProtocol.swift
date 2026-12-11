@@ -1,0 +1,134 @@
+import Foundation
+
+/// The Stream Deck USB HID protocol, talked to directly so Elgato's app doesn't need to run.
+/// Covers the second-generation protocol used by Stream Deck MK.2, XL, Original v2 and +.
+/// First-generation devices (original, Mini) are detected and read, and get images in a later release.
+public struct StreamDeckModel: Hashable, Sendable {
+    public static let vendorID = 0x0FD9
+
+    public enum Generation: Sendable { case v1, v2 }
+
+    public var name: String
+    public var productID: Int
+    public var rows: Int
+    public var columns: Int
+    public var imageSize: Int
+    public var generation: Generation
+    /// Images are rotated 180 degrees on MK.2 and XL.
+    public var rotate180: Bool
+    public var dials: Int
+
+    public var keyCount: Int { rows * columns }
+
+    public static let all: [StreamDeckModel] = [
+        .init(name: "Stream Deck", productID: 0x0060, rows: 3, columns: 5, imageSize: 72, generation: .v1, rotate180: true, dials: 0),
+        .init(name: "Stream Deck Mini", productID: 0x0063, rows: 2, columns: 3, imageSize: 80, generation: .v1, rotate180: false, dials: 0),
+        .init(name: "Stream Deck Mini", productID: 0x0090, rows: 2, columns: 3, imageSize: 80, generation: .v1, rotate180: false, dials: 0),
+        .init(name: "Stream Deck XL", productID: 0x006C, rows: 4, columns: 8, imageSize: 96, generation: .v2, rotate180: true, dials: 0),
+        .init(name: "Stream Deck XL", productID: 0x008F, rows: 4, columns: 8, imageSize: 96, generation: .v2, rotate180: true, dials: 0),
+        .init(name: "Stream Deck", productID: 0x006D, rows: 3, columns: 5, imageSize: 72, generation: .v2, rotate180: true, dials: 0),
+        .init(name: "Stream Deck MK.2", productID: 0x0080, rows: 3, columns: 5, imageSize: 72, generation: .v2, rotate180: true, dials: 0),
+        .init(name: "Stream Deck +", productID: 0x0084, rows: 2, columns: 4, imageSize: 120, generation: .v2, rotate180: false, dials: 4),
+    ]
+
+    public static func model(productID: Int) -> StreamDeckModel? { all.first { $0.productID == productID } }
+
+    public var supportsImages: Bool { generation == .v2 }
+
+    // MARK: Output
+
+    public static let imageReportLength = 1024
+    static let imageHeaderLength = 8
+
+    /// Splits a JPEG into output reports: 0x02 0x07 key final lenLE pageLE, then payload, padded to 1024 bytes.
+    public func imageReports(key: Int, jpeg: Data) -> [Data] {
+        let payloadMax = Self.imageReportLength - Self.imageHeaderLength
+        var reports: [Data] = []
+        var page = 0
+        var offset = 0
+        let bytes = [UInt8](jpeg)
+        repeat {
+            let chunk = min(payloadMax, bytes.count - offset)
+            let isLast = offset + chunk >= bytes.count
+            var r = [UInt8](repeating: 0, count: Self.imageReportLength)
+            r[0] = 0x02
+            r[1] = 0x07
+            r[2] = UInt8(key)
+            r[3] = isLast ? 1 : 0
+            r[4] = UInt8(chunk & 0xFF); r[5] = UInt8(chunk >> 8)
+            r[6] = UInt8(page & 0xFF); r[7] = UInt8(page >> 8)
+            if chunk > 0 { r.replaceSubrange(8..<(8 + chunk), with: bytes[offset..<(offset + chunk)]) }
+            reports.append(Data(r))
+            offset += chunk
+            page += 1
+        } while offset < bytes.count
+        return reports
+    }
+
+    /// Feature report that sets brightness, 0–100.
+    public func brightnessReport(_ percent: Int) -> Data {
+        let p = UInt8(max(0, min(100, percent)))
+        switch generation {
+        case .v2:
+            var r = [UInt8](repeating: 0, count: 32); r[0] = 0x03; r[1] = 0x08; r[2] = p; return Data(r)
+        case .v1:
+            var r = [UInt8](repeating: 0, count: 17); r[0] = 0x05; r[1] = 0x55; r[2] = 0xAA; r[3] = 0xD1; r[4] = 0x01; r[5] = p; return Data(r)
+        }
+    }
+
+    /// Feature report that clears the keys to black and shows the logo.
+    public var resetReport: Data {
+        switch generation {
+        case .v2: var r = [UInt8](repeating: 0, count: 32); r[0] = 0x03; r[1] = 0x02; return Data(r)
+        case .v1: var r = [UInt8](repeating: 0, count: 17); r[0] = 0x0B; r[1] = 0x63; return Data(r)
+        }
+    }
+
+    // MARK: Input
+
+    public enum InputReport: Equatable, Sendable {
+        case keys([Bool])
+        case dialTurn(dial: Int, delta: Int)
+        case dialPress([Bool])
+        case touch(x: Int, y: Int)
+    }
+
+    /// Parses an input report (report ID 0x01 already included as byte 0).
+    public func parse(_ report: [UInt8]) -> InputReport? {
+        guard report.first == 0x01 else { return nil }
+        switch generation {
+        case .v1:
+            guard report.count >= 1 + keyCount else { return nil }
+            // Gen 1 reports keys right to left on the original Stream Deck.
+            var states = Array(report[1..<(1 + keyCount)]).map { $0 != 0 }
+            if rotate180 {
+                states = (0..<rows).flatMap { r in states[(r * columns)..<((r + 1) * columns)].reversed() }
+            }
+            return .keys(states)
+        case .v2:
+            guard report.count >= 4 else { return nil }
+            if dials > 0, report[1] == 0x03, report.count >= 5 + dials {
+                if report[4] == 0x01 {
+                    if let i = (0..<dials).first(where: { report[5 + $0] != 0 }) { return .dialTurn(dial: i, delta: Int(Int8(bitPattern: report[5 + i]))) }
+                    return nil
+                }
+                return .dialPress((0..<dials).map { report[5 + $0] != 0 })
+            }
+            if dials > 0, report[1] == 0x02, report.count >= 10 {
+                return .touch(x: Int(report[6]) | Int(report[7]) << 8, y: Int(report[8]) | Int(report[9]) << 8)
+            }
+            guard report.count >= 4 + keyCount else { return nil }
+            return .keys(Array(report[4..<(4 + keyCount)]).map { $0 != 0 })
+        }
+    }
+}
+
+/// Turns raw key-state reports into press events, firing on key down only.
+public struct StreamDeckKeyTracker: Sendable {
+    var previous: [Bool] = []
+    public init() {}
+    public mutating func pressed(_ states: [Bool]) -> [Int] {
+        defer { previous = states }
+        return states.indices.filter { states[$0] && !(previous.indices.contains($0) && previous[$0]) }
+    }
+}

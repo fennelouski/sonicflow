@@ -1,0 +1,66 @@
+{
+  "buttons": {
+    "activeStyle": "outline",
+    "borderWidth": 1,
+    "cornerRadius": 14,
+    "iconSize": 36,
+    "labelPosition": "inside",
+    "pressedStyle": "darken",
+    "shape": "rounded"
+  },
+  "dark": {
+    "accent": "#FFD23F",
+    "accentHover": "#FFE07A",
+    "background": "#000000",
+    "border": "#5A5A5A",
+    "error": "#FF8A80",
+    "info": "#8CC8FF",
+    "onAccent": "#000000",
+    "sidebar": "#0A0A0A",
+    "success": "#5CF2C8",
+    "surface": "#151515",
+    "text": "#FFFFFF",
+    "textMuted": "#C8C8C8",
+    "warning": "#FFD23F"
+  },
+  "density": "roomy",
+  "design": "touch",
+  "feedback": {
+    "clickSounds": true,
+    "haptics": true
+  },
+  "id": "touch-high-contrast",
+  "layout": {
+    "hiddenSidebarSections": [],
+    "showSidebarLabels": true,
+    "sidebarOrder": [
+      "library",
+      "decks",
+      "triggers",
+      "team",
+      "branding",
+      "sync",
+      "connections",
+      "settings",
+      "troubleshooting",
+      "help"
+    ],
+    "switchDecksWithApp": true,
+    "toolbarButtons": [
+      "run",
+      "dryRun",
+      "stepThrough"
+    ]
+  },
+  "mode": "dark",
+  "name": "Touch High Contrast",
+  "schemaVersion": 1,
+  "typography": {
+    "baseSize": 17,
+    "labelFont": "IBM Plex Mono",
+    "monoFont": "IBM Plex Mono",
+    "scale": 1.0,
+    "uiFont": "IBM Plex Sans",
+    "weight": "regular"
+  }
+}
