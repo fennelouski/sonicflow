@@ -1,0 +1,175 @@
+import Foundation
+import Engine
+import Actions
+
+/// Pack files: a zip of pack.json, commands/, decks/ and optional themes/ and assets.
+/// Importing never runs anything. Commands that use shell, AppleScript or the network ask for review before their first run.
+public enum PackIO {
+    public static let fileExtension = "patchbaypack"
+
+    public struct Preview: Sendable {
+        public var manifest: PackManifest
+        public var commands: [Command]
+        public var decks: [Deck]
+        /// Permissions the pack's commands actually use, whatever the manifest says.
+        public var permissions: Set<String>
+        /// Commands that would replace ones already installed from this pack.
+        public var updates: [String]
+        /// Plain warnings, such as a manifest that leaves out a permission.
+        public var warnings: [String]
+        /// The unzipped folder. Pass to `install`.
+        public var folder: URL
+    }
+
+    public enum PackError: Error, Equatable, CustomStringConvertible {
+        case notAPack(String)
+        case unsafePath(String)
+        public var description: String {
+            switch self {
+            case .notAPack(let why): return "This isn't a pack file: \(why)"
+            case .unsafePath(let p): return "The pack has a file outside its folder (\(p)), so it wasn't opened."
+            }
+        }
+    }
+
+    // MARK: Export
+
+    /// Writes a pack with the given commands and decks. Commands that decks use are included automatically.
+    @discardableResult
+    public static func export(manifest: PackManifest, commandIDs: [String], deckIDs: [String], from library: Library, to url: URL) async throws -> URL {
+        let staging = FileManager.default.temporaryDirectory.appendingPathComponent("pack-\(UUID().uuidString)/\(manifest.id)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: staging.deletingLastPathComponent()) }
+        let fm = FileManager.default
+        try fm.createDirectory(at: staging.appendingPathComponent("commands"), withIntermediateDirectories: true)
+        try fm.createDirectory(at: staging.appendingPathComponent("decks"), withIntermediateDirectories: true)
+
+        let decks = deckIDs.compactMap(library.deck)
+        var ids = Set(commandIDs)
+        for d in decks { for b in d.buttons { if let c = b.commandID { ids.insert(c) } } }
+        // Commands called by other commands come along too.
+        var queue = Array(ids)
+        while let id = queue.popLast() {
+            guard let c = library.command(id) else { continue }
+            for s in c.allSteps {
+                for key in ["command"] where s.action == "flow.runCommand" {
+                    if let other = s[key]?.stringValue, !ids.contains(other) { ids.insert(other); queue.append(other) }
+                }
+            }
+            if case .cleanup(let other) = c.onError, !ids.contains(other) { ids.insert(other); queue.append(other) }
+        }
+        var permissions = Set<String>()
+        for id in ids.sorted() {
+            guard let c = library.command(id) else { continue }
+            permissions.formUnion(c.sensitivePermissions)
+            try CommandFile.serialize(c).write(to: staging.appendingPathComponent("commands/\(CommandFile.fileName(for: c))"), atomically: true, encoding: .utf8)
+        }
+        for d in decks {
+            try JSONEncoder.pretty.encode(d).write(to: staging.appendingPathComponent("decks/\(d.id).json"))
+        }
+        var m = manifest
+        m.permissions = permissions.sorted()
+        try JSONEncoder.pretty.encode(m).write(to: staging.appendingPathComponent("pack.json"))
+        try? fm.removeItem(at: url)
+        try await zip(folder: staging, to: url)
+        return url
+    }
+
+    // MARK: Import
+
+    /// Unzips and reads a pack without installing it, for the review sheet.
+    public static func preview(_ url: URL, library: Library) async throws -> Preview {
+        let dest = FileManager.default.temporaryDirectory.appendingPathComponent("pack-import-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
+        var isDir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
+            try FileManager.default.copyItem(at: url, to: dest.appendingPathComponent(url.lastPathComponent))
+        } else {
+            try await unzip(url, to: dest)
+        }
+        try checkPaths(in: dest)
+        guard let root = findManifestFolder(dest) else { throw PackError.notAPack("there's no pack.json inside.") }
+        let manifest: PackManifest
+        do { manifest = try JSONDecoder().decode(PackManifest.self, from: Data(contentsOf: root.appendingPathComponent("pack.json"))) }
+        catch { throw PackError.notAPack("pack.json can't be read.") }
+        guard !manifest.id.isEmpty, manifest.id.range(of: #"^[A-Za-z0-9._-]+$"#, options: .regularExpression) != nil else {
+            throw PackError.notAPack("the pack ID can only use letters, numbers, dots, dashes and underscores.")
+        }
+        var commands: [Command] = [], decks: [Deck] = [], warnings: [String] = []
+        for f in Library.files(in: root.appendingPathComponent("commands"), ext: ["json", "js"]) {
+            do { commands.append(try CommandFile.load(f)) } catch { warnings.append("\(f.lastPathComponent) can't be read and will be skipped.") }
+        }
+        for f in Library.files(in: root.appendingPathComponent("decks"), ext: ["json"]) {
+            do { decks.append(try JSONDecoder().decode(Deck.self, from: Data(contentsOf: f))) } catch { warnings.append("\(f.lastPathComponent) can't be read and will be skipped.") }
+        }
+        let used = commands.reduce(into: Set<String>()) { $0.formUnion($1.sensitivePermissions) }
+        let undeclared = used.subtracting(manifest.permissions)
+        if !undeclared.isEmpty { warnings.append("The pack doesn't list all the permissions it uses: \(undeclared.sorted().joined(separator: ", ")).") }
+        let installed = library.commands.filter { if case .pack(let p) = $0.value.layer { return p == manifest.id }; return false }
+        let updates = commands.map(\.id).filter { installed[$0] != nil }
+        return Preview(manifest: manifest, commands: commands, decks: decks, permissions: used, updates: updates, warnings: warnings, folder: root)
+    }
+
+    /// Copies a previewed pack into the library. Replaces an older copy of the same pack.
+    public static func install(_ preview: Preview, into library: Library) throws {
+        let dest = library.personalURL.appendingPathComponent("packs/\(preview.manifest.id)", isDirectory: true)
+        let fm = FileManager.default
+        try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+        try fm.copyItem(at: preview.folder, to: dest)
+        library.reload()
+    }
+
+    public static func uninstall(_ packID: String, from library: Library) throws {
+        guard let pack = library.packs[packID] else { return }
+        try FileManager.default.removeItem(at: pack.url)
+        library.reload()
+    }
+
+    // MARK: Zip
+
+    static func zip(folder: URL, to url: URL) async throws {
+        #if os(macOS)
+        _ = try await Shell.run("/usr/bin/ditto", ["-c", "-k", "--keepParent", folder.path, url.path])
+        #else
+        _ = try await Shell.run("/usr/bin/env", ["zip", "-qr", url.path, folder.lastPathComponent], cwd: folder.deletingLastPathComponent().path)
+        #endif
+    }
+
+    static func unzip(_ url: URL, to dest: URL) async throws {
+        #if os(macOS)
+        _ = try await Shell.run("/usr/bin/ditto", ["-x", "-k", url.path, dest.path])
+        #else
+        _ = try await Shell.run("/usr/bin/env", ["unzip", "-qq", url.path, "-d", dest.path])
+        #endif
+    }
+
+    /// Refuses symlinks that point outside the pack, so a pack can't read or overwrite other files.
+    static func checkPaths(in folder: URL) throws {
+        let base = folder.resolvingSymlinksInPath().path
+        let e = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isSymbolicLinkKey])
+        while let f = e?.nextObject() as? URL {
+            if (try? f.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true {
+                let target = f.resolvingSymlinksInPath().path
+                if !target.hasPrefix(base + "/") { throw PackError.unsafePath(f.lastPathComponent) }
+            }
+        }
+    }
+
+    static func findManifestFolder(_ dir: URL) -> URL? {
+        if FileManager.default.fileExists(atPath: dir.appendingPathComponent("pack.json").path) { return dir }
+        let kids = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        for k in kids where !k.lastPathComponent.hasPrefix(".") && !k.lastPathComponent.hasPrefix("__MACOSX") {
+            if FileManager.default.fileExists(atPath: k.appendingPathComponent("pack.json").path) { return k }
+        }
+        return nil
+    }
+}
+
+extension JSONEncoder {
+    static var pretty: JSONEncoder {
+        let e = JSONEncoder()
+        e.outputFormatting = [.prettyPrinted, .sortedKeys]
+        e.dateEncodingStrategy = .iso8601
+        return e
+    }
+}

@@ -169,7 +169,7 @@ public final class Library {
         }
     }
 
-    static func files(in dir: URL, ext: Set<String>) -> [URL] {
+    public static func files(in dir: URL, ext: Set<String>) -> [URL] {
         let items = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
         return items.filter { ext.contains($0.pathExtension.lowercased()) && !$0.lastPathComponent.hasPrefix(".") && !$0.lastPathComponent.contains(".conflict-") }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }

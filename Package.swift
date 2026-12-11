@@ -29,10 +29,11 @@ var targets: [Target] = [
     .executableTarget(name: "CLI", dependencies: ["Core", "Engine", "Actions", "Server", "Themes", "Triggers"], path: "CLI"),
 
     .testTarget(name: "EngineTests", dependencies: ["Engine", "Actions"], path: "Tests/EngineTests"),
-    .testTarget(name: "TriggersTests", dependencies: ["Triggers", "Engine"], path: "Tests/TriggersTests"),
+    .testTarget(name: "TriggersTests", dependencies: ["Triggers", "Engine", "Actions"], path: "Tests/TriggersTests"),
     .testTarget(name: "ServerTests", dependencies: ["Server", "Engine"], path: "Tests/ServerTests"),
     .testTarget(name: "SyncTests", dependencies: ["Sync", "Engine"], path: "Tests/SyncTests"),
     .testTarget(name: "ThemesTests", dependencies: ["Themes", "Engine"], path: "Tests/ThemesTests"),
+    .testTarget(name: "CoreTests", dependencies: ["Core", "Engine", "Server"], path: "Tests/CoreTests"),
 ]
 
 #if os(macOS)

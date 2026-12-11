@@ -143,6 +143,16 @@ public enum AppNames {
     public static func display(_ bundleID: String) -> String {
         known[bundleID] ?? bundleID.split(separator: ".").last.map(String.init) ?? bundleID
     }
+
+    /// "Pro Tools" → "com.avid.ProTools". Also knows process names that differ from app names.
+    public static func bundleID(forName name: String) -> String? {
+        let aliases: [String: String] = ["logic pro x": "com.apple.logic10", "live": "com.ableton.live", "rx 11": "com.izotope.RX11",
+                                         "rx 10": "com.izotope.RX10", "izotope rx 11 audio editor": "com.izotope.RX11"]
+        let n = name.lowercased()
+        if let a = aliases[n] { return a }
+        if name.contains(".") && !name.contains(" ") { return name }
+        return known.first { $0.value.lowercased() == n }?.key
+    }
 }
 
 /// Short human summaries of steps, used in the run log and the macro editor.

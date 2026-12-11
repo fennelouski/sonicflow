@@ -1,0 +1,183 @@
+#if os(macOS)
+import AppKit
+import ApplicationServices
+import AVFoundation
+import CoreGraphics
+import Engine
+
+/// The engine's link to macOS. The app can replace `promptHandler` with its own sheet.
+public final class MacHost: AutomationHost, @unchecked Sendable {
+    public typealias PromptHandler = @MainActor (CommandInput, String) async -> JSONValue?
+
+    /// Return nil when the user cancels. Defaults to a plain alert.
+    public var promptHandler: PromptHandler = { input, name in await MacHost.alertPrompt(input, commandName: name) }
+    /// Per-Mac values such as the room name or bounce folder, from Settings.
+    public var variables: () -> [String: JSONValue] = { [:] }
+
+    public init() {}
+
+    public func appVersion(_ bundleID: String) -> String? {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID),
+              let info = Bundle(url: url)?.infoDictionary else { return nil }
+        return (info["CFBundleShortVersionString"] as? String) ?? (info["CFBundleVersion"] as? String)
+    }
+
+    public func prompt(_ input: CommandInput, commandName: String) async throws -> JSONValue {
+        let handler = promptHandler
+        guard let v = await handler(input, commandName) else {
+            throw AutomationError.cancelledByUser
+        }
+        return v
+    }
+
+    public func releaseHeldInputs() { SyntheticInput.releaseAll() }
+
+    public func captureFailureScreenshot(app: String?, to url: URL) -> Bool {
+        guard CGPreflightScreenCaptureAccess() else { return false }
+        var args = ["-x", "-o"]
+        if let app, let pid = NSRunningApplication.runningApplications(withBundleIdentifier: app).first?.processIdentifier,
+           let id = Self.frontWindowID(pid: pid) {
+            args += ["-l", String(id)]
+        }
+        args.append(url.path)
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        p.arguments = args
+        do { try p.run(); p.waitUntilExit() } catch { return false }
+        return p.terminationStatus == 0 && FileManager.default.fileExists(atPath: url.path)
+    }
+
+    static func frontWindowID(pid: pid_t) -> CGWindowID? {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return nil }
+        return list.first { ($0[kCGWindowOwnerPID as String] as? pid_t) == pid && ($0[kCGWindowLayer as String] as? Int) == 0 }
+            .flatMap { $0[kCGWindowNumber as String] as? CGWindowID }
+    }
+
+    /// Undo safety: save the session before a command marked destructive.
+    public func prepareForDestructiveCommand(app: String?) async {
+        guard let app, let running = NSRunningApplication.runningApplications(withBundleIdentifier: app).first else { return }
+        running.activate()
+        try? await Task.sleep(nanoseconds: 150_000_000)
+        try? SyntheticInput.press(KeyChord("s", [.cmd]))
+        try? await Task.sleep(nanoseconds: 400_000_000)
+    }
+
+    public func machineVariables() -> [String: JSONValue] {
+        var v = variables()
+        if v["room"] == nil { v["room"] = .string(Host.current().localizedName ?? "") }
+        return v
+    }
+
+    // MARK: Default prompt
+
+    @MainActor
+    public static func alertPrompt(_ input: CommandInput, commandName: String) async -> JSONValue? {
+        let alert = NSAlert()
+        alert.messageText = input.prompt
+        alert.informativeText = commandName
+        alert.addButton(withTitle: input.type == .bool ? "Yes" : "OK")
+        alert.addButton(withTitle: input.type == .bool ? "No" : "Cancel")
+        var field: NSTextField?
+        var popup: NSPopUpButton?
+        switch input.type {
+        case .choice:
+            let p = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 26))
+            p.addItems(withTitles: input.options)
+            if let d = input.defaultValue?.stringValue { p.selectItem(withTitle: d) }
+            alert.accessoryView = p; popup = p
+        case .bool:
+            break
+        default:
+            let f = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+            f.stringValue = input.defaultValue?.stringValue ?? input.defaultValue.map { "\($0)" } ?? ""
+            alert.accessoryView = f; field = f
+            alert.window.initialFirstResponder = f
+        }
+        NSApp.activate()
+        let response = alert.runModal()
+        if input.type == .bool { return .bool(response == .alertFirstButtonReturn) }
+        guard response == .alertFirstButtonReturn else { return nil }
+        if let popup { return .string(popup.titleOfSelectedItem ?? "") }
+        let text = field?.stringValue ?? ""
+        if input.type == .number { return Double(text).map(JSONValue.number) ?? .string(text) }
+        return .string(text)
+    }
+}
+
+// MARK: Permissions
+
+/// The permissions the app asks for, each only when it's needed.
+public enum Permission: String, CaseIterable, Identifiable, Sendable {
+    case accessibility, inputMonitoring, automation, screenRecording, microphone
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .accessibility: return "Accessibility"
+        case .inputMonitoring: return "Input Monitoring"
+        case .automation: return "Automation"
+        case .screenRecording: return "Screen Recording"
+        case .microphone: return "Microphone"
+        }
+    }
+
+    /// Plain reason, shown on the Permissions screen.
+    public var reason: String {
+        switch self {
+        case .accessibility: return "Lets commands click buttons, choose menus and read controls in your apps. Required."
+        case .inputMonitoring: return "Lets keyboard shortcuts work in any app."
+        case .automation: return "Lets AppleScript steps talk to other apps. Asked the first time a command needs it."
+        case .screenRecording: return "Only for image matching and failure screenshots. Optional."
+        case .microphone: return "Only for voice commands. Optional."
+        }
+    }
+
+    public var required: Bool { self == .accessibility }
+
+    public var isGranted: Bool {
+        switch self {
+        case .accessibility: return AXIsProcessTrusted()
+        case .inputMonitoring: return CGPreflightListenEventAccess()
+        case .automation: return true // Checked per app, on demand.
+        case .screenRecording: return CGPreflightScreenCaptureAccess()
+        case .microphone: return AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        }
+    }
+
+    /// Shows the system prompt where one exists, else opens the right pane in System Settings.
+    public func request() {
+        switch self {
+        case .accessibility:
+            let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+            _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        case .inputMonitoring: _ = CGRequestListenEventAccess()
+        case .screenRecording: _ = CGRequestScreenCaptureAccess()
+        case .microphone: AVCaptureDevice.requestAccess(for: .audio) { _ in }
+        case .automation: openSettings()
+        }
+    }
+
+    public func openSettings() {
+        let anchor: String
+        switch self {
+        case .accessibility: anchor = "Privacy_Accessibility"
+        case .inputMonitoring: anchor = "Privacy_ListenEvent"
+        case .automation: anchor = "Privacy_Automation"
+        case .screenRecording: anchor = "Privacy_ScreenCapture"
+        case .microphone: anchor = "Privacy_Microphone"
+        }
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") { NSWorkspace.shared.open(url) }
+    }
+
+    /// Automation permission for one app. Asks if not yet decided.
+    public static func automation(for bundleID: String, ask: Bool) -> Bool {
+        var target = AEAddressDesc()
+        let status: OSStatus = bundleID.withCString { ptr in
+            guard AECreateDesc(typeApplicationBundleID, ptr, strlen(ptr), &target) == 0 else { return -1 }
+            defer { AEDisposeDesc(&target) }
+            return AEDeterminePermissionToAutomateTarget(&target, typeWildCard, typeWildCard, ask)
+        }
+        return status == 0
+    }
+}
+#endif

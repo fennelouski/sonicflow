@@ -16,8 +16,15 @@ Commands:
                              Run a command by ID or from a .json/.js file
   lint [paths ...]           Check command files for errors (defaults to the library)
   log [--limit N]            Show recent runs
-  serve [--port N] [--pair]  Serve phone and tablet surfaces. --pair prints a pairing code.
+  serve [--port N] [--pair] [--osc-port N] [--room NAME]
+                             Serve phone and tablet surfaces. --pair prints a pairing code.
+                             --osc-port also listens for OSC triggers.
   themes                     List themes and contrast warnings
+  pack-import <file>         Install a pack. Shows what it contains and the permissions it uses.
+  pack-export <file> --id ID --name NAME [--deck ID ...] [--command ID ...]
+                             Write a pack with these decks and commands (and what they use)
+  import-applescript <file> [--name NAME]
+                             Convert an AppleScript into a command in the personal library
 
 Options:
   --library <path>           Library folder (default: \(Library.defaultRoot.path))
@@ -173,6 +180,10 @@ case "serve":
         let bound = try workspace.startSurfaceServer(port: port, webRoot: web, bindAddress: bind, allowNonLocal: allowAny)
         print("Serving surfaces on http://\(bind == "0.0.0.0" ? library.macName : bind):\(bound) from \(web.path)")
         print("Note: the CLI serves plain HTTP for testing. The Mac app serves HTTPS.")
+        if let oscPort = option("--osc-port").flatMap(UInt16.init) {
+            let p = try workspace.startOSC(port: oscPort)
+            print("Listening for OSC on UDP \(p). Send /\(AppInfo.folderName.lowercased())/run <commandID> to run a command.")
+        }
         if pair {
             let code = workspace.pairing.startPairing()
             print("Pairing code: \(code)  (open http://<this-mac>:\(bound)/#pair=\(code))")
@@ -194,6 +205,55 @@ case "themes":
         print("\(t.id)  \(t.name)  \(t.design.title)\(warnings.isEmpty ? "" : "  \(warnings.count) contrast warnings")")
         for w in warnings { print("    \(w.message)") }
     }
+
+case "pack-import":
+    guard let file = args.first else { fail("Name a pack file.") }
+    let sem = DispatchSemaphore(value: 0)
+    final class PBox: @unchecked Sendable { var preview: PackIO.Preview?; var error: Error? }
+    let box = PBox()
+    Task {
+        do { box.preview = try await PackIO.preview(URL(fileURLWithPath: file), library: library) } catch { box.error = error }
+        sem.signal()
+    }
+    sem.wait()
+    if let e = box.error { fail("\(e)") }
+    let p = box.preview!
+    print("\(p.manifest.name) \(p.manifest.version): \(p.commands.count) commands, \(p.decks.count) decks")
+    if !p.permissions.isEmpty { print("Uses: \(p.permissions.sorted().joined(separator: ", ")). Those commands ask for review before their first run.") }
+    for w in p.warnings { print("Warning: \(w)") }
+    if !p.updates.isEmpty { print("Updates \(p.updates.count) installed commands.") }
+    do { try PackIO.install(p, into: library) } catch { fail("Couldn't install: \(error)") }
+    print("Installed.")
+
+case "pack-export":
+    guard let file = args.first else { fail("Name the file to write.") }
+    args.removeFirst()
+    guard let id = option("--id") else { fail("Give the pack an ID with --id.") }
+    let name = option("--name") ?? id
+    var decks: [String] = [], commands: [String] = []
+    while let d = option("--deck") { decks.append(d) }
+    while let c = option("--command") { commands.append(c) }
+    let sem = DispatchSemaphore(value: 0)
+    final class EBox: @unchecked Sendable { var error: Error? }
+    let box = EBox()
+    Task {
+        do { try await PackIO.export(manifest: PackManifest(id: id, name: name, author: library.author), commandIDs: commands, deckIDs: decks,
+                                     from: library, to: URL(fileURLWithPath: file)) } catch { box.error = error }
+        sem.signal()
+    }
+    sem.wait()
+    if let e = box.error { fail("Couldn't export: \(e)") }
+    print("Wrote \(file)")
+
+case "import-applescript":
+    guard let file = args.first else { fail("Name an AppleScript file (.applescript or text).") }
+    args.removeFirst()
+    guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { fail("Can't read \(file). Save compiled .scpt files as text first.") }
+    let name = option("--name") ?? URL(fileURLWithPath: file).deletingPathExtension().lastPathComponent
+    let result = AppleScriptImport.convert(text, name: name)
+    do { _ = try library.save(result.command) } catch { fail("Couldn't save: \(error)") }
+    print("Made \(name) (\(result.command.id)): \(result.converted) steps converted, \(result.kept) kept as AppleScript.")
+    for n in result.notes { print("  \(n)") }
 
 default:
     print(usage)

@@ -172,6 +172,10 @@ public final class RunContext: @unchecked Sendable {
 
     public var deadline: Date { Date().addingTimeInterval(Double(timeoutMs) / 1000) }
 
+    var options = RunOptions()
+    private var scriptSteps = 0
+    func nextScriptStep() -> Int { lock.lock(); defer { lock.unlock() }; scriptSteps += 1; return scriptSteps }
+
     public func log(_ message: String) { engine.appendMessage(runID: runID, message) }
 
     public func checkCancelled() throws {
@@ -321,6 +325,7 @@ public final class Engine: @unchecked Sendable {
 
         var vars = host.machineVariables()
         let ctx = RunContext(runID: runID, command: command, dryRun: options.dryRun, engine: self, variables: vars)
+        ctx.options = options
         var status: RunRecord.Status = .passed
         var failure: RunRecord.Failure?
 
@@ -403,6 +408,21 @@ public final class Engine: @unchecked Sendable {
     }
 
     // MARK: Steps
+
+    /// Scripts call actions through this, so each call shows in the run log as a numbered step.
+    /// Throws an error that the engine reports with the step's number if the script doesn't catch it.
+    public func runScriptStep(_ step: Step, ctx: RunContext) async throws -> JSONValue {
+        let n = ctx.nextScriptStep()
+        ctx.set("result", .null)
+        try await runStep(step, index: String(n), ctx: ctx, options: ctx.options, onError: .stop)
+        return ctx.variables["result"] ?? .null
+    }
+
+    /// The plain message for an error thrown by `runScriptStep`, for script catch blocks.
+    public static func message(for error: Error) -> String {
+        let inner = (error as? StepFailed)?.error ?? error
+        return (inner as? AutomationError)?.userMessage ?? inner.localizedDescription
+    }
 
     func runSteps(_ steps: [Step], prefix: String, ctx: RunContext, options: RunOptions, onError: OnError) async throws {
         var n = 0

@@ -1,0 +1,263 @@
+#if os(macOS)
+import AppKit
+import ApplicationServices
+import Engine
+
+/// A thin wrapper over AXUIElement. Every call is synchronous and can block if the app hangs,
+/// so each app element gets a short messaging timeout.
+public struct AXNode: @unchecked Sendable, Hashable {
+    public let element: AXUIElement
+
+    public init(_ element: AXUIElement) { self.element = element }
+
+    public static func app(pid: pid_t) -> AXNode {
+        let e = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(e, 1.0)
+        return AXNode(e)
+    }
+
+    public static var systemWide: AXNode { AXNode(AXUIElementCreateSystemWide()) }
+
+    public static func == (a: AXNode, b: AXNode) -> Bool { CFEqual(a.element, b.element) }
+    public func hash(into h: inout Hasher) { h.combine(CFHash(element)) }
+
+    // MARK: Attributes
+
+    public func raw(_ name: String) -> CFTypeRef? {
+        var v: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, name as CFString, &v) == .success else { return nil }
+        return v
+    }
+
+    public func string(_ name: String) -> String? {
+        guard let v = raw(name) else { return nil }
+        if let s = v as? String { return s }
+        if let n = v as? NSNumber { return n.stringValue }
+        return nil
+    }
+
+    public func node(_ name: String) -> AXNode? {
+        guard let v = raw(name), CFGetTypeID(v) == AXUIElementGetTypeID() else { return nil }
+        return AXNode(v as! AXUIElement)
+    }
+
+    public func nodes(_ name: String) -> [AXNode] {
+        guard let arr = raw(name) as? [AnyObject] else { return [] }
+        return arr.compactMap { item in
+            CFGetTypeID(item) == AXUIElementGetTypeID() ? AXNode(item as! AXUIElement) : nil
+        }
+    }
+
+    public var role: String? { string(kAXRoleAttribute) }
+    public var subrole: String? { string(kAXSubroleAttribute) }
+    public var title: String? { string(kAXTitleAttribute) }
+    public var label: String? { string(kAXDescriptionAttribute) }
+    public var help: String? { string(kAXHelpAttribute) }
+    public var identifier: String? { string("AXIdentifier") }
+    public var children: [AXNode] { nodes(kAXChildrenAttribute) }
+    public var windows: [AXNode] { nodes(kAXWindowsAttribute) }
+    public var parent: AXNode? { node(kAXParentAttribute) }
+    public var isEnabled: Bool { (raw(kAXEnabledAttribute) as? Bool) ?? true }
+
+    public var value: JSONValue {
+        guard let v = raw(kAXValueAttribute) else { return .null }
+        if let s = v as? String { return .string(s) }
+        if let b = v as? Bool, CFGetTypeID(v) == CFBooleanGetTypeID() { return .bool(b) }
+        if let n = v as? NSNumber { return .number(n.doubleValue) }
+        if CFGetTypeID(v) == AXUIElementGetTypeID() { return .string(AXNode(v as! AXUIElement).bestLabel ?? "") }
+        return .null
+    }
+
+    /// The text a person would read as this control's name.
+    public var bestLabel: String? {
+        for candidate in [title, label, node(kAXTitleUIElementAttribute)?.title, node(kAXTitleUIElementAttribute)?.value.stringValue, help] {
+            if let c = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !c.isEmpty { return c }
+        }
+        if role == kAXStaticTextRole, let v = value.stringValue, !v.isEmpty { return v }
+        return nil
+    }
+
+    public var frame: CGRect? {
+        guard let p = raw(kAXPositionAttribute), let s = raw(kAXSizeAttribute) else { return nil }
+        var point = CGPoint.zero, size = CGSize.zero
+        guard AXValueGetValue(p as! AXValue, .cgPoint, &point), AXValueGetValue(s as! AXValue, .cgSize, &size) else { return nil }
+        return CGRect(origin: point, size: size)
+    }
+
+    // MARK: Actions
+
+    @discardableResult
+    public func perform(_ action: String) -> Bool { AXUIElementPerformAction(element, action as CFString) == .success }
+
+    public var actions: [String] {
+        var names: CFArray?
+        guard AXUIElementCopyActionNames(element, &names) == .success else { return [] }
+        return (names as? [String]) ?? []
+    }
+
+    @discardableResult
+    public func set(_ name: String, _ value: CFTypeRef) -> Bool {
+        AXUIElementSetAttributeValue(element, name as CFString, value) == .success
+    }
+
+    public func setPosition(_ p: CGPoint) -> Bool {
+        var v = p
+        guard let ax = AXValueCreate(.cgPoint, &v) else { return false }
+        return set(kAXPositionAttribute, ax)
+    }
+
+    public func setSize(_ s: CGSize) -> Bool {
+        var v = s
+        guard let ax = AXValueCreate(.cgSize, &v) else { return false }
+        return set(kAXSizeAttribute, ax)
+    }
+
+    /// A short description for the run log: "AXButton "Create" in "New Tracks"".
+    public var summary: String {
+        var s = role ?? "AXUnknown"
+        if let l = bestLabel { s += " \"\(l)\"" }
+        if let id = identifier { s += " #\(id)" }
+        return s
+    }
+}
+
+// MARK: Finding controls
+
+public enum AXFinder {
+    /// "button" → "AXButton", "popUpButton" → "AXPopUpButton". Already-prefixed roles pass through.
+    public static func axRole(_ role: String) -> String {
+        if role.hasPrefix("AX") { return role }
+        let aliases: [String: String] = ["popup": "AXPopUpButton", "dropdown": "AXPopUpButton", "checkbox": "AXCheckBox", "textfield": "AXTextField",
+                                         "text": "AXStaticText", "field": "AXTextField", "toggle": "AXCheckBox", "tab": "AXRadioButton", "row": "AXRow"]
+        if let a = aliases[role.lowercased()] { return a }
+        return "AX" + role.prefix(1).uppercased() + role.dropFirst()
+    }
+
+    static func normalize(_ s: String) -> String {
+        s.replacingOccurrences(of: "…", with: "...").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Exact (case-insensitive) unless the pattern has a wildcard.
+    public static func labelMatches(_ pattern: String, _ node: AXNode) -> Bool {
+        let p = normalize(pattern)
+        let candidates = [node.title, node.label, node.node(kAXTitleUIElementAttribute)?.title,
+                          node.node(kAXTitleUIElementAttribute)?.value.stringValue, node.help,
+                          node.role == kAXStaticTextRole ? node.value.stringValue : nil].compactMap { $0 }.map(normalize)
+        if p.contains("*") || p.contains("?") { return candidates.contains { Wildcard.matches(p, $0) } }
+        return candidates.contains { $0.caseInsensitiveCompare(p) == .orderedSame }
+    }
+
+    public static func matches(_ target: Target, _ node: AXNode) -> Bool {
+        if let r = target.role, node.role != axRole(r) {
+            // A "button" target also matches pop-up and menu buttons that look like buttons.
+            guard axRole(r) == kAXButtonRole, [kAXMenuButtonRole, kAXPopUpButtonRole].contains(node.role ?? "") else { return false }
+        }
+        if let id = target.identifier, node.identifier != id { return false }
+        if let l = target.label, !labelMatches(l, node) { return false }
+        return target.role != nil || target.label != nil || target.identifier != nil
+    }
+
+    /// Windows to search, most likely first: matching title, then focused, then the rest.
+    public static func windows(of app: AXNode, title: String?) -> [AXNode] {
+        let all = app.windows
+        if let title {
+            return all.filter { w in
+                guard let t = w.title else { return false }
+                return title.contains("*") ? Wildcard.matches(title, t) : t.caseInsensitiveCompare(title) == .orderedSame || t.hasPrefix(title)
+            }
+        }
+        var out: [AXNode] = []
+        if let f = app.node(kAXFocusedWindowAttribute) { out.append(f) }
+        if let m = app.node(kAXMainWindowAttribute), !out.contains(m) { out.append(m) }
+        out += all.filter { !out.contains($0) }
+        // Sheets and floating panels can sit outside the window list.
+        return out
+    }
+
+    /// Breadth-first search, so the nearest match wins. Bounded so a huge mixer window can't hang a run.
+    public static func find(_ target: Target, in app: AXNode, maxNodes: Int = 8000) -> AXNode? {
+        for window in windows(of: app, title: target.window) {
+            if let path = target.path {
+                var node = window
+                var ok = true
+                for i in path {
+                    let kids = node.children
+                    guard i >= 0, i < kids.count else { ok = false; break }
+                    node = kids[i]
+                }
+                if ok, target.role == nil && target.label == nil && target.identifier == nil || matches(target, node) { return node }
+                continue
+            }
+            var queue: [AXNode] = [window]
+            var head = 0
+            var found = 0
+            while head < queue.count, head < maxNodes {
+                let n = queue[head]; head += 1
+                if matches(target, n) {
+                    if found == (target.index ?? 0) { return n }
+                    found += 1
+                }
+                queue += n.children
+            }
+        }
+        return nil
+    }
+
+    /// Index path from the window, saved by the inspector as a fallback for controls without labels.
+    public static func path(of node: AXNode) -> (window: String?, path: [Int])? {
+        var path: [Int] = []
+        var current = node
+        while let parent = current.parent {
+            if current.role == kAXWindowRole { return (current.title, path.reversed()) }
+            guard let i = parent.children.firstIndex(of: current) else { return nil }
+            path.append(i)
+            current = parent
+        }
+        return current.role == kAXWindowRole ? (current.title, path.reversed()) : nil
+    }
+}
+
+// MARK: Menus
+
+public enum AXMenu {
+    /// Walks the menu bar by titles. "..." matches "…".
+    public static func item(_ path: [String], in app: AXNode) -> AXNode? {
+        guard let bar = app.node(kAXMenuBarAttribute), !path.isEmpty else { return nil }
+        var level = bar.children
+        var current: AXNode?
+        for (i, name) in path.enumerated() {
+            guard let hit = level.first(where: { AXFinder.labelMatches(name, $0) }) else { return nil }
+            current = hit
+            if i < path.count - 1 {
+                // A menu bar item or a submenu item holds one AXMenu, which holds the items.
+                level = hit.children.flatMap { $0.role == kAXMenuRole ? $0.children : [$0] }
+            }
+        }
+        return current
+    }
+
+    public static func isChecked(_ node: AXNode) -> Bool {
+        if let mark = node.string(kAXMenuItemMarkCharAttribute), !mark.isEmpty { return true }
+        return false
+    }
+
+    /// All items under the menu bar, for the inspector and the update check.
+    public static func allPaths(in app: AXNode, limit: Int = 3000) -> [[String]] {
+        guard let bar = app.node(kAXMenuBarAttribute) else { return [] }
+        var out: [[String]] = []
+        func walk(_ node: AXNode, _ prefix: [String]) {
+            guard out.count < limit else { return }
+            for child in node.children {
+                if child.role == kAXMenuRole { walk(child, prefix); continue }
+                guard let t = child.title, !t.isEmpty else { continue }
+                let p = prefix + [t]
+                let sub = child.children
+                if sub.isEmpty || prefix.isEmpty == false && sub.allSatisfy({ $0.role != kAXMenuRole }) { if !prefix.isEmpty { out.append(p) } }
+                if !sub.isEmpty { walk(child, p) }
+            }
+        }
+        walk(bar, [])
+        return out
+    }
+}
+#endif

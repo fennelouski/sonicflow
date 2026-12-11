@@ -1,0 +1,472 @@
+#if os(macOS)
+import AppKit
+import ApplicationServices
+import CoreMIDI
+import UserNotifications
+import Engine
+
+/// The macOS actions: apps, menus, controls, windows, keys, mouse, AppleScript, clipboard, notifications and MIDI.
+public enum MacActions {
+    public static func register(_ r: ActionRegistry) {
+        registerApps(r)
+        registerMenus(r)
+        registerUI(r)
+        registerWindows(r)
+        registerKeysAndMouse(r)
+        registerSystem(r)
+    }
+
+    // MARK: Helpers
+
+    static func requireAccessibility() throws {
+        guard AXIsProcessTrusted() else { throw AutomationError.permissionMissing("Accessibility") }
+    }
+
+    /// The app a step talks to: its own "app" field, then the command's app, then the frontmost app.
+    static func bundleID(_ step: Step, _ ctx: RunContext) -> String? {
+        step["app"]?.stringValue ?? ctx.command.app ?? NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+    }
+
+    static func running(_ bundleID: String) -> NSRunningApplication? {
+        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first { !$0.isTerminated }
+    }
+
+    static func appNode(_ step: Step, _ ctx: RunContext) throws -> (AXNode, NSRunningApplication) {
+        try requireAccessibility()
+        guard let id = bundleID(step, ctx) else { throw AutomationError.invalidStep("Choose an app for this step.") }
+        guard let app = running(id) else { throw AutomationError.appNotRunning(id) }
+        return (AXNode.app(pid: app.processIdentifier), app)
+    }
+
+    /// Brings the app forward and waits until it's frontmost, so keys and clicks land in it.
+    static func bringForward(_ app: NSRunningApplication, ctx: RunContext) async throws {
+        if app.isActive { return }
+        app.activate()
+        _ = try await ctx.poll(intervalMs: 30, timeoutMs: 1500) { app.isActive ? true : nil }
+    }
+
+    static func target(_ step: Step) throws -> Target {
+        guard let t = step.target else { throw AutomationError.invalidStep("Pick the control this step uses.") }
+        return t
+    }
+
+    /// Finds a control, retrying until the step's timeout. Records what matched for the run log.
+    static func resolve(_ step: Step, _ ctx: RunContext) async throws -> AXNode {
+        let t = try target(step)
+        let (app, _) = try appNode(step, ctx)
+        guard let node = try await ctx.poll(intervalMs: 60, { AXFinder.find(t, in: app) }) else {
+            throw AutomationError.elementNotFound(t, window: t.window, timeoutMs: ctx.timeoutMs)
+        }
+        ctx.matchedTarget = node.summary
+        return node
+    }
+
+    static func center(_ node: AXNode) throws -> CGPoint {
+        guard let f = node.frame else { throw AutomationError.actionFailed("The control has no position on screen.") }
+        return CGPoint(x: f.midX, y: f.midY)
+    }
+
+    static func menuPath(_ step: Step) throws -> [String] {
+        let path = step["path"]?.arrayValue?.compactMap(\.stringValue)
+            ?? step["path"]?.stringValue?.components(separatedBy: ">").map { $0.trimmingCharacters(in: .whitespaces) } ?? []
+        guard !path.isEmpty else { throw AutomationError.invalidStep("Add the menu path, such as Track > New...") }
+        return path
+    }
+
+    static func chord(_ step: Step, _ key: String = "key") throws -> KeyChord {
+        guard let text = step[key]?.stringValue ?? step["keys"]?.stringValue, let c = KeyChord(parsing: text) else {
+            throw AutomationError.invalidStep("Add a shortcut, such as cmd+s.")
+        }
+        return c
+    }
+
+    // MARK: Apps
+
+    static func registerApps(_ r: ActionRegistry) {
+        r.register("app.launch") { step, ctx in
+            guard let id = step["app"]?.stringValue ?? ctx.command.app else { throw AutomationError.invalidStep("Choose an app to launch.") }
+            if let app = running(id), app.isFinishedLaunching { app.activate(); return .bool(true) }
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { throw AutomationError.appNotInstalled(id) }
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = true
+            _ = try await NSWorkspace.shared.openApplication(at: url, configuration: config)
+            guard try await ctx.poll(intervalMs: 200, { running(id)?.isFinishedLaunching == true ? true : nil }) != nil else {
+                throw AutomationError.timedOut(ms: ctx.timeoutMs)
+            }
+            // Wait for a window too, since most commands need one.
+            _ = try? await ctx.poll(intervalMs: 200, timeoutMs: min(ctx.timeoutMs, 20_000)) { () -> Bool? in
+                guard AXIsProcessTrusted(), let app = running(id) else { return true }
+                return AXNode.app(pid: app.processIdentifier).windows.isEmpty ? nil : true
+            }
+            return .bool(true)
+        }
+        r.register("app.activate") { step, ctx in
+            guard let id = step["app"]?.stringValue ?? ctx.command.app else { throw AutomationError.invalidStep("Choose an app.") }
+            guard let app = running(id) else { throw AutomationError.appNotRunning(id) }
+            try await bringForward(app, ctx: ctx)
+            return .bool(true)
+        }
+        r.register("app.quit") { step, ctx in
+            guard let id = step["app"]?.stringValue ?? ctx.command.app else { throw AutomationError.invalidStep("Choose an app.") }
+            guard let app = running(id) else { return .bool(true) }
+            app.terminate()
+            _ = try await ctx.poll(intervalMs: 200) { app.isTerminated ? true : nil }
+            return .bool(app.isTerminated)
+        }
+        r.register("app.isRunning") { step, ctx in
+            guard let id = step["app"]?.stringValue ?? ctx.command.app else { throw AutomationError.invalidStep("Choose an app.") }
+            return .bool(running(id) != nil)
+        }
+    }
+
+    // MARK: Menus
+
+    static func registerMenus(_ r: ActionRegistry) {
+        r.register("menu.click") { step, ctx in
+            let path = try menuPath(step)
+            let (app, running) = try appNode(step, ctx)
+            guard let item = try await ctx.poll(intervalMs: 80, { AXMenu.item(path, in: app) }) else { throw AutomationError.menuItemNotFound(path) }
+            ctx.matchedTarget = "Menu " + path.joined(separator: " > ")
+            guard item.isEnabled else { throw AutomationError.menuItemDisabled(path) }
+            if ctx.dryRun { return .bool(true) }
+            try await bringForward(running, ctx: ctx)
+            guard item.perform(kAXPressAction) else { throw AutomationError.actionFailed("The menu item didn't respond.") }
+            return .bool(true)
+        }
+        r.register("menu.isEnabled") { step, ctx in
+            let (app, _) = try appNode(step, ctx)
+            return .bool(AXMenu.item(try menuPath(step), in: app)?.isEnabled ?? false)
+        }
+        r.register("menu.isChecked") { step, ctx in
+            let (app, _) = try appNode(step, ctx)
+            return .bool(AXMenu.item(try menuPath(step), in: app).map(AXMenu.isChecked) ?? false)
+        }
+    }
+
+    // MARK: Controls
+
+    static func registerUI(_ r: ActionRegistry) {
+        r.register("ui.click") { step, ctx in
+            let node = try await resolve(step, ctx)
+            if ctx.dryRun { return .bool(true) }
+            if !node.isEnabled {
+                let what = step.target?.plainDescription.capitalizedFirst ?? "The control"
+                throw AutomationError.actionFailed("\(what) is greyed out.")
+            }
+            if !node.perform(kAXPressAction) {
+                SyntheticInput.click(at: try center(node))
+            }
+            return .bool(true)
+        }
+        r.register("ui.doubleClick") { step, ctx in
+            let node = try await resolve(step, ctx)
+            if !ctx.dryRun { SyntheticInput.click(at: try center(node), count: 2) }
+            return .bool(true)
+        }
+        r.register("ui.rightClick") { step, ctx in
+            let node = try await resolve(step, ctx)
+            if !ctx.dryRun, !node.perform(kAXShowMenuAction) { SyntheticInput.click(at: try center(node), button: .right) }
+            return .bool(true)
+        }
+        r.register("ui.setValue") { step, ctx in
+            let node = try await resolve(step, ctx)
+            let value = step["value"] ?? .null
+            if ctx.dryRun { return value }
+            try await setValue(node, value, ctx: ctx)
+            return value
+        }
+        r.register("ui.select") { step, ctx in
+            let node = try await resolve(step, ctx)
+            if ctx.dryRun { return step["value"] ?? .null }
+            if let v = step["value"], v != .null {
+                try await setValue(node, v, ctx: ctx)
+            } else if !node.set(kAXSelectedAttribute, kCFBooleanTrue) {
+                node.perform(kAXPressAction)
+            }
+            return step["value"] ?? .bool(true)
+        }
+        r.register("ui.getValue") { step, ctx in
+            let node = try await resolve(step, ctx)
+            return node.value
+        }
+        r.register("ui.scrollTo") { step, ctx in
+            let node = try await resolve(step, ctx)
+            if !ctx.dryRun { node.perform("AXScrollToVisible") }
+            return .bool(true)
+        }
+        r.register("ui.exists") { step, ctx in
+            let t = try target(step)
+            let (app, _) = try appNode(step, ctx)
+            return .bool(AXFinder.find(t, in: app) != nil)
+        }
+        r.register("wait.element") { step, ctx in
+            _ = try await resolve(step, ctx)
+            return .bool(true)
+        }
+        r.register("wait.elementGone") { step, ctx in
+            let t = try target(step)
+            let (app, _) = try appNode(step, ctx)
+            guard try await ctx.poll(intervalMs: 80, { AXFinder.find(t, in: app) == nil ? true : nil }) != nil else {
+                throw AutomationError.elementStillPresent(t, timeoutMs: ctx.timeoutMs)
+            }
+            return .bool(true)
+        }
+        r.register("wait.window") { step, ctx in
+            guard let title = step["title"]?.stringValue else { throw AutomationError.invalidStep("Add the window title to wait for.") }
+            let (app, _) = try appNode(step, ctx)
+            guard let w = try await ctx.poll(intervalMs: 60, { AXFinder.windows(of: app, title: title).first }) else {
+                throw AutomationError.windowNotFound(title, timeoutMs: ctx.timeoutMs)
+            }
+            ctx.matchedTarget = "Window \"\(w.title ?? title)\""
+            return .string(w.title ?? title)
+        }
+    }
+
+    /// Sets a control the way a person would: pick from a pop-up, tick a box, type in a field, move a slider.
+    static func setValue(_ node: AXNode, _ value: JSONValue, ctx: RunContext) async throws {
+        let role = node.role ?? ""
+        switch role {
+        case kAXPopUpButtonRole, kAXMenuButtonRole:
+            let wanted = value.stringValue ?? "\(value)"
+            if AXFinder.labelMatches(wanted, node) || node.value.stringValue?.caseInsensitiveCompare(wanted) == .orderedSame { return }
+            guard node.perform(kAXPressAction) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
+            let item = try await ctx.poll(intervalMs: 40, timeoutMs: 2000) { () -> AXNode? in
+                let menus = node.children.filter { $0.role == kAXMenuRole }
+                return menus.flatMap(\.children).first { AXFinder.labelMatches(wanted, $0) }
+            }
+            guard let item else {
+                SyntheticInput.releaseAll()
+                _ = try? SyntheticInput.press(KeyChord("escape"))
+                throw AutomationError.actionFailed("The pop-up menu has no item called \(wanted).")
+            }
+            guard item.perform(kAXPressAction) else { throw AutomationError.actionFailed("Couldn't choose \(wanted).") }
+        case kAXCheckBoxRole, kAXRadioButtonRole:
+            let wanted = value.boolValue ?? (value.doubleValue.map { $0 != 0 } ?? value.isTruthy)
+            let current = (node.value.doubleValue ?? 0) != 0
+            if current != wanted { node.perform(kAXPressAction) }
+        case kAXSliderRole, kAXIncrementorRole, kAXValueIndicatorRole:
+            guard let n = value.doubleValue else { throw AutomationError.invalidStep("A slider needs a number.") }
+            guard node.set(kAXValueAttribute, NSNumber(value: n)) else { throw AutomationError.actionFailed("The slider can't be set directly.") }
+        default:
+            let text = value.stringValue ?? value.doubleValue.map { String($0) } ?? ""
+            node.set(kAXFocusedAttribute, kCFBooleanTrue)
+            if !node.set(kAXValueAttribute, text as CFString) {
+                // Fields that refuse AXValue still take typed text.
+                SyntheticInput.click(at: try center(node))
+                try SyntheticInput.press(KeyChord("a", [.cmd]))
+                SyntheticInput.type(text)
+            }
+            node.perform(kAXConfirmAction)
+        }
+    }
+
+    // MARK: Windows
+
+    static func registerWindows(_ r: ActionRegistry) {
+        func window(_ step: Step, _ ctx: RunContext) async throws -> AXNode {
+            guard let title = step["title"]?.stringValue else { throw AutomationError.invalidStep("Add the window title.") }
+            let (app, _) = try appNode(step, ctx)
+            guard let w = try await ctx.poll(intervalMs: 60, { AXFinder.windows(of: app, title: title).first }) else {
+                throw AutomationError.windowNotFound(title, timeoutMs: ctx.timeoutMs)
+            }
+            ctx.matchedTarget = "Window \"\(w.title ?? title)\""
+            return w
+        }
+        r.register("window.focus") { step, ctx in
+            let w = try await window(step, ctx)
+            if ctx.dryRun { return .bool(true) }
+            let (_, app) = try appNode(step, ctx)
+            try await bringForward(app, ctx: ctx)
+            w.perform(kAXRaiseAction)
+            w.set(kAXMainAttribute, kCFBooleanTrue)
+            return .bool(true)
+        }
+        r.register("window.move") { step, ctx in
+            let w = try await window(step, ctx)
+            let f = w.frame ?? .zero
+            let p = CGPoint(x: step["x"]?.doubleValue ?? f.minX, y: step["y"]?.doubleValue ?? f.minY)
+            if !ctx.dryRun, !w.setPosition(p) { throw AutomationError.actionFailed("The window can't be moved.") }
+            return .bool(true)
+        }
+        r.register("window.resize") { step, ctx in
+            let w = try await window(step, ctx)
+            let f = w.frame ?? .zero
+            let s = CGSize(width: step["width"]?.doubleValue ?? f.width, height: step["height"]?.doubleValue ?? f.height)
+            if !ctx.dryRun, !w.setSize(s) { throw AutomationError.actionFailed("The window can't be resized.") }
+            return .bool(true)
+        }
+        r.register("window.close") { step, ctx in
+            let w = try await window(step, ctx)
+            if ctx.dryRun { return .bool(true) }
+            guard w.node(kAXCloseButtonAttribute)?.perform(kAXPressAction) == true else { throw AutomationError.actionFailed("The window has no close button.") }
+            return .bool(true)
+        }
+        r.register("window.list") { step, ctx in
+            let (app, _) = try appNode(step, ctx)
+            return .array(app.windows.compactMap(\.title).map(JSONValue.string))
+        }
+    }
+
+    // MARK: Keys and mouse
+
+    static func registerKeysAndMouse(_ r: ActionRegistry) {
+        func forward(_ step: Step, _ ctx: RunContext) async throws {
+            if let id = step["app"]?.stringValue ?? ctx.command.app, let app = running(id) { try await bringForward(app, ctx: ctx) }
+        }
+        r.register("keys.press") { step, ctx in
+            let c = try chord(step)
+            try await forward(step, ctx)
+            try SyntheticInput.press(c)
+            return .string(c.description)
+        }
+        r.register("keys.type") { step, ctx in
+            let text = step["text"]?.stringValue ?? step["text"].map { "\($0)" } ?? ""
+            try await forward(step, ctx)
+            SyntheticInput.type(text)
+            return .string(text)
+        }
+        r.register("keys.hold") { step, _ in
+            try SyntheticInput.hold(try chord(step))
+            return .bool(true)
+        }
+        r.register("keys.release") { step, _ in
+            try SyntheticInput.release(try chord(step))
+            return .bool(true)
+        }
+
+        func point(_ step: Step, _ ctx: RunContext, x: String = "x", y: String = "y") throws -> CGPoint {
+            var p = CGPoint(x: step[x]?.doubleValue ?? 0, y: step[y]?.doubleValue ?? 0)
+            if step["relativeTo"]?.stringValue == "window" {
+                let (app, _) = try appNode(step, ctx)
+                guard let w = AXFinder.windows(of: app, title: step["window"]?.stringValue).first, let f = w.frame else {
+                    throw AutomationError.windowNotFound(step["window"]?.stringValue ?? "front window", timeoutMs: 0)
+                }
+                p.x += f.minX; p.y += f.minY
+            }
+            return p
+        }
+        r.register("mouse.click") { step, ctx in
+            let p = try point(step, ctx)
+            try await forward(step, ctx)
+            SyntheticInput.click(at: p, button: step["button"]?.stringValue == "right" ? .right : .left, count: step["count"]?.intValue ?? 1)
+            return .bool(true)
+        }
+        r.register("mouse.move") { step, ctx in
+            SyntheticInput.move(to: try point(step, ctx))
+            return .bool(true)
+        }
+        r.register("mouse.drag") { step, ctx in
+            let a = try point(step, ctx, x: "fromX", y: "fromY"), b = try point(step, ctx, x: "toX", y: "toY")
+            try await forward(step, ctx)
+            SyntheticInput.drag(from: a, to: b)
+            return .bool(true)
+        }
+        r.register("mouse.scroll") { step, _ in
+            SyntheticInput.scroll(dx: Int32(step["dx"]?.intValue ?? 0), dy: Int32(step["dy"]?.intValue ?? 0))
+            return .bool(true)
+        }
+    }
+
+    // MARK: System
+
+    static func registerSystem(_ r: ActionRegistry) {
+        r.register("system.appleScript") { step, ctx in
+            var args: [String] = []
+            if let src = step["source"]?.stringValue, !src.isEmpty { args = ["-e", src] }
+            else if let file = step["file"]?.stringValue { args = [(file as NSString).expandingTildeInPath] }
+            else { throw AutomationError.invalidStep("Add a script or a script file.") }
+            do {
+                let out = try await Shell.run("/usr/bin/osascript", args, ctx: ctx)
+                return .string(out.trimmingCharacters(in: .whitespacesAndNewlines))
+            } catch AutomationError.shellFailed(_, let output) {
+                throw AutomationError.appleScriptFailed(output.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+        }
+        r.register("system.notify") { step, _ in
+            let content = UNMutableNotificationContent()
+            content.title = step["title"]?.stringValue ?? AppInfo.displayName
+            content.body = step["message"]?.stringValue ?? ""
+            if Bundle.main.bundleIdentifier != nil {
+                let center = UNUserNotificationCenter.current()
+                _ = try? await center.requestAuthorization(options: [.alert, .sound])
+                try await center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+            }
+            return .bool(true)
+        }
+        r.register("system.clipboardGet") { _, _ in
+            .string(await MainActor.run { NSPasteboard.general.string(forType: .string) } ?? "")
+        }
+        r.register("system.clipboardSet") { step, _ in
+            let text = step["text"]?.stringValue ?? ""
+            await MainActor.run {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+            }
+            return .string(text)
+        }
+        r.register("system.openURL") { step, _ in
+            guard let s = step["url"]?.stringValue, let url = URL(string: s), url.scheme != nil else { throw AutomationError.invalidStep("Add a full URL, such as https://example.com.") }
+            guard NSWorkspace.shared.open(url) else { throw AutomationError.actionFailed("Nothing on this Mac opens \(url.scheme ?? "") links.") }
+            return .string(s)
+        }
+        r.register("files.reveal") { step, _ in
+            guard let p = step["path"]?.stringValue else { throw AutomationError.invalidStep("Choose a file.") }
+            let path = (p as NSString).expandingTildeInPath
+            guard FileManager.default.fileExists(atPath: path) else { throw AutomationError.fileNotFound(path) }
+            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+            return .string(path)
+        }
+        r.register("midi.sendNote") { step, _ in
+            let ch = UInt8(max(1, min(16, step["channel"]?.intValue ?? 1)) - 1)
+            let note = UInt8(max(0, min(127, step["note"]?.intValue ?? 60)))
+            let vel = UInt8(max(1, min(127, step["velocity"]?.intValue ?? 100)))
+            try MIDIOut.shared.send([0x90 | ch, note, vel])
+            try await Task.sleep(nanoseconds: UInt64(max(1, step["durationMs"]?.intValue ?? 100)) * 1_000_000)
+            try MIDIOut.shared.send([0x80 | ch, note, 0])
+            return .bool(true)
+        }
+        r.register("midi.sendCC") { step, _ in
+            let ch = UInt8(max(1, min(16, step["channel"]?.intValue ?? 1)) - 1)
+            try MIDIOut.shared.send([0xB0 | ch, UInt8(max(0, min(127, step["cc"]?.intValue ?? 0))), UInt8(max(0, min(127, step["value"]?.intValue ?? 0)))])
+            return .bool(true)
+        }
+    }
+}
+
+/// A virtual MIDI source named after the app. DAWs see it as an input port.
+public final class MIDIOut: @unchecked Sendable {
+    public static let shared = MIDIOut()
+    private var client = MIDIClientRef()
+    private var source = MIDIEndpointRef()
+    private var ready = false
+    private let lock = NSLock()
+
+    private func setUp() throws {
+        if ready { return }
+        guard MIDIClientCreateWithBlock(AppInfo.displayName as CFString, &client, nil) == 0,
+              MIDISourceCreateWithProtocol(client, AppInfo.displayName as CFString, ._1_0, &source) == 0 else {
+            throw AutomationError.actionFailed("Couldn't open the MIDI port.")
+        }
+        ready = true
+    }
+
+    /// Sends one MIDI 1.0 channel message (2 or 3 bytes) as a Universal MIDI Packet.
+    public func send(_ bytes: [UInt8]) throws {
+        lock.lock(); defer { lock.unlock() }
+        try setUp()
+        let b1 = UInt32(bytes.count > 1 ? bytes[1] : 0), b2 = UInt32(bytes.count > 2 ? bytes[2] : 0)
+        var word: UInt32 = 0x2000_0000 | UInt32(bytes[0]) << 16 | b1 << 8 | b2
+        var list = MIDIEventList()
+        let src = source
+        withUnsafeMutablePointer(to: &list) { lp in
+            let packet = MIDIEventListInit(lp, ._1_0)
+            _ = MIDIEventListAdd(lp, MemoryLayout<MIDIEventList>.size, packet, 0, 1, &word)
+            _ = MIDIReceivedEventList(src, lp)
+        }
+    }
+}
+
+extension String {
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
+}
+#endif

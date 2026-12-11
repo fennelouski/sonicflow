@@ -1,6 +1,7 @@
 import XCTest
 import Engine
 @testable import Triggers
+import Actions
 
 final class TriggersTests: XCTestCase {
     let ctrlN = KeyChord("n", [.ctrl])
@@ -109,5 +110,51 @@ final class TriggersTests: XCTestCase {
     func testBrightnessReport() {
         let xl = StreamDeckModel.model(productID: 0x008F)!
         XCTAssertEqual(Array(xl.brightnessReport(150)[0..<3]), [0x03, 0x08, 100])
+    }
+
+    func testRouterScopesLearnsAndDebounces() {
+        final class Box: @unchecked Sendable { var fired: [String] = []; var learned: InputEvent?; var app = "com.avid.ProTools" }
+        let box = Box()
+        let chord = KeyChord("n", [.ctrl])
+        let router = TriggerRouter(context: { InputContext(bundleID: box.app) }, fire: { t, _ in box.fired.append(t.commandID) })
+        router.triggers = [
+            Trigger(input: .hotkey(chord), commandID: "global"),
+            Trigger(input: .hotkey(chord), commandID: "pt", scope: .app(bundleID: "com.avid.ProTools")),
+        ]
+        let t0 = Date()
+        XCTAssertTrue(router.handle(.key(chord), now: t0))
+        XCTAssertTrue(router.handle(.key(chord), now: t0.addingTimeInterval(0.01)), "bounce is swallowed")
+        box.app = "com.apple.Finder"
+        XCTAssertTrue(router.handle(.key(chord), now: t0.addingTimeInterval(1)))
+        XCTAssertEqual(box.fired, ["pt", "global"])
+        XCTAssertFalse(router.handle(.key(KeyChord("x"))), "unbound keys pass through")
+
+        router.learn { box.learned = $0 }
+        XCTAssertFalse(router.handle(.midi(kind: .note, channel: 1, number: 60, value: 0, source: nil)), "note off isn't learned")
+        XCTAssertTrue(router.handle(.midi(kind: .note, channel: 1, number: 60, value: 100, source: "nanoKEY")))
+        XCTAssertEqual(box.learned, .midi(kind: .note, channel: 1, number: 60, value: 100, source: "nanoKEY"))
+        XCTAssertFalse(router.isLearning)
+        XCTAssertEqual(box.fired.count, 2, "learning doesn't run anything")
+    }
+
+    func testOSCListenerReceivesMessagesAndBundles() throws {
+        final class Box: @unchecked Sendable { let lock = NSLock(); var got: [String] = []
+            func add(_ s: String) { lock.lock(); got.append(s); lock.unlock() }
+            var all: [String] { lock.lock(); defer { lock.unlock() }; return got } }
+        let box = Box()
+        let listener = OSCListener(port: 0) { m, _ in box.add(m.address) }
+        try listener.start(bindAddress: "127.0.0.1")
+        defer { listener.stop() }
+        try UDP.send(OSCMessage("/patchbay/run", [.string("x")]).encoded(), host: "127.0.0.1", port: listener.boundPort)
+        // A bundle with two messages.
+        var bundle = Data("#bundle".utf8) + Data([0]) + Data(repeating: 0, count: 7) + Data([1])
+        for m in [OSCMessage("/a"), OSCMessage("/b", [.int(1)])] {
+            let e = m.encoded()
+            bundle += Data([0, 0, UInt8(e.count >> 8), UInt8(e.count & 0xFF)]) + e
+        }
+        try UDP.send(bundle, host: "127.0.0.1", port: listener.boundPort)
+        let deadline = Date().addingTimeInterval(2)
+        while box.all.count < 3 && Date() < deadline { usleep(10_000) }
+        XCTAssertEqual(box.all, ["/patchbay/run", "/a", "/b"])
     }
 }

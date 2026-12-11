@@ -16,6 +16,9 @@ public final class Workspace: @unchecked Sendable {
     public let pairing: PairingStore
     public private(set) var server: SurfaceServer?
     private var listener: SocketListener?
+    /// Every input source feeds this. Its triggers come from the library's triggers.json.
+    public private(set) var router: TriggerRouter!
+    private var osc: OSCListener?
 
     /// Theme shown on phone and tablet surfaces.
     public var surfaceThemeID: String = ThemeStore.defaultTheme.id
@@ -43,6 +46,10 @@ public final class Workspace: @unchecked Sendable {
         engine = Engine(registry: registry, host: host, resolve: { id in libLock.lock(); defer { libLock.unlock() }; return lib.command(id) })
         engine.logStore = runLog
         engine.needsReview = { cmd in libLock.lock(); defer { libLock.unlock() }; return lib.needsReview(cmd) }
+        router = TriggerRouter(fire: { [weak self] trigger, event in
+            self?.run(commandID: trigger.commandID, trigger: Self.describe(event))
+        })
+        router.triggers = library.triggers
         let previous = engine.onEvent
         engine.onEvent = { [weak self] event in
             previous?(event)
@@ -55,6 +62,7 @@ public final class Workspace: @unchecked Sendable {
 
     public func reload() {
         lock.lock(); library.reload(); lock.unlock()
+        router.triggers = library.triggers
         themes.reload()
         server?.broadcastSnapshot()
     }
@@ -87,6 +95,36 @@ public final class Workspace: @unchecked Sendable {
         }
     }
 
+    static func describe(_ event: InputEvent) -> String {
+        switch event {
+        case .key(let k): return "Shortcut \(k.display)"
+        case .midi(let kind, let ch, let n, _, let src): return "MIDI \(kind.rawValue) \(n) ch \(ch)\(src.map { " from \($0)" } ?? "")"
+        case .osc(let m): return "OSC \(m.address)"
+        case .streamDeck(_, let p): return "Stream Deck key \(p + 1)"
+        case .surface(_, let p): return "Surface button \(p + 1)"
+        }
+    }
+
+    // MARK: OSC
+
+    /// Listens for OSC. "/patchbay/run <commandID>" runs any command; other addresses go through triggers.
+    public func startOSC(port: UInt16, bindAddress: String = "0.0.0.0") throws -> UInt16 {
+        osc?.stop()
+        let l = OSCListener(port: port) { [weak self] message, _ in
+            guard let self else { return }
+            if message.address == "/\(AppInfo.folderName.lowercased())/run", case .string(let id)? = message.arguments.first {
+                self.run(commandID: id, trigger: "OSC \(message.address)")
+            } else {
+                self.router.handle(.osc(message))
+            }
+        }
+        try l.start(bindAddress: bindAddress)
+        osc = l
+        return l.boundPort
+    }
+
+    public func stopOSC() { osc?.stop(); osc = nil }
+
     // MARK: Surface server
 
     /// Starts the phone and tablet server. Port 0 picks a free port.
@@ -103,7 +141,31 @@ public final class Workspace: @unchecked Sendable {
 
     public func stopSurfaceServer() {
         listener?.stop(); listener = nil; server = nil
+        #if os(macOS)
+        tlsListener?.stop(); tlsListener = nil
+        #endif
     }
+
+    #if os(macOS)
+    private var tlsListener: TLSListener?
+    /// SHA-256 of the surface certificate, shown next to the pairing code so people can check it.
+    public private(set) var certificateFingerprint: String?
+
+    /// The Mac app's default: HTTPS and WSS with a self-signed certificate kept in the library.
+    public func startSecureSurfaceServer(port: UInt16, webRoot: URL) throws -> UInt16 {
+        stopSurfaceServer()
+        let identity = try SelfSignedIdentity.loadOrCreate(in: library.root.appendingPathComponent("certificates"),
+                                                           hostName: ProcessInfo.processInfo.hostName)
+        let server = SurfaceServer(pairing: pairing, webRoot: webRoot)
+        server.backend = self
+        let l = TLSListener(identity: identity) { stream in server.handle(stream) }
+        try l.start(port: port)
+        self.server = server
+        tlsListener = l
+        certificateFingerprint = identity.fingerprint
+        return l.boundPort
+    }
+    #endif
 
     /// Where the built surface web app lives: next to the executable, in the app bundle, or in the source tree.
     public static func findSurfaceWebRoot() -> URL? {

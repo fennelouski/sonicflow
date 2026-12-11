@@ -1,0 +1,143 @@
+// Type definitions for Patchbay scripts. Editors use these for completion.
+// Every call that touches an app is one step in the run log, with the same waits, retries and timeouts as macro steps.
+// Scripts run inside an async function: use `await` at the top level.
+
+/** Options every step accepts. */
+interface StepOptions {
+  /** How long to keep looking before failing. Defaults to the action's timeout, usually 5000. */
+  timeoutMs?: number;
+  /** Extra tries after a failure. */
+  retries?: number;
+  /** Don't stop the script if this step fails. */
+  optional?: boolean;
+}
+
+/** Find a control by what it is and what it's called. Labels match exactly, or use * as a wildcard. */
+interface TargetQuery {
+  role?: "button" | "popUpButton" | "checkBox" | "radioButton" | "textField" | "slider" | "staticText" | "menuButton" | "row" | string;
+  label?: string;
+  identifier?: string;
+  /** Index path from the window, as saved by the UI inspector. Used when a control has no label. */
+  path?: number[];
+  window?: string;
+  /** Which match to use when several controls match. Zero-based. */
+  index?: number;
+}
+
+type JSONValue = null | boolean | number | string | JSONValue[] | { [key: string]: JSONValue };
+
+interface Control {
+  click(options?: StepOptions): Promise<boolean>;
+  doubleClick(options?: StepOptions): Promise<boolean>;
+  rightClick(options?: StepOptions): Promise<boolean>;
+  /** Pick from a pop-up, tick or untick a box, type into a field or move a slider. */
+  set(value: string | number | boolean, options?: StepOptions): Promise<JSONValue>;
+  select(value?: string, options?: StepOptions): Promise<JSONValue>;
+  get(options?: StepOptions): Promise<JSONValue>;
+  scrollTo(options?: StepOptions): Promise<boolean>;
+  /** Checks once, without waiting. */
+  exists(): Promise<boolean>;
+  /** Waits until the control appears. */
+  wait(options?: StepOptions): Promise<Control>;
+  waitGone(options?: StepOptions): Promise<boolean>;
+}
+
+interface ControlFinder {
+  element(target: TargetQuery): Control;
+  button(label: string): Control;
+  popUp(label: string): Control;
+  checkBox(label: string): Control;
+  radio(label: string): Control;
+  textField(label: string): Control;
+  slider(label: string): Control;
+  text(label: string): Control;
+  tab(label: string): Control;
+}
+
+interface AppWindow extends ControlFinder {
+  readonly title: string;
+  /** Waits until a window with this title is open. Title can use * as a wildcard. */
+  wait(options?: StepOptions): Promise<AppWindow>;
+  focus(): Promise<boolean>;
+  close(): Promise<boolean>;
+  move(x: number, y: number): Promise<boolean>;
+  resize(width: number, height: number): Promise<boolean>;
+}
+
+interface AppMenu {
+  click(options?: StepOptions): Promise<boolean>;
+  isEnabled(): Promise<boolean>;
+  isChecked(): Promise<boolean>;
+}
+
+interface App extends ControlFinder {
+  readonly bundleID: string;
+  activate(): Promise<boolean>;
+  launch(options?: StepOptions): Promise<boolean>;
+  quit(): Promise<boolean>;
+  isRunning(): Promise<boolean>;
+  /** A menu item by its path: menu("Track", "New..."). "..." matches "…". */
+  menu(...path: string[]): AppMenu;
+  window(title: string): AppWindow;
+  windows(): Promise<string[]>;
+  /** Brings the app forward, then presses a shortcut such as "cmd+shift+n". */
+  press(shortcut: string): Promise<string>;
+  type(text: string): Promise<string>;
+}
+
+/** An app by bundle ID, such as "com.avid.ProTools" or "com.apple.logic10". */
+declare function app(bundleID: string): App;
+
+declare const keys: {
+  press(shortcut: string): Promise<string>;
+  type(text: string): Promise<string>;
+  hold(key: string): Promise<boolean>;
+  release(key: string): Promise<boolean>;
+};
+
+interface PointOptions { relativeTo?: "screen" | "window"; window?: string; app?: string }
+declare const mouse: {
+  click(x: number, y: number, options?: PointOptions & { button?: "left" | "right"; count?: number }): Promise<boolean>;
+  move(x: number, y: number, options?: PointOptions): Promise<boolean>;
+  drag(fromX: number, fromY: number, toX: number, toY: number, options?: PointOptions): Promise<boolean>;
+  scroll(dx: number, dy: number): Promise<boolean>;
+};
+
+declare const files: {
+  exists(path: string): Promise<boolean>;
+  list(folder: string, pattern?: string): Promise<string[]>;
+  move(path: string, to: string): Promise<string>;
+  copy(path: string, to: string): Promise<string>;
+  rename(path: string, newName: string): Promise<string>;
+  zip(path: string, to?: string): Promise<string>;
+  reveal(path: string): Promise<string>;
+};
+
+declare const clipboard: { get(): Promise<string>; set(text: string): Promise<string> };
+declare const midi: {
+  note(note: number, options?: { velocity?: number; channel?: number; durationMs?: number }): Promise<boolean>;
+  cc(controller: number, value: number, options?: { channel?: number }): Promise<boolean>;
+};
+declare const osc: { send(host: string, port: number, address: string, ...args: (string | number | boolean)[]): Promise<boolean> };
+
+/** Runs a shell command with zsh and returns what it printed. Imported packs ask before running these. */
+declare function shell(command: string, options?: { cwd?: string } & StepOptions): Promise<string>;
+declare function appleScript(source: string): Promise<string>;
+declare function notify(message: string, title?: string): Promise<boolean>;
+declare function openURL(url: string): Promise<string>;
+/** Pauses. Prefer waiting for a window or control. */
+declare function wait(ms: number): Promise<null>;
+declare function prompt(question: string, defaultValue?: string): Promise<string>;
+declare function choose(question: string, options: string[]): Promise<string>;
+/** Resolves to false when the person says no. */
+declare function confirm(question: string): Promise<boolean>;
+/** Runs another command from the library. */
+declare function run(commandID: string, inputs?: Record<string, JSONValue>): Promise<JSONValue>;
+/** Any action by name, with the same parameters as a macro step. */
+declare function action(name: string, params: Record<string, JSONValue>): Promise<JSONValue>;
+
+declare const log: { info(message: unknown): void; warn(message: unknown): void; error(message: unknown): void };
+/** Variables shared with macro steps, such as values saved with saveAs. */
+declare const vars: { get(name: string): JSONValue | undefined; set(name: string, value: JSONValue): void };
+/** The command's inputs and per-Mac variables, such as input.trackName or input.room. */
+declare const input: Record<string, JSONValue>;

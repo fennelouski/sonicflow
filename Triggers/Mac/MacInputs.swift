@@ -1,0 +1,290 @@
+#if os(macOS)
+import AppKit
+import ApplicationServices
+import Carbon.HIToolbox
+import CoreGraphics
+import CoreMIDI
+import IOKit.hid
+import Engine
+
+// MARK: Frontmost app and window
+
+public enum Frontmost {
+    /// The app and focused window title, for trigger scopes and deck switching.
+    public static func context() -> InputContext {
+        guard let app = NSWorkspace.shared.frontmostApplication else { return InputContext() }
+        var title: String?
+        if AXIsProcessTrusted() {
+            let ax = AXUIElementCreateApplication(app.processIdentifier)
+            AXUIElementSetMessagingTimeout(ax, 0.25)
+            var w: CFTypeRef?
+            if AXUIElementCopyAttributeValue(ax, kAXFocusedWindowAttribute as CFString, &w) == .success, let w, CFGetTypeID(w) == AXUIElementGetTypeID() {
+                var t: CFTypeRef?
+                if AXUIElementCopyAttributeValue(w as! AXUIElement, kAXTitleAttribute as CFString, &t) == .success { title = t as? String }
+            }
+        }
+        return InputContext(bundleID: app.bundleIdentifier, windowTitle: title)
+    }
+}
+
+// MARK: Keyboard shortcuts
+
+/// A session event tap that swallows bound shortcuts and passes everything else through.
+/// Needs Input Monitoring (listen) or Accessibility (filter) permission.
+public final class HotkeyTap: @unchecked Sendable {
+    /// Matches SyntheticInput.eventTag, so commands don't trigger themselves.
+    public static let ownEventTag: Int64 = 0x5042_4159
+
+    private var tap: CFMachPort?
+    private var source: CFRunLoopSource?
+    /// Return true to swallow the key.
+    public var onKey: (KeyChord) -> Bool
+    /// Maps a virtual key code to a key name, such as "n" or "f5".
+    public var keyName: (Int) -> String?
+    public private(set) var isRunning = false
+
+    public init(keyName: @escaping (Int) -> String?, onKey: @escaping (KeyChord) -> Bool) {
+        self.keyName = keyName
+        self.onKey = onKey
+    }
+
+    public func start() -> Bool {
+        guard tap == nil else { return true }
+        let mask = CGEventMask(1 << CGEventType.keyDown.rawValue)
+        let me = Unmanaged.passUnretained(self).toOpaque()
+        guard let t = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+                                        eventsOfInterest: mask, callback: { _, type, event, refcon in
+            guard let refcon else { return Unmanaged.passUnretained(event) }
+            let me = Unmanaged<HotkeyTap>.fromOpaque(refcon).takeUnretainedValue()
+            if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+                if let tap = me.tap { CGEvent.tapEnable(tap: tap, enable: true) }
+                return Unmanaged.passUnretained(event)
+            }
+            return me.handle(event) ? nil : Unmanaged.passUnretained(event)
+        }, userInfo: me) else { return false }
+        tap = t
+        source = CFMachPortCreateRunLoopSource(nil, t, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: t, enable: true)
+        isRunning = true
+        return true
+    }
+
+    public func stop() {
+        if let tap { CGEvent.tapEnable(tap: tap, enable: false) }
+        if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
+        tap = nil; source = nil; isRunning = false
+    }
+
+    private func handle(_ event: CGEvent) -> Bool {
+        if event.getIntegerValueField(.eventSourceUserData) == Self.ownEventTag { return false }
+        if event.getIntegerValueField(.keyboardEventAutorepeat) != 0 { return false }
+        let code = Int(event.getIntegerValueField(.keyboardEventKeycode))
+        guard let name = keyName(code) else { return false }
+        var mods = Set<KeyChord.Modifier>()
+        let f = event.flags
+        if f.contains(.maskCommand) { mods.insert(.cmd) }
+        if f.contains(.maskShift) { mods.insert(.shift) }
+        if f.contains(.maskAlternate) { mods.insert(.opt) }
+        if f.contains(.maskControl) { mods.insert(.ctrl) }
+        return onKey(KeyChord(name, mods))
+    }
+}
+
+// MARK: MIDI input
+
+/// Listens to every MIDI source and reports presses. New devices are picked up when plugged in.
+public final class MIDIInputMonitor: @unchecked Sendable {
+    private var client = MIDIClientRef()
+    private var port = MIDIPortRef()
+    private var connected: Set<MIDIEndpointRef> = []
+    public var onEvent: @Sendable (InputEvent) -> Void
+    public var onDevicesChanged: @Sendable ([String]) -> Void = { _ in }
+
+    public init(onEvent: @escaping @Sendable (InputEvent) -> Void) { self.onEvent = onEvent }
+
+    public func start() -> Bool {
+        let status = MIDIClientCreateWithBlock("\(AppInfo.displayName) input" as CFString, &client) { [weak self] note in
+            if note.pointee.messageID == .msgSetupChanged { DispatchQueue.main.async { self?.connectAll() } }
+        }
+        guard status == 0 else { return false }
+        let ok = MIDIInputPortCreateWithProtocol(client, "in" as CFString, ._1_0, &port) { [weak self] list, srcRef in
+            let name = srcRef.map { Unmanaged<CFString>.fromOpaque($0).takeUnretainedValue() as String }
+            self?.receive(list, source: name)
+        }
+        guard ok == 0 else { return false }
+        connectAll()
+        return true
+    }
+
+    public static func sourceNames() -> [String] {
+        (0..<MIDIGetNumberOfSources()).compactMap { name(MIDIGetSource($0)) }
+    }
+
+    static func name(_ e: MIDIEndpointRef) -> String? {
+        var cf: Unmanaged<CFString>?
+        guard MIDIObjectGetStringProperty(e, kMIDIPropertyDisplayName, &cf) == 0, let s = cf?.takeRetainedValue() else { return nil }
+        return s as String
+    }
+
+    func connectAll() {
+        var names: [String] = []
+        for i in 0..<MIDIGetNumberOfSources() {
+            let src = MIDIGetSource(i)
+            guard let n = Self.name(src) else { continue }
+            // Skip our own virtual output so sent notes don't loop back.
+            if n == AppInfo.displayName { continue }
+            names.append(n)
+            if connected.contains(src) { continue }
+            // The connection's refCon carries the source name to the read block.
+            let ref = Unmanaged.passRetained(n as CFString).toOpaque()
+            if MIDIPortConnectSource(port, src, ref) == 0 { connected.insert(src) }
+        }
+        onDevicesChanged(names)
+    }
+
+    private func receive(_ list: UnsafePointer<MIDIEventList>, source: String?) {
+        for p in list.unsafeSequence() {
+            let count = Int(p.pointee.wordCount)
+            let words = withUnsafeBytes(of: p.pointee.words) { Array($0.bindMemory(to: UInt32.self).prefix(count)) }
+            for w in words { if let e = MIDIParser.event(umpWord: w, source: source) { onEvent(e) } }
+        }
+    }
+}
+
+// MARK: Stream Deck
+
+/// Talks to Stream Decks directly over HID. The Elgato app must be closed, since only one app can own the device.
+public final class StreamDeckManager: @unchecked Sendable {
+    public final class Device: @unchecked Sendable, Identifiable {
+        public let id: String
+        public let model: StreamDeckModel
+        let device: IOHIDDevice
+        var tracker = StreamDeckKeyTracker()
+        var reportBuffer: UnsafeMutablePointer<UInt8>
+        init(device: IOHIDDevice, model: StreamDeckModel, serial: String) {
+            self.device = device; self.model = model; self.id = serial
+            reportBuffer = .allocate(capacity: 1024)
+        }
+        deinit { reportBuffer.deallocate() }
+
+        public func setBrightness(_ percent: Int) { send(feature: model.brightnessReport(percent)) }
+        public func reset() { send(feature: model.resetReport) }
+
+        /// Sends a JPEG (v2 models), already sized and rotated for the device.
+        public func setImage(key: Int, jpeg: Data) {
+            for r in model.imageReports(key: key, jpeg: jpeg) {
+                r.withUnsafeBytes { buf in
+                    _ = IOHIDDeviceSetReport(device, kIOHIDReportTypeOutput, CFIndex(buf[0]), buf.bindMemory(to: UInt8.self).baseAddress!, buf.count)
+                }
+            }
+        }
+
+        func send(feature: Data) {
+            feature.withUnsafeBytes { buf in
+                _ = IOHIDDeviceSetReport(device, kIOHIDReportTypeFeature, CFIndex(buf[0]), buf.bindMemory(to: UInt8.self).baseAddress!, buf.count)
+            }
+        }
+    }
+
+    private let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
+    public private(set) var devices: [Device] = []
+    /// Device serial and key index, zero-based, on press.
+    public var onKey: (Device, Int) -> Void = { _, _ in }
+    public var onDial: (Device, Int, Int) -> Void = { _, _, _ in }
+    public var onChange: ([Device]) -> Void = { _ in }
+
+    public init() {}
+
+    public func start() {
+        IOHIDManagerSetDeviceMatching(manager, [kIOHIDVendorIDKey: StreamDeckModel.vendorID] as CFDictionary)
+        let me = Unmanaged.passUnretained(self).toOpaque()
+        IOHIDManagerRegisterDeviceMatchingCallback(manager, { ctx, _, _, device in
+            guard let ctx else { return }
+            Unmanaged<StreamDeckManager>.fromOpaque(ctx).takeUnretainedValue().attach(device)
+        }, me)
+        IOHIDManagerRegisterDeviceRemovalCallback(manager, { ctx, _, _, device in
+            guard let ctx else { return }
+            Unmanaged<StreamDeckManager>.fromOpaque(ctx).takeUnretainedValue().detach(device)
+        }, me)
+        IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
+        IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+    }
+
+    public func stop() {
+        IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+        devices = []
+    }
+
+    private func attach(_ device: IOHIDDevice) {
+        guard let pid = IOHIDDeviceGetProperty(device, kIOHIDProductIDKey as CFString) as? Int,
+              let model = StreamDeckModel.model(productID: pid) else { return }
+        let serial = (IOHIDDeviceGetProperty(device, kIOHIDSerialNumberKey as CFString) as? String) ?? "\(pid)-\(devices.count)"
+        let d = Device(device: device, model: model, serial: serial)
+        devices.append(d)
+        let ctx = Unmanaged.passUnretained(self).toOpaque()
+        IOHIDDeviceRegisterInputReportCallback(device, d.reportBuffer, 1024, { ctx, _, sender, _, _, report, length in
+            guard let ctx, let sender else { return }
+            let me = Unmanaged<StreamDeckManager>.fromOpaque(ctx).takeUnretainedValue()
+            let dev = Unmanaged<IOHIDDevice>.fromOpaque(sender).takeUnretainedValue()
+            me.input(from: dev, Array(UnsafeBufferPointer(start: report, count: length)))
+        }, ctx)
+        onChange(devices)
+    }
+
+    private func detach(_ device: IOHIDDevice) {
+        devices.removeAll { $0.device === device }
+        onChange(devices)
+    }
+
+    private func input(from device: IOHIDDevice, _ report: [UInt8]) {
+        guard let d = devices.first(where: { $0.device === device }), let parsed = d.model.parse(report) else { return }
+        switch parsed {
+        case .keys(let states):
+            for k in d.tracker.pressed(states) { onKey(d, k) }
+        case .dialTurn(let dial, let delta):
+            onDial(d, dial, delta)
+        case .dialPress, .touch:
+            break
+        }
+    }
+}
+
+// MARK: Button images
+
+public enum ButtonRenderer {
+    /// Draws a deck button as a JPEG for a Stream Deck key: color, icon text and label.
+    public static func jpeg(label: String, background: String?, textColor: String?, size: Int, rotate180: Bool) -> Data? {
+        let s = CGFloat(size)
+        guard let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        if rotate180 { ctx.translateBy(x: s, y: s); ctx.rotate(by: .pi) }
+        ctx.setFillColor(color(background ?? "#22252A"))
+        ctx.fill(CGRect(x: 0, y: 0, width: s, height: s))
+        let ns = NSGraphicsContext(cgContext: ctx, flipped: false)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = ns
+        let para = NSMutableParagraphStyle()
+        para.alignment = .center
+        para.lineBreakMode = .byWordWrapping
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: s * 0.17, weight: .semibold),
+            .foregroundColor: NSColor(cgColor: color(textColor ?? "#F2F3F4")) ?? .white,
+            .paragraphStyle: para,
+        ]
+        let text = NSAttributedString(string: label, attributes: attrs)
+        let bounds = text.boundingRect(with: CGSize(width: s * 0.9, height: s), options: [.usesLineFragmentOrigin])
+        text.draw(with: CGRect(x: s * 0.05, y: (s - bounds.height) / 2, width: s * 0.9, height: bounds.height), options: [.usesLineFragmentOrigin])
+        NSGraphicsContext.restoreGraphicsState()
+        guard let image = ctx.makeImage() else { return nil }
+        return NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.9])
+    }
+
+    static func color(_ hex: String) -> CGColor {
+        var s = hex.trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("#") { s.removeFirst() }
+        let v = UInt64(s.prefix(6), radix: 16) ?? 0x22252A
+        return CGColor(red: CGFloat(v >> 16 & 0xFF) / 255, green: CGFloat(v >> 8 & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+    }
+}
+#endif
