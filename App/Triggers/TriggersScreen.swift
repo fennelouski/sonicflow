@@ -1,0 +1,222 @@
+import SwiftUI
+import AppKit
+import Engine
+import Triggers
+
+/// Every input that runs a command on this Mac: keys, MIDI, OSC, Stream Deck and phone buttons.
+/// Triggers are per Mac and never sync, since hardware differs by room.
+struct TriggersScreen: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var triggers: [Trigger] = []
+    @State private var editing: Trigger?
+    @State private var filter = ""
+
+    var body: some View {
+        let _ = model.libraryVersion
+        let conflicts = ConflictChecker.conflicts(in: triggers)
+        Page(eyebrow: "On this Mac", title: "Triggers") {
+            PBTextField("Filter", text: $filter).frame(width: 200)
+            Button("Learn") { learn() }.buttonStyle(.pb).disabled(model.learning != nil)
+            Button("Add trigger") { editing = Trigger(input: .hotkey(KeyChord(parsing: "ctrl+opt+1")!), commandID: model.library.sortedCommands.first?.id ?? "") }
+                .buttonStyle(.pbPrimary)
+        } content: {
+            if model.learning != nil {
+                Card(highlight: p.accent) {
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Text("Press a key combination, a MIDI pad, a Stream Deck key or a phone button.").font(p.ui(14)).foregroundStyle(p.text)
+                        Spacer()
+                        Button("Cancel") { model.learning = nil }.buttonStyle(.pbSmall)
+                    }
+                }
+            }
+            if !model.hotkeysActive {
+                Card(highlight: p.error) {
+                    HStack {
+                        Text("Keyboard triggers need Input Monitoring and Accessibility permission.").font(p.ui(14)).foregroundStyle(p.text)
+                        Spacer()
+                        Button("Allow") { Permission.inputMonitoring.request(); Permission.accessibility.request() }.buttonStyle(.pbSmall)
+                        Button("Try again") { model.startTriggers() }.buttonStyle(.pbSmall)
+                    }
+                }
+            }
+            table(conflicts)
+            Muted("Triggers stay on this Mac. If two triggers share an input, the one scoped to the front app or window wins.", size: 13)
+        }
+        .onAppear { triggers = model.library.triggers; pickUpLearned() }
+        .onChange(of: model.libraryVersion) { triggers = model.library.triggers }
+        .sheet(item: $editing) { t in
+            TriggerEditor(trigger: t, isNew: !triggers.contains { $0.id == t.id }) { saved in
+                if let saved {
+                    if let i = triggers.firstIndex(where: { $0.id == saved.id }) { triggers[i] = saved } else { triggers.append(saved) }
+                } else {
+                    triggers.removeAll { $0.id == t.id }
+                }
+                model.saveTriggers(triggers)
+            }
+        }
+    }
+
+    func table(_ conflicts: [TriggerConflict]) -> some View {
+        let shown = triggers.filter { t in
+            filter.isEmpty || t.input.displayName.localizedCaseInsensitiveContains(filter) || commandName(t).localizedCaseInsensitiveContains(filter)
+        }
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                MonoLabel("On").frame(width: 30, alignment: .leading)
+                MonoLabel("Input").frame(width: 220, alignment: .leading)
+                MonoLabel("Runs").frame(maxWidth: .infinity, alignment: .leading)
+                MonoLabel("Where").frame(width: 180, alignment: .leading)
+                Spacer().frame(width: 60)
+            }.padding(.bottom, 8)
+            if shown.isEmpty {
+                Row { Muted(triggers.isEmpty ? "No triggers yet. Add one, or press Learn and touch the key or pad you want to use." : "Nothing matches.") }
+            }
+            ForEach(shown) { t in
+                let mine = conflicts.filter { $0.triggerID == t.id }
+                Row {
+                    Toggle("", isOn: Binding(get: { t.enabled }, set: { on in
+                        if let i = triggers.firstIndex(where: { $0.id == t.id }) { triggers[i].enabled = on; model.saveTriggers(triggers) }
+                    })).labelsHidden().toggleStyle(.checkbox).frame(width: 30, alignment: .leading)
+                    HStack(spacing: 6) {
+                        Tag(t.input.kindName)
+                        Text(t.input.displayName).font(p.mono(13)).foregroundStyle(p.text).lineLimit(1)
+                    }.frame(width: 220, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(commandName(t)).font(p.ui(14)).foregroundStyle(model.library.command(t.commandID) == nil ? p.error : p.text)
+                        ForEach(mine) { c in Text(c.message).font(p.ui(12)).foregroundStyle(p.accent) }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    Text(t.scope.displayName).font(p.ui(13)).foregroundStyle(p.muted).frame(width: 180, alignment: .leading)
+                    Button("Edit") { editing = t }.buttonStyle(.pbSmall).frame(width: 60)
+                }
+                .opacity(t.enabled ? 1 : 0.55)
+            }
+        }
+    }
+
+    func commandName(_ t: Trigger) -> String {
+        model.library.command(t.commandID)?.name ?? (t.commandID.isEmpty ? "No command" : "Missing command \(t.commandID)")
+    }
+
+    func learn() {
+        model.learning = { input in
+            editing = Trigger(input: input, commandID: model.selectedCommandID ?? model.library.sortedCommands.first?.id ?? "")
+            model.lastLearned = nil
+        }
+    }
+
+    /// Connections' "Add" for MIDI learns there and lands here.
+    func pickUpLearned() {
+        if let input = model.lastLearned {
+            model.lastLearned = nil
+            editing = Trigger(input: input, commandID: model.selectedCommandID ?? model.library.sortedCommands.first?.id ?? "")
+        }
+    }
+}
+
+struct TriggerEditor: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Environment(\.dismiss) var dismiss
+    @State var trigger: Trigger
+    let isNew: Bool
+    var done: (Trigger?) -> Void
+
+    enum Kind: String, CaseIterable { case keys = "Keyboard", midi = "MIDI", osc = "OSC" }
+    enum ScopeKind: String, CaseIterable { case global = "All apps", app = "One app", window = "One window" }
+
+    @State private var oscAddress = "/patchbay/1"
+    @State private var scopeApp = ""
+    @State private var windowPattern = ""
+    @State private var listening = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            PageTitle(eyebrow: "Trigger", title: isNew ? "New trigger" : "Edit trigger")
+            FieldLabel("Input")
+            HStack {
+                Tag(trigger.input.kindName)
+                Text(trigger.input.displayName).font(p.mono(14)).foregroundStyle(p.text)
+                Spacer()
+                Button(listening ? "Listening…" : "Learn") { learn() }.buttonStyle(.pbSmall).disabled(listening)
+            }
+            HStack {
+                Text("Or type a shortcut").font(p.ui(13)).foregroundStyle(p.muted)
+                KeyRecorder(value: Binding(get: { if case .hotkey(let k) = trigger.input { return k.description } else { return "" } },
+                                           set: { if let k = KeyChord(parsing: $0) { trigger.input = .hotkey(k) } }))
+            }
+            HStack {
+                Text("Or an OSC address").font(p.ui(13)).foregroundStyle(p.muted)
+                PBTextField("/patchbay/1", text: $oscAddress, mono: true)
+                Button("Use") { trigger.input = .osc(address: oscAddress) }.buttonStyle(.pbSmall)
+            }
+            if let m = midiInput { midiOptions(m) }
+            FieldLabel("Runs")
+            CommandPicker(commandID: Binding(get: { trigger.commandID.isEmpty ? nil : trigger.commandID }, set: { trigger.commandID = $0 ?? "" }))
+            FieldLabel("Where")
+            ChoiceRow(options: ScopeKind.allCases, selection: Binding(get: { scopeKind }, set: { setScope($0) })) { $0.rawValue }
+            if scopeKind != .global {
+                AppField(value: Binding(get: { scopeApp }, set: { scopeApp = $0; setScope(scopeKind) }), placeholder: "com.avid.ProTools")
+            }
+            if scopeKind == .window {
+                PBTextField("Window title, * matches anything: Mix: *", text: Binding(get: { windowPattern }, set: { windowPattern = $0; setScope(.window) }))
+            }
+            let warnings = ConflictChecker.conflicts(in: model.library.triggers.filter { $0.id != trigger.id } + [trigger]).filter { $0.triggerID == trigger.id }
+            ForEach(warnings) { w in Text(w.message).font(p.ui(13)).foregroundStyle(p.accent) }
+            HStack {
+                if !isNew { Button("Delete", role: .destructive) { done(nil); dismiss() }.buttonStyle(.pb) }
+                Spacer()
+                Button("Cancel") { model.learning = nil; dismiss() }.buttonStyle(.pb)
+                Button("Save") { done(trigger); dismiss() }.buttonStyle(.pbPrimary).disabled(trigger.commandID.isEmpty)
+            }
+        }
+        .padding(28).frame(width: 560).background(p.background)
+        .onAppear {
+            if case .osc(let a) = trigger.input { oscAddress = a }
+            switch trigger.scope {
+            case .global: break
+            case .app(let b): scopeApp = b
+            case .window(let b, let pat): scopeApp = b; windowPattern = pat
+            }
+        }
+    }
+
+    var midiInput: MIDIInput? {
+        if case .midi(let m) = trigger.input { return m }
+        return nil
+    }
+
+    func midiOptions(_ m: MIDIInput) -> some View {
+        HStack {
+            Text("Channel").font(p.ui(13)).foregroundStyle(p.muted)
+            Picker("", selection: Binding(get: { m.channel ?? 0 }, set: { var c = m; c.channel = $0 == 0 ? nil : $0; trigger.input = .midi(c) })) {
+                Text("Any").tag(0)
+                ForEach(1...16, id: \.self) { Text("\($0)").tag($0) }
+            }.labelsHidden().frame(width: 80)
+            Toggle("Only from \(m.source ?? "any controller")", isOn: Binding(get: { m.source != nil }, set: { if !$0 { var c = m; c.source = nil; trigger.input = .midi(c) } }))
+                .toggleStyle(.checkbox).disabled(m.source == nil)
+        }
+    }
+
+    var scopeKind: ScopeKind {
+        switch trigger.scope { case .global: return .global; case .app: return .app; case .window: return .window }
+    }
+
+    func setScope(_ k: ScopeKind) {
+        switch k {
+        case .global: trigger.scope = .global
+        case .app: trigger.scope = .app(bundleID: scopeApp.isEmpty ? (model.prefs.daws.first.flatMap(AppNames.bundleID(forName:)) ?? "") : scopeApp)
+            if case .app(let b) = trigger.scope { scopeApp = b }
+        case .window: trigger.scope = .window(bundleID: scopeApp, titlePattern: windowPattern.isEmpty ? "*" : windowPattern)
+        }
+    }
+
+    func learn() {
+        listening = true
+        model.learning = { input in
+            trigger.input = input
+            listening = false
+        }
+    }
+}

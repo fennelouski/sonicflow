@@ -1,0 +1,186 @@
+import SwiftUI
+import AppKit
+import Engine
+
+@main
+struct PatchbayApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
+
+    var body: some Scene {
+        Window(AppInfo.displayName, id: "main") {
+            RootView()
+                .environment(delegate.model)
+                .frame(minWidth: 900, minHeight: 640)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("New Command") { _ = delegate.model.newCommand(); delegate.model.screen = .library }.keyboardShortcut("n")
+                Button("New Script") { _ = delegate.model.newCommand(kind: .script(source: "")); delegate.model.screen = .library }.keyboardShortcut("n", modifiers: [.command, .shift])
+            }
+            CommandMenu("Run") {
+                Button("Command Palette") { delegate.showPalette() }.keyboardShortcut("k")
+                Button("Stop Everything") { delegate.model.panic() }.keyboardShortcut(".", modifiers: [.command, .option, .control])
+            }
+        }
+
+        MenuBarExtra {
+            MenuBarPopover()
+                .environment(delegate.model)
+        } label: {
+            Image(systemName: delegate.model.running.isEmpty ? "square.grid.3x3.fill" : "play.square.fill")
+                .accessibilityLabel(AppInfo.displayName)
+        }
+        .menuBarExtraStyle(.window)
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let model = AppModel()
+    private var palette: FloatingPanel?
+    private var strip: FloatingPanel?
+    private var indicator: FloatingPanel?
+    private var observers: [NSObjectProtocol] = []
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Fonts.registerBundled(extra: [BrandKits.folder(model).appendingPathComponent("fonts")])
+        model.applyBrandKit()
+        model.start()
+        observers.append(NotificationCenter.default.addObserver(forName: .showPalette, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.showPalette() }
+        })
+        updateStrip()
+        observeRunning()
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls { OpenFiles.open(url, model: model) }
+    }
+
+    // MARK: Command palette
+
+    func showPalette() {
+        if palette == nil {
+            palette = FloatingPanel(size: NSSize(width: 560, height: 380), level: .modalPanel, closesOnResign: true) {
+                CommandPalette(close: { [weak self] in self?.palette?.close() }).environment(self.model)
+            }
+        }
+        palette?.showCentered()
+    }
+
+    // MARK: Floating strip
+
+    func updateStrip() {
+        if model.prefs.showFloatingStrip {
+            if strip == nil {
+                strip = FloatingPanel(size: NSSize(width: 520, height: 64), level: .floating, closesOnResign: false) {
+                    FloatingStrip().environment(self.model)
+                }
+            }
+            strip?.showAtBottom()
+        } else {
+            strip?.close()
+        }
+    }
+
+    // MARK: Running indicator
+
+    private func observeRunning() {
+        withObservationTracking {
+            _ = model.running
+            _ = model.prefs.showFloatingStrip
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.updateIndicator()
+                self.updateStrip()
+                self.observeRunning()
+            }
+        }
+    }
+
+    private func updateIndicator() {
+        if model.running.isEmpty {
+            indicator?.close()
+            return
+        }
+        if indicator == nil {
+            indicator = FloatingPanel(size: NSSize(width: 420, height: 72), level: .floating, closesOnResign: false) {
+                RunningIndicator().environment(self.model)
+            }
+        }
+        indicator?.showTopRight()
+    }
+}
+
+/// A borderless panel that floats over other apps without taking focus from the DAW, except the palette.
+final class FloatingPanel: NSPanel {
+    private let closesOnResign: Bool
+
+    init<Content: View>(size: NSSize, level: NSWindow.Level, closesOnResign: Bool, @ViewBuilder content: () -> Content) {
+        self.closesOnResign = closesOnResign
+        super.init(contentRect: NSRect(origin: .zero, size: size),
+                   styleMask: closesOnResign ? [.titled, .fullSizeContentView] : [.nonactivatingPanel, .titled, .fullSizeContentView],
+                   backing: .buffered, defer: false)
+        self.level = level
+        titleVisibility = .hidden
+        titlebarAppearsTransparent = true
+        isMovableByWindowBackground = true
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        backgroundColor = .clear
+        standardWindowButton(.closeButton)?.isHidden = true
+        standardWindowButton(.miniaturizeButton)?.isHidden = true
+        standardWindowButton(.zoomButton)?.isHidden = true
+        contentView = NSHostingView(rootView: content())
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { closesOnResign }
+
+    override func resignKey() {
+        super.resignKey()
+        if closesOnResign { close() }
+    }
+
+    override func cancelOperation(_ sender: Any?) { if closesOnResign { close() } }
+
+    func showCentered() {
+        if let screen = NSScreen.main {
+            let f = screen.visibleFrame
+            setFrameOrigin(NSPoint(x: f.midX - frame.width / 2, y: f.midY + f.height * 0.12))
+        }
+        NSApp.activate()
+        makeKeyAndOrderFront(nil)
+    }
+
+    func showAtBottom() {
+        if let f = NSScreen.main?.visibleFrame, !isVisible { setFrameOrigin(NSPoint(x: f.midX - frame.width / 2, y: f.minY + 24)) }
+        orderFrontRegardless()
+    }
+
+    func showTopRight() {
+        if let f = NSScreen.main?.visibleFrame { setFrameOrigin(NSPoint(x: f.maxX - frame.width - 16, y: f.maxY - frame.height - 16)) }
+        orderFrontRegardless()
+    }
+}
+
+/// Files opened from Finder: packs, themes, invites, command files.
+enum OpenFiles {
+    static func open(_ url: URL, model: AppModel) {
+        model.pendingOpen = url
+        model.screen = {
+            switch url.pathExtension.lowercased() {
+            case "patchbayinvite": return .team
+            case "json" where url.path.contains("theme"): return .settings
+            default: return .library
+            }
+        }()
+    }
+}

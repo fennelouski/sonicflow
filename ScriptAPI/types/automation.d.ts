@@ -139,5 +139,6 @@ declare function action(name: string, params: Record<string, JSONValue>): Promis
 declare const log: { info(message: unknown): void; warn(message: unknown): void; error(message: unknown): void };
 /** Variables shared with macro steps, such as values saved with saveAs. */
 declare const vars: { get(name: string): JSONValue | undefined; set(name: string, value: JSONValue): void };
+declare const state: { set(key: string, value?: JSONValue): Promise<JSONValue> };
 /** The command's inputs and per-Mac variables, such as input.trackName or input.room. */
 declare const input: Record<string, JSONValue>;

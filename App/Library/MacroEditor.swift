@@ -1,0 +1,571 @@
+import SwiftUI
+import AppKit
+import Engine
+import Actions
+
+/// The step list. Drag to reorder, click to edit, and see each step's result from the last run.
+struct StepList: View {
+    @Environment(\.palette) var p
+    @Binding var steps: [Step]
+    @Binding var selection: UUID?
+    let run: RunRecord?
+    let locked: Bool
+    @State private var picking = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            List(selection: $selection) {
+                ForEach(Array(steps.enumerated()), id: \.element.id) { i, step in
+                    StepRow(index: i + 1, step: step, record: run?.steps.first { $0.index == "\(i + 1)" })
+                        .tag(step.id)
+                        .listRowBackground(selection == step.id ? p.surface : Color.clear)
+                        .listRowSeparatorTint(p.border)
+                        .contextMenu {
+                            Button(step.disabled ? "Turn on" : "Turn off") { steps[i].disabled.toggle() }
+                            Button("Duplicate") { var copy = Step(json: .object(step.json)); copy.note = step.note; steps.insert(copy, at: i + 1) }
+                            Button("Delete", role: .destructive) { steps.remove(at: i) }
+                        }
+                }
+                .onMove { from, to in if !locked { steps.move(fromOffsets: from, toOffset: to) } }
+                .onDelete { idx in if !locked { steps.remove(atOffsets: idx) } }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(p.background)
+            .onDeleteCommand { if !locked, let s = selection { steps.removeAll { $0.id == s } } }
+            HStack {
+                Button { picking = true } label: { Label("Add step", systemImage: "plus") }
+                    .buttonStyle(.pb).disabled(locked)
+                    .popover(isPresented: $picking, arrowEdge: .bottom) {
+                        ActionPicker { name in
+                            let s = ActionPicker.newStep(name)
+                            if let sel = selection, let i = steps.firstIndex(where: { $0.id == sel }) { steps.insert(s, at: i + 1) } else { steps.append(s) }
+                            selection = s.id
+                            picking = false
+                        }
+                        .environment(\.palette, p)
+                    }
+                Spacer()
+                if let run { RunSummary(run: run) }
+            }
+            .padding(12)
+        }
+        .background(p.background)
+    }
+}
+
+struct RunSummary: View {
+    @Environment(\.palette) var p
+    let run: RunRecord
+    var body: some View {
+        HStack(spacing: 8) {
+            if run.status == .running || run.status == .queued { ProgressView().controlSize(.small) }
+            Text(run.headline).font(p.ui(13)).foregroundStyle(p.muted)
+            Tag(statusText(run.status), statusKind(run.status))
+        }
+    }
+}
+
+func statusText(_ s: RunRecord.Status, dry: Bool = false) -> String {
+    if dry && s == .passed { return "Dry run" }
+    switch s {
+    case .passed: return "Passed"
+    case .passedWithErrors: return "Passed with errors"
+    case .failed: return "Failed"
+    case .running: return "Running"
+    case .queued: return "Waiting"
+    case .stopped: return "Ended early"
+    case .cancelled: return "Cancelled"
+    }
+}
+
+func statusText(_ s: StepRecord.Status) -> String {
+    switch s {
+    case .pending: return "waiting"
+    case .running: return "running"
+    case .passed: return "ok"
+    case .failed: return "failed"
+    case .skipped: return "skipped"
+    case .dry: return "preview"
+    }
+}
+
+func statusKind(_ s: RunRecord.Status) -> TagKind {
+    switch s {
+    case .passed: return .ok
+    case .failed: return .error
+    case .passedWithErrors, .running, .queued: return .accent
+    default: return .plain
+    }
+}
+
+struct StepRow: View {
+    @Environment(\.palette) var p
+    let index: Int
+    let step: Step
+    let record: StepRecord?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Tag("\(index)", kind)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(StepDescriber.describe(step)).font(p.mono(13)).foregroundStyle(step.disabled ? p.muted : p.text)
+                    .strikethrough(step.disabled)
+                HStack(spacing: 6) {
+                    Text(ActionCatalog.spec(step.action).map { "\($0.group) · \($0.title)" } ?? step.action).font(p.ui(12)).foregroundStyle(p.muted)
+                    if step.optional { Tag("Optional") }
+                    if step.retries > 0 { Tag("Retry \(step.retries)×") }
+                    if let s = step.saveAs { Tag("→ \(s)") }
+                }
+                if let m = record?.message, record?.status == .failed {
+                    Text(m).font(p.ui(12)).foregroundStyle(p.error).fixedSize(horizontal: false, vertical: true)
+                } else if let t = record?.matchedTarget {
+                    Text("Matched \(t)").font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
+                }
+                if let note = step.note, !note.isEmpty { Text(note).font(p.ui(12)).italic().foregroundStyle(p.muted) }
+                let nested = Step.nestedKeys.reduce(0) { $0 + step.nested($1).count }
+                if nested > 0 { Text("\(nested) steps inside").font(p.ui(12)).foregroundStyle(p.muted) }
+            }
+            Spacer()
+            if let r = record, r.durationMs > 0 { Text("\(r.durationMs) ms").font(p.mono(11)).foregroundStyle(p.muted) }
+        }
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
+    }
+
+    var kind: TagKind {
+        switch record?.status {
+        case .passed?: return .ok
+        case .failed?: return .error
+        case .running?, .dry?: return .accent
+        default: return .plain
+        }
+    }
+}
+
+// MARK: Action picker
+
+struct ActionPicker: View {
+    @Environment(\.palette) var p
+    let choose: (String) -> Void
+    @State private var query = ""
+
+    static func newStep(_ name: String) -> Step {
+        var s = Step(action: name)
+        switch name {
+        case "flow.if": s["condition"] = ["var": "result", "equals": true]; s["then"] = []; s["else"] = []
+        case "flow.repeat": s["times"] = 2; s["steps"] = []
+        case "flow.forEach": s["items"] = ["a", "b"]; s["as"] = "item"; s["steps"] = []
+        case "flow.try": s["steps"] = []; s["catch"] = []
+        case "wait.time": s["ms"] = 500
+        default: break
+        }
+        return s
+    }
+
+    var groups: [(String, [ActionSpec])] {
+        let specs = ActionCatalog.all.filter { s in
+            query.isEmpty || FuzzyMatch.score(query, "\(s.group) \(s.title) \(s.summary) \(s.name)") != nil
+        }
+        return ActionCatalog.groups.compactMap { g in
+            let items = specs.filter { $0.group == g }
+            return items.isEmpty ? nil : (g, items)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PBTextField("Search actions", text: $query)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(groups.enumerated()), id: \.offset) { _, entry in
+                        let (group, specs) = entry
+                        VStack(alignment: .leading, spacing: 4) {
+                            MonoLabel(group)
+                            ForEach(specs, id: \.name) { spec in
+                                Button { choose(spec.name) } label: {
+                                    HStack(alignment: .firstTextBaseline) {
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(spec.title).font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                                            Text(spec.summary).font(p.ui(12)).foregroundStyle(p.muted)
+                                        }
+                                        Spacer()
+                                        if spec.release != "V1" { Tag(spec.release) }
+                                    }
+                                    .padding(.vertical, 4).contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(spec.release != "V1")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .frame(width: 380, height: 460)
+        .background(p.background)
+    }
+}
+
+// MARK: Inspector
+
+/// Finds the selected step anywhere in the tree, including inside if/repeat blocks, and edits it in place.
+struct StepInspectorHost: View {
+    @Environment(\.palette) var p
+    @Binding var steps: [Step]
+    let selection: UUID?
+    let commandApp: String?
+    let locked: Bool
+
+    var body: some View {
+        ScrollView {
+            if let id = selection, let binding = Self.binding(for: id, in: $steps) {
+                StepInspector(step: binding, commandApp: commandApp).disabled(locked).padding(20)
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionTitle("Step settings")
+                    Muted("Pick a step to change it. Drag steps to reorder them.", size: 13)
+                }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .background(p.sidebar)
+    }
+
+    static func binding(for id: UUID, in steps: Binding<[Step]>) -> Binding<Step>? {
+        guard let i = steps.wrappedValue.firstIndex(where: { $0.id == id }) else { return nil }
+        return steps[i]
+    }
+}
+
+struct StepInspector: View {
+    @Environment(\.palette) var p
+    @Binding var step: Step
+    let commandApp: String?
+
+    var spec: ActionSpec? { ActionCatalog.spec(step.action) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                MonoLabel(spec?.group ?? "Step")
+                Text(spec?.title ?? step.action).font(p.ui(18, .semibold)).foregroundStyle(p.text)
+                if let s = spec?.summary { Muted(s, size: 13) }
+                if spec?.macOnly == true, !AXIsProcessTrusted(), ["UI", "Menu", "Window", "Wait"].contains(spec?.group ?? "") {
+                    Text("Needs Accessibility permission.").font(p.ui(12)).foregroundStyle(p.error)
+                }
+            }
+            ForEach(spec?.params ?? [], id: \.key) { param in
+                ParamField(step: $step, param: param, commandApp: commandApp)
+            }
+            Rectangle().fill(p.border).frame(height: 1)
+            VStack(alignment: .leading, spacing: 10) {
+                MonoLabel("Behavior")
+                HStack {
+                    LabeledNumber(label: "Timeout (ms)", value: Binding(get: { step.timeoutMs }, set: { step.timeoutMs = $0 }),
+                                  placeholder: "\(spec?.defaultTimeoutMs ?? Engine.defaultTimeoutMs)")
+                    LabeledNumber(label: "Retries", value: Binding(get: { step.retries == 0 ? nil : step.retries }, set: { step.retries = $0 ?? 0 }), placeholder: "0")
+                }
+                CheckRow("Keep going if this step fails", isOn: Binding(get: { step.optional }, set: { step.optional = $0 }))
+                CheckRow("Turned off", isOn: Binding(get: { step.disabled }, set: { step.disabled = $0 }))
+                if !(spec?.params.contains { $0.key == "saveAs" } ?? false) {
+                    FieldLabel("Save result as")
+                    PBTextField("variable name", text: Binding(get: { step.saveAs ?? "" }, set: { step.saveAs = $0.isEmpty ? nil : $0 }), mono: true)
+                }
+                FieldLabel("Note")
+                PBTextField("Why this step is here", text: Binding(get: { step.note ?? "" }, set: { step.note = $0.isEmpty ? nil : $0 }))
+            }
+        }
+    }
+}
+
+struct FieldLabel: View {
+    @Environment(\.palette) var p
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).font(p.ui(13, .semibold)).foregroundStyle(p.text) }
+}
+
+struct LabeledNumber: View {
+    @Environment(\.palette) var p
+    let label: String
+    @Binding var value: Int?
+    let placeholder: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            FieldLabel(label)
+            PBTextField(placeholder, text: Binding(get: { value.map(String.init) ?? "" }, set: { value = Int($0.filter(\.isNumber)) }), mono: true)
+        }
+    }
+}
+
+/// One parameter field, chosen by the parameter's kind.
+struct ParamField: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Binding var step: Step
+    let param: ActionSpec.Param
+    let commandApp: String?
+    @State private var inspecting = false
+
+    func text(_ key: String) -> Binding<String> {
+        Binding(get: { step[key]?.stringValue ?? step[key].map { v -> String in
+            if let d = v.doubleValue { return d == d.rounded() ? String(Int(d)) : String(d) }
+            return (try? JSONValue.encodeString(v, pretty: false)) ?? ""
+        } ?? "" },
+                set: { step[key] = $0.isEmpty ? nil : .string($0) })
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                FieldLabel(param.label)
+                if param.required { Text("required").font(p.ui(11)).foregroundStyle(p.muted) }
+            }
+            field
+        }
+    }
+
+    @ViewBuilder var field: some View {
+        switch param.kind {
+        case .text, .file:
+            HStack {
+                PBTextField(param.placeholder ?? "", text: text(param.key))
+                if param.kind == .file { Button("Choose…") { chooseFile() }.buttonStyle(.pbSmall) }
+            }
+        case .multiline:
+            TextEditor(text: text(param.key))
+                .font(p.mono(13)).frame(minHeight: 90)
+                .scrollContentBackground(.hidden)
+                .padding(8).background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
+                .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.border))
+        case .number:
+            PBTextField(param.placeholder ?? "", text: Binding(get: { text(param.key).wrappedValue },
+                                                               set: { step[param.key] = Double($0).map(JSONValue.number) ?? ($0.isEmpty ? nil : .string($0)) }), mono: true)
+        case .bool:
+            CheckRow(param.label, isOn: Binding(get: { step[param.key]?.boolValue ?? false }, set: { step[param.key] = .bool($0) }))
+        case .choice(let options):
+            Picker(param.label, selection: Binding(get: { step[param.key]?.stringValue ?? options.first ?? "" }, set: { step[param.key] = .string($0) })) {
+                ForEach(options, id: \.self) { Text($0.capitalized).tag($0) }
+            }.labelsHidden()
+        case .keys:
+            KeyRecorder(value: text(param.key))
+        case .app:
+            AppField(value: Binding(get: { step[param.key]?.stringValue ?? "" }, set: { step[param.key] = $0.isEmpty ? nil : .string($0) }),
+                     placeholder: commandApp.map { "Command's app: \(AppNames.display($0))" } ?? "Frontmost app")
+        case .menuPath:
+            MenuPathField(path: Binding(get: { step["path"]?.arrayValue?.compactMap(\.stringValue) ?? [] },
+                                        set: { step["path"] = .array($0.map(JSONValue.string)) }),
+                          app: step["app"]?.stringValue ?? commandApp)
+        case .target:
+            TargetField(target: Binding(get: { step.target ?? Target() }, set: { step.target = $0 }), app: step["app"]?.stringValue ?? commandApp)
+        case .command:
+            Picker("Command", selection: Binding(get: { step[param.key]?.stringValue ?? "" }, set: { step[param.key] = .string($0) })) {
+                Text("Choose…").tag("")
+                ForEach(model.library.commands.values.map(\.value).sorted { $0.name < $1.name }, id: \.id) { Text($0.name).tag($0.id) }
+            }.labelsHidden()
+        case .steps:
+            NestedSteps(steps: Binding(get: { step.nested(param.key) }, set: { step[param.key] = .array($0.map { .object($0.json) }) }))
+        case .condition, .json:
+            JSONField(value: Binding(get: { step[param.key] }, set: { step[param.key] = $0 }))
+        }
+    }
+
+    func chooseFile() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        if panel.runModal() == .OK, let url = panel.url {
+            step[param.key] = .string(url.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+        }
+    }
+}
+
+/// Steps inside an if, repeat, for each or try block.
+struct NestedSteps: View {
+    @Environment(\.palette) var p
+    @Binding var steps: [Step]
+    @State private var picking = false
+    @State private var editing: UUID?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(steps.enumerated()), id: \.element.id) { i, s in
+                HStack {
+                    Tag("\(i + 1)")
+                    Text(StepDescriber.describe(s)).font(p.mono(12)).foregroundStyle(p.text).lineLimit(1)
+                    Spacer()
+                    Button { editing = editing == s.id ? nil : s.id } label: { Image(systemName: "slider.horizontal.3") }.buttonStyle(.plain).accessibilityLabel("Edit step")
+                    Button { if i > 0 { steps.swapAt(i, i - 1) } } label: { Image(systemName: "arrow.up") }.buttonStyle(.plain).disabled(i == 0).accessibilityLabel("Move up")
+                    Button { steps.remove(at: i) } label: { Image(systemName: "trash") }.buttonStyle(.plain).accessibilityLabel("Delete step")
+                }
+                if editing == s.id, let b = StepInspectorHost.binding(for: s.id, in: $steps) {
+                    StepInspector(step: b, commandApp: nil).padding(10)
+                        .background(p.background, in: RoundedRectangle(cornerRadius: 8))
+                }
+            }
+            Button { picking = true } label: { Label("Add step", systemImage: "plus") }.buttonStyle(.pbSmall)
+                .popover(isPresented: $picking) {
+                    ActionPicker { name in steps.append(ActionPicker.newStep(name)); picking = false }.environment(\.palette, p)
+                }
+        }
+        .padding(10)
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.border))
+    }
+}
+
+struct JSONField: View {
+    @Environment(\.palette) var p
+    @Binding var value: JSONValue?
+    @State private var text = ""
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            TextEditor(text: $text)
+                .font(p.mono(12)).frame(minHeight: 70)
+                .scrollContentBackground(.hidden)
+                .padding(8).background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
+                .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(error == nil ? p.border : p.error))
+                .onChange(of: text) { _, t in
+                    if t.trimmingCharacters(in: .whitespaces).isEmpty { value = nil; error = nil; return }
+                    if let v = try? JSONValue.decode(t) { value = v; error = nil } else { error = "Not valid JSON yet." }
+                }
+            if let error { Text(error).font(p.ui(12)).foregroundStyle(p.error) }
+        }
+        .onAppear { text = value.flatMap { try? JSONValue.encodeString($0, pretty: true) } ?? "" }
+    }
+}
+
+/// Click Record, then press the shortcut.
+struct KeyRecorder: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Binding var value: String
+    @State private var recording = false
+    @State private var monitor: Any?
+
+    var body: some View {
+        HStack {
+            PBTextField("cmd+shift+n", text: $value, mono: true)
+            Button(recording ? "Press keys…" : "Record") { recording ? stop() : start() }.buttonStyle(.pbSmall)
+        }
+        .onDisappear { stop() }
+    }
+
+    func start() {
+        recording = true
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
+            guard let name = SyntheticInput.keyName(for: Int(e.keyCode)) else { return e }
+            var mods = Set<KeyChord.Modifier>()
+            if e.modifierFlags.contains(.command) { mods.insert(.cmd) }
+            if e.modifierFlags.contains(.shift) { mods.insert(.shift) }
+            if e.modifierFlags.contains(.option) { mods.insert(.opt) }
+            if e.modifierFlags.contains(.control) { mods.insert(.ctrl) }
+            value = KeyChord(name, mods).description
+            stop()
+            return nil
+        }
+    }
+
+    func stop() {
+        if let m = monitor { NSEvent.removeMonitor(m) }
+        monitor = nil
+        recording = false
+    }
+}
+
+/// Bundle ID with a menu of running apps.
+struct AppField: View {
+    @Environment(\.palette) var p
+    @Binding var value: String
+    let placeholder: String
+    var body: some View {
+        HStack {
+            PBTextField(placeholder, text: $value, mono: true)
+            Menu("Pick") {
+                ForEach(NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil }, id: \.processIdentifier) { app in
+                    Button(app.localizedName ?? app.bundleIdentifier!) { value = app.bundleIdentifier! }
+                }
+            }.menuStyle(.borderlessButton).fixedSize()
+        }
+    }
+}
+
+/// "Track > New..." with a picker that reads the app's real menus.
+struct MenuPathField: View {
+    @Environment(\.palette) var p
+    @Binding var path: [String]
+    let app: String?
+    @State private var all: [[String]] = []
+    @State private var filter = ""
+    @State private var showing = false
+
+    var body: some View {
+        HStack {
+            PBTextField("Track > New...", text: Binding(get: { path.joined(separator: " > ") },
+                                                         set: { path = $0.components(separatedBy: ">").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }))
+            Button("Browse") { load(); showing = true }.buttonStyle(.pbSmall).disabled(app == nil)
+                .popover(isPresented: $showing) {
+                    VStack(alignment: .leading) {
+                        PBTextField("Filter menus", text: $filter)
+                        if all.isEmpty { Muted("Open \(app.map(AppNames.display) ?? "the app") first. Menus are read from the running app.", size: 13) }
+                        List(all.filter { filter.isEmpty || $0.joined(separator: " ").localizedCaseInsensitiveContains(filter) }, id: \.self) { item in
+                            Button(item.joined(separator: " > ")) { path = item; showing = false }.buttonStyle(.plain)
+                        }
+                    }
+                    .padding(12).frame(width: 420, height: 420)
+                }
+        }
+    }
+
+    func load() {
+        guard let app, let running = NSRunningApplication.runningApplications(withBundleIdentifier: app).first, AXIsProcessTrusted() else { all = []; return }
+        all = AXMenu.allPaths(in: AXNode.app(pid: running.processIdentifier))
+    }
+}
+
+/// Role, label and window, with Pick on screen.
+struct TargetField: View {
+    @Environment(\.palette) var p
+    @Binding var target: Target
+    let app: String?
+    @State private var countdown = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Picker("Role", selection: Binding(get: { target.role ?? "" }, set: { target.role = $0.isEmpty ? nil : $0 })) {
+                    Text("Any").tag("")
+                    ForEach(["button", "popUpButton", "checkBox", "radioButton", "textField", "slider", "staticText", "menuButton", "row"], id: \.self) {
+                        Text(Target.friendlyRole($0)).tag($0)
+                    }
+                }.labelsHidden().frame(maxWidth: 160)
+                PBTextField("Label", text: Binding(get: { target.label ?? "" }, set: { target.label = $0.isEmpty ? nil : $0 }))
+            }
+            PBTextField("Window title (optional)", text: Binding(get: { target.window ?? "" }, set: { target.window = $0.isEmpty ? nil : $0 }))
+            HStack {
+                PBTextField("Identifier (optional)", text: Binding(get: { target.identifier ?? "" }, set: { target.identifier = $0.isEmpty ? nil : $0 }), mono: true)
+                PBTextField("Match #", text: Binding(get: { target.index.map(String.init) ?? "" }, set: { target.index = Int($0) }), mono: true).frame(width: 90)
+            }
+            HStack {
+                Button(countdown > 0 ? "Hover over it… \(countdown)" : "Pick on screen") { pick() }.buttonStyle(.pbSmall).disabled(countdown > 0)
+                if let path = target.path { Text("Path \(path.map(String.init).joined(separator: "."))").font(p.mono(11)).foregroundStyle(p.muted) }
+                Spacer()
+                Text(target.plainDescription).font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
+            }
+        }
+    }
+
+    /// Gives three seconds to move the pointer over the control, then reads what's under it.
+    func pick() {
+        guard AXIsProcessTrusted() else { Permission.accessibility.request(); return }
+        countdown = 3
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { t in
+            countdown -= 1
+            if countdown <= 0 {
+                t.invalidate()
+                if let picked = UIInspector.element(at: NSEvent.mouseLocation) { target = UIInspector.target(for: picked) }
+            }
+        }
+    }
+}

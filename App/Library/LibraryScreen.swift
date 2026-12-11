@@ -1,0 +1,356 @@
+import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+import Engine
+import Core
+import ScriptAPI
+
+/// Console layout for the library: list on the left, the selected command on the right.
+struct LibraryScreen: View {
+    var body: some View {
+        HSplitView {
+            LibraryList().frame(minWidth: 260, idealWidth: 300, maxWidth: 380)
+            CommandDetail().frame(minWidth: 480)
+        }
+    }
+}
+
+enum LayerFilter: String, CaseIterable { case all = "All", personal = "Mine", team = "Team", packs = "Packs" }
+
+struct LibraryList: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var query = ""
+    @State private var filter: LayerFilter = .all
+
+    var items: [LibraryItem<Command>] {
+        _ = model.libraryVersion
+        let all = model.library.commands.values.filter { item in
+            switch filter {
+            case .all: return true
+            case .personal: return item.layer == .personal
+            case .team: if case .team = item.layer { return true }; return false
+            case .packs: if case .pack = item.layer { return true }; return false
+            }
+        }
+        if query.isEmpty { return all.sorted { ($0.value.favorite ? 0 : 1, $0.value.name.lowercased()) < ($1.value.favorite ? 0 : 1, $1.value.name.lowercased()) } }
+        return all.compactMap { item -> (Int, LibraryItem<Command>)? in
+            let text = ([item.value.name] + item.value.tags + [item.value.app.map(AppNames.display) ?? ""]).joined(separator: " ")
+            return FuzzyMatch.score(query, text).map { ($0, item) }
+        }.sorted { $0.0 > $1.0 }.map(\.1)
+    }
+
+    var body: some View {
+        @Bindable var model = model
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                PageTitle(eyebrow: "Commands", title: "Library")
+                Spacer()
+                Menu {
+                    Button("New macro") { _ = model.newCommand() }
+                    Button("New script") { _ = model.newCommand(kind: .script(source: "")) }
+                    Divider()
+                    Button("Import AppleScript…") { importAppleScript() }
+                    Button("Import pack…") { importPack() }
+                } label: { Text("New") }
+                .menuStyle(.borderlessButton).fixedSize()
+                .buttonStyle(.pbPrimary)
+            }
+            PBTextField("Search commands", text: $query)
+            Picker("Show", selection: $filter) { ForEach(LayerFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                .pickerStyle(.segmented).labelsHidden()
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(items, id: \.value.id) { item in
+                        CommandRow(item: item, selected: model.selectedCommandID == item.value.id)
+                            .onTapGesture { model.selectedCommandID = item.value.id }
+                            .contextMenu {
+                                Button("Run") { model.run(item.value.id) }
+                                Button("Dry run") { model.run(item.value.id, dryRun: true) }
+                                Button("Duplicate") { duplicate(item.value) }
+                                if case .personal = item.layer, let team = model.library.teams.first {
+                                    Button("Propose to \(team.name)") { promote(item.value.id, team.name) }
+                                }
+                                Divider()
+                                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
+                                if item.layer == .personal { Button("Delete", role: .destructive) { model.delete(commandID: item.value.id) } }
+                            }
+                    }
+                    if items.isEmpty {
+                        Muted(query.isEmpty ? "No commands yet. Make one, or install a starter pack from Help." : "No commands match \"\(query)\".", size: 13)
+                            .padding(.vertical, 20)
+                    }
+                }
+            }
+        }
+        .padding(20)
+        .background(p.background)
+        .onChange(of: model.pendingAppleScriptImport) { _, v in if v { model.pendingAppleScriptImport = false; importAppleScript() } }
+    }
+
+    func duplicate(_ c: Command) {
+        var copy = c
+        copy.id = IDGenerator.make()
+        copy.name = c.name + " copy"
+        model.save(copy)
+        model.selectedCommandID = copy.id
+    }
+
+    func promote(_ id: String, _ team: String) {
+        guard let config = model.library.teams.first(where: { $0.name == team }) else { return }
+        do {
+            if config.role == .member, let c = model.library.command(id) {
+                // Members propose; an editor or admin approves it on the Team screen.
+                try Teams.propose(c, to: config, model: model)
+                model.toast = "Sent to \(team) for review."
+            } else {
+                try model.library.promote(commandID: id, toTeam: team)
+                model.toast = "Moved to \(team)."
+            }
+            model.reload()
+        } catch { model.toast = "Couldn't propose it: \(error.localizedDescription)" }
+    }
+
+    func importAppleScript() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "applescript") ?? .plainText, .plainText]
+        panel.allowsMultipleSelection = true
+        panel.message = "Choose AppleScripts saved as text. Common System Events steps become native steps."
+        guard panel.runModal() == .OK else { return }
+        var made = 0, kept = 0
+        for url in panel.urls {
+            guard let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
+            let r = AppleScriptImport.convert(text, name: url.deletingPathExtension().lastPathComponent)
+            model.save(r.command)
+            model.selectedCommandID = r.command.id
+            made += r.converted; kept += r.kept
+        }
+        model.toast = "Imported \(panel.urls.count) script\(panel.urls.count == 1 ? "" : "s"): \(made) steps converted, \(kept) kept as AppleScript."
+    }
+
+    func importPack() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: PackIO.fileExtension) ?? .zip, .zip]
+        panel.canChooseDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        model.pendingOpen = url
+    }
+}
+
+struct CommandRow: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let item: LibraryItem<Command>
+    let selected: Bool
+
+    var body: some View {
+        let c = item.value
+        Row(selected: selected) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    if c.favorite { Image(systemName: "star.fill").font(.system(size: 10)).foregroundStyle(p.accent).accessibilityLabel("Favorite") }
+                    if c.kind.isScript { Text("JS").font(p.mono(10)).foregroundStyle(p.info) }
+                    Text(c.name).font(p.ui(14, .semibold)).foregroundStyle(p.text).lineLimit(1)
+                }
+                Text([c.app.map(AppNames.display), c.kind.isScript ? "Script" : "\(c.steps.count) steps"].compactMap { $0 }.joined(separator: " · "))
+                    .font(p.ui(13)).foregroundStyle(p.muted).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            if model.library.needsReview(c) { Tag("Review", .accent) }
+            switch item.layer {
+            case .team(let name): Tag(item.overridesTeam ? "Override" : name)
+            case .pack: Tag("Pack")
+            case .personal: if item.overridesTeam { Tag("Override") }
+            }
+            if let last = model.runs.first(where: { $0.commandID == c.id }) {
+                Circle().fill(last.status == .failed ? p.error : p.ok).frame(width: 7, height: 7)
+                    .accessibilityLabel(last.status == .failed ? "Last run failed" : "Last run passed")
+            }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: Detail
+
+struct CommandDetail: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+
+    var body: some View {
+        Group {
+            if let id = model.selectedCommandID, let item = model.library.commands[id] {
+                CommandEditor(original: item.value, layer: item.layer, url: item.url)
+                    .id("\(id)-\(model.libraryVersion)")
+            } else {
+                VStack(spacing: 12) {
+                    SectionTitle("Pick a command")
+                    Muted("Or make a new one. Macros are a list of steps; scripts are JavaScript.")
+                    HStack {
+                        Button("New macro") { _ = model.newCommand() }.buttonStyle(.pbPrimary)
+                        Button("New script") { _ = model.newCommand(kind: .script(source: "")) }.buttonStyle(.pb)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(p.background)
+    }
+}
+
+enum EditorTab: String, CaseIterable { case steps = "Steps", inputs = "Inputs", settings = "Settings", history = "History" }
+
+struct CommandEditor: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let original: Command
+    let layer: Layer
+    let url: URL
+    @State private var command: Command
+    @State private var selectedStep: UUID?
+    @State private var tab: EditorTab = .steps
+    @State private var stepper = StepThrough()
+    @State private var lastRunID: String?
+
+    init(original: Command, layer: Layer, url: URL) {
+        self.original = original; self.layer = layer; self.url = url
+        _command = State(initialValue: original)
+    }
+
+    var dirty: Bool { command != original }
+    var locked: Bool {
+        if case .pack = layer { return true }
+        if case .team = layer, let team = model.library.teams.first, team.role == .member { return true }
+        return false
+    }
+
+    /// The run for this command that's going on now, or the last one.
+    var liveRun: RunRecord? {
+        model.running.first { $0.commandID == command.id } ?? model.runs.first { $0.commandID == command.id && $0.id == lastRunID }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header.padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 12)
+            Picker("Section", selection: $tab) { ForEach(EditorTab.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                .pickerStyle(.segmented).labelsHidden().padding(.horizontal, 24).frame(maxWidth: 460)
+            if stepper.pending != nil { stepThroughBar.padding(.horizontal, 24).padding(.top, 12) }
+            Rectangle().fill(p.border).frame(height: 1).padding(.top, 12)
+            switch tab {
+            case .steps:
+                if case .script = command.kind {
+                    ScriptEditor(source: Binding(get: { if case .script(let s) = command.kind { return s }; return "" },
+                                                 set: { command.kind = .script(source: $0) }), locked: locked)
+                } else {
+                    HSplitView {
+                        StepList(steps: $command.steps, selection: $selectedStep, run: liveRun, locked: locked)
+                            .frame(minWidth: 320)
+                        StepInspectorHost(steps: $command.steps, selection: selectedStep, commandApp: command.app, locked: locked)
+                            .frame(minWidth: 300, idealWidth: 340)
+                    }
+                }
+            case .inputs: InputsEditor(inputs: $command.inputs).disabled(locked)
+            case .settings: CommandSettings(command: $command).disabled(locked)
+            case .history: CommandHistory(command: command)
+            }
+        }
+        .onAppear(perform: takePendingStepThrough)
+        .onChange(of: model.pendingStepThrough) { takePendingStepThrough() }
+    }
+
+    /// Troubleshooting's "Step through" opens this editor and starts here.
+    func takePendingStepThrough() {
+        guard model.pendingStepThrough == command.id else { return }
+        model.pendingStepThrough = nil
+        runNow(step: true)
+    }
+
+    var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                MonoLabel(layerLabel)
+                TextField("Name", text: $command.name).textFieldStyle(.plain).font(p.ui(24, .bold)).foregroundStyle(p.text).disabled(locked)
+            }
+            Spacer()
+            if dirty {
+                Button("Revert") { command = original }.buttonStyle(.pb)
+                Button("Save") { save() }.buttonStyle(.pbPrimary).keyboardShortcut("s")
+            }
+            Menu {
+                Button("Dry run") { runNow(dry: true) }
+                Button("Step through") { runNow(step: true) }
+                Divider()
+                Button(command.favorite ? "Remove from favorites" : "Add to favorites") { command.favorite.toggle(); save() }
+                if model.library.needsReview(command) { Button("Approve shell and AppleScript steps") { try? model.library.approve(command); model.reload() } }
+            } label: { Text("Test") }.menuStyle(.borderlessButton).fixedSize()
+            Button { runNow() } label: { Label("Run", systemImage: "play.fill") }.buttonStyle(.pbPrimary).keyboardShortcut("r")
+        }
+    }
+
+    var layerLabel: String {
+        switch layer {
+        case .personal: return "Personal command"
+        case .team(let t): return "Team command · \(t)"
+        case .pack(let pk): return "From pack \(model.library.packs[pk]?.manifest.name ?? pk) · duplicate to edit"
+        }
+    }
+
+    var stepThroughBar: some View {
+        Card(highlight: p.accent) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    MonoLabel("Stepping through")
+                    Text("Next: \(stepper.pending?.index ?? ""). \(stepper.pending?.summary ?? "")").font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                }
+                Spacer()
+                Button("Run step") { stepper.answer(.run) }.buttonStyle(.pbPrimary)
+                Button("Skip") { stepper.answer(.skip) }.buttonStyle(.pb)
+                Button("Stop") { stepper.answer(.stop) }.buttonStyle(.pb)
+            }
+        }
+    }
+
+    func save() {
+        guard !locked else { return }
+        command.version = max(command.version, original.version) + (dirty ? 1 : 0)
+        model.save(command, layer: layer)
+    }
+
+    func runNow(dry: Bool = false, step: Bool = false) {
+        if dirty && !locked { save() }
+        let gate: (@Sendable (StepRecord) async -> StepDecision)? = step ? { [stepper] rec in await stepper.wait(rec) } : nil
+        let engine = model.engine
+        let cmd = command
+        let reviewed = !locked
+        let runID = Binding(get: { lastRunID }, set: { lastRunID = $0 })
+        Task.detached {
+            let record = await engine.run(cmd, options: RunOptions(dryRun: dry, trigger: dry ? "Dry run" : (step ? "Step through" : "Editor"),
+                                                                    stepGate: gate, reviewed: reviewed))
+            await MainActor.run { runID.wrappedValue = record.id }
+        }
+    }
+}
+
+/// Lets the editor pause before each step until the person chooses.
+@Observable
+final class StepThrough: @unchecked Sendable {
+    var pending: StepRecord?
+    private var continuation: CheckedContinuation<StepDecision, Never>?
+
+    func wait(_ rec: StepRecord) async -> StepDecision {
+        await withCheckedContinuation { c in
+            DispatchQueue.main.async {
+                self.continuation?.resume(returning: .stop)
+                self.continuation = c
+                self.pending = rec
+            }
+        }
+    }
+
+    /// Called from the UI.
+    func answer(_ d: StepDecision) {
+        continuation?.resume(returning: d)
+        continuation = nil
+        pending = nil
+    }
+}

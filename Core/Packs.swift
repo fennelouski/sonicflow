@@ -166,7 +166,7 @@ public enum PackIO {
 }
 
 extension JSONEncoder {
-    static var pretty: JSONEncoder {
+    public static var pretty: JSONEncoder {
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys]
         e.dateEncodingStrategy = .iso8601

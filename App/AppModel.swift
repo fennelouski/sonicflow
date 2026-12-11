@@ -1,0 +1,461 @@
+import SwiftUI
+import AppKit
+import Observation
+import Engine
+import Actions
+import Core
+import Server
+import Sync
+import Themes
+import Triggers
+import ScriptAPI
+
+enum Screen: String, CaseIterable, Identifiable, Hashable {
+    case library, decks, triggers, team, branding, sync, connections, settings, troubleshooting, help
+    var id: String { rawValue }
+    var title: String { rawValue == "troubleshooting" ? "Troubleshooting" : rawValue.capitalized }
+}
+
+/// Settings kept in UserDefaults. Library content lives in files; these are per-Mac preferences.
+struct Preferences: Codable, Equatable {
+    var onboarded = false
+    var userName = NSFullUserName()
+    var design: Design = .console
+    var themeID = "console-amber"
+    var mode: Theme.Mode = .dark
+    var accent: String?
+    var density: Theme.Density = .regular
+    var textScale: Double = 1
+    var buttonShape: Theme.ButtonShape = .rounded
+    var showSidebarLabels = true
+    var switchDecksWithApp = true
+    var clickSounds = false
+    var daws: [String] = []
+    var surfaceServerOn = false
+    var surfacePort: Int = 8443
+    var oscOn = false
+    var oscPort: Int = 8000
+    var paletteHotkey = "ctrl+opt+space"
+    var panicKey = "ctrl+opt+cmd+period"
+    var roomName = ""
+    var machineVariables: [String: String] = [:]
+    var syncPullMinutes = 5
+    var pushOnSave = true
+    var keepTriggersLocal = true
+    var showFloatingStrip = false
+    var stripCommands: [String] = []
+
+    static let key = "preferences.v1"
+    static func load() -> Preferences {
+        guard let d = UserDefaults.standard.data(forKey: key), let p = try? JSONDecoder().decode(Preferences.self, from: d) else { return Preferences() }
+        return p
+    }
+    func save() { if let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: Self.key) } }
+}
+
+/// Used from the main thread. Callbacks from engine, MIDI and network threads hop to main first.
+@Observable
+final class AppModel {
+    let workspace: Workspace
+    let host = MacHost()
+    var prefs = Preferences.load() { didSet { if prefs != oldValue { prefs.save(); applyPreferences(old: oldValue) } } }
+
+    // Navigation
+    var screen: Screen = .library
+    var selectedCommandID: String?
+    var selectedDeckID: String?
+
+    // Live state
+    var runs: [RunRecord] = []
+    var running: [RunRecord] = []
+    var libraryVersion = 0
+    var midiDevices: [String] = []
+    var streamDecks: [StreamDeckManager.Device] = []
+    var connectedSurfaces: [PairedDevice] = []
+    var pairingCode: String?
+    var surfaceURL: String?
+    var serverError: String?
+    var syncStatus: SyncStatus = .off
+    var conflicts: [SyncConflict] = []
+    var learning: ((TriggerInput) -> Void)?
+    var lastLearned: TriggerInput?
+    var toast: String?
+    /// A file opened from Finder or the menu, shown in the import sheet.
+    var pendingOpen: URL?
+    /// Set by Setup when the person wants to bring AppleScripts over.
+    var pendingAppleScriptImport = false
+    /// Set by Troubleshooting so the command editor starts a step-through when it opens.
+    var pendingStepThrough: String?
+    /// A help article to show, by file name in Docs.
+    var helpTopic: String?
+
+    func openHelp(_ topic: String) {
+        helpTopic = topic
+        if prefs.onboarded { screen = .help }
+    }
+    var permissionsTick = 0
+
+    // Services
+    private var hotkeys: HotkeyTap?
+    private var midi: MIDIInputMonitor?
+    private let streamDeck = StreamDeckManager()
+    private var watcher: FolderWatcher?
+    private var syncTimer: Timer?
+    private var frontmostObserver: NSObjectProtocol?
+    var deckOnStreamDeck: [String: String] = [:]
+
+    init() {
+        let root = Library.defaultRoot
+        do {
+            workspace = try Workspace(root: root, host: host, registerPlatformActions: { MacActions.register($0) })
+        } catch {
+            // The library folder couldn't be made. Fall back to a temporary one so the app still opens and can explain.
+            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(AppInfo.folderName)
+            workspace = try! Workspace(root: tmp, host: host, registerPlatformActions: { MacActions.register($0) })
+            serverError = "Couldn't open the library at \(root.path): \(error.localizedDescription)"
+        }
+        workspace.library.author = prefs.userName
+        workspace.engine.scriptRunner = JSRunner()
+        workspace.roomName = prefs.roomName.isEmpty ? nil : prefs.roomName
+        workspace.surfaceThemeID = prefs.themeID
+        if let keys = UserDefaults.standard.dictionary(forKey: "transportKeys") as? [String: String] { workspace.transportKeys = keys }
+        // Called from the engine's threads, so it reads the saved copy rather than this object.
+        host.variables = {
+            let saved = Preferences.load()
+            var v: [String: JSONValue] = [:]
+            for (k, val) in saved.machineVariables { v[k] = .string(val) }
+            if !saved.roomName.isEmpty { v["room"] = .string(saved.roomName) }
+            return v
+        }
+        workspace.onEngineEvent = { [weak self] event in
+            Task { @MainActor in self?.handle(event) }
+        }
+        workspace.router.context = { Frontmost.context() }
+        runs = workspace.runLog.recent(limit: 200)
+        installStarterPacksIfNeeded()
+    }
+
+    var library: Library { workspace.library }
+    var engine: Engine { workspace.engine }
+
+    var theme: Theme { workspace.themes.theme(prefs.themeID) ?? ThemeStore.defaultTheme }
+
+    /// For panels outside the main window, which don't see the window's color scheme.
+    var currentPalette: Palette {
+        palette(darkAppearance: prefs.mode == .auto ? NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua : prefs.mode == .dark)
+    }
+
+    func palette(darkAppearance: Bool) -> Palette {
+        var t = theme
+        t.mode = prefs.mode
+        t.density = prefs.density
+        t.buttons.shape = prefs.buttonShape
+        if let a = prefs.accent { t.dark.accent = a; t.light?.accent = a }
+        return Palette(theme: t, darkAppearance: darkAppearance, textScale: prefs.textScale)
+    }
+
+    // MARK: Start-up
+
+    func start() {
+        startTriggers()
+        streamDeck.onChange = { [weak self] devices in
+            Task { @MainActor in self?.streamDecks = devices; self?.refreshStreamDecks() }
+        }
+        streamDeck.onKey = { [weak self] device, key in
+            Task { @MainActor in self?.streamDeckPressed(device, key) }
+        }
+        streamDeck.start()
+        if prefs.surfaceServerOn { startSurfaceServer() }
+        if prefs.oscOn { startOSC() }
+        startSync()
+        frontmostObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            let id = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
+            Task { @MainActor in self?.frontmostChanged(id) }
+        }
+    }
+
+    func startTriggers() {
+        workspace.router.triggers = library.triggers
+        if hotkeys == nil {
+            let tap = HotkeyTap(keyName: { SyntheticInput.keyName(for: $0) }) { [weak self] chord in
+                guard let self else { return false }
+                return self.keyPressed(chord)
+            }
+            hotkeys = tap
+        }
+        _ = hotkeys?.start()
+        if midi == nil {
+            let m = MIDIInputMonitor { [weak self] event in
+                Task { @MainActor in _ = self?.input(event) }
+            }
+            m.onDevicesChanged = { [weak self] names in Task { @MainActor in self?.midiDevices = names } }
+            _ = m.start()
+            midi = m
+        }
+    }
+
+    var hotkeysActive: Bool { hotkeys?.isRunning ?? false }
+
+    private func keyPressed(_ chord: KeyChord) -> Bool {
+        if chord == KeyChord(parsing: prefs.panicKey) { panic(); return true }
+        if chord == KeyChord(parsing: prefs.paletteHotkey) { NotificationCenter.default.post(name: .showPalette, object: nil); return true }
+        if learning != nil {
+            if chord == KeyChord("escape") { learning = nil; return true }
+            return input(.key(chord))
+        }
+        guard workspace.router.hasHotkey(chord) else { return false }
+        return input(.key(chord))
+    }
+
+    /// Every hardware and keyboard input comes through here, so learn mode can catch it.
+    @discardableResult
+    func input(_ event: InputEvent) -> Bool {
+        if let l = learning {
+            if case .midi(_, _, _, let value, _) = event, value == 0 { return false }
+            learning = nil
+            let i = TriggerResolver.input(from: event)
+            lastLearned = i
+            l(i)
+            return true
+        }
+        return workspace.router.handle(event)
+    }
+
+    func panic() {
+        engine.panic()
+        toast = "Stopped everything"
+    }
+
+    // MARK: Running
+
+    func run(_ commandID: String, trigger: String = "App", dryRun: Bool = false, stepGate: (@Sendable (StepRecord) async -> StepDecision)? = nil) {
+        let engine = self.engine
+        Task.detached {
+            _ = await engine.run(commandID: commandID, options: RunOptions(dryRun: dryRun, trigger: trigger, stepGate: stepGate))
+        }
+    }
+
+    func run(_ command: Command, trigger: String = "Editor", dryRun: Bool = false, stepGate: (@Sendable (StepRecord) async -> StepDecision)? = nil) {
+        let engine = self.engine
+        Task.detached {
+            _ = await engine.run(command, options: RunOptions(dryRun: dryRun, trigger: trigger, stepGate: stepGate, reviewed: true))
+        }
+    }
+
+    private func handle(_ event: EngineEvent) {
+        switch event {
+        case .runStarted(let r):
+            running.removeAll { $0.id == r.id }
+            running.append(r)
+        case .stepStarted(let id, _), .stepFinished(let id, _):
+            if let i = running.firstIndex(where: { $0.id == id }) {
+                running[i] = engine.runningRecords.first { $0.id == id } ?? running[i]
+            }
+        case .runFinished(let r):
+            running.removeAll { $0.id == r.id }
+            runs.insert(r, at: 0)
+            if runs.count > 500 { runs.removeLast(runs.count - 500) }
+            if r.status == .failed { toast = "\(r.commandName): \(r.headline)" }
+        case .stateChanged:
+            refreshStreamDecks()
+        }
+    }
+
+    // MARK: Library edits
+
+    func reload() {
+        workspace.reload()
+        workspace.router.triggers = library.triggers
+        libraryVersion += 1
+        conflicts = ConflictDetector.scan(library.root)
+        refreshStreamDecks()
+    }
+
+    func save(_ command: Command, layer: Layer = .personal) {
+        do { _ = try library.save(command, to: layer); reload(); afterTeamSave(layer) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
+    }
+
+    func save(_ deck: Deck, layer: Layer = .personal) {
+        do { _ = try library.save(deck, to: layer); reload(); afterTeamSave(layer) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
+    }
+
+    func saveTriggers(_ triggers: [Trigger]) {
+        do { try library.saveTriggers(triggers); reload() } catch { toast = "Couldn't save triggers: \(error.localizedDescription)" }
+    }
+
+    func newCommand(kind: Command.Kind = .macro) -> Command {
+        var c = Command(name: "New command", app: prefs.daws.first.flatMap(AppNames.bundleID(forName:)))
+        if case .script = kind {
+            c.kind = .script(source: "const daw = app(\"\(c.app ?? "com.avid.ProTools")\");\nawait daw.activate();\nlog.info(\"Hello\");\n")
+        }
+        save(c)
+        selectedCommandID = c.id
+        return c
+    }
+
+    func delete(commandID: String) {
+        do { try library.deleteCommand(commandID); if selectedCommandID == commandID { selectedCommandID = nil }; reload() }
+        catch { toast = "Couldn't delete: \(error.localizedDescription)" }
+    }
+
+    private func installStarterPacksIfNeeded() {
+        guard !prefs.onboarded, library.packs.isEmpty else { return }
+        // Starter packs ship in the app bundle; Setup lets people choose which to keep.
+        _ = bundledPacks()
+    }
+
+    func bundledPacks() -> [URL] {
+        guard let dir = Bundle.main.resourceURL?.appendingPathComponent("Packs") else { return [] }
+        return ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).filter { $0.hasDirectoryPath }
+    }
+
+    func installBundledPack(_ id: String) {
+        guard let src = bundledPacks().first(where: { $0.lastPathComponent == id }) else { return }
+        Task {
+            do {
+                let preview = try await PackIO.preview(src, library: library)
+                try PackIO.install(preview, into: library)
+                reload()
+            } catch { toast = "Couldn't install \(id): \(error)" }
+        }
+    }
+
+    // MARK: Surfaces
+
+    func startSurfaceServer() {
+        serverError = nil
+        guard let web = Workspace.findSurfaceWebRoot() else { serverError = "The phone app files are missing from this build."; return }
+        do {
+            let port = try workspace.startSecureSurfaceServer(port: UInt16(prefs.surfacePort), webRoot: web)
+            surfaceURL = "https://\(ProcessInfo.processInfo.hostName):\(port)"
+        } catch {
+            serverError = "\(error)"
+            prefs.surfaceServerOn = false
+        }
+    }
+
+    func stopSurfaceServer() {
+        workspace.stopSurfaceServer()
+        surfaceURL = nil
+        pairingCode = nil
+    }
+
+    func startPairing() {
+        if !prefs.surfaceServerOn { prefs.surfaceServerOn = true }
+        pairingCode = workspace.pairing.startPairing()
+    }
+
+    var pairingURL: String? {
+        guard let base = surfaceURL, let code = pairingCode else { return nil }
+        return "\(base)/#pair=\(code)"
+    }
+
+    func revoke(_ device: PairedDevice) {
+        workspace.pairing.revoke(device.id)
+        workspace.server?.disconnect(deviceID: device.id)
+        permissionsTick += 1
+    }
+
+    func startOSC() {
+        do { _ = try workspace.startOSC(port: UInt16(prefs.oscPort)) } catch { toast = "\(error)"; prefs.oscOn = false }
+    }
+
+    // MARK: Stream Deck
+
+    private func streamDeckPressed(_ device: StreamDeckManager.Device, _ key: Int) {
+        guard let deckID = deckOnStreamDeck[device.id] ?? defaultDeck(for: device)?.id, let deck = library.deck(deckID) else { return }
+        if learning != nil { input(.streamDeck(deckID: deckID, position: key)); return }
+        guard let b = deck.button(at: key) else { return }
+        if let sub = b.subDeckID { deckOnStreamDeck[device.id] = sub; refreshStreamDecks(); return }
+        if b.label == "Back", let parent = deck.parentID { deckOnStreamDeck[device.id] = parent; refreshStreamDecks(); return }
+        if let c = b.commandID { run(c, trigger: "Stream Deck key \(key + 1)") }
+        else { input(.streamDeck(deckID: deckID, position: key)) }
+    }
+
+    func rescanHardware() {
+        streamDeck.stop()
+        streamDeck.start()
+    }
+
+    func defaultDeck(for device: StreamDeckManager.Device) -> Deck? {
+        let decks = library.decks.values.map(\.value).filter { $0.parentID == nil }
+        return decks.first { $0.rows == device.model.rows && $0.columns == device.model.columns } ?? decks.sorted { $0.name < $1.name }.first
+    }
+
+    func refreshStreamDecks() {
+        let state = engine.state
+        for device in streamDecks where device.model.supportsImages {
+            guard let deck = (deckOnStreamDeck[device.id].flatMap(library.deck)) ?? defaultDeck(for: device) else { continue }
+            for key in 0..<device.model.keyCount {
+                let b = deck.button(at: key)?.resolved(with: state)
+                let jpeg = ButtonRenderer.jpeg(label: b?.label ?? "", background: b?.color ?? (b == nil ? "#000000" : nil), textColor: b?.textColor,
+                                               size: device.model.imageSize, rotate180: device.model.rotate180)
+                if let jpeg { device.setImage(key: key, jpeg: jpeg) }
+            }
+        }
+    }
+
+    private func frontmostChanged(_ bundleID: String?) {
+        guard prefs.switchDecksWithApp, let bundleID else { return }
+        let match = library.decks.values.map(\.value).first { $0.app == bundleID && $0.parentID == nil }
+        guard let deck = match else { return }
+        for d in streamDecks { deckOnStreamDeck[d.id] = deck.id }
+        refreshStreamDecks()
+    }
+
+    // MARK: Sync
+
+    func startSync() {
+        guard let team = library.teams.first else { syncStatus = .off; return }
+        let folder = library.url(for: .team(team.name))
+        watcher = FolderWatcher(root: folder)
+        watcher?.onChange = { [weak self] _ in Task { @MainActor in self?.reload() } }
+        watcher?.start()
+        syncTimer?.invalidate()
+        if team.method == .git {
+            syncTimer = Timer.scheduledTimer(withTimeInterval: TimeInterval(max(1, prefs.syncPullMinutes) * 60), repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.syncNow() }
+            }
+            syncNow()
+        } else {
+            syncStatus = watcher?.isReachable == true ? .synced(Date()) : .offline("The shared folder isn't reachable.")
+        }
+        conflicts = ConflictDetector.scan(library.root)
+    }
+
+    func syncNow() {
+        guard let team = library.teams.first else { return }
+        let folder = library.url(for: .team(team.name))
+        if team.method != .git { syncStatus = FileManager.default.fileExists(atPath: folder.path) ? .synced(Date()) : .offline("The shared folder isn't reachable."); return }
+        syncStatus = .syncing
+        let git = GitSync(repo: folder, branch: team.gitBranch ?? "main", author: prefs.userName, macName: library.macName)
+        Task.detached {
+            let result: SyncStatus
+            do { _ = try git.sync(); result = .synced(Date()) }
+            catch GitSync.GitError.offline(let why) { result = .offline(why) }
+            catch { result = .error("\(error.localizedDescription)") }
+            await MainActor.run {
+                self.syncStatus = result
+                self.reload()
+            }
+        }
+    }
+
+    private func afterTeamSave(_ layer: Layer) {
+        if case .team = layer, prefs.pushOnSave { syncNow() }
+    }
+
+    // MARK: Preferences
+
+    private func applyPreferences(old: Preferences) {
+        if prefs.surfaceServerOn != old.surfaceServerOn { prefs.surfaceServerOn ? startSurfaceServer() : stopSurfaceServer() }
+        if prefs.oscOn != old.oscOn || prefs.oscPort != old.oscPort { prefs.oscOn ? startOSC() : workspace.stopOSC() }
+        if prefs.userName != old.userName { library.author = prefs.userName }
+        if prefs.roomName != old.roomName { workspace.roomName = prefs.roomName.isEmpty ? nil : prefs.roomName; workspace.server?.broadcastSnapshot() }
+        if prefs.themeID != old.themeID { workspace.surfaceThemeID = prefs.themeID; workspace.server?.broadcastSnapshot() }
+    }
+}
+
+extension Notification.Name {
+    static let showPalette = Notification.Name("showPalette")
+}

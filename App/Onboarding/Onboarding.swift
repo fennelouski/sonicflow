@@ -1,0 +1,350 @@
+import SwiftUI
+import AppKit
+import Engine
+import Actions
+import Sync
+import Themes
+
+/// Welcome → Permissions → Setup → Tour. Steps 1–3 match the design's onboarding screens.
+struct OnboardingFlow: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var step = 1
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                switch step {
+                case 1: WelcomeStep(next: { step = 2 })
+                case 2: PermissionsStep(back: { step = 1 }, next: { step = 3 })
+                case 3: SetupStep(back: { step = 2 }, next: { step = 4 })
+                default: TourStep(done: { model.prefs.onboarded = true })
+                }
+            }
+            .frame(maxWidth: 760, alignment: .leading)
+            .padding(.horizontal, 40).padding(.vertical, 48)
+            .frame(maxWidth: .infinity)
+        }
+        .background(p.background)
+    }
+}
+
+struct StepHeader: View {
+    @Environment(\.palette) var p
+    let step: Int
+    let title: String
+    let lead: String?
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            MonoLabel("Step \(step) of 4")
+            Text(title).font(p.ui(28, .bold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
+            if let lead { Muted(lead, size: 16) }
+        }
+    }
+}
+
+// MARK: Step 1
+
+struct WelcomeStep: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let next: () -> Void
+    @State private var name = NSFullUserName()
+    @State private var invite = ""
+    @State private var inviteError: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            StepHeader(step: 1, title: "Welcome to \(AppInfo.displayName)",
+                       lead: "Macros, decks and control surfaces for your DAW and every other Mac app. Free, open source and yours to keep.")
+            HStack(spacing: 8) { Tag("No account"); Tag("No password"); Tag("Works offline") }
+            Card {
+                SectionTitle("Set up this Mac")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Your name").font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                    PBTextField("Your name", text: $name)
+                    Muted("Shown next to changes you make in a shared library. It never leaves your Mac unless you join a team.", size: 13)
+                }
+                HStack(spacing: 12) {
+                    Button("Start solo") { model.prefs.userName = name; next() }.buttonStyle(.pbPrimary).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Muted("or")
+                    Spacer()
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Join a team").font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                    HStack {
+                        PBTextField("Paste an invite code", text: $invite, mono: true)
+                        Button("Join") { join() }.buttonStyle(.pb).disabled(invite.isEmpty)
+                        Button("Open invite file") { openInvite() }.buttonStyle(.pb)
+                    }
+                    if let inviteError { Text(inviteError).font(p.ui(13)).foregroundStyle(p.error) }
+                }
+            }
+            HStack(spacing: 4) {
+                Muted("Moving from another automation tool?")
+                LinkButton("See the migration guide") { model.openHelp("migration") }
+            }
+        }
+    }
+
+    func join() {
+        do {
+            let i = try TeamInvite(code: invite.trimmingCharacters(in: .whitespacesAndNewlines))
+            try Teams.join(i, model: model)
+            model.prefs.userName = name
+            next()
+        } catch {
+            inviteError = "That invite code isn't valid. Ask for a new one, or open the invite file."
+        }
+    }
+
+    func openInvite() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = []
+        panel.allowsOtherFileTypes = true
+        panel.message = "Choose the .\(TeamInvite.fileExtension) file you were sent."
+        guard panel.runModal() == .OK, let url = panel.url, let text = try? String(contentsOf: url, encoding: .utf8) else { return }
+        invite = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        join()
+    }
+}
+
+// MARK: Step 2
+
+struct PermissionsStep: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let back: () -> Void
+    let next: () -> Void
+    @State private var tick = 0
+    let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            StepHeader(step: 2, title: "Give \(AppInfo.displayName) permission to work",
+                       lead: "macOS asks before any app can control another. Only the first one is needed today. The rest are asked for when you first use the feature.")
+            Card(padding: 4) {
+                VStack(spacing: 0) {
+                    PermissionRow(title: "Accessibility", detail: "Lets commands click buttons, open menus and read controls in your DAW.",
+                                  permission: .accessibility, first: true, tick: tick)
+                    PermissionRow(title: "Automation", detail: "Asked once per app, the first time a command targets it.", permission: .automation, tick: tick)
+                    PermissionRow(title: "Screen Recording", detail: "Optional. Used to find controls by how they look in plugins that expose nothing else.",
+                                  permission: .screenRecording, tick: tick)
+                    PermissionRow(title: "Microphone", detail: "Optional. Used for voice commands, recognized on this Mac.", permission: .microphone, tick: tick)
+                    PermissionRow(title: "Local network", detail: "Optional. Lets phones, tablets and other Macs on your Wi-Fi connect.", permission: nil, tick: tick)
+                }
+                .padding(.horizontal, 12)
+            }
+            Muted("\(AppInfo.displayName) collects no data and makes no network calls unless you turn on sync, uploads or a hosted AI key.", size: 13)
+            HStack {
+                Button("Back", action: back).buttonStyle(.pb)
+                Spacer()
+                Button("Continue", action: next).buttonStyle(.pbPrimary)
+            }
+        }
+        .onReceive(timer) { _ in tick += 1 }
+    }
+}
+
+struct PermissionRow: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let title: String
+    let detail: String
+    let permission: Permission?
+    var first = false
+    let tick: Int
+
+    var body: some View {
+        Row(divider: !first) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                Muted(detail, size: 13)
+            }
+            Spacer()
+            status
+        }
+        .id(tick)
+    }
+
+    @ViewBuilder var status: some View {
+        switch permission {
+        case .accessibility?:
+            if Permission.accessibility.isGranted { Tag("Granted", .ok) }
+            else {
+                Tag("Needed", .accent)
+                Button("Open System Settings") { Permission.accessibility.request() }.buttonStyle(.pbPrimary)
+            }
+        case .automation?:
+            Tag("Asked when needed")
+        case let perm?:
+            if perm.isGranted { Tag("On", .ok) } else {
+                Tag("Optional")
+                Button("Turn on") { perm.request() }.buttonStyle(.pb)
+            }
+        case nil:
+            if model.prefs.surfaceServerOn { Tag("On", .ok) } else {
+                Tag("Optional")
+                // macOS asks for local network access the first time the server listens.
+                Button("Turn on") { model.prefs.surfaceServerOn = true }.buttonStyle(.pb)
+            }
+        }
+    }
+}
+
+// MARK: Step 3
+
+struct SetupStep: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let back: () -> Void
+    let next: () -> Void
+    @State private var packs: Set<String> = ["pro-tools-starter", "studio-utilities"]
+    let daws = ["Pro Tools", "Logic Pro", "Ableton Live", "iZotope RX", "Something else"]
+
+    var body: some View {
+        @Bindable var model = model
+        VStack(alignment: .leading, spacing: 24) {
+            StepHeader(step: 3, title: "Make it yours", lead: nil)
+            VStack(alignment: .leading, spacing: 10) {
+                SectionTitle("Pick a design")
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
+                    ForEach(Design.allCases, id: \.self) { d in
+                        Button { model.prefs.design = d; applyDesignTheme(d) } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(d.title).font(p.ui(16, .semibold)).foregroundStyle(p.text)
+                                Text(d.summary).font(p.ui(13)).foregroundStyle(p.muted).multilineTextAlignment(.leading)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+                            .padding(16)
+                        }
+                        .buttonStyle(SelectableStyle(selected: model.prefs.design == d))
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                SectionTitle("What do you work in?")
+                FlowChips(items: daws, selected: Set(model.prefs.daws)) { name in
+                    if model.prefs.daws.contains(name) { model.prefs.daws.removeAll { $0 == name } } else { model.prefs.daws.append(name) }
+                }
+                Muted("Pick as many as you use. You can add more later.", size: 13)
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                SectionTitle("Starter packs")
+                FlowChips(items: ["Pro Tools essentials", "Session setup and templates", "Batch bounce", "Import my AppleScripts"],
+                          selected: Set(chipNames)) { toggle($0) }
+            }
+            Card {
+                SectionTitle("Devices found")
+                Row(divider: false) {
+                    Text("Stream Deck").font(p.ui(14, .semibold)); Spacer()
+                    if model.streamDecks.isEmpty { Tag("None found") } else { Tag("Connected", .ok) }
+                }
+                Row {
+                    Text("MIDI controller").font(p.ui(14, .semibold)); Spacer()
+                    if model.midiDevices.isEmpty { Tag("None found") } else { Tag(model.midiDevices.first ?? "Connected", .ok) }
+                }
+                Row {
+                    Text("Phone or tablet").font(p.ui(14, .semibold)); Spacer()
+                    Button("Pair one") { model.startPairing(); model.screen = .connections }.buttonStyle(.pb)
+                }
+            }
+            HStack {
+                Button("Back", action: back).buttonStyle(.pb)
+                Spacer()
+                Button("Finish and take the tour") { finish() }.buttonStyle(.pbPrimary)
+            }
+        }
+    }
+
+    var chipNames: [String] {
+        var out: [String] = []
+        if packs.contains("pro-tools-starter") { out.append("Pro Tools essentials") }
+        if packs.contains("studio-utilities") { out.append("Session setup and templates") }
+        if packs.contains("batch") { out.append("Batch bounce") }
+        if packs.contains("applescript") { out.append("Import my AppleScripts") }
+        return out
+    }
+
+    func toggle(_ chip: String) {
+        let id = ["Pro Tools essentials": "pro-tools-starter", "Session setup and templates": "studio-utilities",
+                  "Batch bounce": "batch", "Import my AppleScripts": "applescript"][chip] ?? chip
+        if packs.contains(id) { packs.remove(id) } else { packs.insert(id) }
+    }
+
+    func applyDesignTheme(_ d: Design) {
+        switch d {
+        case .console: model.prefs.themeID = "console-amber"; model.prefs.mode = .dark
+        case .studio: model.prefs.themeID = "studio-light"; model.prefs.mode = .auto
+        case .minimal: model.prefs.themeID = "console-graphite"
+        case .touch: model.prefs.themeID = "touch-high-contrast"; model.prefs.density = .roomy
+        }
+    }
+
+    func finish() {
+        for id in packs where ["pro-tools-starter", "studio-utilities"].contains(id) { model.installBundledPack(id) }
+        if packs.contains("batch") { model.installBundledPack("pro-tools-starter") }
+        if packs.contains("applescript") { model.pendingAppleScriptImport = true }
+        next()
+    }
+}
+
+/// Wrapping chips, selected ones with the accent border.
+struct FlowChips: View {
+    @Environment(\.palette) var p
+    let items: [String]
+    let selected: Set<String>
+    let toggle: (String) -> Void
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], alignment: .leading, spacing: 8) {
+            ForEach(items, id: \.self) { item in
+                Button { toggle(item) } label: { Text(item).frame(maxWidth: .infinity) }
+                    .buttonStyle(SelectableStyle(selected: selected.contains(item)))
+                    .accessibilityAddTraits(selected.contains(item) ? .isSelected : [])
+            }
+        }
+    }
+}
+
+// MARK: Step 4
+
+struct TourStep: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let done: () -> Void
+    @State private var ran = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            StepHeader(step: 4, title: "Run your first command",
+                       lead: "Every command shows each step as it runs. If one fails, the run log says which step and why.")
+            Card {
+                ForEach(Array(tourItems.enumerated()), id: \.offset) { i, item in
+                    Row(divider: i > 0) {
+                        Tag("\(i + 1)", i == 0 && ran ? .ok : .plain)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.0).font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                            Muted(item.1, size: 13)
+                        }
+                        Spacer()
+                    }
+                }
+            }
+            HStack {
+                Button("Run Say hello") {
+                    model.run("util-hello", trigger: "Tour")
+                    ran = true
+                }.buttonStyle(.pb).disabled(model.library.command("util-hello") == nil)
+                Spacer()
+                Button("Open the library") { done() }.buttonStyle(.pbPrimary)
+            }
+        }
+    }
+
+    var tourItems: [(String, String)] {
+        [("Run a command", "Press Run Say hello. It writes a line to the run log."),
+         ("Open the palette", "Press \(KeyChord(parsing: model.prefs.paletteHotkey)?.display ?? "Ctrl Opt Space") in any app and type part of a command name."),
+         ("Put it on a deck", "Decks hold buttons for Stream Deck, the menu bar and your phone."),
+         ("Stop everything", "\(KeyChord(parsing: model.prefs.panicKey)?.display ?? "Ctrl Opt Cmd .") stops every running command and releases held keys.")]
+    }
+}

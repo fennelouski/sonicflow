@@ -1,0 +1,14 @@
+# Keyboard shortcuts
+
+| Shortcut | |
+|---|---|
+| Ctrl-Opt-Space | Open the command palette from any app (change it in Settings > Shortcuts) |
+| Ctrl-Opt-Cmd-period | Panic key: stop every running command and release held keys |
+| Cmd-K | Command palette, inside Patchbay |
+| Cmd-N | New command |
+| Cmd-Shift-N | New script |
+| Cmd-S | Save the command you're editing |
+| Cmd-R | Run the command you're editing |
+| Escape | Close the palette, cancel Learn |
+
+In the palette, Up and Down choose a command and Return runs it. Commands for the app in front are listed first.

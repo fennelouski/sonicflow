@@ -1,0 +1,40 @@
+#!/bin/bash
+# Builds Patchbay.app from source. macOS 14+, Xcode 15.3+ command line tools, Node 18+.
+#   scripts/build-app.sh            release build into build/Patchbay.app, ad-hoc signed
+#   SIGN_ID="Developer ID Application: …" scripts/build-app.sh   sign for distribution
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ROOT="$PWD"
+CONFIG="${CONFIG:-release}"
+OUT="$ROOT/build/Patchbay.app"
+
+echo "• Building the phone and tablet app"
+(cd Surfaces && npm ci --silent && npm run build --silent)
+
+echo "• Building Swift ($CONFIG)"
+swift build -c "$CONFIG" --product Patchbay
+BIN="$(swift build -c "$CONFIG" --show-bin-path)"
+
+echo "• Assembling $OUT"
+rm -rf "$OUT"
+mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
+cp "$BIN/Patchbay" "$OUT/Contents/MacOS/Patchbay"
+cp App/Info.plist "$OUT/Contents/Info.plist"
+VERSION="$(sed -n 's/.*version = "\(.*\)".*/\1/p' Engine/Library.swift | head -1)"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$OUT/Contents/Info.plist"
+if [ -n "${PROJECT_URL:-}" ]; then /usr/libexec/PlistBuddy -c "Set :PBProjectURL $PROJECT_URL" "$OUT/Contents/Info.plist"; fi
+
+RES="$OUT/Contents/Resources"
+cp -R Surfaces/dist "$RES/Surface"
+cp -R Packs "$RES/Packs"
+cp -R docs "$RES/Docs"
+mkdir -p "$RES/Fonts"
+# IBM Plex (OFL) is optional: put the .ttf/.otf files in third_party/fonts to bundle them. Without them the app uses the system font.
+if [ -d third_party/fonts ]; then cp third_party/fonts/*.[ot]tf "$RES/Fonts/" 2>/dev/null || true; fi
+# SwiftPM resource bundles (built-in themes and the like).
+for b in "$BIN"/*.bundle; do [ -e "$b" ] && cp -R "$b" "$RES/"; done
+
+echo "• Signing"
+codesign --force --deep --options runtime --sign "${SIGN_ID:--}" "$OUT"
+codesign --verify --deep --strict "$OUT"
+echo "Built $OUT ($VERSION)"

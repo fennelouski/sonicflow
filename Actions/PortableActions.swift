@@ -50,6 +50,12 @@ public enum PortableActions {
             ctx.set(name, v)
             return v
         }
+        r.register("state.set") { step, ctx in
+            guard let key = step["key"]?.stringValue, !key.isEmpty else { throw AutomationError.invalidStep("Name the state key.") }
+            let v = step["value"] ?? .bool(true)
+            ctx.engine.setState(key, v)
+            return v
+        }
         r.register("system.log") { step, ctx in
             ctx.log(step["message"]?.stringValue ?? "")
             return .null

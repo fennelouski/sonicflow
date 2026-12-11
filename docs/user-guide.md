@@ -1,0 +1,72 @@
+# User guide
+
+Patchbay runs commands in your DAW and every other Mac app. A command is a list of steps, such as "choose Track > New…, wait for the New Tracks window, set the format to Mono, click Create". You run a command from a deck button, a keyboard shortcut, a MIDI pad, the command palette, the menu bar or a paired phone.
+
+## The library
+
+Commands and decks live in a library folder: `~/Library/Application Support/Patchbay`. It has three layers:
+
+- **Personal**: yours. Anything you make goes here first.
+- **Team**: shared with a studio through a shared folder or a git repository. See Team and Sync below.
+- **Packs**: installed from a pack file. Read-only; duplicate a command to change it.
+
+When a personal command has the same ID as a team command, yours wins on your Mac. The library list marks it "Overrides team".
+
+Every file is plain JSON (or JavaScript for scripts), so you can read, diff and keep it in version control. See the command format.
+
+## Making a macro
+
+1. Press **New command** in the Library, or Cmd-N.
+2. Add steps with **Add step**. Each step is one action: click a menu item, click a button, type text, wait for a window, run a shell command and so on. The action reference lists them all.
+3. To point a step at a button or field, use **Pick on screen**: you get three seconds to hover over the control, and Patchbay records its role, label and position. Labels are tried first, so the step keeps working when a window moves.
+4. Press **Dry run** to check every step can find what it needs without clicking anything, then **Run**.
+
+Steps can retry, be optional, save their result with **Save as** for later steps (`{{name}}`), and nest inside **If**, **Repeat** and **For each** steps.
+
+**Inputs** ask for values when the command runs, such as a track name. Presets save a set of input values under a name, like "Backing vocal".
+
+## Step through
+
+**Step through** runs a command one step at a time. Before each step you choose Run, Skip or Stop. Use it to find which step fails, or to watch a new command the first time.
+
+## When a command fails
+
+The run log keeps every run. A failed run says where it stopped and why, in plain words: "Stopped at step 4 of 6. It was looking for the Create button in the New Tracks window and didn't find it after 3 seconds." It lists likely causes and, if Screen Recording is allowed, keeps a screenshot.
+
+The **Troubleshooting** screen also has health checks for permissions, hardware, the phone server and sync, and an **update check** that dry-runs every command after you update your DAW.
+
+The **panic key** (Ctrl-Opt-Cmd-period by default) stops everything and releases any held keys and mouse buttons.
+
+## Scripts
+
+When a macro isn't enough, make a script: **New script**, or Cmd-Shift-N. Scripts are JavaScript with the same actions as macros. See the script API.
+
+## Decks
+
+A deck is a grid of buttons for a Stream Deck, the menu bar, the floating strip or a phone. Make one on the **Decks** screen: choose a size that matches your hardware, click a key to give it a label, a command, an icon and a color. A key can open a sub-deck instead of running a command.
+
+**State rules** change a key's look while something is true, such as red while record is armed. A running command sets `command.<id>.running`; scripts set any key with `state.set(key, value)`.
+
+Give a deck an app and it shows up on your Stream Deck when that app comes to the front.
+
+## Triggers
+
+Triggers connect inputs to commands: keyboard shortcuts, MIDI notes and CCs, OSC addresses, Stream Deck keys and phone buttons. Press **Learn** and touch the key or pad. A trigger can work everywhere, in one app, or in windows whose title matches a pattern like `Mix: *`. The most specific one wins.
+
+Triggers stay on each Mac, because hardware differs by room. The screen warns when a shortcut is already used by macOS or by your DAW.
+
+## Phones and tablets
+
+On **Connections**, press **Pair**. Scan the QR code with the phone's camera, or open the address shown on the same Wi-Fi and enter the code. The phone shows your decks, a search box and transport buttons. Pairing is per device and can be revoked at any time. The connection is encrypted with this Mac's own certificate; the browser warns about it the first time, and the Connections screen shows its fingerprint so you can check.
+
+Other apps can run commands with OSC: send `/patchbay/run <command id>` to the port set on Connections.
+
+## Team and Sync
+
+A team library is a folder of commands and decks that several Macs share. Make one on the **Team** screen with a shared folder (iCloud Drive, Dropbox, Google Drive or a NAS) or a git repository, then **Invite someone**: they get a code or an invite file.
+
+Members use everything and propose changes; editors change team commands; admins also manage the brand kit and locked settings. When the same file changes on two Macs, both versions are kept until someone chooses on the **Sync** screen.
+
+## Command line
+
+`patchbay-cli` runs, lints and serves the same library from Terminal. Run it with no arguments for help.

@@ -249,6 +249,22 @@ final class RunnerTests: XCTestCase {
         XCTAssertTrue(r.all.isEmpty)
     }
 
+    func testCancelOneRun() async {
+        let c = Command(id: "C", name: "x", steps: [Step(action: "test.hang", ["timeoutMs": 30000]), rec("never")])
+        let (engine, r, host) = makeEngine([c]) { reg, _ in
+            reg.register("test.hang") { _, _ in try await Task.sleep(nanoseconds: 20_000_000_000); return .null }
+        }
+        let task = Task { await engine.run(commandID: "C") }
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        guard let id = engine.runningRecords.first?.id else { return XCTFail("not running") }
+        engine.cancel(runID: id)
+        let run = await task.value
+        XCTAssertEqual(run.status, .cancelled)
+        XCTAssertEqual(run.id, id)
+        XCTAssertTrue(host.released)
+        XCTAssertTrue(r.all.isEmpty)
+    }
+
     func testUnknownCommandAndAction() async {
         let (engine, _, _) = makeEngine([Command(id: "C", name: "x", steps: [Step(action: "nope.nothing")])])
         let missing = await engine.run(commandID: "MISSING")

@@ -106,6 +106,7 @@ const confirm = (question) => __call("input.confirm", { prompt: question }).then
 const run = (command, inputs) => __call("flow.runCommand", __clean({ command, inputs }));
 const action = (name, params) => __call(name, params);
 const log = { info: (m) => __log("info", String(m)), warn: (m) => __log("warn", String(m)), error: (m) => __log("error", String(m)) };
+const state = { set: (key, value) => __call("state.set", { key: String(key), value: value === undefined ? true : value }) };
 const vars = { get: (k) => { const v = __getVar(String(k)); return v === "" ? undefined : JSON.parse(v); }, set: (k, v) => __setVar(String(k), JSON.stringify(v === undefined ? null : v)) };
 """#
 }

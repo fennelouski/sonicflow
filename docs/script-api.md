@@ -1,0 +1,52 @@
+# Script API
+
+Scripts are JavaScript, run in JavaScriptCore inside the app. Every function returns a promise; use `await`. Scripts can do everything a macro can, plus loops, logic and text handling. Types for editors are in `ScriptAPI/types/automation.d.ts`.
+
+```js
+const daw = app("com.avid.ProTools");
+await daw.activate();
+await daw.menu("Track", "New...").click();
+const dialog = await daw.window("New Tracks").wait({ timeoutMs: 3000 });
+await dialog.popUp("Track Format").select("Mono");
+await dialog.button("Create").click();
+await keys.type(input.trackName ?? "Lead Vox");
+await keys.press("return");
+```
+
+## Apps, windows and controls
+
+- `app(bundleID)`: `activate()`, `launch()`, `quit()`, `isRunning()`, `menu(...path)`, `window(title)`, `windows()`, `press(key)`, `type(text)`.
+- `menu(...)`: `click()`, `isEnabled()`, `isChecked()`.
+- `window(title)`: `wait()`, `focus()`, `close()`, `move(x, y)`, `resize(w, h)`, and the control finders below.
+- Control finders on an app or window: `button(label)`, `popUp(label)`, `checkBox(label)`, `radio(label)`, `textField(label)`, `slider(label)`, `text(label)`, `tab(label)`, `element({ role, label, identifier, path, index })`.
+- Controls: `click()`, `doubleClick()`, `rightClick()`, `set(value)`, `select(value)`, `get()`, `exists()`, `scrollTo()`, `wait()`, `waitGone()`.
+
+## Input
+
+- `keys.press("cmd+shift+n")`, `keys.type(text)`, `keys.hold(key)`, `keys.release(key)`.
+- `mouse.click(x, y)`, `mouse.move(x, y)`, `mouse.drag(x1, y1, x2, y2)`, `mouse.scroll(dx, dy)`.
+
+## Files and the system
+
+- `files.copy(path, to)`, `files.move(path, to)`, `files.rename(path, to)`, `files.exists(path)`, `files.list(path, pattern)`, `files.zip(path, to)`, `files.reveal(path)`.
+- `clipboard.get()`, `clipboard.set(text)`.
+- `shell(command)`, `appleScript(source)`, `openURL(url)`, `notify(message, title)`.
+- `midi.note(note, options)`, `midi.cc(cc, value, options)`, `osc.send(host, port, address, ...args)`.
+
+Packs that use `shell`, `appleScript` or the network are reviewed once before their first run.
+
+## Asking and waiting
+
+- `prompt(question, default)`, `choose(question, options)`, `confirm(question)`.
+- `wait(ms)`.
+
+## Other commands, variables and state
+
+- `run(commandID, inputs)` runs another command and waits for it.
+- `action(name, params)` runs any action from the action reference.
+- `input` holds the command's inputs and per-Mac variables.
+- `vars.get(name)`, `vars.set(name, value)` share values with macro steps.
+- `state.set(key, value)` changes state that deck buttons react to.
+- `log.info`, `log.warn`, `log.error` write to the run log.
+
+Each call shows up in the run log as a step, so a script failure reads like a macro failure: which call, what it was looking for, and why it stopped.

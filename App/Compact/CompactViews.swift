@@ -1,0 +1,334 @@
+import SwiftUI
+import AppKit
+import Engine
+import Sync
+
+/// Gives compact windows, which live outside the main window, the current palette.
+struct Themed<Content: View>: View {
+    @Environment(AppModel.self) var model
+    @ViewBuilder var content: Content
+    var body: some View {
+        let pal = model.currentPalette
+        content.environment(\.palette, pal).preferredColorScheme(pal.isDark ? .dark : .light)
+    }
+}
+
+extension AppModel {
+    /// The keyboard shortcut assigned to a command, for display.
+    func shortcut(for commandID: String) -> String? {
+        for t in library.triggers where t.enabled && t.commandID == commandID {
+            if case .hotkey(let k) = t.input { return k.display }
+        }
+        return nil
+    }
+
+    /// Commands run most recently, newest first, without repeats.
+    func recentCommands(limit: Int) -> [Command] {
+        var seen = Set<String>(), out: [Command] = []
+        for r in runs where !r.dryRun && !seen.contains(r.commandID) {
+            seen.insert(r.commandID)
+            if let c = library.command(r.commandID) { out.append(c) }
+            if out.count == limit { break }
+        }
+        if out.count < limit {
+            for c in library.sortedCommands where c.favorite && !seen.contains(c.id) { out.append(c); if out.count == limit { break } }
+        }
+        return out
+    }
+
+    /// The deck for the front app, or the first top-level deck.
+    var currentDeck: Deck? {
+        let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let top = library.sortedDecks.filter { $0.parentID == nil }
+        return top.first { $0.app == front } ?? top.first { $0.app == prefs.daws.first.flatMap(AppNames.bundleID(forName:)) } ?? top.first
+    }
+}
+
+// MARK: Menu bar popover
+
+struct MenuBarPopover: View {
+    @Environment(AppModel.self) var model
+    var body: some View { Themed { MenuBarContent() } }
+}
+
+private struct MenuBarContent: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Environment(\.openWindow) var openWindow
+    @State private var query = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PBTextField("Search commands", text: $query)
+            if query.isEmpty {
+                MonoLabel("Recent")
+                VStack(spacing: 0) {
+                    ForEach(model.recentCommands(limit: 4), id: \.id) { c in commandRow(c) }
+                    if model.recentCommands(limit: 1).isEmpty { Muted("Commands you run show up here.", size: 13).padding(.vertical, 6) }
+                }
+                if let deck = model.currentDeck {
+                    MonoLabel("\(deck.name) deck")
+                    MiniDeck(deck: deck, columns: min(deck.columns, 4), limit: 8)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(model.library.search(query, limit: 8).filter { $0.kind == .command }) { r in
+                        if let c = model.library.command(r.id) { commandRow(c) }
+                    }
+                }
+            }
+            if !model.running.isEmpty {
+                ForEach(model.running) { r in RunningRow(run: r) }
+            }
+            Rectangle().fill(p.border).frame(height: 1)
+            HStack(spacing: 12) {
+                syncLabel
+                Spacer()
+                if let daw = model.prefs.daws.first { Text(daw).font(p.ui(12)).foregroundStyle(p.muted) }
+                Button("Open") { open(.library) }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent)
+                Button("Settings") { open(.settings) }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent)
+            }
+        }
+        .padding(16)
+        .frame(width: 340)
+        .background(p.background)
+    }
+
+    func commandRow(_ c: Command) -> some View {
+        Hover { h in
+            Button { model.run(c.id, trigger: "Menu bar") } label: {
+                HStack {
+                    Text(c.name).font(p.ui(14)).foregroundStyle(p.text)
+                    Spacer()
+                    if let s = model.shortcut(for: c.id) { Text(s).font(p.mono(11)).foregroundStyle(p.muted) }
+                }
+                .padding(.horizontal, 8).padding(.vertical, 7)
+                .background(h ? p.surface : .clear, in: RoundedRectangle(cornerRadius: 6))
+                .contentShape(Rectangle())
+            }.buttonStyle(.plain)
+        }
+    }
+
+    var syncLabel: some View {
+        let s = model.syncStatus
+        let color: Color = {
+            switch s { case .synced: return p.ok; case .error: return p.error; case .conflict: return p.accent; default: return p.muted }
+        }()
+        return HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(model.conflicts.isEmpty ? s.label : SyncStatus.conflict(model.conflicts.count).label).font(p.ui(12)).foregroundStyle(p.muted)
+        }
+    }
+
+    func open(_ screen: Screen) {
+        model.screen = screen
+        openWindow(id: "main")
+        NSApp.activate()
+    }
+}
+
+/// A small grid of deck keys that run on click.
+struct MiniDeck: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let deck: Deck
+    var columns: Int
+    var limit: Int
+
+    var body: some View {
+        let state = model.engine.state
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 6) {
+            ForEach(Array(deck.buttons.sorted { $0.position < $1.position }.prefix(limit))) { b in
+                let r = b.resolved(with: state)
+                Button { press(b) } label: {
+                    Text(r.label).font(p.ui(12, .semibold)).lineLimit(1)
+                        .foregroundStyle(r.textColor.map { Color(hex: $0) } ?? p.text)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(r.color.map { Color(hex: $0) } ?? p.surface, in: RoundedRectangle(cornerRadius: p.radius))
+                        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.border))
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    func press(_ b: DeckButton) {
+        if let c = b.commandID { model.run(c, trigger: "Deck \(deck.name)") }
+    }
+}
+
+// MARK: Command palette
+
+struct CommandPalette: View {
+    @Environment(AppModel.self) var model
+    var close: () -> Void
+    var body: some View { Themed { PaletteContent(close: close) } }
+}
+
+private struct PaletteContent: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    var close: () -> Void
+    @State private var query = ""
+    @State private var index = 0
+    @FocusState private var focused: Bool
+
+    var results: [Command] {
+        if query.isEmpty { return model.recentCommands(limit: 8) + model.library.sortedCommands.filter { c in !model.recentCommands(limit: 8).contains { $0.id == c.id } }.prefix(8) }
+        let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        // Commands for the front app rank first among equal matches.
+        return model.library.search(query, limit: 30).filter { $0.kind == .command }
+            .compactMap { model.library.command($0.id) }
+            .enumerated().sorted { a, b in
+                let fa = a.element.app == front, fb = b.element.app == front
+                return fa != fb ? fa : a.offset < b.offset
+            }.map(\.element)
+    }
+
+    var body: some View {
+        let list = Array(results.prefix(12))
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").foregroundStyle(p.muted)
+                TextField("Run a command", text: $query)
+                    .textFieldStyle(.plain).font(p.ui(18)).foregroundStyle(p.text)
+                    .focused($focused)
+                    .onSubmit { runSelected(list) }
+                    .onChange(of: query) { index = 0 }
+            }
+            .padding(.horizontal, 16).frame(height: 56)
+            Rectangle().fill(p.border).frame(height: 1)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 2) {
+                        ForEach(Array(list.enumerated()), id: \.element.id) { i, c in
+                            Button { index = i; runSelected(list) } label: {
+                                HStack {
+                                    Text(c.name).font(p.ui(14, i == index ? .semibold : .regular)).foregroundStyle(p.text)
+                                    Spacer()
+                                    Text(sourceLabel(c)).font(p.ui(12)).foregroundStyle(p.muted)
+                                    if i == index { Text("Return").font(p.mono(11)).foregroundStyle(p.muted) }
+                                }
+                                .padding(.horizontal, 12).padding(.vertical, 9)
+                                .background(i == index ? p.surface : .clear, in: RoundedRectangle(cornerRadius: 7))
+                                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(i == index ? p.accent : .clear))
+                                .contentShape(Rectangle())
+                            }.buttonStyle(.plain).id(i)
+                        }
+                        if list.isEmpty { Muted("No command matches.", size: 13).padding(16) }
+                    }.padding(8)
+                }
+                .onChange(of: index) { proxy.scrollTo(index) }
+            }
+        }
+        .background(p.background, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.border))
+        .onAppear { query = ""; index = 0; focused = true }
+        .onKeyPress(.downArrow) { index = min(index + 1, max(list.count - 1, 0)); return .handled }
+        .onKeyPress(.upArrow) { index = max(index - 1, 0); return .handled }
+        .onKeyPress(.escape) { close(); return .handled }
+    }
+
+    func sourceLabel(_ c: Command) -> String {
+        if let item = model.library.commands[c.id], case .team = item.layer { return "Team" }
+        return c.app.map(AppNames.display) ?? ""
+    }
+
+    func runSelected(_ list: [Command]) {
+        guard list.indices.contains(index) else { return }
+        let c = list[index]
+        close()
+        // Give focus back to the app the person was in before the command starts sending keys.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { model.run(c.id, trigger: "Palette") }
+    }
+}
+
+// MARK: Floating strip
+
+struct FloatingStrip: View {
+    var body: some View { Themed { StripContent() } }
+}
+
+private struct StripContent: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+
+    var commands: [Command] {
+        let picked = model.prefs.stripCommands.compactMap(model.library.command)
+        if !picked.isEmpty { return picked }
+        let front = model.prefs.daws.first.flatMap(AppNames.bundleID(forName:))
+        return Array(model.library.sortedCommands.filter { $0.favorite || $0.app == front }.prefix(4))
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(commands.prefix(5), id: \.id) { c in
+                Button { model.run(c.id, trigger: "Floating strip") } label: {
+                    Text(shortName(c)).font(p.ui(13, .semibold)).foregroundStyle(p.text).lineLimit(1)
+                        .padding(.horizontal, 12).frame(minHeight: 40)
+                        .background(p.surface, in: RoundedRectangle(cornerRadius: p.radius))
+                        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.border))
+                }.buttonStyle(.plain).help(c.name)
+            }
+            Menu("More") {
+                ForEach(model.library.sortedCommands.prefix(30), id: \.id) { c in
+                    Button(c.name) { model.run(c.id, trigger: "Floating strip") }
+                }
+                Divider()
+                Button("Hide strip") { model.prefs.showFloatingStrip = false }
+            }
+            .menuStyle(.borderlessButton).fixedSize()
+            .padding(.horizontal, 12).frame(minHeight: 40)
+            .background(p.surface, in: RoundedRectangle(cornerRadius: p.radius))
+        }
+        .padding(8)
+        .background(p.background.opacity(0.96), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.border))
+    }
+
+    func shortName(_ c: Command) -> String {
+        c.name.count <= 12 ? c.name : String(c.name.split(separator: " ").first ?? Substring(c.name))
+    }
+}
+
+// MARK: Running indicator
+
+struct RunningIndicator: View {
+    var body: some View { Themed { IndicatorContent() } }
+}
+
+private struct IndicatorContent: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(model.running.prefix(2)) { r in RunningRow(run: r) }
+        }
+        .padding(12)
+        .background(p.background, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.accent))
+    }
+}
+
+/// "Batch bounce. Step 7 of 12. Bouncing Mix v3 Instrumental. Stop"
+struct RunningRow: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let run: RunRecord
+
+    var body: some View {
+        let current = run.steps.last { $0.status == .running } ?? run.steps.last
+        let done = run.steps.filter { $0.status != .running && $0.status != .pending }.count
+        HStack(spacing: 10) {
+            ProgressView(value: Double(done), total: Double(max(run.totalSteps, 1))).progressViewStyle(.circular).controlSize(.small)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(run.commandName).font(p.ui(14, .semibold)).foregroundStyle(p.text).lineLimit(1)
+                Text("Step \(min(done + 1, run.totalSteps)) of \(run.totalSteps).\(current.map { " \($0.summary)." } ?? "")")
+                    .font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
+            }
+            Spacer()
+            Button("Stop") { model.engine.cancel(runID: run.id) }.buttonStyle(.pbSmall)
+        }
+    }
+}

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleExecutable</key><string>Patchbay</string>
+	<key>CFBundleIdentifier</key><string>org.patchbay.Patchbay</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>Patchbay</string>
+	<key>CFBundleDisplayName</key><string>Patchbay</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>0.1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>14.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Commands that use AppleScript steps control other apps on your behalf. You're asked once per app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Only used for voice commands, when you turn them on.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Paired phones and tablets on this network connect to this Mac to show your decks and run commands.</string>
+	<!-- Set to the public repository URL at release time to turn on community links in Help. -->
+	<key>PBProjectURL</key><string></string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key><string>Patchbay Pack</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Owner</string>
+			<key>LSItemContentTypes</key><array><string>org.patchbay.pack</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>Patchbay Team Invite</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Owner</string>
+			<key>LSItemContentTypes</key><array><string>org.patchbay.invite</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>AppleScript</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key><array><string>com.apple.applescript.text</string><string>com.apple.applescript.script</string></array>
+		</dict>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key><string>org.patchbay.pack</string>
+			<key>UTTypeDescription</key><string>Patchbay Pack</string>
+			<key>UTTypeConformsTo</key><array><string>public.zip-archive</string></array>
+			<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>patchbaypack</string></array></dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key><string>org.patchbay.invite</string>
+			<key>UTTypeDescription</key><string>Patchbay Team Invite</string>
+			<key>UTTypeConformsTo</key><array><string>public.json</string></array>
+			<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>patchbayinvite</string></array></dict>
+		</dict>
+	</array>
+</dict>
+</plist>

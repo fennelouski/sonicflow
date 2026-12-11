@@ -193,6 +193,7 @@ public enum StepDescriber {
         case "system.log": return "Log \"\(s("message"))\""
         case "system.shell": return "Run shell command"
         case "system.setVariable": return "Set \(s("name"))"
+        case "state.set": return "Set state \(s("key"))"
         case "files.zip": return "Zip \((s("path") as NSString).lastPathComponent)"
         case "files.list": return "List files in \((s("path") as NSString).lastPathComponent)"
         case "input.prompt": return "Ask \"\(s("prompt"))\""

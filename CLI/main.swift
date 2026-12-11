@@ -25,6 +25,7 @@ Commands:
                              Write a pack with these decks and commands (and what they use)
   import-applescript <file> [--name NAME]
                              Convert an AppleScript into a command in the personal library
+  actions [--markdown]       List every built-in action and its settings
 
 Options:
   --library <path>           Library folder (default: \(Library.defaultRoot.path))
@@ -65,6 +66,15 @@ func fail(_ message: String) -> Never {
 let root = option("--library").map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) } ?? Library.defaultRoot
 guard let verb = args.first else { print(usage); exit(0) }
 args.removeFirst()
+
+if verb == "actions" {
+    if args.contains("--markdown") {
+        print(ActionReference.markdown())
+    } else {
+        for a in ActionCatalog.all { print("\(a.name.padding(toLength: 24, withPad: " ", startingAt: 0)) \(a.summary)\(a.release == "V1" ? "" : " (\(a.release))")") }
+    }
+    exit(0)
+}
 
 let workspace: Workspace
 do { workspace = try Workspace(root: root, host: TerminalHost()) } catch { fail("Can't open the library at \(root.path): \(error)") }

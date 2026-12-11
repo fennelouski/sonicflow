@@ -1,0 +1,297 @@
+import SwiftUI
+import AppKit
+import ApplicationServices
+import Engine
+import Actions
+import ScriptAPI
+
+// MARK: Script editor
+
+struct ScriptEditor: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Binding var source: String
+    let locked: Bool
+    @State private var problem: String?
+    @State private var checked = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TextEditor(text: $source)
+                .font(p.mono(13))
+                .scrollContentBackground(.hidden)
+                .padding(12)
+                .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(problem == nil ? p.border : p.error))
+                .disabled(locked)
+                .onChange(of: source) { _, _ in checked = false }
+            HStack {
+                Button("Check") { problem = JSRunner.check(source); checked = true }.buttonStyle(.pb)
+                if checked { problem == nil ? AnyView(Tag("No errors", .ok)) : AnyView(Text(problem!).font(p.ui(13)).foregroundStyle(p.error)) }
+                Spacer()
+                LinkButton("Script API reference") { model.openHelp("script-api") }
+            }
+            Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName.", size: 12)
+        }
+        .padding(20)
+    }
+}
+
+// MARK: Inputs
+
+struct InputsEditor: View {
+    @Environment(\.palette) var p
+    @Binding var inputs: [CommandInput]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Muted("Inputs are asked for when the command runs. Use them in steps as {{key}}. Presets can fill them in.", size: 13)
+                ForEach(Array(inputs.enumerated()), id: \.offset) { i, input in
+                    Card {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                FieldLabel("Question")
+                                PBTextField("Track name", text: Binding(get: { inputs[i].prompt }, set: { inputs[i].prompt = $0 }))
+                            }
+                            VStack(alignment: .leading, spacing: 4) {
+                                FieldLabel("Key")
+                                PBTextField("trackName", text: Binding(get: { inputs[i].key }, set: { inputs[i].key = $0 }), mono: true)
+                            }.frame(width: 160)
+                        }
+                        HStack {
+                            Picker("Type", selection: Binding(get: { inputs[i].type }, set: { inputs[i].type = $0 })) {
+                                ForEach([CommandInput.InputType.text, .number, .choice, .bool, .file], id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                            }.frame(width: 180)
+                            PBTextField("Default", text: Binding(get: { inputs[i].defaultValue?.stringValue ?? "" },
+                                                                 set: { inputs[i].defaultValue = $0.isEmpty ? nil : .string($0) }))
+                            Button("Remove", role: .destructive) { inputs.remove(at: i) }.buttonStyle(.pbSmall)
+                        }
+                        if input.type == .choice {
+                            PBTextField("Options, separated by commas", text: Binding(get: { inputs[i].options.joined(separator: ", ") },
+                                                                                       set: { inputs[i].options = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } }))
+                        }
+                    }
+                }
+                Button { inputs.append(CommandInput(key: "value\(inputs.count + 1)", prompt: "Value")) } label: { Label("Add input", systemImage: "plus") }.buttonStyle(.pb)
+            }
+            .padding(20)
+        }
+    }
+}
+
+// MARK: Settings
+
+struct CommandSettings: View {
+    @Environment(\.palette) var p
+    @Binding var command: Command
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    FieldLabel("App")
+                    AppField(value: Binding(get: { command.app ?? "" }, set: { command.app = $0.isEmpty ? nil : $0 }), placeholder: "Any app")
+                    Muted("Commands for one app queue behind each other, so two never fight over the same window.", size: 12)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    FieldLabel("Description")
+                    PBTextField("What it does", text: Binding(get: { command.summary ?? "" }, set: { command.summary = $0.isEmpty ? nil : $0 }))
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    FieldLabel("Tags")
+                    PBTextField("tracking, vocals", text: Binding(get: { command.tags.joined(separator: ", ") },
+                                                                set: { command.tags = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }))
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    FieldLabel("Needs app version")
+                    PBTextField(">=2024.3", text: Binding(get: { command.requires?.appVersion ?? "" },
+                                                         set: { command.requires = $0.isEmpty ? nil : Requirements(appVersion: $0) }), mono: true)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    FieldLabel("If a step fails")
+                    Picker("If a step fails", selection: Binding(get: { onErrorTag }, set: { setOnError($0) })) {
+                        Text("Stop").tag("stop")
+                        Text("Keep going").tag("continue")
+                        Text("Run a cleanup command").tag("cleanup")
+                    }.labelsHidden().pickerStyle(.radioGroup)
+                    if case .cleanup(let id) = command.onError {
+                        PBTextField("Cleanup command ID", text: Binding(get: { id }, set: { command.onError = .cleanup(commandID: $0) }), mono: true)
+                    }
+                }
+                CheckRow("Changes the session. Save first, so it can be undone.", isOn: $command.destructive)
+                CheckRow("Favorite", isOn: $command.favorite)
+                Muted("ID \(command.id) · version \(command.version)", size: 12)
+            }
+            .padding(20)
+        }
+    }
+
+    var onErrorTag: String {
+        switch command.onError { case .stop: return "stop"; case .continue: return "continue"; case .cleanup: return "cleanup" }
+    }
+    func setOnError(_ t: String) {
+        switch t {
+        case "continue": command.onError = .continue
+        case "cleanup": command.onError = .cleanup(commandID: "")
+        default: command.onError = .stop
+        }
+    }
+}
+
+// MARK: History
+
+struct CommandHistory: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let command: Command
+
+    var body: some View {
+        let versions = model.library.history(forCommand: command.id)
+        let runs = model.runs.filter { $0.commandID == command.id }.prefix(20)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Card(padding: 6) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Row(divider: false) { SectionTitle("Saved versions"); Spacer(); Muted("Last \(Library.historyLimit) are kept", size: 12) }
+                        ForEach(versions, id: \.self) { url in
+                            Row {
+                                Text(url.deletingPathExtension().lastPathComponent).font(p.mono(13)).foregroundStyle(p.text)
+                                Spacer()
+                                Button("Restore") {
+                                    do { try model.library.restore(commandID: command.id, from: url); model.reload() }
+                                    catch { model.toast = "Couldn't restore: \(error.localizedDescription)" }
+                                }.buttonStyle(.pbSmall)
+                            }
+                        }
+                        if versions.isEmpty { Row { Muted("No earlier versions yet.", size: 13) } }
+                    }.padding(.horizontal, 10)
+                }
+                Card(padding: 6) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Row(divider: false) { SectionTitle("Recent runs") }
+                        ForEach(Array(runs), id: \.id) { r in
+                            Row {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(r.headline).font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                                    Text("\(r.startedAt.formatted(date: .abbreviated, time: .standard)) · \(r.trigger ?? "")").font(p.ui(12)).foregroundStyle(p.muted)
+                                }
+                                Spacer()
+                                Tag(statusText(r.status), statusKind(r.status))
+                            }
+                        }
+                        if runs.isEmpty { Row { Muted("Not run yet.", size: 13) } }
+                    }.padding(.horizontal, 10)
+                }
+                let used = model.library.usedBy(command.id)
+                if !used.isEmpty {
+                    Card {
+                        SectionTitle("Used by")
+                        ForEach(Array(used.enumerated()), id: \.offset) { _, ref in Text(String(describing: ref)).font(p.ui(13)).foregroundStyle(p.muted) }
+                    }
+                }
+            }
+            .padding(20)
+        }
+    }
+}
+
+// MARK: Run log panel (Studio's third column)
+
+struct RunLogPanel: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                MonoLabel("Run log").padding(.bottom, 8)
+                ForEach(model.running + model.runs.prefix(40), id: \.id) { r in
+                    Row(divider: true) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(r.commandName).font(p.ui(14, .semibold)).foregroundStyle(p.text).lineLimit(1)
+                            Text(r.headline).font(p.ui(12)).foregroundStyle(p.muted)
+                        }
+                        Spacer()
+                        Tag(statusText(r.status), statusKind(r.status))
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.selectedCommandID = r.commandID }
+                }
+            }
+            .padding(16)
+        }
+        .background(p.sidebar)
+    }
+}
+
+// MARK: UI inspector
+
+/// Reads the control under the pointer, for building targets.
+enum UIInspector {
+    /// `point` in AppKit screen coordinates (origin bottom-left).
+    static func element(at point: NSPoint) -> AXNode? {
+        guard let screen = NSScreen.screens.first else { return nil }
+        let y = screen.frame.maxY - point.y
+        var el: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(y), &el) == .success, let el else { return nil }
+        return AXNode(el)
+    }
+
+    /// The most stable description: role and label, with the window and an index path as fallbacks.
+    static func target(for node: AXNode) -> Target {
+        var t = Target()
+        if let role = node.role { t.role = role.hasPrefix("AX") ? String(role.dropFirst(2)).prefix(1).lowercased() + String(role.dropFirst(3)) : role }
+        t.label = node.bestLabel
+        t.identifier = node.identifier
+        if let found = AXFinder.path(of: node) {
+            t.window = found.window
+            if t.label == nil && t.identifier == nil { t.path = found.path }
+        }
+        return t
+    }
+}
+
+/// A live view of what's under the pointer. Opened from Library and Troubleshooting.
+struct InspectorWindow: View {
+    @Environment(\.palette) var p
+    @State private var info: [(String, String)] = []
+    @State private var target = Target()
+    let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            MonoLabel("UI inspector")
+            Muted("Point at any control. This shows how commands will find it.", size: 13)
+            if !AXIsProcessTrusted() {
+                Button("Allow Accessibility") { Permission.accessibility.request() }.buttonStyle(.pbPrimary)
+            }
+            ForEach(Array(info.enumerated()), id: \.offset) { _, pair in
+                let (k, v) = pair
+                HStack(alignment: .top) {
+                    Text(k).font(p.mono(12)).foregroundStyle(p.muted).frame(width: 90, alignment: .leading)
+                    Text(v).font(p.mono(12)).foregroundStyle(p.text).textSelection(.enabled)
+                }
+            }
+            Text(target.plainDescription).font(p.ui(14, .semibold)).foregroundStyle(p.text)
+            Button("Copy as step") {
+                let step = Step(action: "ui.click", ["target": target.toJSON()])
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString((try? JSONValue.encodeString(.object(step.json), pretty: true)) ?? "", forType: .string)
+            }.buttonStyle(.pb)
+        }
+        .padding(16)
+        .frame(width: 380)
+        .background(p.background)
+        .onReceive(timer) { _ in refresh() }
+    }
+
+    func refresh() {
+        guard AXIsProcessTrusted(), let node = UIInspector.element(at: NSEvent.mouseLocation) else { return }
+        let t = UIInspector.target(for: node)
+        target = t
+        info = [("Role", node.role ?? "-"), ("Label", node.bestLabel ?? "-"), ("Identifier", node.identifier ?? "-"),
+                ("Window", t.window ?? "-"), ("Value", node.value.stringValue ?? node.value.doubleValue.map { String($0) } ?? "-"),
+                ("Path", AXFinder.path(of: node).map { $0.path.map(String.init).joined(separator: ".") } ?? "-"),
+                ("Actions", node.actions.joined(separator: ", "))]
+    }
+}

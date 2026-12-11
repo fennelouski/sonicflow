@@ -280,6 +280,13 @@ public final class Engine: @unchecked Sendable {
         return result
     }
 
+    /// Stops one run, such as from the running indicator's Stop button. Held keys are released.
+    public func cancel(runID: String) {
+        let task = locked { activeTasks[runID] }
+        task?.cancel()
+        host.releaseHeldInputs()
+    }
+
     /// Panic key: stops every running command, clears the queue and releases any held keys.
     public func panic() {
         lock.lock()

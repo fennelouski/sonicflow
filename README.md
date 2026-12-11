@@ -1,0 +1,62 @@
+# Patchbay
+
+Macros, decks and control surfaces for your DAW and every other Mac app. Free and open source, with no account, no subscription and nothing that stops working when you're offline.
+
+*Patchbay is a working name.*
+
+- **Commands**: macros built from steps (menus, buttons, keys, waits, files, shell, AppleScript, MIDI, OSC), or JavaScript scripts with the same actions.
+- **Decks**: grids of buttons for Stream Deck, the menu bar, a floating strip, and phones and tablets on the same Wi-Fi.
+- **Triggers**: keyboard shortcuts, MIDI, OSC, Stream Deck keys and phone buttons, scoped to an app or window.
+- **Clear failures**: every run is logged; a failed run says which step stopped, what it was looking for, and what to try.
+- **Teams**: share a library through a shared folder or git, with roles, reviews, conflicts you resolve by choosing, and a brand kit.
+- **Plain files**: commands, decks, themes and packs are JSON you can read, diff and keep in version control.
+
+## Layout
+
+| Folder | |
+|---|---|
+| `Engine` | Command format, library layers, runner, run log, search. Portable. |
+| `Actions` | Portable actions (files, shell, flow, variables), and `Actions/Mac`: Accessibility, menus, keys, mouse, windows, MIDI out. |
+| `Triggers` | Trigger resolution, OSC listener, Stream Deck protocol, and `Triggers/Mac`: hotkeys, MIDI in, Stream Deck over HID. |
+| `Server` | The local HTTPS and WebSocket server for phones and tablets, with pairing. |
+| `Sync` | Shared folder watching, git sync, conflict detection, team invites. |
+| `Themes` | Theme format, built-in themes, contrast checks. |
+| `ScriptAPI` | The JavaScript API and its JavaScriptCore runner. |
+| `Core` | Ties the above together; packs. Shared by the app and the CLI. |
+| `App` | The SwiftUI Mac app. |
+| `CLI` | `patchbay-cli`: run, lint, serve, import and export from Terminal. |
+| `Surfaces` | The phone and tablet web app (TypeScript, no framework). |
+| `Packs` | Starter packs. |
+| `docs` | User guide, command format, script API, action reference, packs, themes, migration. Bundled into the app's Help. |
+
+## Building
+
+The app needs macOS 14 and Xcode 15.3 or later. Everything except `App` and the `*/Mac` folders also builds and tests on Linux.
+
+```
+swift test                 # engine, triggers, server, sync, themes, core
+scripts/build-app.sh       # build/Patchbay.app (macOS)
+cd Surfaces && npm ci && npm run build
+node Tests/ScriptAPI/prelude.test.js
+node Tests/Surface/e2e.js  # needs Playwright
+```
+
+To bundle IBM Plex, put its `.ttf` or `.otf` files in `third_party/fonts`; without them the app uses the system font.
+
+## Command line
+
+```
+swift run patchbay-cli list
+swift run patchbay-cli run "New vocal track" --dry-run
+swift run patchbay-cli lint Packs
+swift run patchbay-cli serve --pair
+swift run patchbay-cli actions --markdown > docs/actions.md
+```
+
+## Status
+
+Version 0.1.0. The V1 feature set from the product requirements is in place: library and editors, run log and troubleshooting, triggers, Stream Deck, phone surfaces, teams and sync, themes and brand kits, packs and AppleScript import. Voice commands, the assistant, direct delivery integrations, local-network sync and the free-layout surface designer are later versions and are marked that way in the app.
+
+## License
+
+Not chosen yet: MIT or GPL, still an open question in the product requirements. Until a license file is added, no license is granted.

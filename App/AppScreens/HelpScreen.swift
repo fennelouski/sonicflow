@@ -1,0 +1,212 @@
+import SwiftUI
+import AppKit
+import Engine
+
+/// Help articles ship in the app bundle as Markdown (Resources/Docs), the same files as the repository's docs folder.
+enum Docs {
+    struct Article: Identifiable, Hashable {
+        var id: String { file }
+        var file: String
+        var title: String
+        var summary: String
+    }
+
+    static let guides: [Article] = [
+        Article(file: "user-guide", title: "User guide", summary: "Macros, decks, triggers and surfaces."),
+        Article(file: "migration", title: "Migration guide", summary: "Bring over AppleScripts and rebuild your decks."),
+        Article(file: "script-api", title: "Script API reference", summary: "Every action, with examples."),
+        Article(file: "packs", title: "Making packs", summary: "Bundle commands, decks and icons to share."),
+        Article(file: "themes", title: "Themes and brand kits", summary: "Restyle the app for yourself or your studio."),
+        Article(file: "shortcuts", title: "Keyboard shortcuts", summary: "Palette, panic key and editor shortcuts."),
+    ]
+
+    static var folder: URL? {
+        if let u = Bundle.main.resourceURL?.appendingPathComponent("Docs"), FileManager.default.fileExists(atPath: u.path) { return u }
+        // Running from a source checkout.
+        var dir = Bundle.main.bundleURL
+        for _ in 0..<6 {
+            let d = dir.appendingPathComponent("docs")
+            if FileManager.default.fileExists(atPath: d.appendingPathComponent("user-guide.md").path) { return d }
+            dir.deleteLastPathComponent()
+        }
+        return nil
+    }
+
+    static func text(_ file: String) -> String? {
+        guard let url = folder?.appendingPathComponent(file + ".md") else { return nil }
+        return try? String(contentsOf: url, encoding: .utf8)
+    }
+
+    /// Paragraph-level hits for a search, across every article.
+    static func search(_ query: String) -> [(Article, String)] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return [] }
+        var out: [(Article, String)] = []
+        for a in guides {
+            guard let t = text(a.file) else { continue }
+            for para in t.components(separatedBy: "\n\n") where para.localizedCaseInsensitiveContains(q) {
+                out.append((a, para.trimmingCharacters(in: .whitespacesAndNewlines)))
+                if out.count > 40 { return out }
+            }
+        }
+        return out
+    }
+}
+
+struct HelpScreen: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var query = ""
+    @State private var showTour = false
+
+    var body: some View {
+        if let topic = model.helpTopic {
+            ArticleView(file: topic) { model.helpTopic = nil }
+        } else {
+            Page(eyebrow: nil, title: "Help") {
+                HStack {
+                    PBTextField("Search help", text: $query).frame(width: 280)
+                }
+            } content: {
+                if !query.isEmpty { results } else { home }
+            }
+            .sheet(isPresented: $showTour) {
+                VStack { TourStep(done: { showTour = false }) }.padding(28).frame(width: 640).background(p.background)
+            }
+        }
+    }
+
+    var results: some View {
+        let hits = Docs.search(query)
+        return VStack(alignment: .leading, spacing: 0) {
+            if hits.isEmpty { Row { Muted("Nothing found for \u{201C}\(query)\u{201D}. Try fewer words.") } }
+            ForEach(Array(hits.enumerated()), id: \.offset) { _, hit in
+                Button { model.helpTopic = hit.0.file } label: {
+                    Row {
+                        VStack(alignment: .leading, spacing: 4) {
+                            MonoLabel(hit.0.title)
+                            Text(hit.1.replacingOccurrences(of: "#", with: "").prefix(240)).font(p.ui(14)).foregroundStyle(p.text).lineLimit(3)
+                        }
+                        Spacer()
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    var home: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Card {
+                HStack { SectionTitle("Describe what you want to automate"); Tag("Later version") }
+                Muted("The assistant builds a command from plain language, or finishes a script you started. It runs on this Mac.", size: 13)
+                HStack {
+                    PBTextField("Describe a workflow", text: .constant("")).disabled(true)
+                    Button("Build it") {}.buttonStyle(.pbPrimary).disabled(true)
+                }
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 12)], spacing: 12) {
+                guide("Guided tour", "Build and run your first macro in two minutes.") { showTour = true }
+                ForEach(Docs.guides.filter { $0.file != "shortcuts" }) { a in
+                    guide(a.title, a.summary) { model.helpTopic = a.file }
+                }
+            }
+            HStack(alignment: .top, spacing: 16) {
+                Card {
+                    SectionTitle("Community")
+                    Muted("Ask a question on GitHub Discussions, report a bug, browse community packs and the compatibility table by DAW version. Links open once the project's public repository is set in the build.", size: 13)
+                    if let base = Bundle.main.object(forInfoDictionaryKey: "PBProjectURL") as? String, !base.isEmpty, let url = URL(string: base) {
+                        HStack {
+                            LinkButton("Discussions") { NSWorkspace.shared.open(url.appendingPathComponent("discussions")) }
+                            LinkButton("Report a bug") { NSWorkspace.shared.open(url.appendingPathComponent("issues/new")) }
+                            LinkButton("Community packs") { NSWorkspace.shared.open(url.appendingPathComponent("tree/main/Packs")) }
+                        }
+                    }
+                }
+                Card {
+                    SectionTitle("Something not working?")
+                    Muted("Start with the health checks. They catch most permission and connection problems.", size: 13)
+                    Button("Open troubleshooting") { model.screen = .troubleshooting }.buttonStyle(.pb)
+                }
+            }
+            HStack {
+                LinkButton("Keyboard shortcuts") { model.helpTopic = "shortcuts" }
+                Spacer()
+                Muted("Version \(AppInfo.version)", size: 13)
+            }
+        }
+    }
+
+    func guide(_ title: String, _ summary: String, _ action: @escaping () -> Void) -> some View {
+        Hover { h in
+            Button(action: action) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title).font(p.ui(15, .semibold)).foregroundStyle(p.text)
+                    Muted(summary, size: 13)
+                }
+                .padding(16).frame(maxWidth: .infinity, minHeight: 90, alignment: .topLeading)
+                .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(h ? p.muted : p.border))
+                .contentShape(Rectangle())
+            }.buttonStyle(.plain)
+        }
+    }
+}
+
+/// A Markdown article, rendered block by block.
+struct ArticleView: View {
+    @Environment(\.palette) var p
+    let file: String
+    var back: () -> Void
+
+    var body: some View {
+        let article = Docs.guides.first { $0.file == file }
+        Page(eyebrow: "Help", title: article?.title ?? file) {
+            Button("Back") { back() }.buttonStyle(.pb)
+        } content: {
+            if let text = Docs.text(file) {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(blocks(text).enumerated()), id: \.offset) { _, b in block(b) }
+                }.frame(maxWidth: 760, alignment: .leading).textSelection(.enabled)
+            } else {
+                Muted("This article isn't in this build.")
+            }
+        }
+    }
+
+    enum Block { case heading(Int, String), code(String), para(String) }
+
+    func blocks(_ text: String) -> [Block] {
+        var out: [Block] = []
+        var para: [String] = []
+        var code: [String]? = nil
+        func flush() { if !para.isEmpty { out.append(.para(para.joined(separator: "\n"))); para = [] } }
+        for line in text.components(separatedBy: "\n") {
+            if line.hasPrefix("```") {
+                if let c = code { out.append(.code(c.joined(separator: "\n"))); code = nil } else { flush(); code = [] }
+                continue
+            }
+            if code != nil { code!.append(line); continue }
+            if line.hasPrefix("#") {
+                flush()
+                let level = line.prefix { $0 == "#" }.count
+                if level > 1 || !out.isEmpty { out.append(.heading(level, line.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces))) }
+            } else if line.trimmingCharacters(in: .whitespaces).isEmpty { flush() } else { para.append(line) }
+        }
+        flush()
+        if let c = code { out.append(.code(c.joined(separator: "\n"))) }
+        return out
+    }
+
+    @ViewBuilder func block(_ b: Block) -> some View {
+        switch b {
+        case .heading(let level, let t):
+            Text(t).font(p.ui(level <= 2 ? 20 : 16, .semibold)).foregroundStyle(p.text).padding(.top, 8)
+        case .code(let c):
+            Text(c).font(p.mono(12)).foregroundStyle(p.text).padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(p.surface, in: RoundedRectangle(cornerRadius: 8))
+        case .para(let t):
+            Text((try? AttributedString(markdown: t, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(t))
+                .font(p.ui(14)).foregroundStyle(p.text).tint(p.accent)
+        }
+    }
+}

@@ -1,0 +1,323 @@
+import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+import Engine
+import Actions
+import Themes
+
+struct SettingsScreen: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var tab: Tab = .appearance
+
+    enum Tab: String, CaseIterable { case appearance = "Appearance", devices = "Devices", permissions = "Permissions", shortcuts = "Shortcuts", updates = "Updates", privacy = "Privacy" }
+
+    var body: some View {
+        Page(eyebrow: nil, title: "Settings") {
+            HStack(spacing: 4) {
+                ForEach(Tab.allCases, id: \.self) { t in
+                    Button(t.rawValue) { tab = t }.buttonStyle(SelectableStyle(selected: tab == t))
+                }
+            }
+            switch tab {
+            case .appearance: AppearanceSettings()
+            case .devices: DeviceSettings()
+            case .permissions: PermissionSettings()
+            case .shortcuts: ShortcutSettings()
+            case .updates: UpdateSettings()
+            case .privacy: PrivacySettings()
+            }
+            HStack(spacing: 8) {
+                Tag("Locked")
+                Muted("Managed by your team. Your admin can lock settings from the brand kit. Locked rows show this tag and can't be changed here.", size: 13)
+            }
+        }
+    }
+}
+
+struct AppearanceSettings: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Environment(\.openWindow) var openWindow
+
+    var body: some View {
+        @Bindable var model = model
+        let themeLocked = model.isLocked("appearance.theme")
+        HStack(alignment: .top, spacing: 16) {
+            Card {
+                setting("Design") { ChoiceRow(options: Design.allCases, selection: $model.prefs.design) { $0.title } }
+                Muted(model.prefs.design.summary, size: 13)
+                setting("Mode") { ChoiceRow(options: Theme.Mode.allCases, selection: $model.prefs.mode) { $0.rawValue.capitalized } }
+                setting("Accent") {
+                    HStack(spacing: 8) {
+                        ForEach(["#F2A93B", "#4FD1B5", "#7FB2FF", "#FF9B8C", "#C9A2FF"], id: \.self) { hex in
+                            Button { model.prefs.accent = hex } label: {
+                                Circle().fill(Color(hex: hex)).frame(width: 26, height: 26)
+                                    .overlay(Circle().strokeBorder(p.text, lineWidth: (model.prefs.accent ?? model.theme.dark.accent).uppercased() == hex ? 2 : 0))
+                            }.buttonStyle(.plain).accessibilityLabel("Accent \(hex)")
+                        }
+                        ColorPicker("Custom", selection: Binding(get: { Color(hex: model.prefs.accent ?? model.theme.dark.accent) },
+                                                                 set: { model.prefs.accent = $0.hexString }), supportsOpacity: false)
+                        if model.prefs.accent != nil { LinkButton("Theme's own") { model.prefs.accent = nil } }
+                    }
+                }
+                setting("Density") { ChoiceRow(options: Theme.Density.allCases, selection: $model.prefs.density) { $0.rawValue.capitalized } }
+                setting("Text size") {
+                    HStack {
+                        Text("A").font(p.ui(12)).foregroundStyle(p.muted)
+                        Slider(value: $model.prefs.textScale, in: 0.85...1.4, step: 0.05).frame(width: 220)
+                        Text("A").font(p.ui(20)).foregroundStyle(p.muted)
+                    }
+                }
+                setting("Button shape") { ChoiceRow(options: Theme.ButtonShape.allCases, selection: $model.prefs.buttonShape) { $0.rawValue.capitalized } }
+            }
+            .disabled(themeLocked)
+            VStack(spacing: 16) {
+                Card {
+                    HStack { SectionTitle("Themes"); if themeLocked { Tag("Locked") } }
+                    ForEach(model.workspace.themes.themes) { t in
+                        Button { model.prefs.themeID = t.id } label: {
+                            HStack {
+                                HStack(spacing: 3) {
+                                    ForEach([t.dark.background, t.dark.surface, t.dark.accent, t.dark.text], id: \.self) { c in
+                                        RoundedRectangle(cornerRadius: 3).fill(Color(hex: c)).frame(width: 14, height: 14)
+                                    }
+                                }
+                                Text(t.name).font(p.ui(14)).foregroundStyle(p.text)
+                                Spacer()
+                                if model.prefs.themeID == t.id { Tag("Current theme", .ok) }
+                            }.padding(.vertical, 4).contentShape(Rectangle())
+                        }.buttonStyle(.plain).disabled(themeLocked)
+                    }
+                    HStack {
+                        Button("Import theme") { importTheme() }.buttonStyle(.pbSmall).disabled(themeLocked)
+                        Button("Export theme") { exportTheme() }.buttonStyle(.pbSmall)
+                        Button("Reset section") { reset() }.buttonStyle(.pbSmall).disabled(themeLocked)
+                    }
+                    Muted("A theme is one JSON file. Share it on its own or inside a pack.", size: 13)
+                }
+                Card {
+                    SectionTitle("Layout")
+                    CheckRow("Show sidebar labels", isOn: $model.prefs.showSidebarLabels)
+                    CheckRow("Switch decks when I change apps", isOn: $model.prefs.switchDecksWithApp)
+                    CheckRow("Click sounds on surfaces", isOn: $model.prefs.clickSounds)
+                    CheckRow("Show the floating strip above the DAW", isOn: $model.prefs.showFloatingStrip)
+                    LinkButton("Preview the compact layouts") { NotificationCenter.default.post(name: .showPalette, object: nil) }
+                }
+            }
+        }
+    }
+
+    func setting<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 6) { FieldLabel(title); content() }
+    }
+
+    func importTheme() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let t = try model.workspace.themes.importTheme(from: url)
+            model.prefs.themeID = t.id
+            let warnings = Contrast.check(t)
+            model.toast = warnings.isEmpty ? "Imported \(t.name)" : "Imported \(t.name). \(warnings.count) color pair\(warnings.count == 1 ? "" : "s") fall below AA contrast."
+        } catch { model.toast = "Couldn't import: \(error.localizedDescription)" }
+    }
+
+    func exportTheme() {
+        var t = model.theme
+        t.mode = model.prefs.mode; t.density = model.prefs.density; t.buttons.shape = model.prefs.buttonShape
+        if let a = model.prefs.accent { t.dark.accent = a; t.light?.accent = a }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(t.id).json"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { try model.workspace.themes.export(t, to: url) } catch { model.toast = "Couldn't export: \(error.localizedDescription)" }
+    }
+
+    func reset() {
+        model.prefs.accent = nil
+        model.prefs.mode = model.theme.mode
+        model.prefs.density = model.theme.density
+        model.prefs.buttonShape = model.theme.buttons.shape
+        model.prefs.textScale = 1
+    }
+}
+
+struct DeviceSettings: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var newKey = ""
+    @State private var newValue = ""
+    @State private var brightness = 70.0
+
+    var body: some View {
+        @Bindable var model = model
+        HStack(alignment: .top, spacing: 16) {
+            Card {
+                SectionTitle("This Mac")
+                FieldLabel("Room name")
+                PBTextField("Room A", text: $model.prefs.roomName)
+                Muted("Shown on paired phones, and available to commands as {{room}}.", size: 13)
+                FieldLabel("Variables")
+                ForEach(model.prefs.machineVariables.keys.sorted(), id: \.self) { k in
+                    HStack {
+                        Text(k).font(p.mono(13)).foregroundStyle(p.text).frame(width: 140, alignment: .leading)
+                        TextField("", text: Binding(get: { model.prefs.machineVariables[k] ?? "" }, set: { model.prefs.machineVariables[k] = $0 }))
+                            .textFieldStyle(.roundedBorder).font(p.mono(13))
+                        Button { model.prefs.machineVariables.removeValue(forKey: k) } label: { Image(systemName: "minus.circle") }
+                            .buttonStyle(.plain).foregroundStyle(p.muted).accessibilityLabel("Remove \(k)")
+                    }
+                }
+                HStack {
+                    TextField("bounceFolder", text: $newKey).textFieldStyle(.roundedBorder).font(p.mono(13)).frame(width: 140)
+                    TextField("/Volumes/Mixes", text: $newValue).textFieldStyle(.roundedBorder).font(p.mono(13))
+                    Button("Add") { model.prefs.machineVariables[newKey] = newValue; newKey = ""; newValue = "" }
+                        .buttonStyle(.pbSmall).disabled(newKey.isEmpty)
+                }
+                Muted("Paths and names that differ per Mac. Commands read them as {{name}}.", size: 13)
+            }
+            Card {
+                SectionTitle("Stream Deck")
+                if model.streamDecks.isEmpty { Muted("No Stream Deck connected.", size: 13) }
+                ForEach(model.streamDecks) { d in Text(d.model.name).font(p.ui(14)).foregroundStyle(p.text) }
+                FieldLabel("Brightness")
+                Slider(value: $brightness, in: 10...100, step: 5, onEditingChanged: { _ in
+                    for d in model.streamDecks { d.setBrightness(Int(brightness)) }
+                })
+                SectionTitle("Phones and tablets")
+                FieldLabel("Port")
+                TextField("8443", value: $model.prefs.surfacePort, format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 100)
+                CheckRow("Share decks with paired phones", isOn: $model.prefs.surfaceServerOn)
+                if let url = model.surfaceURL { Text(url).font(p.mono(13)).foregroundStyle(p.accent).textSelection(.enabled) }
+                Muted("Only devices on this network can connect, and only after pairing.", size: 13)
+            }
+        }
+    }
+}
+
+struct PermissionSettings: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+
+    var body: some View {
+        let _ = model.permissionsTick
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Permission.allCases) { perm in
+                Row {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack { Text(perm.title).font(p.ui(14, .semibold)).foregroundStyle(p.text); if perm.required { Tag("Required") } }
+                        Muted(perm.reason, size: 13)
+                    }
+                    Spacer()
+                    if perm == .automation {
+                        Button("Open settings") { perm.openSettings() }.buttonStyle(.pbSmall)
+                    } else if perm.isGranted {
+                        Tag("Allowed", .ok)
+                    } else {
+                        Button("Allow") { perm.request(); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { model.permissionsTick += 1 } }.buttonStyle(.pbSmall)
+                    }
+                }
+            }
+            HStack {
+                Button("Check again") { model.permissionsTick += 1; model.startTriggers() }.buttonStyle(.pbSmall)
+                Muted("macOS asks once. If you said no, turn it on in System Settings, Privacy & Security.", size: 13)
+            }.padding(.top, 12)
+        }
+    }
+}
+
+struct ShortcutSettings: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+
+    var body: some View {
+        @Bindable var model = model
+        Card {
+            shortcut("Open the command palette", "Search and run any command from any app.", $model.prefs.paletteHotkey)
+            shortcut("Panic key", "Stops every running command and releases held keys and mouse buttons.", $model.prefs.panicKey)
+            Rectangle().fill(p.border).frame(height: 1)
+            SectionTitle("Phone transport")
+            Muted("Keys sent to the front app when a phone's transport buttons are pressed. A command called transport.play, transport.stop, transport.rtz or transport.record takes over that button.", size: 13)
+            ForEach(["play", "stop", "rtz", "record"], id: \.self) { k in
+                HStack {
+                    Text(k == "rtz" ? "Return to zero" : k.capitalized).font(p.ui(14)).foregroundStyle(p.text).frame(width: 140, alignment: .leading)
+                    KeyRecorder(value: Binding(get: { model.workspace.transportKeys[k] ?? "" }, set: { model.workspace.transportKeys[k] = $0; saveTransport() }))
+                }
+            }
+        }
+        .onAppear(perform: loadTransport)
+    }
+
+    func shortcut(_ title: String, _ detail: String, _ value: Binding<String>) -> some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                Muted(detail, size: 13)
+            }
+            Spacer()
+            KeyRecorder(value: value).frame(width: 220)
+        }
+    }
+
+    func saveTransport() { UserDefaults.standard.set(model.workspace.transportKeys, forKey: "transportKeys") }
+    func loadTransport() {
+        if let saved = UserDefaults.standard.dictionary(forKey: "transportKeys") as? [String: String] { model.workspace.transportKeys = saved }
+    }
+}
+
+struct UpdateSettings: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Card {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(AppInfo.displayName) \(AppInfo.version)").font(p.ui(15, .semibold)).foregroundStyle(p.text)
+                        Muted("Open source. Updates come from the project's releases page.", size: 13)
+                    }
+                    Spacer()
+                }
+            }
+            Card {
+                SectionTitle("Updated your DAW?")
+                Muted("Test every command in dry mode and get a list of the ones that need attention.", size: 13)
+                Button("Run update check") { model.screen = .troubleshooting; NotificationCenter.default.post(name: .runUpdateCheck, object: nil) }.buttonStyle(.pbPrimary)
+            }
+        }
+    }
+}
+
+struct PrivacySettings: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+
+    var body: some View {
+        Card {
+            SectionTitle("Nothing leaves this Mac")
+            Muted("No account, no analytics and no crash reporting. Commands, run logs and screenshots stay in your library folder. Team libraries sync only through the folder or repository you chose.", size: 14)
+            HStack {
+                Button("Show library folder") { NSWorkspace.shared.activateFileViewerSelecting([model.library.root]) }.buttonStyle(.pb)
+                Button("Show run logs") { NSWorkspace.shared.open(model.library.logsURL) }.buttonStyle(.pb)
+                Button("Clear run log") { clearLog() }.buttonStyle(.pb)
+            }
+            Muted("Failure screenshots are only taken when Screen Recording is allowed, and are kept with the run log.", size: 13)
+        }
+    }
+
+    func clearLog() {
+        let alert = NSAlert()
+        alert.messageText = "Clear the run log?"
+        alert.informativeText = "Removes every past run and failure screenshot from this Mac."
+        alert.addButton(withTitle: "Clear"); alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        try? FileManager.default.removeItem(at: model.workspace.runLog.currentURL)
+        try? FileManager.default.removeItem(at: model.workspace.runLog.screenshotsURL)
+        model.runs = []
+    }
+}
+
+extension Notification.Name {
+    static let runUpdateCheck = Notification.Name("runUpdateCheck")
+}

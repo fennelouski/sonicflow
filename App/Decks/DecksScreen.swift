@@ -1,0 +1,491 @@
+import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+import Engine
+
+/// Deck designer: pick a deck, lay out its grid, assign commands or sub-decks to buttons, and add state rules.
+struct DecksScreen: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var draft: Deck?
+    @State private var selectedPosition: Int?
+    @State private var dirty = false
+
+    var decks: [Deck] { model.library.sortedDecks }
+
+    var body: some View {
+        let _ = model.libraryVersion
+        HStack(spacing: 0) {
+            list.frame(width: 250)
+            Rectangle().fill(p.border).frame(width: 1)
+            if let deck = draft {
+                editor(deck).frame(maxWidth: .infinity)
+            } else {
+                VStack(spacing: 12) {
+                    Muted("Choose a deck, or make a new one.")
+                    Button("New deck") { newDeck() }.buttonStyle(.pbPrimary)
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(p.background)
+        .onAppear { if draft == nil { select(model.selectedDeckID.flatMap(model.library.deck) ?? decks.first) } }
+    }
+
+    // MARK: List
+
+    var list: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                PageTitle(eyebrow: nil, title: "Decks")
+                Spacer()
+                Button { newDeck() } label: { Image(systemName: "plus") }.buttonStyle(.pbSmall).accessibilityLabel("New deck")
+            }.padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 12)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(topLevel) { d in
+                        deckRow(d, indent: 0)
+                        ForEach(decks.filter { $0.parentID == d.id }) { sub in deckRow(sub, indent: 1) }
+                    }
+                }.padding(.horizontal, 12)
+            }
+        }
+        .background(p.sidebar)
+    }
+
+    var topLevel: [Deck] { decks.filter { $0.parentID == nil || model.library.deck($0.parentID!) == nil } }
+
+    func deckRow(_ d: Deck, indent: Int) -> some View {
+        let on = draft?.id == d.id
+        return Button { confirmLeave { select(d) } } label: {
+            HStack {
+                Text(d.name).font(p.ui(14, on ? .semibold : .regular)).foregroundStyle(on ? p.text : p.muted)
+                Spacer()
+                Text("\(d.rows)×\(d.columns)").font(p.mono(11)).foregroundStyle(p.muted)
+            }
+            .padding(.leading, 10 + CGFloat(indent) * 14).padding(.trailing, 10).padding(.vertical, 8)
+            .background(on ? p.surface : .clear, in: RoundedRectangle(cornerRadius: 7))
+            .contentShape(Rectangle())
+        }.buttonStyle(.plain)
+        .contextMenu {
+            Button("Duplicate") { duplicate(d) }
+            Button("Delete", role: .destructive) { delete(d) }
+        }
+    }
+
+    // MARK: Editor
+
+    func editor(_ deck: Deck) -> some View {
+        let binding = Binding<Deck>(get: { draft ?? deck }, set: { draft = $0; dirty = true })
+        return HStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    HStack(alignment: .bottom) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            MonoLabel(layerName(deck))
+                            TextField("Deck name", text: binding.name).textFieldStyle(.plain).font(p.ui(26, .bold)).foregroundStyle(p.text)
+                        }
+                        Spacer()
+                        if dirty {
+                            Button("Revert") { select(model.library.deck(deck.id)) }.buttonStyle(.pb)
+                            Button("Save") { save() }.buttonStyle(.pbPrimary)
+                        }
+                    }
+                    settings(binding)
+                    grid(binding.wrappedValue)
+                    Muted("Click a button to edit it. Drag one onto another to swap them. Right-click for more.", size: 13)
+                }
+                .padding(.horizontal, 36).padding(.vertical, 28)
+            }
+            Rectangle().fill(p.border).frame(width: 1)
+            Group {
+                if let pos = selectedPosition {
+                    ButtonInspector(deck: binding, position: pos)
+                } else {
+                    VStack { Muted("Select a button to change its label, command, color and state rules.") }.padding(20)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                }
+            }
+            .frame(width: 320)
+            .background(p.sidebar)
+        }
+    }
+
+    func layerName(_ deck: Deck) -> String {
+        guard let item = model.library.decks[deck.id] else { return "New deck" }
+        return "\(item.layer)"
+    }
+
+    func settings(_ deck: Binding<Deck>) -> some View {
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                FieldLabel("Size")
+                Menu("\(deck.wrappedValue.rows) rows × \(deck.wrappedValue.columns) columns") {
+                    ForEach(Deck.presets.indices, id: \.self) { i in
+                        let preset = Deck.presets[i]
+                        Button("\(preset.name) (\(preset.rows)×\(preset.columns))") { resize(deck, preset.rows, preset.columns) }
+                    }
+                    Divider()
+                    ForEach(["2x4", "3x3", "3x4", "4x4", "4x6", "5x8"], id: \.self) { size in
+                        let rc = size.split(separator: "x").compactMap { Int($0) }
+                        Button(size.replacingOccurrences(of: "x", with: "×")) { resize(deck, rc[0], rc[1]) }
+                    }
+                }.menuStyle(.borderlessButton).fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                FieldLabel("Shows when this app is in front")
+                AppField(value: Binding(get: { deck.wrappedValue.app ?? "" }, set: { deck.wrappedValue.app = $0.isEmpty ? nil : $0 }), placeholder: "Any app").frame(width: 260)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                FieldLabel("Opens from")
+                Picker("", selection: deck.parentID) {
+                    Text("Top level").tag(String?.none)
+                    ForEach(decks.filter { $0.id != deck.wrappedValue.id && $0.parentID == nil }) { d in Text(d.name).tag(Optional(d.id)) }
+                }.labelsHidden().frame(width: 180)
+            }
+            Spacer()
+        }
+    }
+
+    func resize(_ deck: Binding<Deck>, _ rows: Int, _ columns: Int) {
+        var d = deck.wrappedValue
+        let lost = d.buttons.filter { $0.position >= rows * columns }
+        if !lost.isEmpty {
+            let alert = NSAlert()
+            alert.messageText = "Make the deck smaller?"
+            alert.informativeText = "\(lost.count) button\(lost.count == 1 ? "" : "s") won't fit and will be removed: \(lost.map(\.label).joined(separator: ", "))."
+            alert.addButton(withTitle: "Make smaller"); alert.addButton(withTitle: "Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        // Keep each button's row and column where it still fits.
+        let oldCols = d.columns
+        d.buttons = d.buttons.compactMap { b in
+            let r = b.position / oldCols, c = b.position % oldCols
+            guard r < rows, c < columns else { return nil }
+            var nb = b; nb.position = r * columns + c; return nb
+        }
+        d.rows = rows; d.columns = columns
+        deck.wrappedValue = d
+        if let s = selectedPosition, s >= rows * columns { selectedPosition = nil }
+    }
+
+    func grid(_ deck: Deck) -> some View {
+        let state = model.engine.state
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 60, maximum: 120), spacing: 10), count: deck.columns), spacing: 10) {
+            ForEach(0..<deck.capacity, id: \.self) { pos in
+                DeckKey(button: deck.button(at: pos)?.resolved(with: state), selected: selectedPosition == pos,
+                        commandName: deck.button(at: pos)?.commandID.flatMap { model.library.command($0)?.name })
+                    .onTapGesture { selectedPosition = pos }
+                    .onDrag { NSItemProvider(object: "\(pos)" as NSString) }
+                    .onDrop(of: [.text], isTargeted: nil) { providers in
+                        providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
+                            guard let s = obj as? NSString, let from = Int(s as String) else { return }
+                            DispatchQueue.main.async { swap(from, pos) }
+                        }
+                        return true
+                    }
+                    .contextMenu {
+                        if let b = deck.button(at: pos) {
+                            if let c = b.commandID { Button("Run now") { model.run(c, trigger: "Deck designer") } }
+                            Button("Clear") { clear(pos) }
+                        }
+                    }
+            }
+        }
+        .frame(maxWidth: CGFloat(deck.columns) * 130)
+    }
+
+    // MARK: Actions
+
+    func select(_ d: Deck?) {
+        draft = d; dirty = false; selectedPosition = nil
+        model.selectedDeckID = d?.id
+    }
+
+    func confirmLeave(_ then: () -> Void) {
+        if dirty {
+            let alert = NSAlert()
+            alert.messageText = "Save changes to \(draft?.name ?? "this deck")?"
+            alert.addButton(withTitle: "Save"); alert.addButton(withTitle: "Don't save"); alert.addButton(withTitle: "Cancel")
+            switch alert.runModal() {
+            case .alertFirstButtonReturn: save()
+            case .alertSecondButtonReturn: break
+            default: return
+            }
+        }
+        then()
+    }
+
+    func save() {
+        guard let d = draft else { return }
+        let layer = model.library.decks[d.id]?.layer ?? .personal
+        if case .pack = layer { model.save(d, layer: .personal) } else { model.save(d, layer: layer) }
+        dirty = false
+    }
+
+    func newDeck() {
+        confirmLeave {
+            let d = Deck(name: "New deck", rows: 3, columns: 5)
+            model.save(d)
+            select(d)
+        }
+    }
+
+    func duplicate(_ d: Deck) {
+        var c = d
+        c.id = IDGenerator.make(); c.name = d.name + " copy"
+        c.buttons = c.buttons.map { var b = $0; b.id = IDGenerator.make(); return b }
+        model.save(c); select(c)
+    }
+
+    func delete(_ d: Deck) {
+        let alert = NSAlert()
+        alert.messageText = "Delete \(d.name)?"
+        alert.informativeText = "Sub-decks that open from it stay in the library."
+        alert.addButton(withTitle: "Delete"); alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do { try model.library.deleteDeck(d.id); model.reload(); if draft?.id == d.id { select(decks.first) } }
+        catch { model.toast = "Couldn't delete: \(error.localizedDescription)" }
+    }
+
+    func swap(_ a: Int, _ b: Int) {
+        guard var d = draft, a != b else { return }
+        let ba = d.button(at: a), bb = d.button(at: b)
+        d.buttons.removeAll { $0.position == a || $0.position == b }
+        if var x = ba { x.position = b; d.buttons.append(x) }
+        if var y = bb { y.position = a; d.buttons.append(y) }
+        d.buttons.sort { $0.position < $1.position }
+        draft = d; dirty = true; selectedPosition = b
+    }
+
+    func clear(_ pos: Int) {
+        guard var d = draft else { return }
+        d.buttons.removeAll { $0.position == pos }
+        draft = d; dirty = true
+    }
+}
+
+/// One key as it looks on hardware and phones.
+struct DeckKey: View {
+    @Environment(\.palette) var p
+    let button: DeckButton?
+    var selected = false
+    var commandName: String?
+
+    var body: some View {
+        let bg = button?.color.map { Color(hex: $0) } ?? (button == nil ? p.background : p.surface)
+        let fg = button?.textColor.map { Color(hex: $0) } ?? p.text
+        VStack(spacing: 4) {
+            if let icon = button?.icon { DeckIcon(name: icon).foregroundStyle(fg) }
+            Text(button?.label ?? "").font(p.ui(13, .semibold)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(2)
+            if button != nil, button?.commandID == nil, button?.subDeckID == nil {
+                Text("No command").font(p.mono(9)).foregroundStyle(p.error)
+            }
+            if button?.subDeckID != nil { Image(systemName: "chevron.right.2").font(.system(size: 9)).foregroundStyle(fg.opacity(0.7)) }
+        }
+        .padding(6)
+        .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
+        .background(bg, in: RoundedRectangle(cornerRadius: p.radius))
+        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(selected ? p.accent : p.border, style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: button == nil ? [4, 3] : [])))
+        .contentShape(Rectangle())
+        .help(commandName ?? "")
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(button?.label ?? "Empty key")
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Icons: "sf:mic" is an SF Symbol, a short string is an emoji, anything else is a file in the library.
+struct DeckIcon: View {
+    let name: String
+    var body: some View {
+        if name.hasPrefix("sf:") {
+            Image(systemName: String(name.dropFirst(3))).font(.system(size: 18))
+        } else if name.count <= 2 {
+            Text(name).font(.system(size: 20))
+        } else if let img = NSImage(contentsOfFile: name) {
+            Image(nsImage: img).resizable().scaledToFit().frame(width: 24, height: 24)
+        }
+    }
+}
+
+struct ButtonInspector: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Binding var deck: Deck
+    let position: Int
+
+    var button: Binding<DeckButton> {
+        Binding(get: { deck.button(at: position) ?? DeckButton(position: position, label: "") },
+                set: { b in
+                    if b.label.isEmpty && b.commandID == nil && b.subDeckID == nil && b.icon == nil && b.color == nil {
+                        deck.buttons.removeAll { $0.position == position }
+                    } else { deck.set(b) }
+                })
+    }
+
+    enum Action: String, CaseIterable { case command = "Command", subDeck = "Sub-deck" }
+
+    var body: some View {
+        let b = button
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                MonoLabel("Key \(position + 1)")
+                FieldLabel("Label")
+                PBTextField("Label", text: b.label)
+                FieldLabel("Does")
+                ChoiceRow(options: Action.allCases, selection: Binding(
+                    get: { b.wrappedValue.subDeckID != nil ? .subDeck : .command },
+                    set: { a in
+                        if a == .subDeck { b.wrappedValue.commandID = nil; if b.wrappedValue.subDeckID == nil { b.wrappedValue.subDeckID = "" } }
+                        else { b.wrappedValue.subDeckID = nil }
+                    })) { $0.rawValue }
+                if b.wrappedValue.subDeckID != nil {
+                    Picker("", selection: Binding(get: { b.wrappedValue.subDeckID ?? "" }, set: { b.wrappedValue.subDeckID = $0 })) {
+                        Text("Choose a deck").tag("")
+                        ForEach(model.library.sortedDecks.filter { $0.id != deck.id }) { d in Text(d.name).tag(d.id) }
+                    }.labelsHidden()
+                    Button("New sub-deck") { newSubDeck(b) }.buttonStyle(.pbSmall)
+                } else {
+                    CommandPicker(commandID: b.commandID) { cmd in
+                        if b.wrappedValue.label.isEmpty, let cmd { b.wrappedValue.label = cmd.name }
+                    }
+                }
+                FieldLabel("Icon")
+                PBTextField("sf:mic, an emoji, or a file path", text: Binding(get: { b.wrappedValue.icon ?? "" }, set: { b.wrappedValue.icon = $0.isEmpty ? nil : $0 }), mono: true)
+                HStack {
+                    colorPicker("Color", Binding(get: { b.wrappedValue.color }, set: { b.wrappedValue.color = $0 }))
+                    colorPicker("Text", Binding(get: { b.wrappedValue.textColor }, set: { b.wrappedValue.textColor = $0 }))
+                }
+                StateRulesEditor(rules: b.stateRules)
+                if deck.button(at: position) != nil {
+                    Button("Clear key", role: .destructive) { deck.buttons.removeAll { $0.position == position } }.buttonStyle(.pbSmall)
+                }
+            }
+            .padding(20)
+        }
+    }
+
+    func colorPicker(_ title: String, _ hex: Binding<String?>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            FieldLabel(title)
+            HStack(spacing: 6) {
+                ColorPicker("", selection: Binding(get: { hex.wrappedValue.map { Color(hex: $0) } ?? p.surface },
+                                                   set: { hex.wrappedValue = $0.hexString }), supportsOpacity: false).labelsHidden()
+                if hex.wrappedValue != nil { Button("Reset") { hex.wrappedValue = nil }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent) }
+            }
+        }
+    }
+
+    func newSubDeck(_ b: Binding<DeckButton>) {
+        let sub = Deck(name: b.wrappedValue.label.isEmpty ? "\(deck.name) more" : b.wrappedValue.label, rows: deck.rows, columns: deck.columns,
+                       app: deck.app, parentID: deck.id)
+        model.save(sub)
+        b.wrappedValue.subDeckID = sub.id
+        if b.wrappedValue.label.isEmpty { b.wrappedValue.label = sub.name }
+    }
+}
+
+/// Searchable command menu.
+struct CommandPicker: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Binding var commandID: String?
+    var onPick: (Command?) -> Void = { _ in }
+    @State private var query = ""
+    @State private var open = false
+
+    var body: some View {
+        Button { open = true } label: {
+            HStack {
+                Text(commandID.flatMap { model.library.command($0)?.name } ?? (commandID == nil ? "Choose a command" : "Missing: \(commandID!)"))
+                    .foregroundStyle(commandID.flatMap(model.library.command) == nil ? p.muted : p.text)
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 10)).foregroundStyle(p.muted)
+            }
+            .font(p.ui(14)).padding(.horizontal, 12).frame(minHeight: 40)
+            .background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
+            .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.border))
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $open) {
+            VStack(alignment: .leading, spacing: 8) {
+                PBTextField("Search commands", text: $query)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(results, id: \.id) { c in
+                            Button { commandID = c.id; onPick(c); open = false } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(c.name).font(p.ui(14)).foregroundStyle(p.text)
+                                    Text([c.app.map(AppNames.display), c.tags.first].compactMap { $0 }.joined(separator: " · ")).font(p.ui(12)).foregroundStyle(p.muted)
+                                }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6).contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }.frame(height: 300)
+                if commandID != nil { Button("No command") { commandID = nil; onPick(nil); open = false }.buttonStyle(.pbSmall) }
+            }
+            .padding(12).frame(width: 320).background(p.background)
+        }
+    }
+
+    var results: [Command] {
+        if query.isEmpty { return model.library.sortedCommands }
+        return model.library.search(query).filter { $0.kind == .command }.compactMap { model.library.command($0.id) }
+    }
+}
+
+/// "Red while record is armed": state key, value, and the look to use.
+struct StateRulesEditor: View {
+    @Environment(\.palette) var p
+    @Binding var rules: [StateRule]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                FieldLabel("State rules")
+                Spacer()
+                Button("Add rule") { rules.append(StateRule(key: "protools.recordArmed", equals: true, color: "#FF5A4F")) }.buttonStyle(.pbSmall)
+            }
+            if rules.isEmpty { Muted("Change the look while something is true, like red while record is armed.", size: 12) }
+            ForEach(rules.indices, id: \.self) { i in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("When").font(p.ui(12)).foregroundStyle(p.muted)
+                        TextField("state key", text: $rules[i].key).textFieldStyle(.roundedBorder).font(p.mono(12))
+                        Text("is").font(p.ui(12)).foregroundStyle(p.muted)
+                        TextField("true", text: Binding(get: { rules[i].equals.description }, set: { rules[i].equals = JSONValue.parseLoose($0) }))
+                            .textFieldStyle(.roundedBorder).font(p.mono(12)).frame(width: 60)
+                    }
+                    HStack {
+                        Text("use").font(p.ui(12)).foregroundStyle(p.muted)
+                        ColorPicker("", selection: Binding(get: { rules[i].color.map { Color(hex: $0) } ?? p.surface }, set: { rules[i].color = $0.hexString }), supportsOpacity: false).labelsHidden()
+                        TextField("label", text: Binding(get: { rules[i].label ?? "" }, set: { rules[i].label = $0.isEmpty ? nil : $0 })).textFieldStyle(.roundedBorder)
+                        Button { rules.remove(at: i) } label: { Image(systemName: "trash") }.buttonStyle(.plain).foregroundStyle(p.muted).accessibilityLabel("Remove rule")
+                    }
+                }
+                .padding(8).background(p.surface, in: RoundedRectangle(cornerRadius: 8))
+            }
+            Muted("Running commands set command.<id>.running. Scripts set any key with state.set(key, value).", size: 11)
+        }
+    }
+}
+
+extension Color {
+    var hexString: String {
+        let ns = NSColor(self).usingColorSpace(.sRGB) ?? .black
+        return String(format: "#%02X%02X%02X", Int(round(ns.redComponent * 255)), Int(round(ns.greenComponent * 255)), Int(round(ns.blueComponent * 255)))
+    }
+}
+
+extension JSONValue {
+    /// "true", "3" and "\"text\"" become the matching values; anything else is a string.
+    static func parseLoose(_ s: String) -> JSONValue {
+        let t = s.trimmingCharacters(in: .whitespaces)
+        if t == "true" { return .bool(true) }
+        if t == "false" { return .bool(false) }
+        if t == "null" || t.isEmpty { return .null }
+        if let d = Double(t) { return .number(d) }
+        if t.hasPrefix("\""), t.hasSuffix("\""), t.count >= 2 { return .string(String(t.dropFirst().dropLast())) }
+        return .string(t)
+    }
+}
