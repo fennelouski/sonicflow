@@ -1,0 +1,215 @@
+import Foundation
+import Engine
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Darwin)
+import Darwin
+#endif
+
+/// Actions that work on any platform: files, shell, waits, input, variables, logging and OSC.
+/// macOS-only actions (UI, menus, keys, mouse, windows, AppleScript, MIDI) register from MacActions.
+public enum PortableActions {
+    public static func register(_ r: ActionRegistry) {
+        // Wait
+        r.register("wait.time") { step, ctx in
+            let ms = step["ms"]?.intValue ?? 0
+            if !ctx.dryRun { try await Task.sleep(nanoseconds: UInt64(max(0, ms)) * 1_000_000) }
+            return .null
+        }
+        r.register("wait.condition") { step, ctx in
+            guard let cond = step["condition"] else { throw AutomationError.invalidStep("Add a condition to wait for.") }
+            let ok = try await ctx.poll(intervalMs: 100) { try await ctx.engine.evaluate(cond, ctx: ctx) ? true : nil }
+            if ok == nil { throw AutomationError.conditionNotMet(timeoutMs: ctx.timeoutMs) }
+            return true
+        }
+
+        // Input
+        r.register("input.prompt") { step, ctx in
+            let key = step["saveAs"]?.stringValue ?? "value"
+            let input = CommandInput(key: key, type: .text, prompt: step["prompt"]?.stringValue ?? key, defaultValue: step["default"])
+            return try await ctx.host.prompt(input, commandName: ctx.command.name)
+        }
+        r.register("input.choose") { step, ctx in
+            let key = step["saveAs"]?.stringValue ?? "choice"
+            let options = step["options"]?.arrayValue?.compactMap(\.stringValue)
+                ?? step["options"]?.stringValue?.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } ?? []
+            let input = CommandInput(key: key, type: .choice, prompt: step["prompt"]?.stringValue ?? key, defaultValue: step["default"], options: options)
+            return try await ctx.host.prompt(input, commandName: ctx.command.name)
+        }
+        r.register("input.confirm") { step, ctx in
+            let input = CommandInput(key: "confirm", type: .bool, prompt: step["prompt"]?.stringValue ?? "Continue?", defaultValue: true)
+            let answer = try await ctx.host.prompt(input, commandName: ctx.command.name)
+            if answer.boolValue != true { throw AutomationError.cancelledByUser }
+            return true
+        }
+
+        // Variables and logging
+        r.register("system.setVariable") { step, ctx in
+            guard let name = step["name"]?.stringValue, !name.isEmpty else { throw AutomationError.invalidStep("Name the variable.") }
+            let v = step["value"] ?? .null
+            ctx.set(name, v)
+            return v
+        }
+        r.register("system.log") { step, ctx in
+            ctx.log(step["message"]?.stringValue ?? "")
+            return .null
+        }
+
+        // Files
+        r.register("files.exists") { step, _ in
+            .bool(FileManager.default.fileExists(atPath: try path(step, "path")))
+        }
+        r.register("files.list") { step, _ in
+            let dir = try path(step, "path")
+            let pattern = step["pattern"]?.stringValue ?? "*"
+            let names = try FileManager.default.contentsOfDirectory(atPath: dir).filter { Wildcard.matches(pattern, $0) }.sorted()
+            return .array(names.map { .string((dir as NSString).appendingPathComponent($0)) })
+        }
+        r.register("files.move") { step, _ in
+            let (src, dst) = try (path(step, "path"), path(step, "to"))
+            try ensureExists(src)
+            let dest = destination(src, dst)
+            try FileManager.default.moveItem(atPath: src, toPath: dest)
+            return .string(dest)
+        }
+        r.register("files.copy") { step, _ in
+            let (src, dst) = try (path(step, "path"), path(step, "to"))
+            try ensureExists(src)
+            let dest = destination(src, dst)
+            try FileManager.default.copyItem(atPath: src, toPath: dest)
+            return .string(dest)
+        }
+        r.register("files.rename") { step, _ in
+            let src = try path(step, "path")
+            guard let name = step["to"]?.stringValue, !name.isEmpty, !name.contains("/") else {
+                throw AutomationError.invalidStep("Give a new file name without a folder.")
+            }
+            try ensureExists(src)
+            let dest = ((src as NSString).deletingLastPathComponent as NSString).appendingPathComponent(name)
+            try FileManager.default.moveItem(atPath: src, toPath: dest)
+            return .string(dest)
+        }
+        r.register("files.zip") { step, ctx in
+            let src = try path(step, "path")
+            try ensureExists(src)
+            let dest = try step["to"].map { _ in try path(step, "to") } ?? src + ".zip"
+            #if os(macOS)
+            _ = try await Shell.run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", "--keepParent", src, dest], ctx: ctx)
+            #else
+            let parent = (src as NSString).deletingLastPathComponent
+            _ = try await Shell.run("/usr/bin/env", ["zip", "-qr", dest, (src as NSString).lastPathComponent], cwd: parent, ctx: ctx)
+            #endif
+            return .string(dest)
+        }
+
+        // Shell
+        r.register("system.shell") { step, ctx in
+            guard let cmd = step["command"]?.stringValue, !cmd.isEmpty else { throw AutomationError.invalidStep("Add a shell command.") }
+            #if os(macOS)
+            let shell = "/bin/zsh"
+            #else
+            let shell = "/bin/sh"
+            #endif
+            let out = try await Shell.run(shell, ["-c", cmd], cwd: step["cwd"]?.stringValue.map(expand), ctx: ctx)
+            return .string(out.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+
+        // OSC
+        r.register("osc.send") { step, _ in
+            guard let host = step["host"]?.stringValue, let port = step["port"]?.intValue, let address = step["address"]?.stringValue else {
+                throw AutomationError.invalidStep("OSC needs a host, a port and an address.")
+            }
+            let msg = OSCMessage(address, OSCMessage.arguments(from: step["args"]))
+            try UDP.send(msg.encoded(), host: host, port: UInt16(port))
+            return .null
+        }
+
+        #if !os(macOS)
+        r.register("system.notify") { step, ctx in
+            ctx.log("Notification: \(step["message"]?.stringValue ?? "")")
+            return .null
+        }
+        #endif
+    }
+
+    static func expand(_ p: String) -> String { (p as NSString).expandingTildeInPath }
+
+    static func path(_ step: Step, _ key: String) throws -> String {
+        guard let p = step[key]?.stringValue, !p.isEmpty else { throw AutomationError.invalidStep("Choose a file for \(key).") }
+        return expand(p)
+    }
+
+    static func ensureExists(_ p: String) throws {
+        if !FileManager.default.fileExists(atPath: p) { throw AutomationError.fileNotFound(p) }
+    }
+
+    /// Moving into an existing folder keeps the file's name.
+    static func destination(_ src: String, _ dst: String) -> String {
+        var isDir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: dst, isDirectory: &isDir), isDir.boolValue {
+            return (dst as NSString).appendingPathComponent((src as NSString).lastPathComponent)
+        }
+        return dst
+    }
+}
+
+public enum Shell {
+    /// Runs a process, returns stdout+stderr, throws `shellFailed` on a non-zero exit. Cancelling the task terminates it.
+    @discardableResult
+    public static func run(_ executable: String, _ args: [String], cwd: String? = nil, ctx: RunContext? = nil) async throws -> String {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: executable)
+        p.arguments = args
+        if let cwd { p.currentDirectoryURL = URL(fileURLWithPath: cwd) }
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = pipe
+        let buffer = OutputBuffer()
+        pipe.fileHandleForReading.readabilityHandler = { h in buffer.append(h.availableData) }
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<String, Error>) in
+                p.terminationHandler = { proc in
+                    pipe.fileHandleForReading.readabilityHandler = nil
+                    buffer.append((try? pipe.fileHandleForReading.readToEnd()) ?? Data())
+                    let out = buffer.string
+                    if proc.terminationStatus == 0 { cont.resume(returning: out) }
+                    else if proc.terminationReason == .uncaughtSignal { cont.resume(throwing: AutomationError.stoppedByPanic) }
+                    else { cont.resume(throwing: AutomationError.shellFailed(code: proc.terminationStatus, output: out)) }
+                }
+                do { try p.run() } catch { cont.resume(throwing: AutomationError.actionFailed("Couldn't start \(executable): \(error.localizedDescription)")) }
+            }
+        } onCancel: {
+            if p.isRunning { p.terminate() }
+        }
+    }
+
+    final class OutputBuffer: @unchecked Sendable {
+        private var data = Data()
+        private let lock = NSLock()
+        func append(_ d: Data) { lock.lock(); data.append(d); lock.unlock() }
+        var string: String { lock.lock(); defer { lock.unlock() }; return String(decoding: data, as: UTF8.self) }
+    }
+}
+
+public enum UDP {
+    /// Sends one datagram. Resolves IPv4 hostnames.
+    public static func send(_ data: Data, host: String, port: UInt16) throws {
+        var hints = addrinfo()
+        hints.ai_family = AF_INET
+        #if canImport(Glibc)
+        hints.ai_socktype = Int32(SOCK_DGRAM.rawValue)
+        #else
+        hints.ai_socktype = SOCK_DGRAM
+        #endif
+        var res: UnsafeMutablePointer<addrinfo>?
+        guard getaddrinfo(host, String(port), &hints, &res) == 0, let info = res else {
+            throw AutomationError.actionFailed("Couldn't find the host \(host).")
+        }
+        defer { freeaddrinfo(res) }
+        let fd = socket(info.pointee.ai_family, info.pointee.ai_socktype, 0)
+        guard fd >= 0 else { throw AutomationError.actionFailed("Couldn't open a UDP socket.") }
+        defer { close(fd) }
+        let sent = data.withUnsafeBytes { buf in sendto(fd, buf.baseAddress, data.count, 0, info.pointee.ai_addr, info.pointee.ai_addrlen) }
+        if sent < 0 { throw AutomationError.actionFailed("Couldn't send to \(host):\(port).") }
+    }
+}

@@ -1,0 +1,134 @@
+import Foundation
+
+/// Describes an action for the action picker, per-step settings and dry runs.
+public struct ActionSpec: Sendable, Identifiable, Hashable {
+    public enum ParamKind: Hashable, Sendable {
+        case text, multiline, number, bool, target, menuPath, keys, app, file, steps, condition, json, command
+        case choice([String])
+    }
+    public struct Param: Sendable, Hashable {
+        public var key: String
+        public var label: String
+        public var kind: ParamKind
+        public var required: Bool
+        public var placeholder: String?
+        public init(_ key: String, _ label: String, _ kind: ParamKind, required: Bool = false, placeholder: String? = nil) {
+            self.key = key; self.label = label; self.kind = kind; self.required = required; self.placeholder = placeholder
+        }
+    }
+
+    public var id: String { name }
+    public var name: String
+    public var group: String
+    public var title: String
+    public var summary: String
+    public var params: [Param]
+    public var defaultTimeoutMs: Int
+    /// True when the action changes something. In a dry run these are skipped unless `dryRunAware`.
+    public var sideEffect: Bool
+    /// True when the handler checks `ctx.dryRun` itself, such as UI actions that resolve their target without clicking.
+    public var dryRunAware: Bool
+    /// Only available in the Mac app.
+    public var macOnly: Bool
+    /// Ships in a later release. Shown greyed out in the picker.
+    public var release: String
+
+    public init(_ name: String, group: String, title: String, summary: String, params: [Param] = [], defaultTimeoutMs: Int = 5000,
+                sideEffect: Bool = true, dryRunAware: Bool = false, macOnly: Bool = false, release: String = "V1") {
+        self.name = name; self.group = group; self.title = title; self.summary = summary; self.params = params
+        self.defaultTimeoutMs = defaultTimeoutMs; self.sideEffect = sideEffect; self.dryRunAware = dryRunAware
+        self.macOnly = macOnly; self.release = release
+    }
+}
+
+/// The built-in actions for V1, grouped as in the PRD.
+public enum ActionCatalog {
+    typealias P = ActionSpec.Param
+    static let target = P("target", "Control", .target, required: true)
+    static let timeout = P("timeoutMs", "Timeout (ms)", .number, placeholder: "5000")
+
+    public static let all: [ActionSpec] = [
+        // App
+        .init("app.launch", group: "App", title: "Launch", summary: "Open an app and wait until it's ready", params: [P("app", "App", .app, required: true)], defaultTimeoutMs: 30000, macOnly: true),
+        .init("app.activate", group: "App", title: "Activate", summary: "Bring an app to the front", params: [P("app", "App", .app, required: true)], macOnly: true),
+        .init("app.quit", group: "App", title: "Quit", summary: "Quit an app", params: [P("app", "App", .app, required: true)], macOnly: true),
+        .init("app.isRunning", group: "App", title: "Is running", summary: "True if the app is open", params: [P("app", "App", .app, required: true)], sideEffect: false, macOnly: true),
+        // Menu
+        .init("menu.click", group: "Menu", title: "Click menu item", summary: "Choose a menu item by its path", params: [P("path", "Menu path", .menuPath, required: true), P("app", "App", .app)], dryRunAware: true, macOnly: true),
+        .init("menu.isEnabled", group: "Menu", title: "Is enabled", summary: "True if the menu item can be chosen", params: [P("path", "Menu path", .menuPath, required: true), P("app", "App", .app)], sideEffect: false, macOnly: true),
+        .init("menu.isChecked", group: "Menu", title: "Is checked", summary: "True if the menu item has a checkmark", params: [P("path", "Menu path", .menuPath, required: true), P("app", "App", .app)], sideEffect: false, macOnly: true),
+        // UI
+        .init("ui.click", group: "UI", title: "Click", summary: "Press a button or control", params: [target], dryRunAware: true, macOnly: true),
+        .init("ui.doubleClick", group: "UI", title: "Double-click", summary: "Double-click a control", params: [target], dryRunAware: true, macOnly: true),
+        .init("ui.rightClick", group: "UI", title: "Right-click", summary: "Open a control's context menu", params: [target], dryRunAware: true, macOnly: true),
+        .init("ui.setValue", group: "UI", title: "Set value", summary: "Fill a field or choose from a pop-up menu", params: [target, P("value", "Value", .text, required: true)], dryRunAware: true, macOnly: true),
+        .init("ui.getValue", group: "UI", title: "Get value", summary: "Read a control's value into a variable", params: [target, P("saveAs", "Save as", .text)], sideEffect: false, macOnly: true),
+        .init("ui.select", group: "UI", title: "Select", summary: "Select a row, tab or item", params: [target, P("value", "Item", .text)], dryRunAware: true, macOnly: true),
+        .init("ui.scrollTo", group: "UI", title: "Scroll to", summary: "Scroll a control into view", params: [target], dryRunAware: true, macOnly: true),
+        .init("ui.exists", group: "UI", title: "Exists", summary: "True if the control is on screen", params: [target], sideEffect: false, macOnly: true),
+        // Window
+        .init("window.focus", group: "Window", title: "Focus", summary: "Bring a window to the front", params: [P("title", "Window title", .text, required: true), P("app", "App", .app)], dryRunAware: true, macOnly: true),
+        .init("window.move", group: "Window", title: "Move", summary: "Move a window", params: [P("title", "Window title", .text, required: true), P("x", "X", .number), P("y", "Y", .number)], dryRunAware: true, macOnly: true),
+        .init("window.resize", group: "Window", title: "Resize", summary: "Resize a window", params: [P("title", "Window title", .text, required: true), P("width", "Width", .number), P("height", "Height", .number)], dryRunAware: true, macOnly: true),
+        .init("window.close", group: "Window", title: "Close", summary: "Close a window", params: [P("title", "Window title", .text, required: true)], dryRunAware: true, macOnly: true),
+        .init("window.list", group: "Window", title: "List", summary: "Titles of an app's open windows", params: [P("app", "App", .app)], sideEffect: false, macOnly: true),
+        // Keys
+        .init("keys.press", group: "Keys", title: "Press", summary: "Press a key or shortcut, such as cmd+s", params: [P("key", "Shortcut", .keys, required: true), P("app", "Send to app", .app)], macOnly: true),
+        .init("keys.type", group: "Keys", title: "Type", summary: "Type text", params: [P("text", "Text", .text, required: true)], macOnly: true),
+        .init("keys.hold", group: "Keys", title: "Hold", summary: "Hold a key down until released", params: [P("key", "Key", .keys, required: true)], macOnly: true),
+        .init("keys.release", group: "Keys", title: "Release", summary: "Release a held key", params: [P("key", "Key", .keys, required: true)], macOnly: true),
+        // Mouse
+        .init("mouse.click", group: "Mouse", title: "Click", summary: "Click at a point, relative to the screen or a window", params: [P("x", "X", .number, required: true), P("y", "Y", .number, required: true), P("relativeTo", "Relative to", .choice(["screen", "window"])), P("window", "Window title", .text), P("button", "Button", .choice(["left", "right"])), P("count", "Clicks", .number)], macOnly: true),
+        .init("mouse.drag", group: "Mouse", title: "Drag", summary: "Drag from one point to another", params: [P("fromX", "From X", .number), P("fromY", "From Y", .number), P("toX", "To X", .number), P("toY", "To Y", .number), P("relativeTo", "Relative to", .choice(["screen", "window"])), P("window", "Window title", .text)], macOnly: true),
+        .init("mouse.move", group: "Mouse", title: "Move", summary: "Move the pointer", params: [P("x", "X", .number), P("y", "Y", .number), P("relativeTo", "Relative to", .choice(["screen", "window"])), P("window", "Window title", .text)], macOnly: true),
+        .init("mouse.scroll", group: "Mouse", title: "Scroll", summary: "Scroll the wheel", params: [P("dx", "Horizontal", .number), P("dy", "Vertical", .number)], macOnly: true),
+        // Wait
+        .init("wait.window", group: "Wait", title: "Window", summary: "Wait for a window or dialog to appear", params: [P("title", "Window title", .text, required: true), P("app", "App", .app), timeout], sideEffect: false, macOnly: true),
+        .init("wait.element", group: "Wait", title: "Control", summary: "Wait for a control to appear", params: [target, timeout], sideEffect: false, macOnly: true),
+        .init("wait.elementGone", group: "Wait", title: "Control gone", summary: "Wait for a control or progress bar to go away", params: [target, timeout], defaultTimeoutMs: 60000, sideEffect: false, macOnly: true),
+        .init("wait.time", group: "Wait", title: "Time", summary: "Pause for a fixed time. Prefer the other waits.", params: [P("ms", "Milliseconds", .number, required: true)], sideEffect: false),
+        .init("wait.condition", group: "Wait", title: "Condition", summary: "Wait until a condition is true", params: [P("condition", "Condition", .condition, required: true), timeout], sideEffect: false),
+        // Flow
+        .init("flow.if", group: "Flow", title: "If", summary: "Run steps only when a condition is true", params: [P("condition", "Condition", .condition, required: true), P("then", "Then", .steps), P("else", "Else", .steps)], sideEffect: false),
+        .init("flow.repeat", group: "Flow", title: "Repeat", summary: "Run steps a number of times", params: [P("times", "Times", .number, required: true), P("steps", "Steps", .steps)], sideEffect: false),
+        .init("flow.forEach", group: "Flow", title: "For each", summary: "Run steps for each item in a list", params: [P("items", "Items", .json, required: true), P("as", "Item name", .text, placeholder: "item"), P("steps", "Steps", .steps)], sideEffect: false),
+        .init("flow.runCommand", group: "Flow", title: "Run command", summary: "Run another command from the library", params: [P("command", "Command", .command, required: true), P("inputs", "Inputs", .json)], sideEffect: false),
+        .init("flow.stop", group: "Flow", title: "Stop", summary: "End the command here", params: [P("message", "Message", .text)], sideEffect: false),
+        .init("flow.try", group: "Flow", title: "Try", summary: "Run steps, and run other steps if they fail", params: [P("steps", "Try", .steps), P("catch", "If it fails", .steps)], sideEffect: false),
+        // Input
+        .init("input.prompt", group: "Input", title: "Ask for text", summary: "Ask for a value mid-run, such as a mix name", params: [P("prompt", "Question", .text, required: true), P("default", "Default", .text), P("saveAs", "Save as", .text, required: true)], defaultTimeoutMs: 600000, sideEffect: false),
+        .init("input.choose", group: "Input", title: "Choose", summary: "Ask to pick from a list", params: [P("prompt", "Question", .text, required: true), P("options", "Options", .json, required: true), P("saveAs", "Save as", .text, required: true)], defaultTimeoutMs: 600000, sideEffect: false),
+        .init("input.confirm", group: "Input", title: "Confirm", summary: "Ask yes or no. Stops on no.", params: [P("prompt", "Question", .text, required: true)], defaultTimeoutMs: 600000, sideEffect: false),
+        // Files
+        .init("files.move", group: "Files", title: "Move", summary: "Move a file or folder", params: [P("path", "File", .file, required: true), P("to", "To", .file, required: true)]),
+        .init("files.copy", group: "Files", title: "Copy", summary: "Copy a file or folder", params: [P("path", "File", .file, required: true), P("to", "To", .file, required: true)]),
+        .init("files.rename", group: "Files", title: "Rename", summary: "Rename a file in place", params: [P("path", "File", .file, required: true), P("to", "New name", .text, required: true)]),
+        .init("files.zip", group: "Files", title: "Zip", summary: "Make a zip archive", params: [P("path", "File or folder", .file, required: true), P("to", "Zip file", .file)], defaultTimeoutMs: 300000),
+        .init("files.reveal", group: "Files", title: "Reveal", summary: "Show a file in Finder", params: [P("path", "File", .file, required: true)], macOnly: true),
+        .init("files.exists", group: "Files", title: "Exists", summary: "True if the file is there", params: [P("path", "File", .file, required: true)], sideEffect: false),
+        .init("files.list", group: "Files", title: "List", summary: "Files in a folder, optionally matching a pattern", params: [P("path", "Folder", .file, required: true), P("pattern", "Pattern", .text, placeholder: "*.wav")], sideEffect: false),
+        // System
+        .init("system.shell", group: "System", title: "Shell", summary: "Run a shell command", params: [P("command", "Command", .multiline, required: true), P("cwd", "Folder", .file)], defaultTimeoutMs: 300000),
+        .init("system.appleScript", group: "System", title: "AppleScript", summary: "Run an AppleScript, from text or a file", params: [P("source", "Script", .multiline), P("file", "Script file", .file)], defaultTimeoutMs: 120000),
+        .init("system.notify", group: "System", title: "Notify", summary: "Show a notification", params: [P("message", "Message", .text, required: true), P("title", "Title", .text)]),
+        .init("system.clipboardGet", group: "System", title: "Read clipboard", summary: "Read text from the clipboard", params: [P("saveAs", "Save as", .text)], sideEffect: false),
+        .init("system.clipboardSet", group: "System", title: "Set clipboard", summary: "Put text on the clipboard", params: [P("text", "Text", .text, required: true)]),
+        .init("system.openURL", group: "System", title: "Open URL", summary: "Open a link or file in its default app", params: [P("url", "URL", .text, required: true)]),
+        .init("system.log", group: "System", title: "Log", summary: "Write a line to the run log", params: [P("message", "Message", .text, required: true)], sideEffect: false),
+        .init("system.setVariable", group: "System", title: "Set variable", summary: "Store a value for later steps", params: [P("name", "Name", .text, required: true), P("value", "Value", .text)], sideEffect: false),
+        // MIDI and OSC
+        .init("midi.sendNote", group: "MIDI and OSC", title: "Send note", summary: "Send a MIDI note from the app's virtual port", params: [P("note", "Note", .number, required: true), P("velocity", "Velocity", .number), P("channel", "Channel", .number), P("durationMs", "Length (ms)", .number)], macOnly: true),
+        .init("midi.sendCC", group: "MIDI and OSC", title: "Send CC", summary: "Send a MIDI control change", params: [P("cc", "Controller", .number, required: true), P("value", "Value", .number, required: true), P("channel", "Channel", .number)], macOnly: true),
+        .init("osc.send", group: "MIDI and OSC", title: "Send OSC", summary: "Send an OSC message over UDP", params: [P("host", "Host", .text, required: true), P("port", "Port", .number, required: true), P("address", "Address", .text, required: true), P("args", "Arguments", .json)]),
+        // Image (V2)
+        .init("image.find", group: "Image", title: "Find", summary: "Find a control by how it looks", release: "V2"),
+        .init("image.click", group: "Image", title: "Click", summary: "Click where an image appears", release: "V2"),
+        .init("image.waitFor", group: "Image", title: "Wait for", summary: "Wait for an image to appear", release: "V2"),
+    ]
+
+    public static let byName: [String: ActionSpec] = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0) })
+    public static var groups: [String] {
+        var seen = Set<String>(); return all.compactMap { seen.insert($0.group).inserted ? $0.group : nil }
+    }
+    public static func spec(_ name: String) -> ActionSpec? { byName[name] }
+}

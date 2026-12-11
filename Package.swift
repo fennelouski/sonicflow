@@ -1,0 +1,55 @@
+// swift-tools-version: 5.10
+// Patchbay: free, open source studio automation for macOS.
+// Folder layout follows the PRD: /App /Engine /Actions /ScriptAPI /Triggers /Server /Surfaces /Sync /Themes /Packs /Docs /Tests
+import PackageDescription
+
+var products: [Product] = [
+    .library(name: "PatchbayKit", targets: ["Engine", "Actions", "Triggers", "Server", "Sync", "Themes", "ScriptAPI"]),
+    .executable(name: "patchbay-cli", targets: ["CLI"]),
+]
+
+var targets: [Target] = [
+    // Command model, file formats, library, runner, run log, search. Foundation only, builds on Linux.
+    .target(name: "Engine", path: "Engine"),
+    // Built-in actions. Cross-platform ones live at the top, macOS ones under Mac/ behind #if os(macOS).
+    .target(name: "Actions", dependencies: ["Engine"], path: "Actions"),
+    // Trigger resolution, OSC/MIDI codecs, Stream Deck protocol, and the macOS listeners.
+    .target(name: "Triggers", dependencies: ["Engine"], path: "Triggers"),
+    // Local HTTP + WebSocket server for phone and tablet surfaces.
+    .target(name: "Server", dependencies: ["Engine"], path: "Server"),
+    // Shared folder and git sync, history and conflicts.
+    .target(name: "Sync", dependencies: ["Engine"], path: "Sync"),
+    // Theme model, built-in themes and WCAG contrast checks.
+    .target(name: "Themes", dependencies: ["Engine"], path: "Themes", resources: [.copy("Builtin")]),
+    // JavaScriptCore bindings (macOS). Type definitions ship in ScriptAPI/types.
+    .target(name: "ScriptAPI", dependencies: ["Engine", "Actions"], path: "ScriptAPI", exclude: ["types"]),
+    // Headless runner: run, lint and serve commands from a terminal.
+    .executableTarget(name: "CLI", dependencies: ["Engine", "Actions", "Server", "Themes", "Triggers"], path: "CLI"),
+
+    .testTarget(name: "EngineTests", dependencies: ["Engine", "Actions"], path: "Tests/EngineTests"),
+    .testTarget(name: "TriggersTests", dependencies: ["Triggers", "Engine"], path: "Tests/TriggersTests"),
+    .testTarget(name: "ServerTests", dependencies: ["Server", "Engine"], path: "Tests/ServerTests"),
+    .testTarget(name: "SyncTests", dependencies: ["Sync", "Engine"], path: "Tests/SyncTests"),
+    .testTarget(name: "ThemesTests", dependencies: ["Themes", "Engine"], path: "Tests/ThemesTests"),
+]
+
+#if os(macOS)
+// The SwiftUI app only builds on macOS. scripts/build-app.sh wraps it in a signed .app bundle.
+products.append(.executable(name: "Patchbay", targets: ["App"]))
+targets.append(
+    .executableTarget(
+        name: "App",
+        dependencies: ["Engine", "Actions", "Triggers", "Server", "Sync", "Themes", "ScriptAPI"],
+        path: "App",
+        exclude: ["Info.plist"],
+        resources: [.copy("Resources")]
+    )
+)
+#endif
+
+let package = Package(
+    name: "Patchbay",
+    platforms: [.macOS(.v14)],
+    products: products,
+    targets: targets
+)

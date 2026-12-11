@@ -1,0 +1,135 @@
+import XCTest
+@testable import Engine
+
+final class LibraryTests: XCTestCase {
+    func makeLibrary() throws -> Library {
+        let lib = Library(root: tempDir(), author: "Jeremy", macName: "Room A")
+        try lib.ensureLayout()
+        lib.reload()
+        return lib
+    }
+
+    func testSaveLoadAndOneFilePerCommand() throws {
+        let lib = try makeLibrary()
+        let c = Command(id: "C1", name: "New vocal track", app: "com.avid.ProTools", tags: ["vocals"], steps: [Step(action: "keys.press", ["key": "return"])])
+        let url = try lib.save(c)
+        XCTAssertEqual(url.lastPathComponent, "C1.json")
+        let fresh = Library(root: lib.root); fresh.reload()
+        XCTAssertEqual(fresh.command("C1"), c)
+        XCTAssertEqual(fresh.allTags, ["vocals"])
+    }
+
+    func testScriptSavesAsJSAndReplacesMacroFile() throws {
+        let lib = try makeLibrary()
+        var c = Command(id: "C1", name: "x")
+        try lib.save(c)
+        c.kind = .script(source: "log.info('hi')\n")
+        try lib.save(c)
+        let names = try FileManager.default.contentsOfDirectory(atPath: lib.personalURL.appendingPathComponent("commands").path)
+        XCTAssertEqual(names, ["C1.js"])
+        XCTAssertEqual(lib.command("C1")?.kind, .script(source: "log.info('hi')\n"))
+    }
+
+    func testPersonalOverridesTeamOnThisMac() throws {
+        let lib = try makeLibrary()
+        let teamDir = tempDir()
+        try lib.saveTeams([TeamConfig(name: "Loser", path: teamDir.path, method: .sharedFolder, role: .editor)])
+        try lib.save(Command(id: "SHARED", name: "Team version"), to: .team("Loser"))
+        try lib.save(Command(id: "TEAMONLY", name: "Only team"), to: .team("Loser"))
+        XCTAssertEqual(lib.command("SHARED")?.name, "Team version")
+        try lib.save(Command(id: "SHARED", name: "My tweak"), to: .personal)
+        XCTAssertEqual(lib.command("SHARED")?.name, "My tweak")
+        XCTAssertTrue(lib.commands["SHARED"]!.overridesTeam)
+        XCTAssertEqual(lib.commands["TEAMONLY"]?.layer, .team("Loser"))
+    }
+
+    func testPromoteMovesToTeam() throws {
+        let lib = try makeLibrary()
+        try lib.saveTeams([TeamConfig(name: "Loser", path: tempDir().path, method: .git)])
+        try lib.save(Command(id: "P", name: "Print stems and upload"))
+        try lib.promote(commandID: "P", toTeam: "Loser")
+        XCTAssertEqual(lib.commands["P"]?.layer, .team("Loser"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: lib.personalURL.appendingPathComponent("commands/P.json").path))
+    }
+
+    func testHistoryKeepsLast20AndRestores() throws {
+        let lib = try makeLibrary()
+        for i in 0..<25 { try lib.save(Command(id: "H", name: "v\(i)")) }
+        let versions = lib.history(forCommand: "H")
+        XCTAssertEqual(versions.count, 20)
+        XCTAssertEqual(try CommandFile.load(versions[0]).name, "v23", "newest snapshot first")
+        try lib.restore(commandID: "H", from: versions[0])
+        XCTAssertEqual(lib.command("H")?.name, "v23")
+        let changes = lib.recentChanges()
+        XCTAssertEqual(changes.first?.author, "Jeremy")
+        XCTAssertEqual(changes.first?.mac, "Room A")
+    }
+
+    func testUnchangedSaveWritesNoHistory() throws {
+        let lib = try makeLibrary()
+        let c = Command(id: "U", name: "same")
+        try lib.save(c); try lib.save(c)
+        XCTAssertTrue(lib.history(forCommand: "U").isEmpty)
+    }
+
+    func testUsedByAndUnused() throws {
+        let lib = try makeLibrary()
+        try lib.save(Command(id: "A", name: "Print mix"))
+        try lib.save(Command(id: "B", name: "Unused one"))
+        try lib.save(Command(id: "C", name: "Wrapper", steps: [Step(action: "flow.runCommand", ["command": "A"])]))
+        var deck = Deck(id: "D", name: "Mix")
+        deck.set(DeckButton(position: 2, label: "Print", commandID: "A"))
+        try lib.save(deck)
+        try lib.saveTriggers([Trigger(input: .hotkey(KeyChord("p", [.ctrl])), commandID: "A")])
+        let refs = lib.usedBy("A").map(\.display)
+        XCTAssertEqual(refs, ["Mix deck, button 3", "Keyboard Ctrl P", "Wrapper command"])
+        XCTAssertEqual(lib.unusedCommands.map(\.id).sorted(), ["B", "C"])
+    }
+
+    func testSearchCoversCommandsDecksPresetsAndPacks() throws {
+        let lib = try makeLibrary()
+        try lib.save(Command(id: "A", name: "Batch bounce", app: "com.avid.ProTools", extra: ["presets": [["name": "Stems only"]]]))
+        try lib.save(Command(id: "B", name: "Bounce selection to desktop"))
+        try lib.save(Deck(id: "D", name: "Bounce deck"))
+        let results = lib.search("bounce")
+        XCTAssertEqual(Set(results.map(\.kind)), [.command, .deck, .preset])
+        XCTAssertEqual(lib.search("stems").first?.kind, .preset)
+        XCTAssertTrue(lib.search("zzzz").isEmpty)
+    }
+
+    func testBrokenFilesAreReportedNotFatal() throws {
+        let lib = try makeLibrary()
+        try "{ not json".write(to: lib.personalURL.appendingPathComponent("commands/BAD.json"), atomically: true, encoding: .utf8)
+        try lib.save(Command(id: "OK", name: "fine"))
+        XCTAssertNotNil(lib.command("OK"))
+        XCTAssertEqual(lib.loadErrors.count, 1)
+    }
+
+    func testPackTrust() throws {
+        let lib = try makeLibrary()
+        let packDir = lib.personalURL.appendingPathComponent("packs/demo")
+        try FileManager.default.createDirectory(at: packDir.appendingPathComponent("commands"), withIntermediateDirectories: true)
+        try JSONEncoder().encode(PackManifest(id: "demo", name: "Demo")).write(to: packDir.appendingPathComponent("pack.json"))
+        let c = Command(id: "S", name: "Shelly", steps: [Step(action: "system.shell", ["command": "true"])])
+        try CommandFile.serialize(c).write(to: packDir.appendingPathComponent("commands/S.json"), atomically: true, encoding: .utf8)
+        lib.reload()
+        XCTAssertEqual(lib.commands["S"]?.layer, .pack("demo"))
+        XCTAssertTrue(lib.needsReview(c))
+        try lib.approve(c)
+        XCTAssertFalse(lib.needsReview(c))
+        XCTAssertFalse(lib.needsReview(Command(id: "S2", name: "personal")))
+    }
+
+    func testRunLogStoreRotatesAndReadsNewestFirst() throws {
+        let dir = tempDir()
+        let store = RunLogStore(directory: dir, maxBytes: 1000)
+        for i in 0..<10 {
+            store.append(RunRecord(id: "R\(i)", commandID: "C", commandName: "Cmd \(i)", app: nil, trigger: nil, dryRun: false,
+                                   startedAt: Date(), finishedAt: Date(), status: .passed, steps: [], totalSteps: 1, failure: nil, messages: []))
+        }
+        let recent = store.recent(limit: 3)
+        XCTAssertEqual(recent.first?.id, "R9")
+        let rotated = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasPrefix("runs-") }
+        XCTAssertFalse(rotated.isEmpty)
+    }
+}

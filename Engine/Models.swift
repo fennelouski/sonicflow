@@ -1,0 +1,352 @@
+import Foundation
+
+// MARK: Decks
+
+/// A grid of buttons with sub-decks, shown on a Stream Deck or on screen.
+public struct Deck: Codable, Identifiable, Hashable, Sendable {
+    public var schemaVersion: Int = 1
+    public var id: String
+    public var name: String
+    public var rows: Int
+    public var columns: Int
+    /// Bundle ID this deck belongs to. Used to switch decks with the frontmost app.
+    public var app: String?
+    public var buttons: [DeckButton]
+    /// Set on sub-decks: the deck that opens this one. A back button is added automatically on hardware.
+    public var parentID: String?
+
+    public init(id: String = IDGenerator.make(), name: String, rows: Int = 3, columns: Int = 5, app: String? = nil,
+                buttons: [DeckButton] = [], parentID: String? = nil) {
+        self.id = id; self.name = name; self.rows = rows; self.columns = columns; self.app = app; self.buttons = buttons; self.parentID = parentID
+    }
+
+    public var capacity: Int { rows * columns }
+
+    public func button(at position: Int) -> DeckButton? { buttons.first { $0.position == position } }
+
+    public mutating func set(_ button: DeckButton) {
+        buttons.removeAll { $0.position == button.position }
+        buttons.append(button)
+        buttons.sort { $0.position < $1.position }
+    }
+
+    /// Grid sizes of supported hardware, so a deck can be laid out to match.
+    public static let presets: [(name: String, rows: Int, columns: Int)] = [
+        ("Stream Deck Mini", 2, 3), ("Stream Deck", 3, 5), ("Stream Deck +", 2, 4), ("Stream Deck XL", 4, 8),
+        ("Phone", 4, 3), ("Tablet", 4, 6),
+    ]
+}
+
+public struct DeckButton: Codable, Identifiable, Hashable, Sendable {
+    public var id: String
+    /// Zero-based index into the grid, row by row.
+    public var position: Int
+    public var label: String
+    public var commandID: String?
+    /// Opens a sub-deck instead of running a command.
+    public var subDeckID: String?
+    /// Built-in icon name, SF Symbol ("sf:mic"), emoji, or a path to a PNG/SVG in the library.
+    public var icon: String?
+    /// Hex color such as #22252A.
+    public var color: String?
+    public var textColor: String?
+    /// Rules that change the look from live app state, such as "red while record is armed".
+    public var stateRules: [StateRule]
+
+    public init(id: String = IDGenerator.make(), position: Int, label: String, commandID: String? = nil, subDeckID: String? = nil,
+                icon: String? = nil, color: String? = nil, textColor: String? = nil, stateRules: [StateRule] = []) {
+        self.id = id; self.position = position; self.label = label; self.commandID = commandID; self.subDeckID = subDeckID
+        self.icon = icon; self.color = color; self.textColor = textColor; self.stateRules = stateRules
+    }
+
+    /// Applies the first rule that matches the current state.
+    public func resolved(with state: [String: JSONValue]) -> DeckButton {
+        var b = self
+        for rule in stateRules where rule.matches(state) {
+            if let c = rule.color { b.color = c }
+            if let t = rule.textColor { b.textColor = t }
+            if let l = rule.label { b.label = l }
+            if let i = rule.icon { b.icon = i }
+            break
+        }
+        return b
+    }
+}
+
+public struct StateRule: Codable, Hashable, Sendable {
+    /// A state key, such as "protools.recordArmed" or "command.<id>.running".
+    public var key: String
+    public var equals: JSONValue
+    public var color: String?
+    public var textColor: String?
+    public var label: String?
+    public var icon: String?
+
+    public init(key: String, equals: JSONValue = true, color: String? = nil, textColor: String? = nil, label: String? = nil, icon: String? = nil) {
+        self.key = key; self.equals = equals; self.color = color; self.textColor = textColor; self.label = label; self.icon = icon
+    }
+
+    public func matches(_ state: [String: JSONValue]) -> Bool {
+        let v = state[key] ?? .null
+        if equals == v { return true }
+        if let a = equals.boolValue, let b = v.boolValue, case .bool = equals { return a == b }
+        return false
+    }
+}
+
+// MARK: Triggers
+
+/// Triggers live per Mac and never sync, since hardware differs by room.
+public struct Trigger: Codable, Identifiable, Hashable, Sendable {
+    public var id: String
+    public var input: TriggerInput
+    public var commandID: String
+    public var scope: TriggerScope
+    public var enabled: Bool
+
+    public init(id: String = IDGenerator.make(), input: TriggerInput, commandID: String, scope: TriggerScope = .global, enabled: Bool = true) {
+        self.id = id; self.input = input; self.commandID = commandID; self.scope = scope; self.enabled = enabled
+    }
+}
+
+public enum TriggerInput: Codable, Hashable, Sendable {
+    case hotkey(KeyChord)
+    case midi(MIDIInput)
+    case osc(address: String)
+    case streamDeck(deckID: String, position: Int)
+    case surface(deckID: String, position: Int)
+
+    public var kindName: String {
+        switch self {
+        case .hotkey: return "Keyboard"
+        case .midi: return "MIDI"
+        case .osc: return "OSC"
+        case .streamDeck: return "Stream Deck"
+        case .surface: return "Surface"
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .hotkey(let k): return k.display
+        case .midi(let m): return m.display
+        case .osc(let a): return a
+        case .streamDeck(let d, let p): return "Deck \(d) key \(p + 1)"
+        case .surface(let d, let p): return "Surface \(d) button \(p + 1)"
+        }
+    }
+}
+
+public struct MIDIInput: Codable, Hashable, Sendable {
+    public enum Kind: String, Codable, Sendable { case note, cc, programChange }
+    public var kind: Kind
+    /// 1–16, or nil for any channel.
+    public var channel: Int?
+    public var number: Int
+    /// Source name. Nil matches any controller.
+    public var source: String?
+
+    public init(kind: Kind, channel: Int? = nil, number: Int, source: String? = nil) {
+        self.kind = kind; self.channel = channel; self.number = number; self.source = source
+    }
+
+    public var display: String {
+        let ch = channel.map { " ch \($0)" } ?? ""
+        switch kind {
+        case .note: return "Note \(number)\(ch)"
+        case .cc: return "CC \(number)\(ch)"
+        case .programChange: return "Program \(number)\(ch)"
+        }
+    }
+}
+
+public enum TriggerScope: Codable, Hashable, Sendable {
+    case global
+    case app(bundleID: String)
+    /// A window title pattern within an app. `*` matches any run of characters.
+    case window(bundleID: String, titlePattern: String)
+
+    /// Higher is more specific. The most specific scope wins when two triggers share an input.
+    public var specificity: Int {
+        switch self { case .global: return 0; case .app: return 1; case .window: return 2 }
+    }
+
+    public func matches(bundleID: String?, windowTitle: String?) -> Bool {
+        switch self {
+        case .global: return true
+        case .app(let b): return b == bundleID
+        case .window(let b, let pattern):
+            guard b == bundleID, let t = windowTitle else { return false }
+            return Wildcard.matches(pattern, t)
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .global: return "All apps"
+        case .app(let b): return AppNames.display(b)
+        case .window(let b, let p): return "\(AppNames.display(b)), \(p)"
+        }
+    }
+}
+
+public enum Wildcard {
+    /// Case-insensitive glob match supporting `*` and `?`.
+    public static func matches(_ pattern: String, _ text: String) -> Bool {
+        let p = Array(pattern.lowercased()), t = Array(text.lowercased())
+        var pi = 0, ti = 0, star = -1, mark = 0
+        while ti < t.count {
+            if pi < p.count, p[pi] == "?" || p[pi] == t[ti] { pi += 1; ti += 1 }
+            else if pi < p.count, p[pi] == "*" { star = pi; mark = ti; pi += 1 }
+            else if star >= 0 { pi = star + 1; mark += 1; ti = mark }
+            else { return false }
+        }
+        while pi < p.count, p[pi] == "*" { pi += 1 }
+        return pi == p.count
+    }
+}
+
+/// A keyboard shortcut. Stored as text like "ctrl+shift+n" so files stay readable.
+public struct KeyChord: Codable, Hashable, Sendable, CustomStringConvertible {
+    public enum Modifier: String, Codable, CaseIterable, Sendable, Comparable {
+        case ctrl, opt, shift, cmd, fn
+        public static func < (a: Modifier, b: Modifier) -> Bool { allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)! }
+        public var symbol: String {
+            switch self { case .ctrl: return "Ctrl"; case .opt: return "Opt"; case .shift: return "Shift"; case .cmd: return "Cmd"; case .fn: return "Fn" }
+        }
+    }
+
+    public var modifiers: Set<Modifier>
+    /// Lowercase key name: "n", "5", "f5", "return", "space", "left".
+    public var key: String
+
+    public init(_ key: String, _ modifiers: Set<Modifier> = []) {
+        self.key = key.lowercased(); self.modifiers = modifiers
+    }
+
+    /// Parses "cmd+shift+n", "Ctrl N" or "⌘⇧N".
+    public init?(parsing text: String) {
+        var mods = Set<Modifier>()
+        var s = text
+        let symbols: [(String, Modifier)] = [("⌘", .cmd), ("⌥", .opt), ("⇧", .shift), ("⌃", .ctrl)]
+        for (sym, m) in symbols where s.contains(sym) { mods.insert(m); s = s.replacingOccurrences(of: sym, with: "+") }
+        let parts = s.split(whereSeparator: { $0 == "+" || $0 == " " }).map { $0.lowercased() }
+        var key: String?
+        for p in parts where !p.isEmpty {
+            switch p {
+            case "cmd", "command", "meta": mods.insert(.cmd)
+            case "ctrl", "control": mods.insert(.ctrl)
+            case "opt", "option", "alt": mods.insert(.opt)
+            case "shift": mods.insert(.shift)
+            case "fn": mods.insert(.fn)
+            default: key = p
+            }
+        }
+        guard let k = key else { return nil }
+        self.init(k, mods)
+    }
+
+    public var description: String {
+        (modifiers.sorted().map(\.rawValue) + [key]).joined(separator: "+")
+    }
+    /// Display form used in the design: "Ctrl N".
+    public var display: String {
+        (modifiers.sorted().map(\.symbol) + [key.count == 1 ? key.uppercased() : key.capitalized]).joined(separator: " ")
+    }
+
+    public init(from decoder: Decoder) throws {
+        let s = try decoder.singleValueContainer().decode(String.self)
+        guard let k = KeyChord(parsing: s) else { throw FormatError.invalid("Can't read shortcut \(s)") }
+        self = k
+    }
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(description)
+    }
+}
+
+// MARK: Surfaces
+
+/// A phone or tablet page. V1 surfaces show decks; the free-layout designer is V2.
+public struct Surface: Codable, Identifiable, Hashable, Sendable {
+    public var schemaVersion: Int = 1
+    public var id: String
+    public var name: String
+    public var deckIDs: [String]
+    public var showTransport: Bool
+    public var showMixer: Bool
+
+    public init(id: String = IDGenerator.make(), name: String, deckIDs: [String], showTransport: Bool = true, showMixer: Bool = true) {
+        self.id = id; self.name = name; self.deckIDs = deckIDs; self.showTransport = showTransport; self.showMixer = showMixer
+    }
+}
+
+// MARK: Packs
+
+/// A folder of commands, decks and icons for one app. `pack.json` sits at its root.
+public struct PackManifest: Codable, Identifiable, Hashable, Sendable {
+    public var schemaVersion: Int = 1
+    public var id: String
+    public var name: String
+    public var app: String?
+    public var version: String
+    public var author: String?
+    public var description: String?
+    /// Every permission the pack's commands use: shell, appleScript, network.
+    public var permissions: [String]
+
+    public init(id: String, name: String, app: String? = nil, version: String = "1.0.0", author: String? = nil,
+                description: String? = nil, permissions: [String] = []) {
+        self.id = id; self.name = name; self.app = app; self.version = version; self.author = author
+        self.description = description; self.permissions = permissions
+    }
+}
+
+// MARK: Brand kits
+
+/// A studio's identity: theme, logos, default decks, pack list and a lock list. A folder called a brand kit.
+public struct BrandKit: Codable, Hashable, Sendable {
+    public var schemaVersion: Int = 1
+    public var displayName: String
+    /// Relative path inside the kit folder.
+    public var logo: String?
+    public var welcomeText: String?
+    public var supportContact: String?
+    public var themeID: String?
+    public var lockTheme: Bool
+    public var installDecksOnFirstRun: Bool
+    public var defaultDecks: [String]
+    public var defaultPacks: [String]
+    /// Setting keys an admin has locked, such as "appearance.theme" or "triggers.team".
+    public var locks: [String]
+    public var hideCommunityIndex: Bool
+    /// Friendly local address for surfaces, such as control.local.
+    public var surfaceHost: String?
+
+    public init(displayName: String, logo: String? = nil, welcomeText: String? = nil, supportContact: String? = nil,
+                themeID: String? = nil, lockTheme: Bool = false, installDecksOnFirstRun: Bool = true, defaultDecks: [String] = [],
+                defaultPacks: [String] = [], locks: [String] = [], hideCommunityIndex: Bool = false, surfaceHost: String? = nil) {
+        self.displayName = displayName; self.logo = logo; self.welcomeText = welcomeText; self.supportContact = supportContact
+        self.themeID = themeID; self.lockTheme = lockTheme; self.installDecksOnFirstRun = installDecksOnFirstRun
+        self.defaultDecks = defaultDecks; self.defaultPacks = defaultPacks; self.locks = locks
+        self.hideCommunityIndex = hideCommunityIndex; self.surfaceHost = surfaceHost
+    }
+
+    public func isLocked(_ key: String) -> Bool { locks.contains(key) || (key == "appearance.theme" && lockTheme) }
+}
+
+// MARK: Room profiles
+
+/// Devices, paths and defaults for one room, so a freelancer picks the room and gets the right setup.
+public struct RoomProfile: Codable, Identifiable, Hashable, Sendable {
+    public var id: String
+    public var name: String
+    public var devices: [String]
+    /// Per-Mac variables, such as {"bounceFolder": "/Volumes/Mixes"}. Resolve as {{bounceFolder}}.
+    public var variables: [String: String]
+    public var deckForDevice: [String: String]
+
+    public init(id: String = IDGenerator.make(), name: String, devices: [String] = [], variables: [String: String] = [:], deckForDevice: [String: String] = [:]) {
+        self.id = id; self.name = name; self.devices = devices; self.variables = variables; self.deckForDevice = deckForDevice
+    }
+}

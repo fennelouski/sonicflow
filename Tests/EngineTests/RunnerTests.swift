@@ -1,0 +1,334 @@
+import XCTest
+@testable import Engine
+import Actions
+
+final class RunnerTests: XCTestCase {
+    func rec(_ v: String, _ extra: [String: JSONValue] = [:]) -> Step {
+        Step(action: "test.record", extra.merging(["value": .string(v)]) { a, _ in a })
+    }
+
+    func testRunsStepsInOrderAndRendersInputs() async {
+        let c = Command(id: "C", name: "Order", inputs: [CommandInput(key: "mix", prompt: "Mix name")],
+                        steps: [rec("a"), rec("{{mix}}"), rec("room {{room}}")])
+        let host = TestHost()
+        host.answers["mix"] = "Song v3"
+        let (engine, r, _) = makeEngine([c], host: host)
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.status, .passed)
+        XCTAssertEqual(r.all, ["a", "Song v3", "room A"])
+        XCTAssertEqual(run.steps.map(\.status), [.passed, .passed, .passed])
+        XCTAssertEqual(host.prompted, ["mix"])
+    }
+
+    func testProvidedInputsSkipThePrompt() async {
+        let c = Command(id: "C", name: "x", inputs: [CommandInput(key: "mix", prompt: "Mix")], steps: [rec("{{mix}}")])
+        let (engine, r, host) = makeEngine([c])
+        _ = await engine.run(commandID: "C", options: RunOptions(inputs: ["mix": "given"]))
+        XCTAssertEqual(r.all, ["given"])
+        XCTAssertTrue(host.prompted.isEmpty)
+    }
+
+    func testCancelledPromptCancelsRun() async {
+        let c = Command(id: "C", name: "x", inputs: [CommandInput(key: "mix", prompt: "Mix")], steps: [rec("never")])
+        let (engine, r, _) = makeEngine([c])
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.status, .cancelled)
+        XCTAssertTrue(r.all.isEmpty)
+    }
+
+    /// The failure from the Troubleshooting design: stopped at step 4 of 6, naming the control and window.
+    func testFailureNamesStepControlAndFix() async throws {
+        let c = try CommandFile.parse(FormatTests.prdExample, isScript: false)
+        let host = TestHost()
+        host.versions["com.avid.ProTools"] = "2024.10"
+        host.answers["trackName"] = "Lead Vox"
+        let (engine, r, _) = makeEngine([c], host: host) { reg, r in
+            for a in ["menu.click", "wait.window", "ui.setValue", "keys.type", "keys.press"] {
+                reg.register(a) { s, _ in r.add(s.action); return .null }
+            }
+            reg.register("ui.click") { s, ctx in
+                throw AutomationError.elementNotFound(s.target!, window: "New Tracks", timeoutMs: ctx.timeoutMs)
+            }
+        }
+        let run = await engine.run(commandID: c.id)
+        XCTAssertEqual(run.status, .failed)
+        XCTAssertEqual(run.headline, "Stopped at step 4 of 6")
+        XCTAssertEqual(run.failure?.message, "It was looking for the Create button in the New Tracks window and didn't find it after 5 seconds.")
+        XCTAssertEqual(run.steps.map(\.status), [.passed, .passed, .passed, .failed])
+        XCTAssertEqual(r.all, ["menu.click", "wait.window", "ui.setValue"])
+        XCTAssertNotNil(run.steps[3].suggestion)
+    }
+
+    func testRequirementMismatchStopsBeforeAnyStep() async throws {
+        let c = try CommandFile.parse(FormatTests.prdExample, isScript: false)
+        let host = TestHost()
+        host.versions["com.avid.ProTools"] = "2023.12"
+        let (engine, _, _) = makeEngine([c], host: host)
+        let run = await engine.run(commandID: c.id)
+        XCTAssertEqual(run.status, .failed)
+        XCTAssertEqual(run.failure?.message, "This command needs Pro Tools >=2024.3, and this Mac has 2023.12.")
+        XCTAssertTrue(run.steps.isEmpty)
+    }
+
+    func testRetriesThenSucceeds() async {
+        final class Counter: @unchecked Sendable { var n = 0 }
+        let counter = Counter()
+        let c = Command(id: "C", name: "x", steps: [Step(action: "test.flaky", ["retries": 2])])
+        let (engine, _, _) = makeEngine([c]) { reg, _ in
+            reg.register("test.flaky") { _, _ in
+                counter.n += 1
+                if counter.n < 3 { throw AutomationError.actionFailed("not yet") }
+                return true
+            }
+        }
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.status, .passed)
+        XCTAssertEqual(run.steps[0].attempts, 3)
+        XCTAssertEqual(run.headline, "Retried step 1 2 times")
+    }
+
+    func testOptionalStepIsSkipped() async {
+        let c = Command(id: "C", name: "x", steps: [Step(action: "test.fail", ["optional": true]), rec("after")])
+        let (engine, r, _) = makeEngine([c]) { reg, _ in reg.register("test.fail") { _, _ in throw AutomationError.actionFailed("boom") } }
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.status, .passed)
+        XCTAssertEqual(run.steps[0].status, .skipped)
+        XCTAssertEqual(r.all, ["after"])
+    }
+
+    func testOnErrorContinue() async {
+        let c = Command(id: "C", name: "x", steps: [Step(action: "test.fail"), rec("after")], onError: .continue)
+        let (engine, r, _) = makeEngine([c]) { reg, _ in reg.register("test.fail") { _, _ in throw AutomationError.actionFailed("boom") } }
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.status, .passedWithErrors)
+        XCTAssertEqual(r.all, ["after"])
+    }
+
+    func testOnErrorRunsCleanupCommand() async {
+        let cleanup = Command(id: "CLEAN", name: "Cleanup", steps: [rec("cleaned")])
+        let c = Command(id: "C", name: "x", steps: [Step(action: "test.fail"), rec("never")], onError: .cleanup(commandID: "CLEAN"))
+        let (engine, r, _) = makeEngine([c, cleanup]) { reg, _ in reg.register("test.fail") { _, _ in throw AutomationError.actionFailed("boom") } }
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.status, .failed)
+        XCTAssertEqual(r.all, ["cleaned"])
+    }
+
+    func testFlowIfRepeatForEach() async {
+        let steps: [Step] = [
+            Step(action: "system.setVariable", ["name": "mode", "value": "mix"]),
+            Step(action: "flow.if", ["condition": ["var": "mode", "equals": "mix"],
+                                     "then": [["action": "test.record", "value": "yes"]],
+                                     "else": [["action": "test.record", "value": "no"]]]),
+            Step(action: "flow.repeat", ["times": 2, "steps": [["action": "test.record", "value": "r{{iteration}}"]]]),
+            Step(action: "flow.forEach", ["items": ["Kick", "Snare"], "as": "track", "steps": [["action": "test.record", "value": "{{track}}"]]]),
+            Step(action: "flow.if", ["condition": ["not": ["var": "missing", "exists": true]], "then": [["action": "test.record", "value": "absent"]]]),
+        ]
+        let (engine, r, _) = makeEngine([Command(id: "C", name: "x", steps: steps)])
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.status, .passed, run.failure?.message ?? "")
+        XCTAssertEqual(r.all, ["yes", "r1", "r2", "Kick", "Snare", "absent"])
+        XCTAssertTrue(run.steps.contains { $0.index == "3.2.1" })
+    }
+
+    func testFlowTryCatchAndStop() async {
+        let steps: [Step] = [
+            Step(action: "flow.try", ["steps": [["action": "test.fail"]], "catch": [["action": "test.record", "value": "caught: {{error}}"]]]),
+            Step(action: "flow.stop", ["message": "done early"]),
+            rec("never"),
+        ]
+        let (engine, r, _) = makeEngine([Command(id: "C", name: "x", steps: steps)]) { reg, _ in
+            reg.register("test.fail") { _, _ in throw AutomationError.actionFailed("boom") }
+        }
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.status, .stopped)
+        XCTAssertEqual(r.all, ["caught: boom"])
+        XCTAssertEqual(run.messages, ["done early"])
+    }
+
+    func testRunCommandPassesInputs() async {
+        let child = Command(id: "CHILD", name: "Child", inputs: [CommandInput(key: "name", prompt: "Name")], steps: [rec("child {{name}}")])
+        let parent = Command(id: "P", name: "Parent", steps: [Step(action: "flow.runCommand", ["command": "CHILD", "inputs": ["name": "Bass"]]), rec("back")])
+        let (engine, r, _) = makeEngine([parent, child])
+        let run = await engine.run(commandID: "P")
+        XCTAssertEqual(run.status, .passed)
+        XCTAssertEqual(r.all, ["child Bass", "back"])
+    }
+
+    func testRecursionIsCapped() async {
+        let loop = Command(id: "L", name: "Loop", steps: [Step(action: "flow.runCommand", ["command": "L"])])
+        let (engine, _, _) = makeEngine([loop])
+        let run = await engine.run(commandID: "L")
+        XCTAssertEqual(run.status, .failed)
+        XCTAssertTrue(run.failure?.message.contains("10 levels") ?? false)
+    }
+
+    func testDryRunSkipsSideEffects() async throws {
+        let dir = tempDir()
+        let file = dir.appendingPathComponent("a.txt").path
+        FileManager.default.createFile(atPath: file, contents: Data())
+        let c = Command(id: "C", name: "x", inputs: [CommandInput(key: "n", prompt: "N", defaultValue: "def")],
+                        steps: [Step(action: "files.rename", ["path": .string(file), "to": "b.txt"]), Step(action: "files.exists", ["path": .string(file)])])
+        let (engine, _, host) = makeEngine([c])
+        let run = await engine.run(commandID: "C", options: RunOptions(dryRun: true))
+        XCTAssertEqual(run.status, .passed)
+        XCTAssertEqual(run.steps.map(\.status), [.dry, .dry])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file), "dry run must not rename")
+        XCTAssertTrue(host.prompted.isEmpty, "dry run uses defaults instead of prompting")
+    }
+
+    func testStepThroughCanSkipAndStop() async {
+        let c = Command(id: "C", name: "x", steps: [rec("1"), rec("2"), rec("3")])
+        let (engine, r, _) = makeEngine([c])
+        let run = await engine.run(commandID: "C", options: RunOptions(stepGate: { s in s.index == "2" ? .skip : (s.index == "3" ? .stop : .run) }))
+        XCTAssertEqual(r.all, ["1"])
+        XCTAssertEqual(run.status, .stopped)
+        XCTAssertEqual(run.steps.map(\.status), [.passed, .skipped])
+    }
+
+    func testTimeoutProducesPlainMessage() async {
+        let c = Command(id: "C", name: "x", steps: [Step(action: "test.hang", ["timeoutMs": 100])])
+        let (engine, _, _) = makeEngine([c]) { reg, _ in
+            reg.register("test.hang") { _, _ in try await Task.sleep(nanoseconds: 10_000_000_000); return .null }
+        }
+        let start = Date()
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.status, .failed)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+        XCTAssertTrue(run.failure?.message.contains("didn't finish") ?? false, run.failure?.message ?? "")
+    }
+
+    func testWaitConditionPolls() async {
+        let c = Command(id: "C", name: "x", steps: [
+            Step(action: "test.later"),
+            Step(action: "wait.condition", ["condition": ["action": "test.flag"], "timeoutMs": 2000]),
+            rec("ok"),
+        ])
+        final class Flag: @unchecked Sendable { var on = false }
+        let flag = Flag()
+        let (engine, r, _) = makeEngine([c]) { reg, _ in
+            reg.register("test.later") { _, _ in
+                Task { try? await Task.sleep(nanoseconds: 200_000_000); flag.on = true }
+                return .null
+            }
+            reg.register("test.flag") { _, _ in .bool(flag.on) }
+        }
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.status, .passed, run.failure?.message ?? "")
+        XCTAssertEqual(r.all, ["ok"])
+    }
+
+    func testSameAppCommandsQueue() async {
+        let a = Command(id: "A", name: "A", app: "com.avid.ProTools", steps: [Step(action: "test.slow", ["value": "A"])])
+        let b = Command(id: "B", name: "B", app: "com.avid.ProTools", steps: [Step(action: "test.slow", ["value": "B"])])
+        let (engine, r, _) = makeEngine([a, b]) { reg, r in
+            reg.register("test.slow") { s, _ in
+                r.add("start " + s["value"]!.stringValue!)
+                try await Task.sleep(nanoseconds: 150_000_000)
+                r.add("end " + s["value"]!.stringValue!)
+                return .null
+            }
+        }
+        async let ra = engine.run(commandID: "A")
+        try? await Task.sleep(nanoseconds: 20_000_000)
+        async let rb = engine.run(commandID: "B")
+        _ = await (ra, rb)
+        XCTAssertEqual(r.all, ["start A", "end A", "start B", "end B"])
+    }
+
+    func testPanicStopsRunningAndReleasesKeys() async {
+        let c = Command(id: "C", name: "x", steps: [Step(action: "test.hang", ["timeoutMs": 30000]), rec("never")])
+        let (engine, r, host) = makeEngine([c]) { reg, _ in
+            reg.register("test.hang") { _, _ in try await Task.sleep(nanoseconds: 20_000_000_000); return .null }
+        }
+        let task = Task { await engine.run(commandID: "C") }
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        engine.panic()
+        let run = await task.value
+        XCTAssertEqual(run.status, .cancelled)
+        XCTAssertTrue(host.released)
+        XCTAssertTrue(r.all.isEmpty)
+    }
+
+    func testUnknownCommandAndAction() async {
+        let (engine, _, _) = makeEngine([Command(id: "C", name: "x", steps: [Step(action: "nope.nothing")])])
+        let missing = await engine.run(commandID: "MISSING")
+        XCTAssertEqual(missing.status, .failed)
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.failure?.message, "This step uses an action called nope.nothing that this version doesn't know.")
+    }
+
+    func testMacOnlyActionExplainsItself() async {
+        let (engine, _, _) = makeEngine([Command(id: "C", name: "x", steps: [Step(action: "ui.click", ["target": ["label": "OK"]])])])
+        let run = await engine.run(commandID: "C")
+        #if !os(macOS)
+        XCTAssertEqual(run.failure?.message, "UI > Click only works in the Mac app.")
+        #endif
+    }
+
+    func testDestructiveCommandsPrepareFirst() async {
+        let c = Command(id: "C", name: "x", steps: [rec("a")], destructive: true)
+        let (engine, _, host) = makeEngine([c])
+        _ = await engine.run(commandID: "C")
+        XCTAssertTrue(host.preparedDestructive)
+    }
+
+    func testLiveStateAndEvents() async {
+        final class Events: @unchecked Sendable { var keys: [String] = []; let l = NSLock() }
+        let ev = Events()
+        let c = Command(id: "C", name: "x", steps: [rec("a")])
+        let (engine, _, _) = makeEngine([c])
+        engine.onEvent = { e in
+            ev.l.lock(); defer { ev.l.unlock() }
+            switch e {
+            case .runStarted: ev.keys.append("start")
+            case .stepFinished: ev.keys.append("step")
+            case .runFinished: ev.keys.append("finish")
+            case .stateChanged(let k, let v): ev.keys.append("\(k)=\(v)")
+            case .stepStarted: break
+            }
+        }
+        _ = await engine.run(commandID: "C")
+        XCTAssertEqual(ev.keys, ["start", "command.C.running=true", "step", "command.C.running=false", "command.C.lastStatus=passed", "finish"])
+    }
+
+    func testShellAndFileActions() async throws {
+        let dir = tempDir()
+        let c = Command(id: "C", name: "x", steps: [
+            Step(action: "system.shell", ["command": .string("echo hello > '\(dir.path)/mix.wav' && echo made"), "saveAs": "out"]),
+            Step(action: "files.rename", ["path": .string(dir.path + "/mix.wav"), "to": "Song v3.wav"]),
+            Step(action: "files.copy", ["path": .string(dir.path + "/Song v3.wav"), "to": .string(dir.path + "/copy.wav")]),
+            Step(action: "files.list", ["path": .string(dir.path), "pattern": "*.wav", "saveAs": "files"]),
+            Step(action: "test.record", ["value": "{{out}} {{files.0}}"]),
+        ])
+        let (engine, r, _) = makeEngine([c])
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.status, .passed, run.failure?.message ?? "")
+        XCTAssertEqual(r.all, ["made \(dir.path)/Song v3.wav"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: dir.path + "/copy.wav"))
+    }
+
+    func testShellFailureMessage() async {
+        let c = Command(id: "C", name: "x", steps: [Step(action: "system.shell", ["command": "echo nope >&2; exit 3"])])
+        let (engine, _, _) = makeEngine([c])
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.failure?.message, "The shell command exited with code 3. It said: nope")
+    }
+
+    func testMissingFileMessage() async {
+        let c = Command(id: "C", name: "x", steps: [Step(action: "files.move", ["path": "/nonexistent/x.wav", "to": "/tmp"])])
+        let (engine, _, _) = makeEngine([c])
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.failure?.message, "There's no file at /nonexistent/x.wav.")
+    }
+
+    func testPackReviewBlocksFirstRun() async {
+        let c = Command(id: "C", name: "Uploader", steps: [Step(action: "system.shell", ["command": "true"])])
+        let (engine, _, _) = makeEngine([c])
+        engine.needsReview = { _ in true }
+        let blocked = await engine.run(commandID: "C")
+        XCTAssertEqual(blocked.status, .failed)
+        XCTAssertTrue(blocked.failure!.message.contains("Review it once"))
+        let ok = await engine.run(commandID: "C", options: RunOptions(reviewed: true))
+        XCTAssertEqual(ok.status, .passed)
+    }
+}

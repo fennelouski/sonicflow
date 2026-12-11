@@ -1,0 +1,200 @@
+import Foundation
+
+/// Every failure names the step, the control it wanted and a suggested fix (PRD: plain error messages).
+public enum AutomationError: Error, LocalizedError, Equatable, Sendable {
+    case elementNotFound(Target, window: String?, timeoutMs: Int)
+    case elementStillPresent(Target, timeoutMs: Int)
+    case windowNotFound(String, timeoutMs: Int)
+    case menuItemNotFound([String])
+    case menuItemDisabled([String])
+    case appNotRunning(String)
+    case appNotInstalled(String)
+    case requirementNotMet(app: String, required: String, found: String?)
+    case unknownAction(String)
+    case invalidStep(String)
+    case timedOut(ms: Int)
+    case conditionNotMet(timeoutMs: Int)
+    case shellFailed(code: Int32, output: String)
+    case appleScriptFailed(String)
+    case commandNotFound(String)
+    case cancelledByUser
+    case stoppedByPanic
+    case permissionMissing(String)
+    case fileNotFound(String)
+    case actionFailed(String)
+    case unsupportedOnThisPlatform(String)
+    case needsReview(String)
+
+    public var errorDescription: String? { userMessage }
+
+    public var userMessage: String {
+        switch self {
+        case .elementNotFound(let t, let w, let ms):
+            let where_ = (t.window ?? w).map { " in the \($0) window" } ?? ""
+            return "It was looking for \(t.plainDescription)\(where_) and didn't find it after \(Self.seconds(ms))."
+        case .elementStillPresent(let t, let ms):
+            return "It waited for \(t.plainDescription) to go away, and it was still there after \(Self.seconds(ms))."
+        case .windowNotFound(let title, let ms):
+            return "It waited for the \(title) window and it didn't appear after \(Self.seconds(ms))."
+        case .menuItemNotFound(let path):
+            return "It couldn't find the menu item \(path.joined(separator: " > "))."
+        case .menuItemDisabled(let path):
+            return "The menu item \(path.joined(separator: " > ")) is greyed out right now."
+        case .appNotRunning(let app):
+            return "\(AppNames.display(app)) isn't running."
+        case .appNotInstalled(let app):
+            return "\(AppNames.display(app)) isn't installed on this Mac."
+        case .requirementNotMet(let app, let required, let found):
+            return "This command needs \(AppNames.display(app)) \(required), and this Mac has \(found ?? "an unknown version")."
+        case .unknownAction(let a):
+            return "This step uses an action called \(a) that this version doesn't know."
+        case .invalidStep(let why):
+            return "This step is set up wrong: \(why)"
+        case .timedOut(let ms):
+            return "The step didn't finish within \(Self.seconds(ms))."
+        case .conditionNotMet(let ms):
+            return "The condition wasn't met after \(Self.seconds(ms))."
+        case .shellFailed(let code, let out):
+            let tail = out.split(separator: "\n").suffix(3).joined(separator: " ")
+            return "The shell command exited with code \(code)." + (tail.isEmpty ? "" : " It said: \(tail)")
+        case .appleScriptFailed(let msg):
+            return "The AppleScript stopped with an error: \(msg)"
+        case .commandNotFound(let id):
+            return "It tried to run a command (\(id)) that isn't in your library."
+        case .cancelledByUser:
+            return "You cancelled the prompt."
+        case .stoppedByPanic:
+            return "Stopped by the panic key."
+        case .permissionMissing(let p):
+            return "macOS hasn't given this app \(p) permission yet."
+        case .fileNotFound(let p):
+            return "There's no file at \(p)."
+        case .actionFailed(let m):
+            return m
+        case .unsupportedOnThisPlatform(let a):
+            return "\(a) only works in the Mac app."
+        case .needsReview(let name):
+            return "\(name) came from an imported pack and uses shell or AppleScript. Review it once before it runs."
+        }
+    }
+
+    public var suggestion: String {
+        switch self {
+        case .elementNotFound:
+            return "Another window may be covering the dialog, or the control has a new name after an app update. Open the step in the inspector to pick the control again."
+        case .elementStillPresent:
+            return "Raise the timeout if the app is busy, or check that the step before it really closes the control."
+        case .windowNotFound:
+            return "Check the window title in the inspector. Some apps rename dialogs between versions."
+        case .menuItemNotFound:
+            return "Menu names change between versions. Open the menu once and copy the exact path from the inspector."
+        case .menuItemDisabled:
+            return "The app may need a selection first. Add a step that selects a track or clip before this one."
+        case .appNotRunning:
+            return "Add an App > Launch step at the start, or open the app first."
+        case .appNotInstalled:
+            return "Install the app, or edit the command to target the app you use."
+        case .requirementNotMet:
+            return "Run the update check from Troubleshooting to see which steps need changes for this version."
+        case .unknownAction:
+            return "Update the app, or replace the step with one from the action picker."
+        case .invalidStep:
+            return "Open the step in the macro editor and fill in the missing setting."
+        case .timedOut, .conditionNotMet:
+            return "Raise the step's timeout or add a wait before it."
+        case .shellFailed:
+            return "Run the command in Terminal to see the full output."
+        case .appleScriptFailed:
+            return "Open the script in Script Editor to see where it stops."
+        case .commandNotFound:
+            return "Install the pack that holds it, or point the step at another command."
+        case .cancelledByUser, .stoppedByPanic:
+            return "Run it again when you're ready."
+        case .permissionMissing:
+            return "Open Settings > Permissions and turn it on."
+        case .fileNotFound:
+            return "Check the path. Paths that differ per Mac can use a variable that resolves on each Mac."
+        case .actionFailed:
+            return "Step through the command to see what the app looked like at this point."
+        case .unsupportedOnThisPlatform:
+            return "Run it from the Mac app."
+        case .needsReview:
+            return "Open the command, check what it does, and choose Allow."
+        }
+    }
+
+    static func seconds(_ ms: Int) -> String {
+        if ms % 1000 == 0 { let s = ms / 1000; return s == 1 ? "1 second" : "\(s) seconds" }
+        return String(format: "%.1f seconds", Double(ms) / 1000)
+    }
+}
+
+/// Friendly names for common bundle identifiers.
+public enum AppNames {
+    public static let known: [String: String] = [
+        "com.avid.ProTools": "Pro Tools",
+        "com.apple.logic10": "Logic Pro",
+        "com.ableton.live": "Ableton Live",
+        "com.izotope.RX11": "iZotope RX",
+        "com.izotope.RX10": "iZotope RX",
+        "com.apple.finder": "Finder",
+        "com.apple.Safari": "Safari",
+    ]
+    public static func display(_ bundleID: String) -> String {
+        known[bundleID] ?? bundleID.split(separator: ".").last.map(String.init) ?? bundleID
+    }
+}
+
+/// Short human summaries of steps, used in the run log and the macro editor.
+public enum StepDescriber {
+    public static func describe(_ step: Step) -> String {
+        let a = step.action
+        func s(_ k: String) -> String { step[k]?.stringValue ?? "" }
+        let t = step.target
+        let tl = t?.label ?? t?.identifier ?? ""
+        switch a {
+        case "menu.click": return "Menu. " + (step["path"]?.arrayValue?.compactMap(\.stringValue).joined(separator: ", ") ?? "")
+        case "menu.isEnabled": return "Check menu " + (step["path"]?.arrayValue?.compactMap(\.stringValue).joined(separator: ", ") ?? "")
+        case "wait.window": return "Wait for window \(s("title"))"
+        case "wait.element": return "Wait for \(Target.friendlyRole(t?.role)) \(tl)"
+        case "wait.elementGone": return "Wait for \(Target.friendlyRole(t?.role)) \(tl) to close"
+        case "wait.time": return "Wait \(step["ms"]?.intValue ?? 0) ms"
+        case "wait.condition": return "Wait until condition"
+        case "ui.click": return "Click \(Target.friendlyRole(t?.role)) \(tl)"
+        case "ui.doubleClick": return "Double-click \(Target.friendlyRole(t?.role)) \(tl)"
+        case "ui.rightClick": return "Right-click \(Target.friendlyRole(t?.role)) \(tl)"
+        case "ui.setValue": return "Set \(tl) to \(s("value"))"
+        case "ui.getValue": return "Read \(tl)"
+        case "ui.select": return "Select \(s("value")) in \(tl)"
+        case "ui.exists": return "Check \(tl) exists"
+        case "keys.press": return "Press \(s("key"))"
+        case "keys.type": return s("text").contains("{{") ? "Type \(s("text").replacingOccurrences(of: "{{", with: "").replacingOccurrences(of: "}}", with: ""))" : "Type \"\(s("text"))\""
+        case "keys.hold": return "Hold \(s("key"))"
+        case "keys.release": return "Release \(s("key"))"
+        case "app.launch": return "Launch \(AppNames.display(s("app")))"
+        case "app.activate": return "Switch to \(AppNames.display(s("app")))"
+        case "app.quit": return "Quit \(AppNames.display(s("app")))"
+        case "flow.if": return "If condition"
+        case "flow.repeat": return "Repeat \(step["times"]?.intValue ?? 0) times"
+        case "flow.forEach": return "For each item"
+        case "flow.runCommand": return "Run command \(s("command"))"
+        case "flow.stop": return "Stop"
+        case "flow.try": return "Try"
+        case "input.prompt": return "Ask \"\(s("prompt"))\""
+        case "input.choose": return "Ask to choose \"\(s("prompt"))\""
+        case "input.confirm": return "Confirm \"\(s("prompt"))\""
+        case "system.shell": return "Run shell command"
+        case "system.appleScript": return step["file"] != nil ? "Run AppleScript \(URL(fileURLWithPath: s("file")).lastPathComponent)" : "Run AppleScript"
+        case "system.notify": return "Notify \"\(s("message"))\""
+        case "files.rename": return "Rename to \(s("to"))"
+        case "files.move": return "Move to \(s("to"))"
+        case "files.copy": return "Copy to \(s("to"))"
+        case "files.zip": return "Zip \(URL(fileURLWithPath: s("path")).lastPathComponent)"
+        case "midi.sendNote": return "Send MIDI note \(s("note"))"
+        case "midi.sendCC": return "Send MIDI CC \(s("cc"))"
+        case "osc.send": return "Send OSC \(s("address"))"
+        default:
+            return a.split(separator: ".").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
+        }
+    }
+}
