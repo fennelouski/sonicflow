@@ -4,7 +4,7 @@
 import PackageDescription
 
 var products: [Product] = [
-    .library(name: "PatchbayKit", targets: ["Engine", "Actions", "Triggers", "Server", "Sync", "Themes", "ScriptAPI"]),
+    .library(name: "PatchbayKit", targets: ["Engine", "Actions", "Triggers", "Server", "Sync", "Themes", "ScriptAPI", "Core"]),
     .executable(name: "patchbay-cli", targets: ["CLI"]),
 ]
 
@@ -23,8 +23,10 @@ var targets: [Target] = [
     .target(name: "Themes", dependencies: ["Engine"], path: "Themes", resources: [.copy("Builtin")]),
     // JavaScriptCore bindings (macOS). Type definitions ship in ScriptAPI/types.
     .target(name: "ScriptAPI", dependencies: ["Engine", "Actions"], path: "ScriptAPI", exclude: ["types"]),
+    // Wires library, engine, themes and the surface server together. Shared by the app and the CLI.
+    .target(name: "Core", dependencies: ["Engine", "Actions", "Server", "Themes", "Triggers"], path: "Core"),
     // Headless runner: run, lint and serve commands from a terminal.
-    .executableTarget(name: "CLI", dependencies: ["Engine", "Actions", "Server", "Themes", "Triggers"], path: "CLI"),
+    .executableTarget(name: "CLI", dependencies: ["Core", "Engine", "Actions", "Server", "Themes", "Triggers"], path: "CLI"),
 
     .testTarget(name: "EngineTests", dependencies: ["Engine", "Actions"], path: "Tests/EngineTests"),
     .testTarget(name: "TriggersTests", dependencies: ["Triggers", "Engine"], path: "Tests/TriggersTests"),
@@ -39,7 +41,7 @@ products.append(.executable(name: "Patchbay", targets: ["App"]))
 targets.append(
     .executableTarget(
         name: "App",
-        dependencies: ["Engine", "Actions", "Triggers", "Server", "Sync", "Themes", "ScriptAPI"],
+        dependencies: ["Core", "Engine", "Actions", "Triggers", "Server", "Sync", "Themes", "ScriptAPI"],
         path: "App",
         exclude: ["Info.plist"],
         resources: [.copy("Resources")]

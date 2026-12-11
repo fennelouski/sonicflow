@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-loop",
+  "name": "Loop on",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "tracking",
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Options",
+        "Loop Playback"
+      ]
+    }
+  ],
+  "onError": "stop"
+}

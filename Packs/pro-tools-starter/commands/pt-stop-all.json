@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-stop-all",
+  "name": "Stop all",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "space"
+    }
+  ],
+  "onError": "stop"
+}

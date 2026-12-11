@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-editing",
+  "name": "Editing",
+  "rows": 3,
+  "columns": 4,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-editing-0",
+      "position": 0,
+      "label": "Strip silence",
+      "stateRules": [
+        {
+          "key": "command.pt-strip-silence.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-strip-silence"
+    },
+    {
+      "id": "pt-editing-1",
+      "position": 1,
+      "label": "Consolidate clip",
+      "stateRules": [
+        {
+          "key": "command.pt-consolidate.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-consolidate"
+    },
+    {
+      "id": "pt-editing-2",
+      "position": 2,
+      "label": "Fade selection",
+      "stateRules": [
+        {
+          "key": "command.pt-fade.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-fade"
+    },
+    {
+      "id": "pt-editing-3",
+      "position": 3,
+      "label": "Marker",
+      "stateRules": [
+        {
+          "key": "command.pt-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-marker"
+    },
+    {
+      "id": "pt-editing-4",
+      "position": 4,
+      "label": "New playlist",
+      "stateRules": [
+        {
+          "key": "command.pt-playlist-new.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-playlist-new"
+    },
+    {
+      "id": "pt-editing-5",
+      "position": 5,
+      "label": "Loop on",
+      "stateRules": [
+        {
+          "key": "command.pt-loop.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-loop"
+    },
+    {
+      "id": "pt-editing-6",
+      "position": 6,
+      "label": "Send to RX",
+      "stateRules": [
+        {
+          "key": "command.pt-send-rx.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-send-rx"
+    },
+    {
+      "id": "pt-editing-11",
+      "position": 11,
+      "label": "Stop all",
+      "stateRules": [
+        {
+          "key": "command.pt-stop-all.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-stop-all"
+    }
+  ]
+}

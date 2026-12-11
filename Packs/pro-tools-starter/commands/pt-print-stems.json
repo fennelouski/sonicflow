@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-print-stems",
+  "name": "Print stems",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "mixing",
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "flow.runCommand",
+      "command": "pt-print-mix"
+    }
+  ],
+  "onError": "stop",
+  "description": "Bounces each stem bus in turn. Edit the list of buses in step 1."
+}

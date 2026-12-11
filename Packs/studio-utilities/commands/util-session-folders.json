@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "util-session-folders",
+  "name": "Make session folders",
+  "app": null,
+  "version": 1,
+  "tags": [
+    "setup"
+  ],
+  "steps": [
+    {
+      "action": "input.prompt",
+      "prompt": "Artist and song",
+      "saveAs": "song"
+    },
+    {
+      "action": "system.shell",
+      "command": "mkdir -p \"$HOME/Sessions/{{song}}/\"{Audio,Bounces,Stems,Notes} && echo \"$HOME/Sessions/{{song}}\"",
+      "saveAs": "folder"
+    },
+    {
+      "action": "system.log",
+      "message": "Made {{folder}}"
+    }
+  ],
+  "onError": "stop"
+}

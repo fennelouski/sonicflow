@@ -1,0 +1,454 @@
+// Patchbay remote: turns a phone or tablet into a control surface for the Mac it was loaded from.
+// Screens follow the Screens design: Mobile deck, Mobile mixer and Mobile pairing.
+// No framework. All text from the Mac is set with textContent, never parsed as HTML.
+
+interface SurfaceButton { position: number; label: string; color?: string; textColor?: string; icon?: string; opensDeck?: string; active: boolean }
+interface DeckView { id: string; name: string; rows: number; columns: number; parentID?: string; buttons: SurfaceButton[] }
+interface Running { runID: string; name: string; detail: string }
+interface Channel { id: string; name: string; volumeDB: number; muted: boolean; soloed: boolean }
+interface Snapshot {
+  macName: string; room?: string; appName: string; decks: DeckView[]; activeDeckID?: string;
+  running: Running[]; transport: boolean; mixer: Channel[]; theme: Record<string, string>;
+}
+interface SearchHit { id: string; title: string; subtitle: string }
+type View = 'deck' | 'mixer' | 'search' | 'macs';
+
+const KEYS = { token: 'pb.token', device: 'pb.deviceName', awake: 'pb.awake', haptic: 'pb.haptic', left: 'pb.left', deck: 'pb.deck' };
+
+const state = {
+  token: localStorage.getItem(KEYS.token),
+  snapshot: null as Snapshot | null,
+  connected: false,
+  view: 'deck' as View,
+  deckID: localStorage.getItem(KEYS.deck),
+  bank: 0,
+  results: [] as SearchHit[],
+  query: '',
+  toast: '' as string,
+  toastKind: 'ok' as 'ok' | 'er',
+  toastTag: '' as string,
+  pairError: '',
+  pairing: false,
+  roomMenu: false,
+  scanning: false,
+  flashes: new Map<string, string>(),
+  settings: {
+    awake: localStorage.getItem(KEYS.awake) !== 'false',
+    haptic: localStorage.getItem(KEYS.haptic) !== 'false',
+    left: localStorage.getItem(KEYS.left) === 'true',
+  },
+};
+
+let socket: WebSocket | null = null;
+let retry = 0;
+let toastTimer = 0;
+let wakeLock: { release(): Promise<void> } | null = null;
+
+// MARK: DOM helper
+
+type Child = Node | string | null | undefined | false;
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, unknown> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v as EventListener);
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'class') el.className = String(v);
+    else if (k in el && typeof v !== 'string') (el as unknown as Record<string, unknown>)[k] = v;
+    else el.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of children) if (c !== null && c !== undefined && c !== false) el.append(typeof c === 'string' ? document.createTextNode(c) : c);
+  return el;
+}
+
+function svg(path: string, label?: string): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(ns, 'svg');
+  s.setAttribute('width', '22'); s.setAttribute('height', '22'); s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linejoin', 'round');
+  if (label) { s.setAttribute('role', 'img'); s.setAttribute('aria-label', label); } else s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = path; // constant icon paths only
+  return s;
+}
+
+const ICONS = {
+  rtz: '<path d="M6 5v14M20 5l-10 7 10 7z"/>',
+  play: '<path d="M7 4l13 8-13 8z"/>',
+  stop: '<rect x="5" y="5" width="14" height="14"/>',
+  record: '<circle cx="12" cy="12" r="7"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
+};
+
+// MARK: Connection
+
+function wsURL(): string {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${location.host}/ws`;
+}
+
+function connect(): void {
+  if (!state.token) return;
+  socket?.close();
+  const ws = new WebSocket(wsURL());
+  socket = ws;
+  ws.onopen = () => { retry = 0; ws.send(JSON.stringify({ type: 'hello', token: state.token })); };
+  ws.onmessage = (e) => onMessage(JSON.parse(String(e.data)));
+  ws.onclose = () => {
+    if (socket !== ws) return;
+    state.connected = false; render();
+    if (state.token) setTimeout(connect, Math.min(10000, 500 * 2 ** retry++));
+  };
+}
+
+function send(msg: Record<string, unknown>): void {
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg));
+  else toast('Not connected to the Mac yet.', 'er');
+}
+
+function onMessage(m: Record<string, any>): void {
+  switch (m.type) {
+    case 'welcome':
+      state.connected = true;
+      setSnapshot(m.snapshot);
+      break;
+    case 'snapshot':
+      setSnapshot(m.snapshot);
+      break;
+    case 'runStarted':
+      break;
+    case 'runFinished':
+      if (m.status === 'failed') toast(`${m.name}: ${m.message ?? 'stopped'}`, 'er');
+      if (m.deckID !== undefined && m.position !== undefined) flash(`${m.deckID}:${m.position}`, m.status === 'failed' ? 'flash-er' : 'flash-ok');
+      break;
+    case 'searchResults':
+      if (m.query === state.query) { state.results = m.results; renderResults(); }
+      break;
+    case 'error':
+      if (m.code === 'unpaired') { forget(); state.pairError = m.message; render(); }
+      else toast(m.message, 'er');
+      break;
+  }
+}
+
+function setSnapshot(s: Snapshot | undefined): void {
+  if (!s) return;
+  state.snapshot = s;
+  applyTheme(s.theme);
+  const decks = s.decks;
+  if (!state.deckID || !decks.some((d) => d.id === state.deckID)) state.deckID = s.activeDeckID ?? decks.find((d) => !d.parentID)?.id ?? null;
+  render();
+}
+
+function applyTheme(t: Record<string, string> | undefined): void {
+  if (!t) return;
+  const map: Record<string, string> = { background: '--bg', surface: '--surface', sidebar: '--sidebar', border: '--border', text: '--text',
+    textMuted: '--muted', accent: '--accent', onAccent: '--on-accent', success: '--ok', error: '--error', info: '--info', radius: '--radius' };
+  for (const [k, v] of Object.entries(t)) if (map[k] && /^[#0-9a-zA-Z(),.% ]+$/.test(v)) document.documentElement.style.setProperty(map[k], v);
+}
+
+function forget(): void {
+  state.token = null; localStorage.removeItem(KEYS.token); state.snapshot = null; state.connected = false; socket?.close(); socket = null;
+}
+
+async function pair(code: string): Promise<void> {
+  const digits = code.replace(/\D/g, '');
+  if (digits.length !== 6) { state.pairError = 'Pairing codes have 6 digits.'; render(); return; }
+  state.pairing = true; state.pairError = ''; render();
+  try {
+    const name = localStorage.getItem(KEYS.device) ?? guessDeviceName();
+    const r = await fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: digits, name }) });
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.error ?? 'Pairing failed.');
+    state.token = body.token; localStorage.setItem(KEYS.token, body.token);
+    history.replaceState(null, '', location.pathname);
+    state.view = 'deck';
+    connect();
+  } catch (e) {
+    state.pairError = e instanceof Error ? e.message : 'Pairing failed.';
+  } finally {
+    state.pairing = false; render();
+  }
+}
+
+function guessDeviceName(): string {
+  const ua = navigator.userAgent;
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document)) return 'iPad';
+  if (/iPhone/.test(ua)) return 'iPhone';
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Android phone' : 'Android tablet';
+  return 'Browser';
+}
+
+// MARK: Feedback
+
+function tap(): void { if (state.settings.haptic && 'vibrate' in navigator) navigator.vibrate(10); }
+
+function toast(text: string, kind: 'ok' | 'er' = 'ok', tag = kind === 'er' ? 'Failed' : 'Note'): void {
+  state.toast = text; state.toastKind = kind; state.toastTag = tag; render();
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { state.toast = ''; render(); }, 3500);
+}
+
+function flash(key: string, cls: string): void {
+  state.flashes.set(key, cls); render();
+  setTimeout(() => { state.flashes.delete(key); render(); }, 700);
+}
+
+async function updateWakeLock(): Promise<void> {
+  const nav = navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<{ release(): Promise<void> }> } };
+  if (state.settings.awake && document.visibilityState === 'visible' && nav.wakeLock && !wakeLock) {
+    try { wakeLock = await nav.wakeLock.request('screen'); } catch { /* not allowed right now */ }
+  } else if (!state.settings.awake && wakeLock) {
+    await wakeLock.release(); wakeLock = null;
+  }
+}
+
+// MARK: Views
+
+function render(): void {
+  const root = document.getElementById('app')!;
+  root.classList.toggle('left-handed', state.settings.left);
+  const focused = document.activeElement?.id;
+  root.replaceChildren(...(state.token && state.view !== 'macs' ? appView() : [pairView()]), ...(state.token ? [bottomNav()] : [pairNavPlaceholder()]));
+  if (state.toast) root.append(h('div', { class: `c toast f`, role: 'status' }, h('span', { class: `t ${state.toastKind}` }, state.toastTag), h('span', { class: 'g' }, state.toast)));
+  if (focused) (document.getElementById(focused) as HTMLElement | null)?.focus();
+}
+
+function pairNavPlaceholder(): HTMLElement { return h('div'); }
+
+function appView(): HTMLElement[] {
+  if (!state.snapshot) {
+    return [h('div', { class: 'k empty-state' }, h('h2', {}, state.connected ? 'Loading…' : 'Connecting to the Mac…'),
+      h('p', { class: 's' }, 'Make sure the Mac is awake and on the same Wi-Fi.'))];
+  }
+  switch (state.view) {
+    case 'mixer': return mixerView();
+    case 'search': return searchView();
+    default: return deckView();
+  }
+}
+
+function roomHeader(right: HTMLElement): HTMLElement {
+  const s = state.snapshot!;
+  const room = s.room ?? s.macName;
+  const header = h('header', { class: 'top f' },
+    h('button', { class: 'b', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': String(state.roomMenu), onclick: () => { state.roomMenu = !state.roomMenu; render(); } },
+      room, svg(ICONS.chevron)),
+    h('span', { class: 'g' }), right);
+  if (!state.roomMenu) return header;
+  return h('div', { style: { position: 'relative' } }, header,
+    h('div', { class: 'c k menu', role: 'menu' },
+      h('div', { class: 'm' }, 'This Mac'),
+      h('div', {}, s.macName),
+      h('button', { class: 'b', type: 'button', role: 'menuitem', onclick: () => { state.roomMenu = false; state.view = 'macs'; render(); } }, 'Switch room')));
+}
+
+function statusTag(): HTMLElement {
+  return state.connected ? h('span', { class: 't ok' }, 'Connected') : h('span', { class: 't er' }, 'Offline');
+}
+
+function deckView(): HTMLElement[] {
+  const s = state.snapshot!;
+  const topDecks = s.decks.filter((d) => !d.parentID);
+  const deck = s.decks.find((d) => d.id === state.deckID) ?? topDecks[0];
+  const out: HTMLElement[] = [roomHeader(statusTag())];
+  if (!deck) {
+    out.push(h('div', { class: 'k empty-state' }, h('h2', {}, 'No decks yet'), h('p', { class: 's' }, 'Make a deck on the Mac and it shows up here.')));
+    return out;
+  }
+  const tabs = h('div', { class: 'f tabs', role: 'tablist', 'aria-label': 'Decks' });
+  if (deck.parentID) {
+    tabs.append(h('button', { class: 'b', type: 'button', onclick: () => selectDeck(deck.parentID!) }, 'Back'));
+  }
+  for (const d of deck.parentID ? [deck] : topDecks) {
+    const on = d.id === deck.id;
+    tabs.append(h('button', { class: `b${on ? ' sel' : ''}`, type: 'button', role: 'tab', 'aria-selected': String(on), onclick: () => selectDeck(d.id) }, d.name));
+  }
+  out.push(tabs);
+
+  const grid = h('main', { class: 'grid', style: { gridTemplateColumns: `repeat(${deck.columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${deck.rows}, minmax(0, 1fr))` } });
+  const running = new Set(s.running.map((r) => r.name));
+  for (let i = 0; i < deck.rows * deck.columns; i++) {
+    const b = deck.buttons.find((x) => x.position === i);
+    if (!b) { grid.append(h('div', { class: 'b empty', 'aria-hidden': 'true' })); continue; }
+    const flashCls = state.flashes.get(`${deck.id}:${i}`) ?? '';
+    const isRunning = running.has(b.label);
+    const btn = h('button', {
+      class: `b ${flashCls}${isRunning ? ' running' : ''}`, type: 'button', 'aria-pressed': b.active ? 'true' : undefined,
+      style: { background: b.color ?? '', borderColor: b.active ? 'var(--ok)' : (b.color ?? ''), color: b.textColor ?? (b.active ? 'var(--ok)' : '') },
+      onclick: () => {
+        tap();
+        if (b.opensDeck) { selectDeck(b.opensDeck); return; }
+        send({ type: 'press', deckID: deck.id, position: i });
+      },
+    }, iconFor(b.icon), b.label);
+    grid.append(btn);
+  }
+  out.push(grid);
+
+  if (s.transport) {
+    const t = (action: string, icon: string, label: string, extra = {}) =>
+      h('button', { class: 'b g', type: 'button', 'aria-label': label, onclick: () => { tap(); send({ type: 'transport', action }); }, ...extra }, svg(icon));
+    out.push(h('div', { class: 'f transport', 'aria-label': 'Transport' },
+      t('rtz', ICONS.rtz, 'Return to start'), t('play', ICONS.play, 'Play'), t('stop', ICONS.stop, 'Stop'),
+      t('record', ICONS.record, 'Record', { style: { color: 'var(--error)', borderColor: 'var(--error)' } })));
+  }
+  return out;
+}
+
+function iconFor(icon: string | undefined): Child {
+  if (!icon || icon.startsWith('sf:') || icon.includes('/')) return null;
+  return h('span', { class: 'ic', 'aria-hidden': 'true' }, icon);
+}
+
+function selectDeck(id: string): void {
+  state.deckID = id; localStorage.setItem(KEYS.deck, id); render();
+}
+
+function mixerView(): HTMLElement[] {
+  const s = state.snapshot!;
+  const room = s.room ?? s.macName;
+  const banks = Math.max(1, Math.ceil(s.mixer.length / 4));
+  state.bank = Math.min(state.bank, banks - 1);
+  const header = h('header', { class: 'top f' }, h('div', { class: 'g' }, h('div', { class: 'm' }, room), h('h2', { style: { fontSize: '20px' } }, 'Mixer')),
+    h('button', { class: 'b', type: 'button', disabled: s.mixer.length === 0 }, `Bank ${state.bank + 1} of ${banks}`));
+  if (s.mixer.length === 0) {
+    return [header, h('div', { class: 'k empty-state' }, h('h2', {}, 'No mixer connection yet'),
+      h('p', { class: 's' }, 'Faders appear here when the Mac has a native connection to your DAW. Decks and commands work now.'))];
+  }
+  const strips = h('main', { class: 'mixer' });
+  for (const ch of s.mixer.slice(state.bank * 4, state.bank * 4 + 4)) {
+    const id = `f-${ch.id}`;
+    strips.append(h('div', { class: 'c k strip' },
+      h('label', { for: id, style: { fontWeight: '600', fontSize: '13px' } }, ch.name),
+      h('span', { class: 'm' }, `${ch.volumeDB.toFixed(1)} dB`),
+      h('input', { id, type: 'range', min: '-60', max: '12', step: '0.5', value: String(ch.volumeDB), oninput: (e: Event) => send({ type: 'mixer', channel: ch.id, param: 'volume', value: Number((e.target as HTMLInputElement).value) }) }),
+      h('button', { class: 'b', type: 'button', 'aria-pressed': String(ch.muted), style: ch.muted ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : {}, onclick: () => send({ type: 'mixer', channel: ch.id, param: 'mute', value: !ch.muted }) }, 'M'),
+      h('button', { class: 'b', type: 'button', 'aria-pressed': String(ch.soloed), style: ch.soloed ? { borderColor: 'var(--ok)', color: 'var(--ok)' } : {}, onclick: () => send({ type: 'mixer', channel: ch.id, param: 'solo', value: !ch.soloed }) }, 'S')));
+  }
+  return [header, strips,
+    h('div', { class: 'f', style: { padding: '12px 16px', gap: '10px' } },
+      h('button', { class: 'b g', type: 'button', disabled: state.bank === 0, onclick: () => { state.bank--; render(); } }, 'Previous bank'),
+      h('button', { class: 'b g', type: 'button', disabled: state.bank >= banks - 1, onclick: () => { state.bank++; render(); } }, 'Next bank'))];
+}
+
+let searchTimer = 0;
+function searchView(): HTMLElement[] {
+  const input = h('input', {
+    id: 'q', class: 'i', type: 'search', placeholder: 'Search commands', value: state.query, autocomplete: 'off',
+    oninput: (e: Event) => {
+      state.query = (e.target as HTMLInputElement).value;
+      clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(() => send({ type: 'search', query: state.query }), 120);
+    },
+  });
+  return [
+    h('header', { class: 'top k', style: { gap: '10px' } }, h('h2', { style: { fontSize: '20px' } }, 'Run a command'),
+      h('label', { for: 'q', class: 'sr' }, 'Search commands'), input),
+    h('div', { class: 'results', id: 'results' }, ...resultRows()),
+  ];
+}
+
+function resultRows(): HTMLElement[] {
+  if (!state.query) return [h('p', { class: 's', style: { padding: '12px 0' } }, 'Type part of a command name. Letters can skip, so "nvt" finds New vocal track.')];
+  if (state.results.length === 0) return [h('p', { class: 's', style: { padding: '12px 0' } }, 'No matches.')];
+  return state.results.map((r) => h('div', { class: 'row' },
+    h('div', { class: 'g' }, h('div', { style: { fontWeight: '600' } }, r.title), h('div', { class: 's', style: { fontSize: '13px' } }, r.subtitle)),
+    h('button', { class: 'b p', type: 'button', onclick: () => { tap(); send({ type: 'run', commandID: r.id }); toast(`Running ${r.title}`, 'ok', 'Sent'); } }, 'Run')));
+}
+
+function renderResults(): void {
+  const el = document.getElementById('results');
+  if (el) el.replaceChildren(...resultRows()); else render();
+}
+
+function pairView(): HTMLElement {
+  const paired = !!state.token;
+  const s = state.snapshot;
+  const codeInput = h('input', { id: 'pc', class: 'i code', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '7', placeholder: '6 digits' });
+  const main = h('main', { class: 'k pair' },
+    h('div', { class: 'm' }, `${s?.appName ?? 'Patchbay'} remote`),
+    h('h1', {}, paired ? 'Macs' : 'Pair with a Mac'),
+    !paired && h('p', { class: 's' }, 'Open Connections on your Mac and choose Pair. Then scan the code it shows.'),
+    !paired && scanButton(codeInput),
+    state.scanning && h('video', { id: 'scan', class: 'scan', autoplay: true, playsinline: true, muted: true }),
+    !paired && h('form', { class: 'k', style: { gap: '6px' }, onsubmit: (e: Event) => { e.preventDefault(); void pair(codeInput.value); } },
+      h('label', { for: 'pc', class: 'm' }, 'Or type the pairing code'),
+      h('div', { class: 'f' }, codeInput, h('button', { class: 'b', type: 'submit', disabled: state.pairing }, state.pairing ? 'Pairing…' : 'Pair')),
+      state.pairError && h('p', { class: 's', role: 'alert', style: { color: 'var(--error)' } }, state.pairError)),
+    h('section', { class: 'c', style: { padding: '4px 16px' }, 'aria-label': 'Macs on this network' },
+      h('div', { class: 'row' }, h('h2', { class: 'g' }, 'Macs on this Wi-Fi')),
+      h('div', { class: 'row' },
+        h('div', { class: 'g' }, h('div', { style: { fontWeight: '600' } }, s?.room ?? s?.macName ?? location.hostname),
+          h('div', { class: 's', style: { fontSize: '13px' } }, paired ? 'Paired' : 'Not paired')),
+        paired ? h('button', { class: 'b', type: 'button', onclick: () => { state.view = 'deck'; render(); } }, 'Open') : null),
+      h('form', { class: 'row', onsubmit: (e: Event) => { e.preventDefault(); const v = (document.getElementById('other') as HTMLInputElement).value.trim(); if (v) location.href = /^https?:/.test(v) ? v : `https://${v}`; } },
+        h('label', { for: 'other', class: 'sr' }, 'Another Mac address'),
+        h('input', { id: 'other', class: 'i g', type: 'text', placeholder: 'Another room: control.local:8443', autocapitalize: 'off' }),
+        h('button', { class: 'b', type: 'submit' }, 'Go'))),
+    h('section', { class: 'c k', 'aria-label': 'This device' }, h('h2', {}, 'On this device'),
+      toggle('Keep screen awake', state.settings.awake, (v) => { state.settings.awake = v; localStorage.setItem(KEYS.awake, String(v)); void updateWakeLock(); }),
+      toggle('Haptic tap on press', state.settings.haptic, (v) => { state.settings.haptic = v; localStorage.setItem(KEYS.haptic, String(v)); }),
+      toggle('Left-handed layout', state.settings.left, (v) => { state.settings.left = v; localStorage.setItem(KEYS.left, String(v)); render(); }),
+      paired && h('button', { class: 'b', type: 'button', onclick: () => { forget(); render(); } }, 'Unpair this device')),
+    h('p', { class: 's', style: { fontSize: '13px', marginTop: 'auto' } }, 'Works on local Wi-Fi only. This device can run commands and read state. It can’t edit commands or read files.'));
+  return main;
+}
+
+function toggle(label: string, on: boolean, change: (v: boolean) => void): HTMLElement {
+  return h('label', { class: 'f' }, h('input', { type: 'checkbox', checked: on, style: { width: '22px', height: '22px', accentColor: 'var(--accent)' }, onchange: (e: Event) => change((e.target as HTMLInputElement).checked) }), h('span', { class: 'g' }, label));
+}
+
+function scanButton(codeInput: HTMLInputElement): HTMLElement {
+  const supported = 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
+  return h('button', {
+    class: 'b p', type: 'button', style: { minHeight: '56px', fontSize: '16px' },
+    onclick: () => {
+      if (!supported) { toast('Point your camera app at the QR code on the Mac. It opens this page and pairs.', 'ok'); codeInput.focus(); return; }
+      void scanQR();
+    },
+  }, state.scanning ? 'Scanning…' : 'Scan QR code');
+}
+
+async function scanQR(): Promise<void> {
+  state.scanning = true; render();
+  const video = document.getElementById('scan') as HTMLVideoElement;
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+  video.srcObject = stream;
+  const Detector = (window as unknown as { BarcodeDetector: new (o: object) => { detect(v: HTMLVideoElement): Promise<{ rawValue: string }[]> } }).BarcodeDetector;
+  const detector = new Detector({ formats: ['qr_code'] });
+  const stop = () => { stream.getTracks().forEach((t) => t.stop()); state.scanning = false; };
+  for (let i = 0; i < 300 && state.scanning; i++) {
+    const codes = await detector.detect(video).catch(() => []);
+    const hit = codes.map((c) => c.rawValue).find((v) => /pair=\d{6}/.test(v));
+    if (hit) {
+      stop();
+      const url = new URL(hit);
+      if (url.host !== location.host) { location.href = hit; return; }
+      await pair(/pair=(\d{6})/.exec(hit)![1]);
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  stop(); render();
+}
+
+function bottomNav(): HTMLElement {
+  const item = (v: View, label: string) => h('button', { class: 'b g', type: 'button', 'aria-current': state.view === v ? 'page' : undefined,
+    onclick: () => { state.view = v; state.roomMenu = false; render(); if (v === 'search') (document.getElementById('q') as HTMLInputElement | null)?.focus(); } }, label);
+  return h('nav', { class: 'f bottom', 'aria-label': 'Sections' }, item('deck', 'Deck'), item('mixer', 'Mixer'), item('search', 'Search'), item('macs', 'Macs'));
+}
+
+// MARK: Start
+
+function start(): void {
+  const m = /pair=(\d{6})/.exec(location.hash);
+  if (m && !state.token) void pair(m[1]);
+  if (!state.token) state.view = 'macs';
+  render();
+  connect();
+  void updateWakeLock();
+  document.addEventListener('visibilitychange', () => { wakeLock = null; void updateWakeLock(); if (document.visibilityState === 'visible' && state.token && !state.connected) connect(); });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => undefined);
+}
+
+start();

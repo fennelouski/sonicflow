@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-print-mix",
+  "name": "Print mix",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "mixing",
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "File",
+        "Bounce Mix..."
+      ]
+    },
+    {
+      "action": "wait.window",
+      "title": "Bounce Mix",
+      "timeoutMs": 4000
+    },
+    {
+      "action": "ui.click",
+      "target": {
+        "role": "button",
+        "label": "Bounce"
+      }
+    }
+  ],
+  "onError": "stop",
+  "destructive": false
+}

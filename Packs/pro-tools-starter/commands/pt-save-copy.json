@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-save-copy",
+  "name": "Save copy",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "File",
+        "Save Copy In..."
+      ]
+    },
+    {
+      "action": "wait.window",
+      "title": "Save Copy In",
+      "timeoutMs": 3000
+    },
+    {
+      "action": "ui.click",
+      "target": {
+        "role": "button",
+        "label": "OK"
+      }
+    }
+  ],
+  "onError": "stop"
+}

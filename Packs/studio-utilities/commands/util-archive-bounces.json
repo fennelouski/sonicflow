@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "util-archive-bounces",
+  "name": "Archive today's bounces",
+  "app": null,
+  "version": 1,
+  "tags": [
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "files.list",
+      "path": "~/Sessions/Bounces",
+      "pattern": "*.wav",
+      "saveAs": "files"
+    },
+    {
+      "action": "flow.if",
+      "condition": {
+        "var": "files",
+        "exists": true
+      },
+      "then": [
+        {
+          "action": "files.zip",
+          "path": "~/Sessions/Bounces",
+          "to": "~/Sessions/Bounces archive.zip"
+        }
+      ],
+      "else": [
+        {
+          "action": "system.log",
+          "message": "Nothing to archive."
+        }
+      ]
+    }
+  ],
+  "onError": "stop"
+}

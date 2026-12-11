@@ -32,6 +32,7 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         public var runID: String
         public var name: String
         public var detail: String
+        public init(runID: String, name: String, detail: String) { self.runID = runID; self.name = name; self.detail = detail }
     }
     public struct Channel: Codable, Hashable, Sendable {
         public var id: String
@@ -39,6 +40,9 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         public var volumeDB: Double
         public var muted: Bool
         public var soloed: Bool
+        public init(id: String, name: String, volumeDB: Double, muted: Bool = false, soloed: Bool = false) {
+            self.id = id; self.name = name; self.volumeDB = volumeDB; self.muted = muted; self.soloed = soloed
+        }
     }
 
     public var macName: String
@@ -246,6 +250,9 @@ public final class SurfaceServer: @unchecked Sendable {
                           "results": .array(results.map { ["id": .string($0.id), "title": .string($0.title), "subtitle": .string($0.subtitle)] })])
         case "snapshot":
             if let j = try? JSONBridge.toJSON(backend.snapshot()) { send(stream, ["type": "snapshot", "snapshot": j]) }
+        case "mixer":
+            // Faders need a native DAW connection (V2). Until then the surface shows an empty state.
+            send(stream, ["type": "error", "message": "The mixer needs a DAW connection on the Mac."])
         case "ping":
             send(stream, ["type": "pong", "t": msg["t"] ?? .null])
         default:

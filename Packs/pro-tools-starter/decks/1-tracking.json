@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-tracking",
+  "name": "Tracking",
+  "rows": 3,
+  "columns": 4,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-tracking-0",
+      "position": 0,
+      "label": "New vocal track",
+      "stateRules": [
+        {
+          "key": "command.01J8Z3K9Q2.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "01J8Z3K9Q2"
+    },
+    {
+      "id": "pt-tracking-1",
+      "position": 1,
+      "label": "New stereo aux",
+      "stateRules": [
+        {
+          "key": "command.pt-new-stereo-aux.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-new-stereo-aux"
+    },
+    {
+      "id": "pt-tracking-2",
+      "position": 2,
+      "label": "Record arm selected",
+      "stateRules": [
+        {
+          "key": "command.pt-record-arm.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-record-arm"
+    },
+    {
+      "id": "pt-tracking-3",
+      "position": 3,
+      "label": "Quick punch",
+      "stateRules": [
+        {
+          "key": "command.pt-punch.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-punch"
+    },
+    {
+      "id": "pt-tracking-4",
+      "position": 4,
+      "label": "New playlist",
+      "stateRules": [
+        {
+          "key": "command.pt-playlist-new.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-playlist-new"
+    },
+    {
+      "id": "pt-tracking-5",
+      "position": 5,
+      "label": "Loop on",
+      "stateRules": [
+        {
+          "key": "command.pt-loop.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-loop"
+    },
+    {
+      "id": "pt-tracking-6",
+      "position": 6,
+      "label": "Click off",
+      "stateRules": [
+        {
+          "key": "command.pt-click.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-click"
+    },
+    {
+      "id": "pt-tracking-7",
+      "position": 7,
+      "label": "Marker",
+      "stateRules": [
+        {
+          "key": "command.pt-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-marker"
+    },
+    {
+      "id": "pt-tracking-11",
+      "position": 11,
+      "label": "Stop all",
+      "stateRules": [
+        {
+          "key": "command.pt-stop-all.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-stop-all"
+    }
+  ]
+}

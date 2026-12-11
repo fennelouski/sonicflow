@@ -103,7 +103,9 @@ public struct RunRecord: Codable, Hashable, Sendable, Identifiable {
     /// "Stopped at step 4 of 6"
     public var headline: String {
         switch status {
-        case .failed: return "Stopped at step \(failure?.stepIndex ?? "?") of \(totalSteps)"
+        case .failed:
+            if failure?.stepIndex == "0" { return "Didn't start" }
+            return "Stopped at step \(failure?.stepIndex ?? "?") of \(totalSteps)"
         case .passedWithErrors: return "\(totalSteps) steps, some failed"
         case .stopped: return "Ended early"
         case .cancelled: return "Cancelled"
@@ -326,7 +328,10 @@ public final class Engine: @unchecked Sendable {
             if !options.reviewed && !options.dryRun && needsReview(command) {
                 throw StepFailed(error: AutomationError.needsReview(command.name), index: "0")
             }
-            try checkRequirements(command)
+            do { try checkRequirements(command) } catch where options.dryRun {
+                // A dry run previews the steps even when the app isn't installed here.
+                ctx.log("Note: " + (((error as? StepFailed)?.error as? AutomationError)?.userMessage ?? "\(error)"))
+            }
             vars = try await collectInputs(command, provided: options.inputs, dryRun: options.dryRun)
             for (k, v) in vars { ctx.set(k, v) }
             if command.destructive && !options.dryRun { await host.prepareForDestructiveCommand(app: command.app) }
@@ -453,6 +458,12 @@ public final class Engine: @unchecked Sendable {
                 rec.attempts = 1
                 try await runFlow(step, rendered: rendered, index: index, ctx: ctx, options: options, onError: onError)
                 finish(.passed)
+                return
+            }
+            // A dry run previews side-effect steps without running them, so it works even where the action can't.
+            if ctx.dryRun, let spec, spec.release == "V1", (spec.sideEffect && !spec.dryRunAware) || registry.handler(step.action) == nil {
+                rec.attempts = 0
+                finish(.dry)
                 return
             }
             guard let handler = registry.handler(step.action) else {

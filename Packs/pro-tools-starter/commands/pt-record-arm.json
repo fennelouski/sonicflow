@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-record-arm",
+  "name": "Record arm selected",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+r"
+    }
+  ],
+  "onError": "stop"
+}

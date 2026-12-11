@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "01J8Z3K9Q2",
+  "name": "New vocal track",
+  "app": "com.avid.ProTools",
+  "version": 3,
+  "tags": [
+    "tracking",
+    "vocals"
+  ],
+  "inputs": [
+    {
+      "key": "trackName",
+      "type": "text",
+      "prompt": "Track name",
+      "default": "Lead Vox"
+    }
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Track",
+        "New..."
+      ]
+    },
+    {
+      "action": "wait.window",
+      "title": "New Tracks",
+      "timeoutMs": 3000
+    },
+    {
+      "action": "ui.setValue",
+      "target": {
+        "role": "popUpButton",
+        "label": "Track Format"
+      },
+      "value": "Mono"
+    },
+    {
+      "action": "ui.click",
+      "target": {
+        "role": "button",
+        "label": "Create"
+      }
+    },
+    {
+      "action": "keys.type",
+      "text": "{{trackName}}"
+    },
+    {
+      "action": "keys.press",
+      "key": "return"
+    }
+  ],
+  "onError": "stop",
+  "requires": {
+    "appVersion": ">=2024.3"
+  },
+  "presets": [
+    {
+      "name": "Backing vocal",
+      "inputs": {
+        "trackName": "BV"
+      }
+    },
+    {
+      "name": "Talkback",
+      "inputs": {
+        "trackName": "TB"
+      }
+    }
+  ]
+}

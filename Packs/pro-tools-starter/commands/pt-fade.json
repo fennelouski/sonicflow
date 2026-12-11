@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-fade",
+  "name": "Fade selection",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+f"
+    },
+    {
+      "action": "wait.window",
+      "title": "Fades",
+      "timeoutMs": 2000
+    },
+    {
+      "action": "keys.press",
+      "key": "return"
+    }
+  ],
+  "onError": "stop"
+}

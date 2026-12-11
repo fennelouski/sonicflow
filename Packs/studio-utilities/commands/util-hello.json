@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "util-hello",
+  "name": "Say hello",
+  "app": null,
+  "version": 1,
+  "tags": [
+    "test"
+  ],
+  "steps": [
+    {
+      "action": "system.log",
+      "message": "Hello from {{room}}"
+    },
+    {
+      "action": "wait.time",
+      "ms": 400
+    }
+  ],
+  "onError": "stop",
+  "description": "A harmless command for checking that a surface or trigger works."
+}

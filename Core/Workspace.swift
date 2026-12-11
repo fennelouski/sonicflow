@@ -1,0 +1,185 @@
+import Foundation
+import Engine
+import Actions
+import Server
+import Themes
+import Triggers
+
+/// Wires the library, engine, themes and surface server together.
+/// The Mac app and the CLI both build one of these, so they behave the same.
+public final class Workspace: @unchecked Sendable {
+    public let library: Library
+    public let engine: Engine
+    public let registry: ActionRegistry
+    public let themes: ThemeStore
+    public let runLog: RunLogStore
+    public let pairing: PairingStore
+    public private(set) var server: SurfaceServer?
+    private var listener: SocketListener?
+
+    /// Theme shown on phone and tablet surfaces.
+    public var surfaceThemeID: String = ThemeStore.defaultTheme.id
+    /// Room name shown at the top of the surface, such as "Room A".
+    public var roomName: String?
+    /// Keys sent for the surface transport bar. Defaults match Pro Tools.
+    public var transportKeys: [String: String] = ["play": "space", "stop": "space", "rtz": "return", "record": "cmd+space"]
+
+    private let lock = NSLock()
+    private var recentRuns: [String: (deckID: String, position: Int)] = [:]
+
+    public init(root: URL, host: AutomationHost, registerPlatformActions: (ActionRegistry) -> Void = { _ in }) throws {
+        library = Library(root: root)
+        try library.ensureLayout()
+        library.reload()
+        registry = ActionRegistry()
+        PortableActions.register(registry)
+        registerPlatformActions(registry)
+        themes = ThemeStore(userDirectory: library.personalURL.appendingPathComponent("themes", isDirectory: true))
+        themes.reload()
+        runLog = RunLogStore(directory: library.logsURL)
+        pairing = PairingStore(url: library.root.appendingPathComponent("devices.json"))
+        let lib = library
+        let libLock = lock
+        engine = Engine(registry: registry, host: host, resolve: { id in libLock.lock(); defer { libLock.unlock() }; return lib.command(id) })
+        engine.logStore = runLog
+        engine.needsReview = { cmd in libLock.lock(); defer { libLock.unlock() }; return lib.needsReview(cmd) }
+        let previous = engine.onEvent
+        engine.onEvent = { [weak self] event in
+            previous?(event)
+            self?.handle(event)
+        }
+    }
+
+    /// Extra listeners, such as the app's run log view.
+    public var onEngineEvent: (@Sendable (EngineEvent) -> Void)?
+
+    public func reload() {
+        lock.lock(); library.reload(); lock.unlock()
+        themes.reload()
+        server?.broadcastSnapshot()
+    }
+
+    // MARK: Running
+
+    @discardableResult
+    public func run(commandID: String, trigger: String, dryRun: Bool = false) -> Task<RunRecord, Never> {
+        let engine = self.engine
+        return Task { await engine.run(commandID: commandID, options: RunOptions(dryRun: dryRun, trigger: trigger)) }
+    }
+
+    private func handle(_ event: EngineEvent) {
+        onEngineEvent?(event)
+        switch event {
+        case .runStarted(let r):
+            server?.broadcast(event: ["type": "runStarted", "runID": .string(r.id), "name": .string(r.commandName)])
+            server?.broadcastSnapshot()
+        case .runFinished(let r):
+            lock.lock(); let origin = recentRuns.removeValue(forKey: r.id) ?? recentRuns.removeValue(forKey: "pending:" + r.commandID); lock.unlock()
+            var e: [String: JSONValue] = ["type": "runFinished", "runID": .string(r.id), "name": .string(r.commandName),
+                                          "status": .string(r.status == .failed ? "failed" : "passed")]
+            if let f = r.failure { e["message"] = .string(f.message) }
+            if let o = origin { e["deckID"] = .string(o.deckID); e["position"] = .number(Double(o.position)) }
+            server?.broadcast(event: .object(e))
+            server?.broadcastSnapshot()
+        case .stateChanged:
+            server?.broadcastSnapshot()
+        default: break
+        }
+    }
+
+    // MARK: Surface server
+
+    /// Starts the phone and tablet server. Port 0 picks a free port.
+    public func startSurfaceServer(port: UInt16, webRoot: URL, bindAddress: String = "0.0.0.0", allowNonLocal: Bool = false) throws -> UInt16 {
+        let server = SurfaceServer(pairing: pairing, webRoot: webRoot)
+        server.backend = self
+        server.allowNonLocalPeers = allowNonLocal
+        let listener = SocketListener(port: port) { stream in server.handle(stream) }
+        try listener.start(bindAddress: bindAddress)
+        self.server = server
+        self.listener = listener
+        return listener.boundPort
+    }
+
+    public func stopSurfaceServer() {
+        listener?.stop(); listener = nil; server = nil
+    }
+
+    /// Where the built surface web app lives: next to the executable, in the app bundle, or in the source tree.
+    public static func findSurfaceWebRoot() -> URL? {
+        var candidates: [URL] = []
+        if let env = ProcessInfo.processInfo.environment["PATCHBAY_SURFACE_ROOT"] { candidates.append(URL(fileURLWithPath: env)) }
+        if let res = Bundle.main.resourceURL { candidates.append(res.appendingPathComponent("Surface")) }
+        let exe = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent()
+        candidates.append(exe.appendingPathComponent("Surface"))
+        var dir = exe
+        for _ in 0..<6 {
+            candidates.append(dir.appendingPathComponent("Surfaces/dist"))
+            dir.deleteLastPathComponent()
+        }
+        candidates.append(URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Surfaces/dist"))
+        return candidates.first { FileManager.default.fileExists(atPath: $0.appendingPathComponent("index.html").path) }
+    }
+}
+
+extension Workspace: SurfaceBackend {
+    public func snapshot() -> SurfaceSnapshot {
+        lock.lock()
+        // Top-level decks first, in file order, so packs can order tabs with file names such as 1-tracking.json.
+        let decks = library.decks.values.sorted {
+            ($0.value.parentID != nil ? 1 : 0, $0.url.lastPathComponent) < ($1.value.parentID != nil ? 1 : 0, $1.url.lastPathComponent)
+        }.map(\.value)
+        lock.unlock()
+        let state = engine.state
+        let views = decks.map { deck in
+            SurfaceSnapshot.DeckView(id: deck.id, name: deck.name, rows: deck.rows, columns: deck.columns, parentID: deck.parentID,
+                                     buttons: deck.buttons.map { raw in
+                                         let b = raw.resolved(with: state)
+                                         let running = raw.commandID.map { state["command.\($0).running"]?.isTruthy ?? false } ?? false
+                                         return .init(position: b.position, label: b.label, color: b.color, textColor: b.textColor, icon: b.icon,
+                                                      opensDeck: b.subDeckID, active: running || b.color != raw.color)
+                                     })
+        }
+        let running = engine.runningRecords.map { r in
+            SurfaceSnapshot.Running(runID: r.id, name: r.commandName,
+                                    detail: r.status == .queued ? "Waiting" : "Step \(r.steps.filter { $0.status != .pending }.count) of \(r.totalSteps)")
+        }
+        let theme = themes.theme(surfaceThemeID) ?? ThemeStore.defaultTheme
+        let p = theme.dark
+        let colors: [String: String] = [
+            "background": p.background, "surface": p.surface, "sidebar": p.sidebar, "border": p.border, "text": p.text,
+            "textMuted": p.textMuted, "accent": p.accent, "onAccent": p.onAccent, "success": p.success, "error": p.error, "info": p.info,
+            "radius": "\(Int(min(theme.effectiveCornerRadius, 24)))px",
+        ]
+        return SurfaceSnapshot(macName: library.macName, room: roomName, decks: views, activeDeckID: views.first { $0.parentID == nil }?.id,
+                               running: running, transport: true, mixer: [], theme: colors)
+    }
+
+    public func press(deckID: String, position: Int, device: PairedDevice) {
+        lock.lock(); let button = library.deck(deckID)?.button(at: position); lock.unlock()
+        guard let id = button?.commandID else { return }
+        lock.lock(); recentRuns["pending:" + id] = (deckID, position); lock.unlock()
+        run(commandID: id, trigger: "Surface: \(device.name)")
+    }
+
+    public func run(commandID: String, device: PairedDevice) {
+        run(commandID: commandID, trigger: "Surface: \(device.name)")
+    }
+
+    public func transport(_ action: String, device: PairedDevice) {
+        // A library command with this ID wins, so studios can map transport to anything.
+        let custom = "transport.\(action)"
+        lock.lock(); let hasCustom = library.command(custom) != nil; lock.unlock()
+        if hasCustom { run(commandID: custom, trigger: "Surface: \(device.name)"); return }
+        guard let keys = transportKeys[action] else { return }
+        let cmd = Command(id: custom, name: action == "rtz" ? "Return to start" : action.capitalized,
+                          steps: [Step(action: "keys.press", ["key": .string(keys)])])
+        let engine = self.engine
+        Task { _ = await engine.run(cmd, options: RunOptions(trigger: "Surface: \(device.name)")) }
+    }
+
+    public func search(_ query: String) -> [SearchResult] {
+        lock.lock(); defer { lock.unlock() }
+        return library.search(query)
+    }
+}

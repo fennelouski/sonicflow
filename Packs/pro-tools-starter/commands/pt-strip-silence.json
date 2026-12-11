@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-strip-silence",
+  "name": "Strip silence",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+u"
+    }
+  ],
+  "onError": "stop"
+}
