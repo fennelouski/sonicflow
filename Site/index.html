@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{APP_NAME}}: studio automation you own</title>
+<meta name="description" content="Macros, decks and control surfaces for Pro Tools, Logic Pro and every other Mac app. Free and open source. No subscription, no account, works offline.">
+<meta property="og:title" content="{{APP_NAME}}: studio automation you own">
+<meta property="og:description" content="Macros, decks and control surfaces for your DAW and every other Mac app. Free and open source.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ROOT}}styles.css">
+</head>
+<body>
+<div class="r">
+<a class="skip" href="#main">Skip to content</a>
+{{HEADER}}
+<main id="main">
+<section class="hero wrap" style="padding:72px 24px 56px;display:flex;flex-wrap:wrap;gap:48px;align-items:center">
+<div class="k" style="flex:1 1 420px;gap:20px">
+<div class="m">Free and open source for macOS</div>
+<h1 style="font-size:60px;line-height:1.02;letter-spacing:-.02em">Studio automation you own.</h1>
+<p class="s" style="font-size:19px;max-width:500px">Macros, decks and control surfaces for Pro Tools, Logic Pro and every other Mac app. No subscription. No account. Works offline.</p>
+<div class="w" id="download"><a class="b p" href="{{DOWNLOAD_HREF}}" style="min-height:52px;font-size:16px">{{DOWNLOAD_LABEL}}</a><!--if:project--><a class="b" href="{{PROJECT_URL}}" style="min-height:52px;font-size:16px">View on GitHub</a><!--/if--></div>
+<p class="m">Version {{VERSION}} · macOS 14 or later</p>
+</div>
+<div aria-hidden="true" style="flex:1 1 420px;background:#1B1D20;border:1px solid #33373D;border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+<div class="key" style="background:#F2A93B;border-color:#F2A93B;color:#141517;font-weight:600">Print mix</div>
+<div class="key">Stems</div>
+<div class="key">New track</div>
+<div class="key">Route</div>
+<div class="key">Color</div>
+<div class="key" style="border-color:#4FD1B5;color:#4FD1B5">Loop on</div>
+<div class="key">Send to RX</div>
+<div class="key">Marker</div>
+<div class="key">Save copy</div>
+<div class="key">Upload</div>
+<div class="key">Session</div>
+<div class="key" style="border-color:#FF9B8C;color:#FF9B8C">Stop all</div>
+</div>
+</section>
+
+<section style="border-top:1px solid #33373D;border-bottom:1px solid #33373D;background:#1B1D20" aria-label="Promises">
+<ul class="w wrap" style="padding:22px 24px;gap:32px;justify-content:space-between;list-style:none;margin:0 auto">
+<li class="m" style="color:#F2F3F4">$0 forever</li><li class="m" style="color:#F2F3F4">No login</li><li class="m" style="color:#F2F3F4">No telemetry</li><li class="m" style="color:#F2F3F4">Your files on your disk</li><li class="m" style="color:#F2F3F4">Open source</li>
+</ul>
+</section>
+
+<section id="features" class="k wrap" style="padding:72px 24px">
+<div class="k" style="gap:8px;margin-bottom:12px"><div class="m">What it does</div><h2 class="big">One button for the boring parts</h2></div>
+<div class="w" style="gap:16px">
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Build macros without code</h3><p class="s">Drag actions into a list, and point at the button or menu you want on screen.</p></div>
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Control any Mac app</h3><p class="s">Click buttons, open menus and set values in your DAW, your plugins and everything around them.</p></div>
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Trigger from anything</h3><p class="s">Keyboard, Stream Deck, MIDI, OSC, phone or tablet.</p></div>
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Decks that follow you</h3><p class="s">Buttons change with the app you're in and show real on and off state.</p></div>
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Script when you want to</h3><p class="s">Full JavaScript, plus your existing AppleScripts running as they are.</p></div>
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Know why it failed</h3><p class="s">Every run is logged step by step, with a plain message when something breaks.</p></div>
+</div>
+</section>
+
+<section style="background:#1B1D20;border-top:1px solid #33373D;border-bottom:1px solid #33373D">
+<div class="wrap" style="padding:72px 24px;display:flex;flex-wrap:wrap;gap:48px;align-items:center">
+<div aria-hidden="true" style="flex:0 1 240px;margin:0 auto;background:#141517;border:1px solid #33373D;border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:10px">
+<div class="f"><span class="m g">Room A</span><span class="t ok">Connected</span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div class="pkey" style="background:#F2A93B;border-color:#F2A93B"></div><div class="pkey"></div><div class="pkey"></div><div class="pkey" style="border-color:#4FD1B5"></div><div class="pkey"></div><div class="pkey"></div></div>
+</div>
+<div class="k" style="flex:1 1 420px;gap:16px"><div class="m">Phone and tablet</div><h2 class="big">The spare iPad becomes a control surface</h2><p class="s" style="font-size:17px">Scan a code and your decks, search and transport show up in the browser. Nothing to install. Everything stays on your Wi-Fi.</p></div>
+</div>
+</section>
+
+<section id="teams" class="k wrap" style="padding:72px 24px">
+<div class="k" style="gap:8px;margin-bottom:12px"><div class="m">For studios and teams</div><h2 class="big">Same setup in every room</h2></div>
+<div class="w" style="gap:16px">
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Shared libraries</h3><p class="s">Sync commands and decks through a shared folder or git, with reviews and conflicts you settle by choosing.</p></div>
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Your brand on it</h3><p class="s">Add your name, logo, colors and default decks with a brand kit. No rebuild.</p></div>
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Four designs, any theme</h3><p class="s">Console, Studio, Minimal and Touch. Restyle every color, font and button.</p></div>
+</div>
+</section>
+
+<section class="wrap" style="padding:0 24px 72px">
+<div class="c" style="padding:44px 28px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;border-color:#F2A93B">
+<div class="k g" style="min-width:260px;gap:8px"><h2 style="font-size:30px;font-weight:700">Get your evenings back</h2><p class="s" style="font-size:17px">{{CTA_TEXT}}</p></div>
+<a class="b p" href="{{DOWNLOAD_HREF}}" style="min-height:52px;font-size:16px">{{DOWNLOAD_LABEL}}</a>
+</div>
+</section>
+</main>
+{{FOOTER}}
+</div>
+</body>
+</html>

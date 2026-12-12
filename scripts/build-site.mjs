@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+// Builds the website in Site/dist from Site/index.html, the docs, the changelog and the starter packs.
+// No dependencies. Values that only exist at release time (repository, download, license) come from Site/site.json;
+// when one is empty, the parts of the page that need it are hidden or reworded rather than linking nowhere.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const site = path.join(root, 'Site');
+const out = path.join(site, 'dist');
+const config = JSON.parse(fs.readFileSync(path.join(site, 'site.json'), 'utf8'));
+const appName = config.appName || 'Patchbay';
+const libSwift = fs.readFileSync(path.join(root, 'Engine/Library.swift'), 'utf8');
+const version = (libSwift.match(/static let version = "([^"]+)"/) || [])[1] || '0.0.0';
+
+export const docs = [
+  ['user-guide', 'User guide'], ['migration', 'Migration guide'], ['command-format', 'Command format'],
+  ['script-api', 'Script API'], ['actions', 'Action reference'], ['packs', 'Making packs'],
+  ['themes', 'Themes and brand kits'], ['shortcuts', 'Keyboard shortcuts'], ['building', 'Building from source'],
+];
+
+// MARK: Markdown
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function inline(text) {
+  const codes = [];
+  let s = text.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000`; });
+  s = esc(s);
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
+    const h = href.replace(/^([\w-]+)\.md(#.*)?$/, '$1.html$2');
+    const safe = /^(https?:|mailto:|#|[\w./-]+$)/.test(h) ? h : '#';
+    return `<a href="${safe}">${label}</a>`;
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[+i])}</code>`);
+}
+
+export function markdown(src) {
+  const lines = src.replace(/\r/g, '').split('\n');
+  const html = [];
+  let i = 0;
+  const isBlockStart = (l) => /^(#{1,6}\s|```|\|.*\|\s*$|\s*[-*]\s|\s*\d+\.\s)/.test(l);
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    if (line.startsWith('```')) {
+      const code = [];
+      i++;
+      while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++]);
+      i++;
+      html.push(`<pre><code>${esc(code.join('\n'))}</code></pre>`);
+      continue;
+    }
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) {
+      const level = h[1].length, text = h[2].trim();
+      const id = text.toLowerCase().replace(/<[^>]+>|`/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      html.push(`<h${level} id="${id}">${inline(text)}</h${level}>`);
+      i++;
+      continue;
+    }
+    if (/^\|.*\|\s*$/.test(line)) {
+      const rows = [];
+      while (i < lines.length && /^\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
+      const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const hasHead = rows.length > 1 && /^\|[\s:|-]+\|$/.test(rows[1].trim());
+      let t = '<table>';
+      if (hasHead) t += '<thead><tr>' + cells(rows[0]).map((c) => `<th>${inline(c)}</th>`).join('') + '</tr></thead>';
+      t += '<tbody>' + rows.slice(hasHead ? 2 : 0).map((r) => '<tr>' + cells(r).map((c) => `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+      html.push(t);
+      continue;
+    }
+    const list = line.match(/^\s*([-*]|\d+\.)\s/);
+    if (list) {
+      const ordered = /\d/.test(list[1]);
+      const items = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.)\s/.test(lines[i])) {
+        let item = lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, '');
+        while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\s*([-*]|\d+\.)\s/.test(lines[i])) item += ' ' + lines[i++].trim();
+        items.push(`<li>${inline(item)}</li>`);
+      }
+      html.push(ordered ? `<ol>${items.join('')}</ol>` : `<ul>${items.join('')}</ul>`);
+      continue;
+    }
+    const para = [];
+    while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i])) para.push(lines[i++].trim());
+    if (para.length) html.push(`<p>${inline(para.join(' '))}</p>`);
+    else i++;
+  }
+  return html.join('\n');
+}
+
+// MARK: Pages
+
+const download = config.downloadURL
+  ? { href: config.downloadURL, label: 'Download for Mac' }
+  : { href: 'docs/building.html', label: 'Build it for your Mac' };
+
+function header(rootPrefix, current) {
+  const link = (href, label, key) =>
+    `<a class="navlink" href="${href}"${current === key ? ' aria-current="page"' : ''}>${label}</a>`;
+  return `<header style="border-bottom:1px solid #33373D"><div class="f wrap" style="padding:14px 24px;flex-wrap:wrap">
+<a href="${rootPrefix}index.html" class="g navlink" style="font-size:17px;font-weight:700;min-width:140px">${esc(appName)}</a>
+<nav class="w" aria-label="Site" style="gap:20px;align-items:center">${link(rootPrefix + 'index.html#features', 'Features')}${link(rootPrefix + 'index.html#teams', 'Teams')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${current === 'home' ? '#download' : (config.downloadURL || rootPrefix + download.href)}">Download</a></nav>
+</div></header>`;
+}
+
+function footer(rootPrefix) {
+  const license = config.license
+    ? `${esc(appName)} is open source under the ${esc(config.license)} license.`
+    : `${esc(appName)} is free and open source. The license is being chosen.`;
+  return `<footer style="border-top:1px solid #33373D"><div class="w wrap" style="padding:28px 24px;gap:24px;justify-content:space-between">
+<span class="s">${license}</span>
+<nav class="w" aria-label="Footer" style="gap:20px"><a href="${rootPrefix}docs/index.html">Docs</a><a href="${rootPrefix}packs.html">Community packs</a><a href="${rootPrefix}changelog.html">Changelog</a><a href="${rootPrefix}privacy.html">Privacy</a></nav>
+</div></footer>`;
+}
+
+function fill(template, vars) {
+  let s = template.replace(/<!--if:project-->([\s\S]*?)<!--\/if-->/g, (_, inner) => (config.projectURL ? inner : ''));
+  for (const [k, v] of Object.entries(vars)) s = s.split(`{{${k}}}`).join(v);
+  const left = s.match(/\{\{[A-Z_]+\}\}/);
+  if (left) throw new Error(`Unfilled placeholder ${left[0]}`);
+  return s;
+}
+
+function page({ title, body, rootPrefix, current, description }) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} · ${esc(appName)}</title>
+${description ? `<meta name="description" content="${esc(description)}">\n` : ''}<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="${rootPrefix}styles.css">
+</head>
+<body>
+<div class="r">
+<a class="skip" href="#main">Skip to content</a>
+${header(rootPrefix, current)}
+<main id="main">
+${body}
+</main>
+${footer(rootPrefix)}
+</div>
+</body>
+</html>
+`;
+}
+
+const subst = (s) => s.split('{{APP_NAME}}').join(appName);
+
+function docPage(file, title) {
+  const src = subst(fs.readFileSync(path.join(root, 'docs', file + '.md'), 'utf8'));
+  const nav = docs.map(([f, t]) => `<a href="${f}.html"${f === file ? ' class="on" aria-current="page"' : ''}>${t}</a>`).join('');
+  return page({
+    title, rootPrefix: '../', current: 'docs',
+    body: `<div class="docs wrap"><nav aria-label="Docs">${nav}</nav><article class="prose">${markdown(src)}</article></div>`,
+  });
+}
+
+function docsIndex() {
+  const cards = docs.map(([f, t]) => {
+    const src = fs.readFileSync(path.join(root, 'docs', f + '.md'), 'utf8');
+    const first = src.split('\n\n').map((p) => p.trim()).find((p) => p && !p.startsWith('#')) || '';
+    const summary = first.replace(/`/g, '').replace(/\*\*/g, '').split(/(?<=\.)\s/)[0];
+    return `<a class="c k" href="${f}.html" style="flex:1 1 300px;padding:22px;gap:8px;text-decoration:none;color:#F2F3F4"><h2>${t}</h2><p class="s">${inline(subst(summary))}</p></a>`;
+  }).join('\n');
+  return page({
+    title: 'Docs', rootPrefix: '../', current: 'docs',
+    body: `<section class="k wrap" style="padding:56px 24px 72px"><div class="k" style="gap:8px;margin-bottom:12px"><div class="m">Documentation</div><h1 class="big">Docs</h1></div><div class="w" style="gap:16px">${cards}</div></section>`,
+  });
+}
+
+function packsPage() {
+  const dir = path.join(root, 'Packs');
+  const rows = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'pack.json'))).sort().map((d) => {
+    const m = JSON.parse(fs.readFileSync(path.join(dir, d, 'pack.json'), 'utf8'));
+    const count = (sub) => (fs.existsSync(path.join(dir, d, sub)) ? fs.readdirSync(path.join(dir, d, sub)).filter((f) => /\.(json|js)$/.test(f)).length : 0);
+    const perms = (m.permissions || []).map((p) => `<span class="t">${esc(p)}</span>`).join(' ');
+    return `<div class="row"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span></div>${perms}<span class="t">${count('commands')} commands</span><span class="t">${count('decks')} decks</span><span class="t">v${esc(m.version)}</span></div>`;
+  }).join('\n');
+  const where = config.projectURL
+    ? `Share your own by opening a pull request that adds a folder to <a href="${esc(config.projectURL)}">the Packs folder</a>.`
+    : 'Share your own by adding a folder to the Packs folder in the repository.';
+  return page({
+    title: 'Community packs', rootPrefix: '', current: 'packs',
+    body: `<section class="k wrap" style="padding:56px 24px 72px"><div class="k" style="gap:8px;margin-bottom:12px"><div class="m">Packs</div><h1 class="big">Community packs</h1><p class="s" style="font-size:17px;max-width:640px">Packs bundle commands and decks for an app. These ship with ${esc(appName)}; install them from the Library. ${where} <a href="docs/packs.html">How to make a pack</a>.</p></div><div>${rows}</div></section>`,
+  });
+}
+
+function prosePage(file, title, rootPrefix = '') {
+  return page({ title, rootPrefix, body: `<div class="wrap" style="padding:56px 24px 72px"><article class="prose">${markdown(subst(fs.readFileSync(file, 'utf8')))}</article></div>` });
+}
+
+// MARK: Write
+
+export function build() {
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(path.join(out, 'docs'), { recursive: true });
+  const index = fill(fs.readFileSync(path.join(site, 'index.html'), 'utf8'), {
+    APP_NAME: esc(appName), VERSION: esc(version), ROOT: '', PROJECT_URL: esc(config.projectURL || ''),
+    DOWNLOAD_HREF: esc(download.href), DOWNLOAD_LABEL: download.label,
+    CTA_TEXT: config.downloadURL
+      ? 'Download it, install a starter pack and run your first command in five minutes.'
+      : 'Build it, install a starter pack and run your first command in five minutes.',
+    HEADER: header('', 'home'), FOOTER: footer(''),
+  });
+  fs.writeFileSync(path.join(out, 'index.html'), index);
+  fs.copyFileSync(path.join(site, 'styles.css'), path.join(out, 'styles.css'));
+  for (const [f, t] of docs) fs.writeFileSync(path.join(out, 'docs', f + '.html'), docPage(f, t));
+  fs.writeFileSync(path.join(out, 'docs', 'index.html'), docsIndex());
+  fs.writeFileSync(path.join(out, 'packs.html'), packsPage());
+  fs.writeFileSync(path.join(out, 'changelog.html'), prosePage(path.join(root, 'CHANGELOG.md'), 'Changelog'));
+  fs.writeFileSync(path.join(out, 'privacy.html'), prosePage(path.join(site, 'privacy.md'), 'Privacy'));
+  return out;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  console.log(`Built ${path.relative(root, build())} (version ${version})`);
+}

@@ -1,0 +1,68 @@
+// Builds the website and checks it: no unfilled placeholders, every internal link and anchor resolves,
+// the Markdown renderer escapes HTML, and release-time settings switch the download and GitHub links.
+const fs = require('fs'), path = require('path'), assert = require('assert'), { execFileSync } = require('child_process');
+const root = path.resolve(__dirname, '../..');
+const cfgPath = path.join(root, 'Site/site.json');
+const original = fs.readFileSync(cfgPath, 'utf8');
+
+function build(overrides) {
+  fs.writeFileSync(cfgPath, JSON.stringify(Object.assign(JSON.parse(original), overrides), null, 2));
+  execFileSync(process.execPath, [path.join(root, 'scripts/build-site.mjs')], { stdio: 'pipe' });
+  const out = path.join(root, 'Site/dist');
+  const pages = {};
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) walk(p); else if (p.endsWith('.html')) pages[path.relative(out, p)] = fs.readFileSync(p, 'utf8');
+  });
+  walk(out);
+  return { out, pages };
+}
+
+function checkLinks({ out, pages }) {
+  for (const [rel, html] of Object.entries(pages)) {
+    assert(!/\{\{[A-Z_]+\}\}/.test(html), `${rel} has an unfilled placeholder`);
+    assert(!html.includes('[APP NAME]') && !html.includes('[VERSION]'), `${rel} has a design placeholder`);
+    for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
+      if (/^(https?:|mailto:)/.test(href)) continue;
+      const [file, anchor] = href.split('#');
+      const target = file ? path.normalize(path.join(path.dirname(rel), file)) : rel;
+      assert(file === '' || fs.existsSync(path.join(out, target)), `${rel} links to missing ${href}`);
+      if (anchor && target.endsWith('.html')) {
+        assert(new RegExp(`id="${anchor}"`).test(pages[target] || ''), `${rel} links to missing anchor ${href}`);
+      }
+    }
+  }
+}
+
+try {
+  // Before release: no repository, download or license yet.
+  let site = build({ projectURL: '', downloadURL: '', license: '' });
+  checkLinks(site);
+  const index = site.pages['index.html'];
+  assert(index.includes('Version 0.1.0'), 'version comes from the source');
+  assert(!index.includes('View on GitHub'), 'no GitHub button without a repository');
+  assert(index.includes('Build it for your Mac') && index.includes('href="docs/building.html"'), 'build link without a download');
+  assert(site.pages['index.html'].includes('The license is being chosen'), 'license wording without a license');
+  for (const name of ['user-guide', 'script-api', 'actions', 'building']) assert(site.pages[`docs/${name}.html`], `docs/${name}.html built`);
+  assert(site.pages['packs.html'].includes('Pro Tools starter'), 'packs page lists the starter packs');
+  assert(site.pages['docs/actions.html'].includes('<code>app.launch</code>'), 'action reference rendered');
+
+  // At release.
+  site = build({ projectURL: 'https://example.org/patchbay', downloadURL: 'https://example.org/Patchbay.dmg', license: 'MIT' });
+  checkLinks(site);
+  assert(site.pages['index.html'].includes('View on GitHub'));
+  assert(site.pages['index.html'].includes('href="https://example.org/Patchbay.dmg"'));
+  assert(site.pages['index.html'].includes('Download for Mac'));
+  assert(site.pages['index.html'].includes('open source under the MIT license'));
+
+  // The renderer escapes HTML and refuses script links.
+  import(path.join(root, 'scripts/build-site.mjs')).then(({ markdown }) => {
+    const html = markdown('Hi <b>x</b> [a](javascript:alert(1)) `<i>`\n\n| a | b |\n|---|---|\n| <x> | y |');
+    assert(!html.includes('<b>') && !html.includes('<x>') && !html.includes('javascript:'), html);
+    assert(html.includes('<code>&lt;i&gt;</code>'));
+    console.log('site tests passed');
+  }).catch((e) => { console.error(e); process.exitCode = 1; });
+} finally {
+  fs.writeFileSync(cfgPath, original);
+  execFileSync(process.execPath, [path.join(root, 'scripts/build-site.mjs')], { stdio: 'pipe' });
+}

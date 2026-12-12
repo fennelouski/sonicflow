@@ -1,0 +1,7 @@
+{
+  "appName": "Patchbay",
+  "projectURL": "",
+  "downloadURL": "",
+  "license": "",
+  "comment": "Fill in projectURL (the public repository), downloadURL (the release .dmg or .zip) and license (MIT or GPL) at release time. Empty values hide or reword the parts of the site that need them."
+}

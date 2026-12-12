@@ -39,6 +39,13 @@ jobs:
         run: cd Surfaces && npm ci && npm run build
       - name: Script API tests
         run: node Tests/ScriptAPI/prelude.test.js
+      - name: Website
+        run: node Tests/Site/site.test.js
+      - name: Upload website
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: Site/dist
       - name: Action reference is up to date
         run: |
           swift build --product patchbay-cli

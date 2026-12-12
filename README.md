@@ -27,6 +27,7 @@ Macros, decks and control surfaces for your DAW and every other Mac app. Free an
 | `CLI` | `patchbay-cli`: run, lint, serve, import and export from Terminal. |
 | `Surfaces` | The phone and tablet web app (TypeScript, no framework). |
 | `Packs` | Starter packs. |
+| `Site` | The project website (the Promo web page design), built by `scripts/build-site.mjs` into `Site/dist`. |
 | `docs` | User guide, command format, script API, action reference, packs, themes, migration. Bundled into the app's Help. |
 
 ## Building
@@ -39,7 +40,11 @@ scripts/build-app.sh       # build/Patchbay.app (macOS)
 cd Surfaces && npm ci && npm run build
 node Tests/ScriptAPI/prelude.test.js
 node Tests/Surface/e2e.js  # needs Playwright
+node scripts/build-site.mjs   # website into Site/dist
+node Tests/Site/site.test.js
 ```
+
+The website reads the version from the source. Set the repository, download link and license in `Site/site.json` at release time; until then the site offers build-from-source instructions instead of a download and hides the GitHub links.
 
 To bundle IBM Plex, put its `.ttf` or `.otf` files in `third_party/fonts`; without them the app uses the system font.
 
