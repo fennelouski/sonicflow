@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Setup's last step can check your DAW: whether it's open and which version, whether its menus are in English, and a dry run of its commands that lists what was found, what couldn't be fully checked and what's missing. Nothing is clicked.
 - The UI inspector opens from Run > UI Inspector (Option-Cmd-I), the menu bar, Library > New and a failed run. It lists the controls around the one under the pointer, pauses while you hold Option or point at SonicFlow, and copies a step or a script line. Pick on screen and the inspector scope a control in a Pro Tools track header to that track and save the Edit and Mix windows as `Edit: *` and `Mix: *`.
 - Troubleshooting's Open the step opens the command with the failed step selected.
 - Failures show where you're looking: after a command fails, the floating indicator stays up for 8 seconds over your DAW with Run again and Show log, and the command's deck keys turn red for that time. Dry runs and stops don't count.

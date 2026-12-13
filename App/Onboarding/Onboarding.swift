@@ -340,6 +340,9 @@ struct TourStep: View {
         VStack(alignment: .leading, spacing: 24) {
             StepHeader(step: 4, title: "Run your first command",
                        lead: "Every command shows each step as it runs. If one fails, the run log says which step and why.")
+            if let daw = model.prefs.daws.compactMap(AppNames.bundleID(forName:)).first(where: { SetupCheck.englishMenus[$0] != nil }) {
+                DAWCheckCard(app: daw)
+            }
             Card {
                 ForEach(Array(tourItems.enumerated()), id: \.offset) { i, item in
                     Row(divider: i > 0) {
@@ -372,5 +375,74 @@ struct TourStep: View {
          ("Open the palette", "Press \(KeyChord(parsing: model.prefs.paletteHotkey)?.display ?? "Ctrl Opt Space") in any app and type part of a command name."),
          ("Put it on a deck", "Decks hold buttons for Stream Deck, the menu bar and your phone."),
          ("Stop everything", "\(KeyChord(parsing: model.prefs.panicKey)?.display ?? "Ctrl Opt Cmd .") stops every running command and releases held keys.")]
+    }
+}
+
+/// "Check my Pro Tools": is it open, which version, are its menus in English, and what does a dry run of its commands find?
+/// Nothing is clicked.
+struct DAWCheckCard: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let app: String
+    @State private var checking = false
+    @State private var progress = (done: 0, total: 0)
+    @State private var english: Bool?
+    @State private var summary: SetupCheck.Summary?
+    @State private var note: String?
+
+    var name: String { AppNames.display(app) }
+
+    var body: some View {
+        Card {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    SectionTitle("Check my \(name)")
+                    Muted("Looks for every menu item and control the \(name) commands use, without clicking anything. Open \(name) with a session first.", size: 13)
+                }
+                Spacer()
+                Button(checking ? "Checking \(progress.done) of \(progress.total)…" : "Check") { check() }
+                    .buttonStyle(.pbPrimary).disabled(checking)
+            }
+            if let note { Muted(note, size: 13) }
+            if english == false {
+                Row { Tag("Menus", .error); Muted("\(name)'s menus don't look English. The starter commands find menu items by their English names, so switch \(name) to English for them to work.", size: 13) }
+            }
+            if let summary {
+                Row { Tag(summary.missing.isEmpty ? "Ready" : "Check", summary.missing.isEmpty ? .ok : .accent); Text(summary.headline).font(p.ui(14)).foregroundStyle(p.text) }
+                ForEach(Array(summary.missing.prefix(5).enumerated()), id: \.offset) { _, m in
+                    Row { VStack(alignment: .leading, spacing: 2) { Text(m.name).font(p.ui(13, .semibold)).foregroundStyle(p.text); Muted(m.why, size: 12) } }
+                }
+                if summary.missing.count > 5 { Muted("And \(summary.missing.count - 5) more. Troubleshooting > Run update check lists them all.", size: 12) }
+            }
+        }
+    }
+
+    func check() {
+        guard let running = NSRunningApplication.runningApplications(withBundleIdentifier: app).first else {
+            note = model.host.appVersion(app) == nil ? "\(name) isn't installed on this Mac." : "Open \(name) with a session, then press Check."
+            return
+        }
+        let version = model.host.appVersion(app)
+        note = "\(name)\(version.map { " " + $0 } ?? "") is open."
+        if AXIsProcessTrusted() {
+            let bar = AXNode.app(pid: running.processIdentifier).node(kAXMenuBarAttribute)
+            english = SetupCheck.menusLookEnglish(app: app, titles: bar?.children.compactMap(\.title) ?? [])
+        } else {
+            note = (note ?? "") + " Allow Accessibility first, or nothing can be found."
+        }
+        let commands = model.library.sortedCommands.filter { $0.app == app }
+        progress = (0, commands.count)
+        checking = true
+        summary = nil
+        let engine = model.engine
+        Task {
+            var runs: [RunRecord] = []
+            for c in commands {
+                runs.append(await Task.detached { await engine.run(c, options: RunOptions(dryRun: true, trigger: "Setup check", reviewed: true)) }.value)
+                progress.done += 1
+            }
+            summary = SetupCheck.summarize(runs)
+            checking = false
+        }
     }
 }

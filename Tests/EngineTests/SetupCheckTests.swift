@@ -1,0 +1,29 @@
+import XCTest
+@testable import Engine
+
+final class SetupCheckTests: XCTestCase {
+    func testEnglishMenus() {
+        XCTAssertEqual(SetupCheck.menusLookEnglish(app: "com.avid.ProTools", titles: ["Pro Tools", "File", "Edit", "View", "Track", "Clip", "Event", "AudioSuite"]), true)
+        XCTAssertEqual(SetupCheck.menusLookEnglish(app: "com.avid.ProTools", titles: ["Pro Tools", "Ablage", "Bearbeiten", "Spur", "Clip"]), nil, "one shared word can't decide")
+        XCTAssertEqual(SetupCheck.menusLookEnglish(app: "com.avid.ProTools", titles: ["Pro Tools", "Fichier", "Piste", "Événement"]), false)
+        XCTAssertNil(SetupCheck.menusLookEnglish(app: "com.example.App", titles: ["File"]))
+        XCTAssertNil(SetupCheck.menusLookEnglish(app: "com.ableton.live", titles: []))
+    }
+
+    func testSummaryOfDryRuns() async {
+        let ok = Command(id: "A", name: "Bounce", steps: [Step(action: "wait.time", ["ms": 1])])
+        let bad = Command(id: "B", name: "Add marker", steps: [Step(action: "nope.nothing")])
+        let (engine, _, _) = makeEngine([ok, bad])
+        var runs = [await engine.run(ok, options: RunOptions(dryRun: true)), await engine.run(bad, options: RunOptions(dryRun: true))]
+        var partly = runs[0]; partly.commandName = "Alt versions"
+        partly.steps = [StepRecord(index: "1", action: "ui.click", summary: "", status: .dry, durationMs: 0, attempts: 1, message: Engine.notCheckedMessage)]
+        runs.append(partly)
+        let s = SetupCheck.summarize(runs)
+        XCTAssertEqual(s.found, ["Bounce"])
+        XCTAssertEqual(s.partlyChecked, ["Alt versions"])
+        XCTAssertEqual(s.missing.map(\.name), ["Add marker"])
+        XCTAssertTrue(s.missing[0].why.contains("nope.nothing"))
+        XCTAssertEqual(s.headline, "1 of 3 commands found everything it needs. 1 couldn't be fully checked without running it. 1 couldn't find something.")
+        XCTAssertEqual(SetupCheck.summarize([]).headline, "Nothing was checked.")
+    }
+}
