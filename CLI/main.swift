@@ -174,6 +174,7 @@ case "lint":
                     if KeyChord(parsing: s.key) == nil { print("\(m.id) pack.json: shortcut \(i + 1) (\(s.key)) isn't a shortcut."); problems += 1 }
                     if !ids.contains(s.commandID) { print("\(m.id) pack.json: shortcut \(i + 1) runs \(s.commandID), which isn't in the pack."); problems += 1 }
                 }
+                for t in PackIndex.tagProblems(m.tags) { print("\(m.id) pack.json: \(t)"); problems += 1 }
             } catch {
                 print("\(f.path): \(error.localizedDescription)"); problems += 1
             }

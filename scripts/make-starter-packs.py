@@ -388,15 +388,17 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
 
 write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.6.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
+      "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       # Like SoundFlow's default keys: 1-0 open inserts 1-10 on the selected track. Off until turned on in Triggers.
       "shortcuts": [{"key": str(n % 10), "commandID": f"pt-open-insert-{n}", "window": "Edit: *"} for n in range(1, 11)]},
       pro_tools, decks, pt_fixes)
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
-      "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"]}, utilities)
+      "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
+      "tags": ["files", "archiving", "any-daw"]}, utilities)
 write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.1.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
-      "permissions": []}, logic, logic_decks, logic_fixes)
+      "permissions": [], "tags": ["tracking", "editing", "bounce"]}, logic, logic_decks, logic_fixes)
 write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.1.0",
       "author": "SonicFlow", "description": "Arrangement, editing and export commands for Ableton Live 12, using its default shortcuts.",
-      "permissions": []}, live, live_decks)
+      "permissions": [], "tags": ["arrangement", "editing", "export"]}, live, live_decks)
 print("ok")

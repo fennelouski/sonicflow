@@ -100,6 +100,7 @@ final class CoreTests: XCTestCase {
         let fetched = try await PackIndexClient.fetch(indexURL)
         XCTAssertEqual(fetched, index)
         XCTAssertEqual(fetched.search("logic").first?.id, "logic-pro-starter")
+        XCTAssertEqual(fetched.packs[0].tags, ["tracking", "editing", "bounce"], "tags carry from pack.json into the index")
         let file = try await PackIndexClient.download(fetched.packs[0], indexURL: indexURL)
         let preview = try await PackIO.preview(file, library: w.library)
         XCTAssertEqual(preview.manifest.id, "logic-pro-starter")

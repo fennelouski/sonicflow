@@ -6,5 +6,10 @@
   "version": "1.1.0",
   "author": "SonicFlow",
   "description": "Arrangement, editing and export commands for Ableton Live 12, using its default shortcuts.",
-  "permissions": []
+  "permissions": [],
+  "tags": [
+    "arrangement",
+    "editing",
+    "export"
+  ]
 }

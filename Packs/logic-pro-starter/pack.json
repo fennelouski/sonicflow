@@ -6,5 +6,10 @@
   "version": "1.1.0",
   "author": "SonicFlow",
   "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
-  "permissions": []
+  "permissions": [],
+  "tags": [
+    "tracking",
+    "editing",
+    "bounce"
+  ]
 }

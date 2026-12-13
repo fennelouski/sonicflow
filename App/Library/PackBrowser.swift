@@ -13,6 +13,7 @@ struct PackBrowser: View {
     @State private var error: String?
     @State private var loading = false
     @State private var query = ""
+    @State private var tag: String?
     @State private var downloading: String?
 
     var body: some View {
@@ -26,8 +27,22 @@ struct PackBrowser: View {
             if let error { Text(error).font(p.ui(13)).foregroundStyle(p.error) }
             if let index {
                 PBTextField("Search packs", text: $query)
+                if !index.tags.isEmpty {
+                    // Tags as filters: one at a time, click again to clear.
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(index.tags.prefix(16), id: \.tag) { t in
+                                Button { tag = tag == t.tag ? nil : t.tag } label: {
+                                    Tag("\(t.tag) \(t.count)", tag == t.tag ? .accent : .plain)
+                                }
+                                .buttonStyle(.plain)
+                                .help(tag == t.tag ? "Show every pack" : "Only packs tagged \(t.tag)")
+                            }
+                        }
+                    }
+                }
                 let installed = model.library.packs.mapValues(\.manifest.version)
-                let hits = index.search(query)
+                let hits = index.search(query, tag: tag)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(hits) { e in row(e, status: PackIndex.status(of: e, installed: installed)) }
@@ -56,6 +71,9 @@ struct PackBrowser: View {
                     if let app = e.app { Tag(AppNames.display(app)) }
                     Tag("\(e.commands) command\(e.commands == 1 ? "" : "s")")
                     ForEach(e.permissions, id: \.self) { Tag($0, .accent) }
+                    if let tags = e.tags, !tags.isEmpty {
+                        Text(tags.prefix(4).map { "#" + $0 }.joined(separator: " ")).font(p.mono(11)).foregroundStyle(p.muted).lineLimit(1)
+                    }
                 }
             }
             Spacer()

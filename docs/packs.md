@@ -22,11 +22,14 @@ my-pack/
   "version": "1.0.0",
   "author": "Your name",
   "description": "What it's for.",
-  "permissions": ["shell"]
+  "permissions": ["shell"],
+  "tags": ["mixing", "stream-deck"]
 }
 ```
 
 `permissions` lists what the pack's commands use: `shell`, `appleScript`, `network`. The app works these out from the commands themselves and warns when the manifest leaves one out. Commands that use them are reviewed once before their first run, and again whenever they change.
+
+`tags` (optional) are up to 8 lowercase words, such as `mixing`, `post` or `any-daw`. Browse packs shows the index's tags as filters, and searching matches them too. `sonicflow-cli lint` checks their form.
 
 `shortcuts` (optional) suggests keyboard shortcuts for the pack's commands, in the pack's app or in its windows named `window`:
 
@@ -87,7 +90,7 @@ Write an index for a folder of packs:
 sonicflow-cli pack-index my-pack/ other.sonicflowpack --out public/packs --name "My packs"
 ```
 
-This zips each pack folder into `public/packs`, then writes `public/packs/index.json` with each pack's version, author, permissions, command and deck counts and SHA-256. Pack addresses are relative to the index, so publish the folder as it is. To try an index from a terminal:
+This zips each pack folder into `public/packs`, then writes `public/packs/index.json` with each pack's version, author, permissions, tags, command and deck counts and SHA-256. Pack addresses are relative to the index, so publish the folder as it is. To try an index from a terminal:
 
 ```
 sonicflow-cli packs vocal --index https://example.com/packs/index.json

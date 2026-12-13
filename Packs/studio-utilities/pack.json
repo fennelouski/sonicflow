@@ -7,5 +7,10 @@
   "description": "Session folders, archiving and test commands. Work with any DAW.",
   "permissions": [
     "shell"
+  ],
+  "tags": [
+    "files",
+    "archiving",
+    "any-daw"
   ]
 }

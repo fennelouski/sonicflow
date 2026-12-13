@@ -393,6 +393,8 @@ public struct PackManifest: Codable, Identifiable, Hashable, Sendable {
     public var permissions: [String]
     /// Keyboard shortcuts the pack suggests. Off until turned on from Triggers.
     public var shortcuts: [SuggestedShortcut]?
+    /// Short lowercase words for finding the pack, such as "mixing" or "post".
+    public var tags: [String]?
 
     public init(id: String, name: String, app: String? = nil, version: String = "1.0.0", author: String? = nil,
                 description: String? = nil, permissions: [String] = []) {

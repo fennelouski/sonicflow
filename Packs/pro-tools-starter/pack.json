@@ -7,6 +7,14 @@
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
+  "tags": [
+    "tracking",
+    "editing",
+    "mixing",
+    "delivery",
+    "stream-deck",
+    "post"
+  ],
   "shortcuts": [
     {
       "key": "1",
