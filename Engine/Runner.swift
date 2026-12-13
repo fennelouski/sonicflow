@@ -45,6 +45,8 @@ public protocol AutomationHost: AnyObject, Sendable {
     func machineVariables() -> [String: JSONValue]
     /// Shows a deck on Stream Decks: all of them, or the one with this name. Returns what was done.
     func showDeck(_ deck: String, on device: String?) async throws -> String
+    /// Asks on a Stream Deck's keys. Nil when no Stream Deck can show it, so the step asks on screen instead.
+    func chooseOnHardware(prompt: String, options: [String], device: String?) async throws -> String?
 }
 
 public extension AutomationHost {
@@ -56,6 +58,7 @@ public extension AutomationHost {
     func showDeck(_ deck: String, on device: String?) async throws -> String {
         throw AutomationError.invalidStep("Decks can only be shown from the SonicFlow app.")
     }
+    func chooseOnHardware(prompt: String, options: [String], device: String?) async throws -> String? { nil }
 }
 
 /// Runs JavaScript commands. Provided by ScriptAPI on macOS.

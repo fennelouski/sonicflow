@@ -130,7 +130,8 @@ declare function showDeck(deck: string, streamDeck?: string): Promise<null>;
 /** Pauses. Prefer waiting for a window or control. */
 declare function wait(ms: number): Promise<null>;
 declare function prompt(question: string, defaultValue?: string): Promise<string>;
-declare function choose(question: string, options: string[]): Promise<string>;
+/** Asks to pick one. Pass { onStreamDeck: true } to show the choices on a Stream Deck's keys, with « and » pages and Cancel. */
+declare function choose(question: string, options: string[], where?: { onStreamDeck?: boolean; device?: string }): Promise<string>;
 /** Resolves to false when the person says no. */
 /** Answers right away; `await confirm(...)` works too. */
 declare function confirm(question: string): boolean;

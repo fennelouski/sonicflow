@@ -412,6 +412,8 @@ Ask to pick from a list. Default timeout 600000 ms.
 | `prompt` | text | Question, required |
 | `options` | JSON | Options, required |
 | `saveAs` | text | Save as, required |
+| `onStreamDeck` | true/false | Ask on the Stream Deck |
+| `device` | Stream Deck name | Stream Deck, e.g. `The first one` |
 
 ### `input.confirm` Confirm (read-only)
 

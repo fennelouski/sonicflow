@@ -33,7 +33,12 @@ public enum PortableActions {
             let key = step["saveAs"]?.stringValue ?? "choice"
             let options = step["options"]?.arrayValue?.compactMap(\.stringValue)
                 ?? step["options"]?.stringValue?.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } ?? []
-            let input = CommandInput(key: key, type: .choice, prompt: step["prompt"]?.stringValue ?? key, defaultValue: step["default"], options: options)
+            let question = step["prompt"]?.stringValue ?? key
+            if step["onStreamDeck"]?.boolValue == true, !options.isEmpty,
+               let picked = try await ctx.host.chooseOnHardware(prompt: question, options: options, device: step["device"]?.stringValue) {
+                return .string(picked)
+            }
+            let input = CommandInput(key: key, type: .choice, prompt: question, defaultValue: step["default"], options: options)
             return try await ctx.host.prompt(input, commandName: ctx.command.name)
         }
         r.register("input.confirm") { step, ctx in

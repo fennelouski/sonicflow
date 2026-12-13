@@ -147,6 +147,10 @@ final class AppModel {
             if !saved.roomName.isEmpty { v["room"] = .string(saved.roomName) }
             return v
         }
+        host.chooserHandler = { [weak self] prompt, options, device in
+            guard let self else { return nil }
+            return try await self.chooseOnStreamDeck(prompt, options: options, device: device)
+        }
         host.deckHandler = { [weak self] deck, device in
             guard let self else { return "SonicFlow is closing." }
             return try self.showDeck(deck, on: device)
@@ -279,6 +283,7 @@ final class AppModel {
     }
 
     func panic() {
+        finishChooser(.failure(AutomationError.stoppedByPanic))
         engine.panic()
         toast = "Stopped everything"
     }
@@ -444,6 +449,16 @@ final class AppModel {
     // MARK: Stream Deck
 
     private func streamDeckPressed(_ device: StreamDeckManager.Device, _ key: Int) {
+        if var c = chooser, c.deviceID == device.id {
+            let outcome = c.layout.press(key)
+            chooser?.layout = c.layout
+            switch outcome {
+            case .chose(let answer)?: finishChooser(.success(answer))
+            case .cancelled?: finishChooser(.failure(AutomationError.cancelledByUser))
+            case nil: refreshStreamDecks()
+            }
+            return
+        }
         guard let deckID = deckOnStreamDeck[device.id] ?? defaultDeck(for: device)?.id, let deck = library.deck(deckID) else { return }
         if learning != nil { input(.streamDeck(deckID: deckID, position: key)); return }
         if key == deck.backPosition, let parent = deck.parentID { deckOnStreamDeck[device.id] = parent; refreshStreamDecks(); return }
@@ -526,9 +541,62 @@ final class AppModel {
         }
     }
 
+    // MARK: Choose on a Stream Deck
+
+    struct ActiveChooser {
+        var deviceID: String
+        var layout: HardwareChooser
+        var continuation: CheckedContinuation<String?, Error>
+    }
+    /// A Choose step waiting for a key on one Stream Deck. Its keys show the choices until then.
+    @ObservationIgnored private var chooser: ActiveChooser?
+
+    /// Shows the choices on the named Stream Deck, or the first one, and waits for a key. Nil when none is connected.
+    func chooseOnStreamDeck(_ prompt: String, options: [String], device: String?) async throws -> String? {
+        let names = Dictionary(uniqueKeysWithValues: streamDecks.filter(\.model.supportsImages).map { ($0.id, name(of: $0)) })
+        guard !names.isEmpty else { return nil }
+        let ids: [String]
+        do { ids = try StreamDeckSetup.devices(named: device, in: names) }
+        catch let e as StreamDeckChoiceError { throw AutomationError.invalidStep(e.description) }
+        guard let id = ids.first, let d = streamDecks.first(where: { $0.id == id }) else { return nil }
+        finishChooser(.failure(AutomationError.cancelledByUser))
+        toast = "\(prompt): choose on \(names[id] ?? "the Stream Deck")"
+        let layout = HardwareChooser(prompt: prompt, options: options, keyCount: d.model.keyCount)
+        // Stopping the run (or the panic key) gives the keys back.
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { cont in
+                chooser = ActiveChooser(deviceID: id, layout: layout, continuation: cont)
+                refreshStreamDecks()
+            }
+        } onCancel: { [weak self] in
+            Task { @MainActor in self?.finishChooser(.failure(AutomationError.stoppedByPanic)) }
+        }
+    }
+
+    private func finishChooser(_ result: Result<String, Error>) {
+        guard let c = chooser else { return }
+        chooser = nil
+        switch result {
+        case .success(let s): c.continuation.resume(returning: s)
+        case .failure(let e): c.continuation.resume(throwing: e)
+        }
+        refreshStreamDecks()
+    }
+
     func refreshStreamDecks() {
         let state = engine.state
         for device in streamDecks where device.model.supportsImages {
+            if let c = chooser, c.deviceID == device.id {
+                for key in 0..<device.model.keyCount {
+                    let label = c.layout.label(at: key)
+                    let isOption: Bool = { if case .option = c.layout.key(at: key) { return true }; return false }()
+                    let jpeg = ButtonRenderer.jpeg(label: label ?? "", background: label == nil ? "#000000" : isOption ? "#22252A" : "#33373D",
+                                                   textColor: isOption ? "#F2F3F4" : "#F2A93B", icon: nil, iconBase: library.root,
+                                                   size: device.model.imageSize, rotate180: device.model.rotate180)
+                    if let jpeg { device.setImage(key: key, jpeg: jpeg) }
+                }
+                continue
+            }
             guard let deck = (deckOnStreamDeck[device.id].flatMap(library.deck)) ?? defaultDeck(for: device) else { continue }
             for key in 0..<device.model.keyCount {
                 let b = deck.hardwareButton(at: key)?.resolved(with: state)

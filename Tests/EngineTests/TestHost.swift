@@ -20,6 +20,13 @@ final class TestHost: AutomationHost, @unchecked Sendable {
     func releaseHeldInputs() { released = true }
     func prepareForDestructiveCommand(app: String?) async { preparedDestructive = true }
     func machineVariables() -> [String: JSONValue] { ["room": "A"] }
+    /// What a Stream Deck chooser answers; nil means no Stream Deck.
+    var hardwareAnswer: String?
+    var hardwareAsked: [String] = []
+    func chooseOnHardware(prompt: String, options: [String], device: String?) async throws -> String? {
+        lock.withLock { hardwareAsked.append(prompt) }
+        return hardwareAnswer
+    }
 }
 
 /// Records calls in order so tests can check sequencing.

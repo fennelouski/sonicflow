@@ -15,6 +15,8 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
     public var variables: () -> [String: JSONValue] = { [:] }
     /// Shows a deck on Stream Decks; set by the app, which owns the devices.
     public var deckHandler: (@MainActor (String, String?) throws -> String)?
+    /// Asks a Choose step on a Stream Deck; set by the app. Returns nil when no Stream Deck can show it.
+    public var chooserHandler: (@MainActor (String, [String], String?) async throws -> String?)?
 
     public init() {}
 
@@ -33,6 +35,11 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
     }
 
     public func releaseHeldInputs() { SyntheticInput.releaseAll() }
+
+    public func chooseOnHardware(prompt: String, options: [String], device: String?) async throws -> String? {
+        guard let handler = chooserHandler else { return nil }
+        return try await handler(prompt, options, device)
+    }
 
     public func showDeck(_ deck: String, on device: String?) async throws -> String {
         guard let handler = deckHandler else { throw AutomationError.invalidStep("Decks can only be shown from the SonicFlow app.") }
