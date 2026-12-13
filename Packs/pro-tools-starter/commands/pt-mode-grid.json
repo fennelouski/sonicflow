@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-mode-grid",
+  "name": "Grid mode",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "opt+4"
+    }
+  ],
+  "onError": "stop",
+  "description": "Edit mode: Grid. Clips and selections snap to the grid. From Avid's Pro Tools Shortcuts guide."
+}

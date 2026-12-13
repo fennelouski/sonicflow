@@ -221,6 +221,32 @@ for (const digit of n) await pt.press("num" + digit);
 await pt.press("num.");
 """))
 
+# Edit modes, tools, track height and track view: Avid's Pro Tools Shortcuts guide 2025.10 (Mac column),
+# pages 24, 25, 28 and 37. The guide's computer-keyboard alternatives are used instead of F1-F10, so they
+# work whatever the Mac's function-key setting is. See docs/research/daw-shortcuts.md.
+GUIDE = "From Avid's Pro Tools Shortcuts guide."
+pro_tools += [
+    cmd("pt-mode-shuffle", "Shuffle mode", [key("opt+1")], tags=["editing"], desc="Edit mode: Shuffle. Clips close up when you move or remove one. " + GUIDE),
+    cmd("pt-mode-slip", "Slip mode", [key("opt+2")], tags=["editing"], desc="Edit mode: Slip. Clips move freely. " + GUIDE),
+    cmd("pt-mode-spot", "Spot mode", [key("opt+3")], tags=["editing"], desc="Edit mode: Spot. Clicking a clip asks where to put it. " + GUIDE),
+    cmd("pt-mode-grid", "Grid mode", [key("opt+4")], tags=["editing"], desc="Edit mode: Grid. Clips and selections snap to the grid. " + GUIDE),
+    cmd("pt-tool-zoomer", "Zoomer tool", [key("cmd+1")], tags=["editing"], desc=GUIDE),
+    cmd("pt-tool-trim", "Trim tool", [key("cmd+2")], tags=["editing"], desc=GUIDE),
+    cmd("pt-tool-selector", "Selector tool", [key("cmd+3")], tags=["editing"], desc=GUIDE),
+    cmd("pt-tool-grabber", "Grabber tool", [key("cmd+4")], tags=["editing"], desc=GUIDE),
+    cmd("pt-tool-scrubber", "Scrubber tool", [key("cmd+5")], tags=["editing"], desc=GUIDE),
+    cmd("pt-tool-pencil", "Pencil tool", [key("cmd+6")], tags=["editing"], desc=GUIDE),
+    cmd("pt-tool-smart", "Smart tool", [key("cmd+7")], tags=["editing"], desc=GUIDE),
+    cmd("pt-track-taller", "Track taller", [key("ctrl+up")], tags=["editing", "mixing"],
+        desc="Makes the tracks with the Edit cursor or selection taller. macOS uses Control-Up for Mission Control; turn that off in System Settings > Keyboard > Keyboard Shortcuts, as Avid's guide says."),
+    cmd("pt-track-shorter", "Track shorter", [key("ctrl+down")], tags=["editing", "mixing"],
+        desc="Makes the tracks with the Edit cursor or selection shorter. macOS uses Control-Down for App Exposé; turn that off in System Settings > Keyboard > Keyboard Shortcuts, as Avid's guide says."),
+    cmd("pt-track-view-next", "Next track view", [key("ctrl+cmd+right")], tags=["editing", "mixing"],
+        desc="Shows the next view (waveform, volume, pan and so on) on the selected tracks. " + GUIDE),
+    cmd("pt-track-view-previous", "Previous track view", [key("ctrl+cmd+left")], tags=["editing", "mixing"],
+        desc="Shows the previous view on the selected tracks. " + GUIDE),
+]
+
 pt_fixes = [{"app": PT, "versions": "<2024.10", "from": f"{w}plugin", "to": f"{w}plug-in",
              "note": "Pro Tools before 2024.10 spells it plug-in"} for w in ["", "multichannel ", "multi-mono "]]
 
@@ -258,6 +284,9 @@ decks = [
                                                                  "Separate clip", "Undo", "Save session", "Mix or Edit window"], rows=2, columns=4),
         [("Zoom", "pt-zoom-out", "pt-zoom-in", None), ("Nudge", "pt-nudge-earlier", "pt-nudge-later", None),
          ("Clip gain", "pt-clip-gain-down", "pt-clip-gain-up", None), ("Clip edges", "pt-previous-edge", "pt-next-edge", None)])),
+    ("7-tools", deck("pt-tools", "Tools", ["Shuffle mode", "Slip mode", "Spot mode", "Grid mode",
+                                          "Smart tool", "Selector tool", "Grabber tool", "Trim tool",
+                                          "Previous track view", "Next track view", "Track shorter", "Track taller"])),
     ("6-inserts", deck("pt-inserts", "Inserts", [f"Open insert {n}" for n in range(1, 11)], rows=2, columns=5)),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
@@ -386,10 +415,13 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.6.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.7.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.7.0", "date": "2026-12-13", "notes": [
+          "Edit modes (Shuffle, Slip, Spot, Grid) and edit tools (Smart, Selector, Grabber, Trim, Zoomer, Pencil, Scrubber), with a Tools deck.",
+          "Track taller and shorter, and next and previous track view, on the selected tracks."]},
         {"version": "1.6.0", "date": "2026-12-13", "notes": [
           "Bypass insert 1 to 10 on the selected track, with a preset for each.",
           "Go to memory location: presets for 1 to 9, or type any number.",

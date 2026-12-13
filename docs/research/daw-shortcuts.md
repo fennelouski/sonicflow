@@ -19,6 +19,18 @@ Notes:
 - Normalize Region Gain is in the Tracks area's local menu bar, not the main menu bar.
 - Defaults are the U.S. preset. Many key commands need the Tracks area focused.
 
+## Pro Tools
+
+Source: Avid's Pro Tools Shortcuts guide 2025.10 (REV A), https://resources.avid.com/SupportFiles/PT/Pro_Tools_Shortcuts_2025.10.pdf, Mac column. Read 13 December 2026.
+
+Used in `Packs/pro-tools-starter` 1.7.0:
+- Edit modes, page 24: Shuffle opt+1, Slip opt+2, Spot opt+3, Grid opt+4 ("F1, or Option+1 (on computer keyboard)" and so on). The Option versions are used so the function-key setting doesn't matter.
+- Edit tools, pages 24 and 25: Zoomer cmd+1, Trimmer cmd+2, Selector cmd+3, Grabber cmd+4, Scrubber cmd+5, Pencil cmd+6, Smart Tool cmd+7 (F5 to F10, or F6+F7 / F7+F8 for Smart Tool). The guide notes Scrubber and Pencil need "Mac OS X Expose" off on its keys. Cycling: ' for edit modes, Esc for tools.
+- Track height, page 28: "Increase or decrease the height of any lane that contains the Edit cursor or an Edit selection: Control+Up/Down Arrow". Its footnote says some of these clash with macOS shortcuts that must be turned off; Control-Up and Control-Down are Mission Control and App Exposé by default.
+- Track view, page 37: "Change to previous/next Track View on all tracks included in the current selection: Control+Command+Left/Right Arrow keys". Option+Minus toggles the view on all tracks.
+
+Not in the guide, so not built: setting a track's automation mode (Off, Read, Touch, Latch, Write), and showing only the selected tracks. Both need the Edit window's controls or the Tracks list menu, which need checking on a Mac first.
+
 ## Ableton Live 12
 
 Source: Live 12 Reference Manual, https://www.ableton.com/en/live-manual/12/live-keyboard-shortcuts/ plus the Arrangement View and Bounce to Audio chapters.

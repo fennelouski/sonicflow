@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -16,6 +16,14 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.7.0",
+      "date": "2026-12-13",
+      "notes": [
+        "Edit modes (Shuffle, Slip, Spot, Grid) and edit tools (Smart, Selector, Grabber, Trim, Zoomer, Pencil, Scrubber), with a Tools deck.",
+        "Track taller and shorter, and next and previous track view, on the selected tracks."
+      ]
+    },
     {
       "version": "1.6.0",
       "date": "2026-12-13",

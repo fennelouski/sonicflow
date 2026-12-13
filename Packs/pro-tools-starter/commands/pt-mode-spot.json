@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-mode-spot",
+  "name": "Spot mode",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "opt+3"
+    }
+  ],
+  "onError": "stop",
+  "description": "Edit mode: Spot. Clicking a clip asks where to put it. From Avid's Pro Tools Shortcuts guide."
+}

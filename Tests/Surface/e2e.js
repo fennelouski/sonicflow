@@ -64,7 +64,7 @@ function serve() {
     await page.fill('#pc', code);
     await page.click('button[type=submit]:has-text("Pair")');
     await page.waitForSelector('.grid button');
-    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Icons']);
+    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Icons']);
     assert.match(await page.textContent('header.top'), /Room A.*Connected/);
 
     await page.click('.tabs button:has-text("Mixing")');

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-track-shorter",
+  "name": "Track shorter",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing",
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+down"
+    }
+  ],
+  "onError": "stop",
+  "description": "Makes the tracks with the Edit cursor or selection shorter. macOS uses Control-Down for App Expos\u00e9; turn that off in System Settings > Keyboard > Keyboard Shortcuts, as Avid's guide says."
+}

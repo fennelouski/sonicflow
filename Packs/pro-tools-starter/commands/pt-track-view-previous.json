@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-track-view-previous",
+  "name": "Previous track view",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing",
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+cmd+left"
+    }
+  ],
+  "onError": "stop",
+  "description": "Shows the previous view on the selected tracks. From Avid's Pro Tools Shortcuts guide."
+}

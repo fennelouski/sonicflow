@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-tool-pencil",
+  "name": "Pencil tool",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+6"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Avid's Pro Tools Shortcuts guide."
+}

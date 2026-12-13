@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-track-taller",
+  "name": "Track taller",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing",
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+up"
+    }
+  ],
+  "onError": "stop",
+  "description": "Makes the tracks with the Edit cursor or selection taller. macOS uses Control-Up for Mission Control; turn that off in System Settings > Keyboard > Keyboard Shortcuts, as Avid's guide says."
+}
