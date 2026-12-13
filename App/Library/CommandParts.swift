@@ -12,28 +12,117 @@ struct ScriptEditor: View {
     @Environment(\.palette) var p
     @Binding var source: String
     let locked: Bool
+    /// The command's app, for the Insert menu.
+    var app: String? = nil
+    /// This command's run going on now, or its last one, for the console.
+    var run: RunRecord? = nil
     @State private var problem: String?
     @State private var checked = false
+    @State private var countdown = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TextEditor(text: $source)
-                .font(p.mono(13))
-                .scrollContentBackground(.hidden)
-                .padding(12)
-                .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(problem == nil ? p.border : p.error))
-                .disabled(locked)
-                .onChange(of: source) { _, _ in checked = false }
-            HStack {
-                Button("Check") { problem = JSRunner.check(source); checked = true }.buttonStyle(.pb)
-                if checked { problem == nil ? AnyView(Tag("No errors", .ok)) : AnyView(Text(problem!).font(p.ui(13)).foregroundStyle(p.error)) }
-                Spacer()
-                LinkButton("Script API reference") { model.openHelp("script-api") }
+        VSplitView {
+            VStack(alignment: .leading, spacing: 10) {
+                TextEditor(text: $source)
+                    .font(p.mono(13))
+                    .scrollContentBackground(.hidden)
+                    .padding(12)
+                    .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(problem == nil ? p.border : p.error))
+                    .disabled(locked)
+                    .onChange(of: source) { _, _ in checked = false }
+                HStack {
+                    Button("Check") { problem = JSRunner.check(source); checked = true }.buttonStyle(.pb)
+                    if !locked {
+                        Menu("Insert") {
+                            ForEach(ScriptSnippets.all(app: app), id: \.title) { s in
+                                Button(s.title) { source = ScriptSnippets.append(s.code, to: source) }
+                            }
+                            Divider()
+                            Button("Click the control under the pointer (in 3 seconds)") { pick() }
+                        }
+                        .menuStyle(.borderlessButton).fixedSize()
+                        if countdown > 0 { Tag("Hover over it… \(countdown)", .accent) }
+                    }
+                    if checked { problem == nil ? AnyView(Tag("No errors", .ok)) : AnyView(Text(problem!).font(p.ui(13)).foregroundStyle(p.error)) }
+                    Spacer()
+                    LinkButton("Script API reference") { model.openHelp("script-api") }
+                }
+                Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName.", size: 12)
             }
-            Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName.", size: 12)
+            .padding(20)
+            .frame(minHeight: 240)
+            ScriptConsole(run: run)
+                .frame(minHeight: 120, idealHeight: 180)
         }
-        .padding(20)
+    }
+
+    /// Gives three seconds to move the pointer over a control, then adds a line that clicks it.
+    func pick() {
+        guard AXIsProcessTrusted() else { Permission.accessibility.request(); return }
+        countdown = 3
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { t in
+            countdown -= 1
+            if countdown <= 0 {
+                t.invalidate()
+                if let picked = UIInspector.element(at: NSEvent.mouseLocation) {
+                    let target = InspectorSnippet.refine(UIInspector.target(for: picked), ancestors: UIInspector.ancestors(of: picked))
+                    source = ScriptSnippets.append(InspectorSnippet.script(target, app: picked.pid.flatMap { NSRunningApplication(processIdentifier: $0)?.bundleIdentifier } ?? app), to: source)
+                }
+            }
+        }
+    }
+}
+
+/// Under the script: each step the last run took, what log() wrote, and the error, with Stop while it runs.
+struct ScriptConsole: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    var run: RunRecord?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                MonoLabel("Console")
+                if let run { Text(run.status == .running ? "Running" : run.headline).font(p.ui(12)).foregroundStyle(p.muted) }
+                Spacer()
+                if let run, run.status == .running {
+                    Button("Stop") { model.engine.cancel(runID: run.id) }.buttonStyle(.pbSmall)
+                }
+            }
+            .padding(.horizontal, 20).padding(.vertical, 8)
+            Rectangle().fill(p.border).frame(height: 1)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 3) {
+                        if let run {
+                            ForEach(run.steps) { s in
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(s.index).font(p.mono(11)).foregroundStyle(p.muted).frame(width: 34, alignment: .trailing)
+                                    Text(s.summary).font(p.mono(12)).foregroundStyle(s.status == .failed ? p.error : p.text)
+                                    Spacer()
+                                    Text(s.status == .running ? "…" : "\(s.durationMs) ms").font(p.mono(11)).foregroundStyle(p.muted)
+                                }
+                                if let m = s.message, s.status == .failed { Text(m).font(p.ui(12)).foregroundStyle(p.error).padding(.leading, 42) }
+                            }
+                            ForEach(Array(run.messages.enumerated()), id: \.offset) { _, m in
+                                Text(m).font(p.mono(12)).foregroundStyle(p.muted)
+                            }
+                            if let f = run.failure, !run.steps.contains(where: { $0.status == .failed }) {
+                                Text(f.message).font(p.ui(12)).foregroundStyle(p.error)
+                            }
+                            Color.clear.frame(height: 1).id("end")
+                        } else {
+                            Muted("Run the script to see each step here, with anything it logs.", size: 12)
+                        }
+                    }
+                    .padding(.horizontal, 20).padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .onChange(of: run?.steps.count) { proxy.scrollTo("end", anchor: .bottom) }
+            }
+        }
+        .background(p.sidebar)
     }
 }
 

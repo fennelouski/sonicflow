@@ -54,6 +54,10 @@ Each call shows up in the run log as a step, so a script failure reads like a ma
 
 Scripts written for SoundFlow's `sf` API also run. See [SoundFlow scripts](soundflow-scripts.md).
 
+## The editor
+
+**Check** looks for syntax errors without running anything. **Insert** adds common lines, such as clicking a menu item, waiting for a window or asking for text, filled in with the command's app; **Click the control under the pointer** gives you three seconds to point at a button in your DAW and adds a line that clicks it. The console under the script shows each step of the last run with its time, what `log()` wrote and the error if it failed, and **Stop** while it runs.
+
 ## From a macro
 
 A macro's **Test** menu has **Make a script copy**: a new command that runs the same steps as a script, so you can add loops, conditions and your own logic. The macro stays as it is. Common steps become readable lines such as `await keys.press("cmd+s")` or `await app("com.avid.ProTools").menu("Track", "New...").click()`; steps with retries, timeouts or other settings become `await action("ui.setValue", {...})` with every setting kept. `{{name}}` values work as before, and step notes become comments.

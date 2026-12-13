@@ -261,7 +261,7 @@ struct CommandEditor: View {
             case .steps:
                 if case .script = command.kind {
                     ScriptEditor(source: Binding(get: { if case .script(let s) = command.kind { return s }; return "" },
-                                                 set: { command.kind = .script(source: $0) }), locked: locked)
+                                                 set: { command.kind = .script(source: $0) }), locked: locked, app: command.app, run: liveRun)
                 } else {
                     HSplitView {
                         StepList(steps: $command.steps, selection: $selectedStep, run: liveRun, locked: locked)

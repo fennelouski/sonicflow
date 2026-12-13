@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The script editor has an Insert menu of common lines (and a line that clicks the control under the pointer), and a console showing each step of the last run, what `log()` wrote and the error, with Stop while it runs.
 - Pro Tools starter 1.5.0: Clip gain up and down (also a Stream Deck + dial, in place of Undo, which is still a key), and Reverse clip and Normalize clip through AudioSuite.
 - Website: the phone section shows a real screenshot of the phone page (the Pro Tools pack's Mixing deck), taken by the end-to-end test, in place of a drawing.
 - SoundFlow scripts: `trackScrollToView()` works, through Track > Scroll to Track.
