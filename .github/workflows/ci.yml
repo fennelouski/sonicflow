@@ -38,7 +38,7 @@ jobs:
       - name: Build surfaces
         run: cd Surfaces && npm ci && npm run build
       - name: Script API tests
-        run: node Tests/ScriptAPI/prelude.test.js
+        run: node Tests/ScriptAPI/prelude.test.js && node Tests/ScriptAPI/soundflow.test.js
       - name: Website
         run: node Tests/Site/site.test.js
       - name: Upload website

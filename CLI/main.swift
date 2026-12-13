@@ -25,6 +25,8 @@ Commands:
                              Write a pack with these decks and commands (and what they use)
   import-applescript <file> [--name NAME]
                              Convert an AppleScript into a command in the personal library
+  import-soundflow <file> [--name NAME]
+                             Make a script command from a SoundFlow script and list calls that won't run yet
   actions [--markdown]       List every built-in action and its settings
 
 Options:
@@ -299,6 +301,17 @@ case "import-applescript":
     do { _ = try library.save(result.command) } catch { fail("Couldn't save: \(error)") }
     print("Made \(name) (\(result.command.id)): \(result.converted) steps converted, \(result.kept) kept as AppleScript.")
     for n in result.notes { print("  \(n)") }
+
+case "import-soundflow":
+    guard let file = args.first else { fail("Name a SoundFlow script file (.js or text).") }
+    args.removeFirst()
+    guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { fail("Can't read \(file).") }
+    let name = option("--name") ?? URL(fileURLWithPath: file).deletingPathExtension().lastPathComponent
+    let result = SoundFlowScript.importScript(text, name: name)
+    do { _ = try library.save(result.command) } catch { fail("Couldn't save: \(error)") }
+    print("Made \(name) (\(result.command.id))" + (result.command.app.map { " for \($0)" } ?? "") + ".")
+    if result.notes.isEmpty { print("Every call it uses is supported.") }
+    else { print("\(result.notes.count) call\(result.notes.count == 1 ? "" : "s") won't run yet:"); for n in result.notes { print("  \(n)") } }
 
 default:
     print(usage)

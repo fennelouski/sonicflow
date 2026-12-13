@@ -94,8 +94,8 @@ public struct Command: Identifiable, Hashable, Sendable {
     public var sensitivePermissions: Set<String> {
         var p = Set<String>()
         if case .script(let src) = kind {
-            if src.contains("shell(") || src.contains("system.shell") { p.insert("shell") }
-            if src.contains("appleScript(") || src.contains("system.appleScript") { p.insert("appleScript") }
+            if src.contains("shell(") || src.contains("system.shell") || src.contains("system.exec(") { p.insert("shell") }
+            if src.contains("appleScript(") || src.contains("system.appleScript") || src.contains("execAppleScript") { p.insert("appleScript") }
             if src.contains("openURL(") || src.contains("osc.send") || src.contains("system.openURL") { p.insert("network") }
         }
         for s in allSteps {

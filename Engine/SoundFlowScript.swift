@@ -1,0 +1,68 @@
+import Foundation
+
+/// Bringing SoundFlow scripts across. The JavaScript layer that runs them is in ScriptAPI/SoundFlowCompat.swift.
+public enum SoundFlowScript {
+    /// Calls SonicFlow can't run yet, with what to do instead. Scripts that use one fail with this advice,
+    /// and `report` lists them before the script is saved.
+    public static let missing: [String: String] = {
+        let tracks = "Pro Tools track helpers aren't supported yet. Click the track name with elementClick, or use a keyboard or menu step."
+        let ptOther = "This Pro Tools helper isn't supported yet. Use menuClick, a window lookup or a keyboard step instead."
+        var m: [String: String] = [:]
+        for n in ["selectedTrack", "selectedTracks", "selectedTrackNames", "selectedTrackHeaders", "selectedTrackCount", "trackNames",
+                  "visibleTrackNames", "visibleTrackHeaders", "trackSelectByName", "trackGetByName", "trackDeselectAll",
+                  "trackShowByName", "trackSetMuteByName", "trackSetSoloByName"] { m[n] = tracks }
+        for n in ["confirmationDialog", "waitForNoModals", "audioSuiteOpenPlugin", "audioSuiteRender", "audioSuiteSetOptions",
+                  "memoryLocationsGoto", "memoryLocationsCreate", "selectionGet", "selectionSet", "selectionGetInSamples",
+                  "mainCounterDoWithValue", "mainCounterSetValue", "colorsSelect", "editModeSet", "toolsSelect", "isPlaying",
+                  "getAudioSuiteWindow", "firstAudioSuiteWindow", "memoryLocationsWindow", "clipDoForEachSelectedClip"] { m[n] = ptOther }
+        return m
+    }()
+
+    /// Things in a script that won't run, one line each, with line numbers. Empty when everything is covered.
+    public static func report(_ source: String) -> [String] {
+        var out: [String] = []
+        let extra: [(String, String)] = [
+            (#"sf\.app\.proTools"#, "sf.app.proTools uses Avid's scripting SDK, which SonicFlow doesn't connect to yet."),
+            (#"\.whoseValue\b"#, "whoseValue isn't supported yet. Filter by title, description or role."),
+            (#"\.matches\("#, "Regular-expression filters aren't supported yet. Use is, startsWith, endsWith or contains."),
+            (#"menuSelector"#, "popupMenuSelect with menuSelector isn't supported yet. Pass a menuPath."),
+            (#"sf\.file\.(readText|writeText|readJson|writeJson|readLines|copy|move|delete|directoryCreate)\b"#,
+             "This file call isn't supported yet. Use sf.system.exec with a shell command."),
+            (#"sf\.midi\.|sf\.osc\."#, "SoundFlow's MIDI and OSC calls aren't supported. Use SonicFlow's midi and osc script functions."),
+            (#"sf\.ui\.frontmostApp"#, "sf.ui.frontmostApp isn't supported yet. Name the app with sf.ui.app(\"bundle id\")."),
+        ]
+        for (i, line) in source.components(separatedBy: "\n").enumerated() {
+            let code = line.components(separatedBy: "//").first ?? line
+            var notes: [String] = []
+            for (name, why) in missing.sorted(by: { $0.key < $1.key })
+            where code.range(of: "\\.\(name)\\b", options: .regularExpression) != nil && !notes.contains(why) {
+                notes.append("\(name): \(why)")
+            }
+            for (pattern, why) in extra where code.range(of: pattern, options: .regularExpression) != nil { notes.append(why) }
+            out += notes.map { "Line \(i + 1): \($0)" }
+        }
+        return out
+    }
+
+    /// True when a script looks like it was written for SoundFlow.
+    public static func looksLikeSoundFlow(_ source: String) -> Bool {
+        source.range(of: #"\bsf\.(ui|keyboard|wait|soundflow|interaction|system)\b"#, options: .regularExpression) != nil
+    }
+
+    /// Bundle ID a script drives, from its first sf.ui.<app> or sf.ui.app("…").
+    public static func app(of source: String) -> String? {
+        let named = ["proTools": "com.avid.ProTools", "logic": "com.apple.logic10", "abletonLive": "com.ableton.live", "finder": "com.apple.finder"]
+        guard let r = source.range(of: #"sf\.ui\.(proTools|logic|abletonLive|finder|app\(\s*["'][^"']+["'])"#, options: .regularExpression) else { return nil }
+        let m = String(source[r])
+        if let q = m.firstIndex(where: { $0 == "\"" || $0 == "'" }) { return String(m[m.index(after: q)...].dropLast()) }
+        return named[String(m.dropFirst("sf.ui.".count))]
+    }
+
+    /// A script command made from a SoundFlow script, plus what won't run yet.
+    public static func importScript(_ source: String, name: String) -> (command: Command, notes: [String]) {
+        let body = source.trimmingCharacters(in: .whitespacesAndNewlines)
+        let command = Command(name: name, app: app(of: body), tags: ["imported", "soundflow"],
+                              summary: "Imported from SoundFlow.", kind: .script(source: body + "\n"))
+        return (command, report(body))
+    }
+}

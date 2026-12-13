@@ -130,15 +130,24 @@ declare function wait(ms: number): Promise<null>;
 declare function prompt(question: string, defaultValue?: string): Promise<string>;
 declare function choose(question: string, options: string[]): Promise<string>;
 /** Resolves to false when the person says no. */
-declare function confirm(question: string): Promise<boolean>;
+/** Answers right away; `await confirm(...)` works too. */
+declare function confirm(question: string): boolean;
 /** Runs another command from the library. */
 declare function run(commandID: string, inputs?: Record<string, JSONValue>): Promise<JSONValue>;
 /** Any action by name, with the same parameters as a macro step. */
 declare function action(name: string, params: Record<string, JSONValue>): Promise<JSONValue>;
 
-declare const log: { info(message: unknown): void; warn(message: unknown): void; error(message: unknown): void };
+declare const log: ((...message: unknown[]) => void) & { info(message: unknown): void; warn(message: unknown): void; error(message: unknown): void };
 /** Variables shared with macro steps, such as values saved with saveAs. */
 declare const vars: { get(name: string): JSONValue | undefined; set(name: string, value: JSONValue): void };
 declare const state: { set(key: string, value?: JSONValue): Promise<JSONValue> };
 /** The command's inputs and per-Mac variables, such as input.trackName or input.room. */
 declare const input: Record<string, JSONValue>;
+
+/** SoundFlow's script API, for scripts brought across. See docs/soundflow-scripts.md for what's covered. */
+declare const sf: any;
+/** A SoundFlow command template's values: the command's inputs. */
+declare const event: { props: Record<string, any> };
+/** Values kept until SonicFlow quits, shared by every script. */
+declare const globalState: Record<string, any>;
+declare function alert(message: string): void;

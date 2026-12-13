@@ -44,6 +44,8 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
         var lastErrorMessage: String?
         var cont: CheckedContinuation<Void, Error>?
         var tasks: [Task<Void, Never>] = []
+        /// The step a synchronous call is waiting on. Cancelled directly, since the script queue is blocked meanwhile.
+        let syncTask = Locked<Task<Void, Never>?>(nil)
 
         /// Resumes once, on `queue`.
         func finish(_ result: Result<Void, Error>) {
@@ -65,6 +67,7 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
                     }
                 }
             } onCancel: {
+                self.syncTask.get()?.cancel()
                 self.queue.async { self.finish(.failure(AutomationError.stoppedByPanic)) }
             }
         }
@@ -83,6 +86,8 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
             if let data = try? JSONValue.encode(.object(ctx.variables), pretty: false), let text = String(data: data, encoding: .utf8) {
                 js.evaluateScript("var input = \(text);")
             }
+            js.evaluateScript(SoundFlowCompat.source)
+            if let s = syntaxError { finish(.failure(AutomationError.actionFailed("The SoundFlow script layer failed to load: \(s)"))); return }
             js.globalObject.setValue(JSRunner.wrap(source), forProperty: "__src")
             guard let promise = js.evaluateScript("(new Function(__src))()"), syntaxError == nil, !promise.isUndefined else {
                 finish(.failure(AutomationError.actionFailed("The script has an error: \(syntaxError ?? "it didn't start").")))
@@ -90,6 +95,8 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
             }
             let onDone: @convention(block) (JSValue?) -> Void = { [self] _ in finish(.success(())) }
             let onFail: @convention(block) (JSValue?) -> Void = { [self] reason in
+                // SoundFlow scripts stop quietly with `throw 0`.
+                if let r = reason, r.isNumber, r.toInt32() == 0 { ctx.log("The script stopped itself."); finish(.success(())); return }
                 let message = JSRunner.describe(reason)
                 // An action failure keeps its step number and plain message.
                 if let e = lastError, message.hasPrefix(lastErrorMessage ?? "\u{0}") { finish(.failure(e)); return }
@@ -125,6 +132,43 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
                     self.tasks.append(task)
                 }
             }
+            let nativeSync: @convention(block) (String, String) -> String = { [weak self] action, paramsJSON in
+                guard let self else { return #"{"ok":false,"error":"The script stopped."}"# }
+                var json = (try? JSONValue.decode(paramsJSON))?.objectValue ?? [:]
+                json["action"] = .string(action)
+                let step = Step(json: .object(json))
+                let done = DispatchSemaphore(value: 0)
+                let box = SyncResult()
+                // Scripts run on their own queue, so waiting here doesn't hold up the engine.
+                let task = Task {
+                    do { box.set(.success(try await ctx.engine.runScriptStep(step, ctx: ctx))) } catch { box.set(.failure(error)) }
+                    done.signal()
+                }
+                self.syncTask.set(task)
+                done.wait()
+                self.syncTask.set(nil)
+                let reply: JSONValue
+                switch box.get() {
+                case .success(let v)?: reply = .object(["ok": .bool(true), "value": v])
+                case .failure(let error)?:
+                    let message = Engine.message(for: error)
+                    self.lastError = error
+                    self.lastErrorMessage = message
+                    reply = .object(["ok": .bool(false), "error": .string(message)])
+                case nil: reply = .object(["ok": .bool(false), "error": .string("The script stopped.")])
+                }
+                return (try? JSONValue.encode(reply, pretty: false)).flatMap { String(data: $0, encoding: .utf8) } ?? #"{"ok":false,"error":"?"}"#
+            }
+            let getState: @convention(block) (String) -> String = { key in
+                guard let v = ctx.engine.state[key], let d = try? JSONValue.encode(v, pretty: false) else { return "" }
+                return String(data: d, encoding: .utf8) ?? ""
+            }
+            let setState: @convention(block) (String, String) -> Void = { key, value in
+                ctx.engine.setState(key, (try? JSONValue.decode(value)) ?? .null)
+            }
+            js.setObject(nativeSync, forKeyedSubscript: "__nativeSync" as NSString)
+            js.setObject(getState, forKeyedSubscript: "__getState" as NSString)
+            js.setObject(setState, forKeyedSubscript: "__setState" as NSString)
             let log: @convention(block) (String, String) -> Void = { level, message in
                 ctx.log(level == "info" ? message : "\(level): \(message)")
             }
@@ -141,5 +185,19 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
             js.setObject(setVar, forKeyedSubscript: "__setVar" as NSString)
         }
     }
+}
+/// A value shared between the script queue and a step's task.
+final class Locked<T>: @unchecked Sendable {
+    private var value: T
+    private let lock = NSLock()
+    init(_ value: T) { self.value = value }
+    func get() -> T { lock.lock(); defer { lock.unlock() }; return value }
+    func set(_ v: T) { lock.lock(); value = v; lock.unlock() }
+}
+
+final class SyncResult: @unchecked Sendable {
+    private let inner = Locked<Result<JSONValue, Error>?>(nil)
+    func set(_ r: Result<JSONValue, Error>) { inner.set(r) }
+    func get() -> Result<JSONValue, Error>? { inner.get() }
 }
 #endif

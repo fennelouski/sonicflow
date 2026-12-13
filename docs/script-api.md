@@ -37,7 +37,7 @@ Packs that use `shell`, `appleScript` or the network are reviewed once before th
 
 ## Asking and waiting
 
-- `prompt(question, default)`, `choose(question, options)`, `confirm(question)`.
+- `prompt(question, default)`, `choose(question, options)`, `confirm(question)`. `confirm` returns true or false right away, so it works with or without `await`.
 - `wait(ms)`.
 
 ## Other commands, variables and state
@@ -50,3 +50,5 @@ Packs that use `shell`, `appleScript` or the network are reviewed once before th
 - `log.info`, `log.warn`, `log.error` write to the run log.
 
 Each call shows up in the run log as a step, so a script failure reads like a macro failure: which call, what it was looking for, and why it stopped.
+
+Scripts written for SoundFlow's `sf` API also run. See [SoundFlow scripts](soundflow-scripts.md).

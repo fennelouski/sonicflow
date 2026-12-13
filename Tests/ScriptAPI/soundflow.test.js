@@ -1,0 +1,121 @@
+// Runs SoundFlow-style scripts against the compatibility layer with a fake synchronous bridge.
+// node Tests/ScriptAPI/soundflow.test.js
+const fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
+const read = (f) => fs.readFileSync(path.join(__dirname, '../../ScriptAPI', f), 'utf8');
+const prelude = /#"""\n([\s\S]*?)\n"""#/.exec(read('Prelude.swift'))[1];
+const compat = /static let body = #"""\n([\s\S]*?)\n"""#/.exec(read('SoundFlowCompat.swift'))[1];
+
+function run(source, results = {}, input = {}) {
+  const calls = [], logs = [], state = {};
+  const answer = (action, p) => {
+    const r = typeof results[action] === 'function' ? results[action](p) : results[action];
+    if (r instanceof Error) return { ok: false, error: r.message };
+    return { ok: true, value: r === undefined ? true : r };
+  };
+  const sandbox = {
+    __native: (action, params) => Promise.resolve(JSON.stringify(answer(action, JSON.parse(params)).value)),
+    __nativeSync: (action, params) => { const p = JSON.parse(params); calls.push({ action, ...p }); return JSON.stringify(answer(action, p)); },
+    __log: (level, m) => logs.push(`${level}: ${m}`),
+    __getVar: () => '', __setVar: () => {},
+    __getState: (k) => (k in state ? JSON.stringify(state[k]) : ''),
+    __setState: (k, v) => { state[k] = JSON.parse(v); },
+    __sfMissing: { selectedTrackNames: 'Pro Tools track helpers aren\'t supported yet.' },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(prelude, sandbox);
+  vm.runInContext(`var input = ${JSON.stringify(input)};`, sandbox);
+  vm.runInContext(compat, sandbox);
+  sandbox.__src = `return (async () => {\n${source}\n})();`;
+  return vm.runInContext('(new Function(__src))()', sandbox).then(() => ({ calls, logs, state }), (e) => { e.calls = calls; e.logs = logs; throw e; });
+}
+
+(async () => {
+  // A typical forum script: activate, menu, wait for a window, fill it in, press a button.
+  const pt = 'com.avid.ProTools';
+  let r = await run(`
+    sf.ui.proTools.appActivateMainWindow();
+    sf.ui.proTools.menuClick({ menuPath: ["Track", "New..."] });
+    const win = sf.ui.proTools.windows.whoseTitle.is("New Tracks").first;
+    win.elementWaitFor();
+    win.popupButtons.whoseDescription.is("Track Format").first.popupMenuSelect({ menuPath: ["Stereo"] });
+    win.textFields.first.elementSetTextFieldWithAreaValue({ value: event.props.name });
+    win.buttons.whoseTitle.is("Create").first.elementClick();
+    sf.keyboard.press({ keys: "numpad enter, cmd + s", repetitions: 2 });
+    sf.wait({ intervalMs: 250 });
+    log("made", event.props.name);
+  `, {}, { name: 'Lead Vox' });
+  assert.deepStrictEqual(r.calls, [
+    { action: 'app.activate', app: pt },
+    { action: 'menu.click', app: pt, path: ['Track', 'New...'] },
+    { action: 'wait.window', app: pt, title: 'New Tracks', timeoutMs: 5000 },
+    { action: 'ui.setValue', app: pt, target: { role: 'popUpButton', label: 'Track Format', window: 'New Tracks' }, value: 'Stereo' },
+    { action: 'ui.setValue', app: pt, target: { role: 'textField', window: 'New Tracks' }, value: 'Lead Vox' },
+    { action: 'ui.click', app: pt, target: { role: 'button', label: 'Create', window: 'New Tracks' } },
+    { action: 'keys.press', key: 'enter' }, { action: 'keys.press', key: 'cmd+s' },
+    { action: 'keys.press', key: 'enter' }, { action: 'keys.press', key: 'cmd+s' },
+    { action: 'wait.time', ms: 250 },
+  ]);
+  assert.deepStrictEqual(r.logs, ['info: made Lead Vox']);
+
+  // Filters become wildcard labels; roles from whoseRole lose their AX prefix; any app by bundle ID.
+  r = await run(`
+    const logic = sf.ui.app("com.apple.logic10");
+    logic.mainWindow.groups.whoseTitle.startsWith("Track").first.elementClick({ actionName: "AXShowMenu" });
+    logic.windows.whoseTitle.contains("Mixer").first.buttons.whoseDescription.endsWith("Solo").first.elementClick();
+    logic.mainWindow.children.whoseRole.is("AXCheckBox").whoseTitle.is("Cycle").first.checkboxSet({ targetValue: "Enable" });
+  `);
+  assert.deepStrictEqual(r.calls.map((c) => [c.action, c.target]), [
+    ['ui.rightClick', { role: 'group', label: 'Track*' }],
+    ['ui.click', { role: 'button', label: '*Solo', window: '*Mixer*' }],
+    ['ui.setValue', { role: 'CheckBox', label: 'Cycle' }],
+  ]);
+  assert.strictEqual(r.calls[2].value, true);
+
+  // Reading state: exists, value, menu checks, window lists; targetValue only clicks when needed.
+  r = await run(`
+    const pt = sf.ui.proTools;
+    if (!pt.getMenuItem("Options", "Loop Playback").isMenuChecked) log("loop off");
+    pt.menuClick({ menuPath: ["Options", "Click"], targetValue: "Enable" });
+    pt.menuClick({ menuPath: ["Options", "Click"], targetValue: "Disable" });
+    const counter = pt.mainWindow.textFields.whoseTitle.is("Main Counter").first.value.invalidate().value;
+    log(counter, pt.windows.whoseTitle.startsWith("Edit:").first.exists, pt.windows.allItems.length);
+  `, { 'menu.isChecked': (p) => p.path[1] === 'Click', 'ui.getValue': '1:02:000', 'window.list': ['Edit: Song', 'Mix: Song'] });
+  assert.deepStrictEqual(r.logs, ['info: loop off', 'info: 1:02:000 true 2']);
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'menu.click').map((c) => c.path), [['Options', 'Click']], 'Enable on a checked item does nothing');
+
+  // Errors: thrown by default, returned with onError Continue, passed to a callback, or replaced by a message.
+  r = await run(`
+    const a = sf.ui.proTools.mainWindow.buttons.whoseTitle.is("Nope").first.elementClick({ onError: "Continue" });
+    log(a.success, a.error);
+    sf.ui.proTools.mainWindow.buttons.whoseTitle.is("Nope").first.elementClick({}, (e) => log("cb", e.message));
+    try { sf.ui.proTools.mainWindow.buttons.whoseTitle.is("Nope").first.elementClick({}, "Couldn't find Nope"); } catch (e) { log(e.message); }
+  `, { 'ui.click': new Error('No Nope button.') });
+  assert.deepStrictEqual(r.logs, ['info: false No Nope button.', 'info: cb No Nope button.', "info: Couldn't find Nope"]);
+  await assert.rejects(run('sf.keyboard.press({ keys: "cmd+s" });', { 'keys.press': new Error('boom') }), /boom/);
+
+  // Dialogs, commands, shell, files, clipboard and globalState.
+  r = await run(`
+    const name = sf.interaction.displayDialog({ prompt: "Mix name?", defaultAnswer: "Mix 1" }).text;
+    const pick = sf.interaction.displayDialog({ prompt: "Which?", buttons: ["Cancel", "Stems", "Mix"], cancelButton: "Cancel" }).button;
+    sf.soundflow.runCommand({ commandId: "pt-print-mix", props: { name } });
+    const out = sf.system.exec({ commandLine: "echo hi" }).result;
+    const files = sf.file.directoryGetFiles({ path: "~/Bounces", searchPattern: "*.wav" }).paths;
+    sf.clipboard.setText({ text: name });
+    globalState.count = (globalState.count || 0) + 1;
+    log(name, pick, out, files.length, globalState.count, confirm("Sure?"));
+  `, { 'input.prompt': 'Final', 'input.choose': 'Stems', 'system.shell': 'hi\n', 'files.list': ['a.wav'] });
+  assert.deepStrictEqual(r.logs, ['info: Final Stems hi 1 1 true']);
+  assert.deepStrictEqual(r.calls.find((c) => c.action === 'input.choose').options, ['Stems', 'Mix']);
+  assert.deepStrictEqual(r.calls.find((c) => c.action === 'flow.runCommand'), { action: 'flow.runCommand', command: 'pt-print-mix', inputs: { name: 'Final' } });
+  assert.deepStrictEqual(r.state, { 'script.global.count': 1 });
+
+  // Unsupported calls fail with advice, not a TypeError.
+  await assert.rejects(run('sf.ui.proTools.selectedTrackNames;'), /selectedTrackNames isn't supported in SonicFlow yet\. Pro Tools track helpers/);
+  await assert.rejects(run('sf.ui.proTools.mainWindow.buttons.allItems;'), /allItems on controls isn't supported/);
+  await assert.rejects(run('sf.ui.proTools.mainWindow.buttons.whoseValue.is("x").first;'), /whoseValue isn't supported/);
+
+  // The SonicFlow API still works alongside, and confirm works with await too.
+  r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });
+  assert.deepStrictEqual(r.calls.map((c) => c.action), ['input.confirm']);
+  console.log('soundflow compatibility tests passed');
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -1,0 +1,322 @@
+import Foundation
+import Engine
+
+/// Runs common SoundFlow scripts. `sf.*` calls are synchronous, like SoundFlow's: each one runs as an engine step
+/// and waits for it, so scripts get SonicFlow's waits, retries, label fixes and run log.
+/// Research behind the choice of calls: docs/research/soundflow-script-api.md.
+public enum SoundFlowCompat {
+    /// Evaluated after the main prelude and after `input` is set.
+    public static var source: String {
+        let json = (try? JSONSerialization.data(withJSONObject: SoundFlowScript.missing, options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        return "const __sfMissing = \(json);\n" + body
+    }
+
+    static let body = #"""
+"use strict";
+var event = { props: (typeof input === "object" && input) ? input : {} };
+const __sfFail = (what, advice) => { throw new Error(`${what} isn't supported in SonicFlow yet.` + (advice ? " " + advice : "")); };
+
+// SoundFlow actions take an options object and an optional error message or callback.
+const __act = (opts, second, body) => {
+  opts = opts || {};
+  try {
+    return Object.assign({ success: true, error: null, userCancelled: false }, body(opts) || {});
+  } catch (e) {
+    if (typeof second === "function") { second(e); return { success: false, error: e.message, userCancelled: false }; }
+    if (opts.onError === "Continue") return { success: false, error: e.message, userCancelled: false };
+    if (typeof second === "string") throw new Error(second);
+    throw e;
+  }
+};
+const __pattern = (kind, s) => ({ is: s, startsWith: s + "*", endsWith: "*" + s, contains: "*" + s + "*" })[kind];
+const __wild = (p, s) => new RegExp("^" + p.split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$", "i").test(s || "");
+const __roles = { buttons: "button", checkBoxes: "checkBox", comboBoxes: "comboBox", popupButtons: "popUpButton", radioButtons: "radioButton",
+  sliders: "slider", faders: "slider", textFields: "textField", textAreas: "textArea", menuItems: "menuItem", groups: "group",
+  tables: "table", scrollAreas: "scrollArea", scrollBars: "scrollBar", tabGroups: "tabGroup", splitGroups: "splitGroup",
+  radioGroups: "radioGroup", sheets: "sheet", children: null };
+
+class SfQuery {
+  constructor(collection, field) { this.collection = collection; this.field = field; }
+  _f(kind, s) { return this.collection._filter(this.field, __pattern(kind, String(s))); }
+  is(s) { return this._f("is", s); }
+  startsWith(s) { return this._f("startsWith", s); }
+  endsWith(s) { return this._f("endsWith", s); }
+  contains(s) { return this._f("contains", s); }
+  matches() { __sfFail("Regular-expression filters (matches)", "Use is, startsWith, endsWith or contains."); }
+  get isNull() { __sfFail("isNull filters"); }
+  get isNullOrEmpty() { __sfFail("isNullOrEmpty filters"); }
+}
+
+class SfCollection {
+  constructor(owner, role, label, windows) { this.owner = owner; this.role = role; this.label = label; this.windows = windows; }
+  _filter(field, pattern) {
+    if (field === "role") return new SfCollection(this.owner, pattern.replace(/^AX/, ""), this.label, this.windows);
+    if (field === "value") __sfFail("whoseValue", "Filter by title, description or role.");
+    if (this.label !== undefined) __sfFail("Two text filters on one collection", "Use one whoseTitle or whoseDescription filter.");
+    return new SfCollection(this.owner, this.role, pattern, this.windows);
+  }
+  get whoseTitle() { return new SfQuery(this, "title"); }
+  get whoseDescription() { return new SfQuery(this, "description"); }
+  get whoseLabel() { return new SfQuery(this, "label"); }
+  get whoseRole() { return new SfQuery(this, "role"); }
+  get whoseFullRole() { return new SfQuery(this, "role"); }
+  get whoseValue() { return new SfQuery(this, "value"); }
+  get first() {
+    if (this.windows) return new SfWindow(this.owner.app, this.label);
+    const t = {};
+    if (this.role) t.role = this.role;
+    if (this.label !== undefined) t.label = this.label;
+    if (this.owner.windowTitle !== undefined) t.window = this.owner.windowTitle;
+    return new SfElement(this.owner.app, t);
+  }
+  getByTitle(title) { return this.whoseTitle.is(title).first; }
+  get exists() { return this.first.exists; }
+  get allItems() {
+    if (!this.windows) __sfFail("allItems on controls", "Pick one control with whoseTitle or whoseDescription and .first.");
+    const titles = __sync("window.list", { app: this.owner.app }) || [];
+    return titles.filter((t) => this.label === undefined || __wild(this.label, t)).map((t) => new SfWindow(this.owner.app, t));
+  }
+  get count() { return this.allItems.length; }
+  invalidate() { return this; }
+  waitFor(o, second) { return this.first.elementWaitFor(o, second); }
+}
+
+class SfNode {
+  constructor(app, windowTitle) { this.app = app; this.windowTitle = windowTitle; }
+  invalidate() { return this; }
+  getFirstWithTitle(t) { return new SfCollection(this, null).whoseTitle.is(t).first; }
+  getFirstWithDescription(t) { return new SfCollection(this, null).whoseDescription.is(t).first; }
+  getFirstWithLabel(t) { return new SfCollection(this, null).whoseLabel.is(t).first; }
+  getFirstWithTitleContaining(t) { return new SfCollection(this, null).whoseTitle.contains(t).first; }
+  getFirstWithDescriptionContaining(t) { return new SfCollection(this, null).whoseDescription.contains(t).first; }
+  childrenByRole(role) { return new SfCollection(this, String(role).replace(/^AX/, "")); }
+  getFirstOf(role) { return this.childrenByRole(role).first; }
+}
+for (const [name, role] of Object.entries(__roles)) {
+  Object.defineProperty(SfNode.prototype, name, { get() { return new SfCollection(this, role); } });
+}
+
+class SfElement extends SfNode {
+  constructor(app, target) { super(app, target.window); this.target = target; }
+  _p(extra) { return Object.assign({ app: this.app, target: this.target }, extra || {}); }
+  get exists() { return __sync("ui.exists", this._p()) === true; }
+  elementClick(o, second) {
+    return __act(o, second, (opts) => { __sync(opts.actionName === "AXShowMenu" ? "ui.rightClick" : "ui.click", this._p()); });
+  }
+  mouseClickElement(o, second) {
+    return __act(o, second, (opts) => {
+      const action = opts.isRightClick ? "ui.rightClick" : (opts.clickCount === 2 ? "ui.doubleClick" : "ui.click");
+      __sync(action, this._p());
+    });
+  }
+  elementWaitFor(o, second) {
+    return __act(o, second, (opts) => {
+      const gone = opts.waitType === "Disappear" || opts.waitForNoElement;
+      const p = this._p(opts.timeout ? { timeoutMs: opts.timeout } : {});
+      if (gone) { __sync("wait.elementGone", p); return { element: null }; }
+      __sync("wait.element", p);
+      return { element: this };
+    });
+  }
+  checkboxSet(o, second) {
+    return __act(o, second, (opts) => {
+      if (opts.targetValue === "Toggle" || opts.targetValue === undefined) __sync("ui.click", this._p());
+      else __sync("ui.setValue", this._p({ value: opts.targetValue === "Enable" }));
+    });
+  }
+  popupMenuSelect(o, second) {
+    return __act(o, second, (opts) => {
+      if (opts.menuSelector) __sfFail("popupMenuSelect with menuSelector", "Pass a menuPath.");
+      if (opts.isRightClick) __sfFail("popupMenuSelect with isRightClick");
+      const path = opts.menuPath || [];
+      if (path.length !== 1) __sfFail("popupMenuSelect with a submenu path", "Pick a pop-up item one level deep.");
+      __sync("ui.setValue", this._p({ value: path[0] }));
+    });
+  }
+  elementSetTextFieldWithAreaValue(o, second) { return __act(o, second, (opts) => { __sync("ui.setValue", this._p({ value: String(opts.value) })); }); }
+  elementSetTextAreaValue(o, second) { return this.elementSetTextFieldWithAreaValue(o, second); }
+  get value() {
+    const el = this;
+    return {
+      get value() { const v = __sync("ui.getValue", el._p()); return v === null || v === undefined ? "" : String(v); },
+      get intValue() { return parseInt(this.value, 10); },
+      get doubleValue() { return parseFloat(this.value); },
+      invalidate() { return this; },
+    };
+  }
+  get title() { const label = this.target.label; return { value: label, invalidate() { return this; } }; }
+  get isCheckBoxChecked() { const v = __sync("ui.getValue", this._p()); return v === true || v === 1 || v === "1"; }
+  get isEnabled() { __sfFail("isEnabled on controls"); }
+}
+
+class SfWindow extends SfNode {
+  constructor(app, title) { super(app, title); this.titlePattern = title; }
+  _titles() { return __sync("window.list", { app: this.app }) || []; }
+  get exists() { return this.titlePattern === undefined ? this._titles().length > 0 : this._titles().some((t) => __wild(this.titlePattern, t)); }
+  get title() { const t = this.titlePattern; return { value: t, invalidate() { return this; } }; }
+  elementWaitFor(o, second) {
+    return __act(o, second, (opts) => {
+      const timeout = opts.timeout || 5000;
+      if (opts.waitType === "Disappear" || opts.waitForNoElement) {
+        const end = Date.now() + timeout;
+        while (this.exists) {
+          if (Date.now() > end) throw new Error(`The ${this.titlePattern || "front"} window was still open after ${timeout / 1000} seconds.`);
+          __sync("wait.time", { ms: 100 });
+        }
+        return { element: null };
+      }
+      if (this.titlePattern === undefined) __sfFail("Waiting for the main window", "Name the window with windows.whoseTitle.is(...).");
+      __sync("wait.window", { app: this.app, title: this.titlePattern, timeoutMs: timeout });
+      return { element: this };
+    });
+  }
+  windowClose(o, second) { return __act(o, second, () => { __sync("window.close", { app: this.app, title: this._need() }); }); }
+  elementRaise(o, second) { return __act(o, second, () => { __sync("window.focus", { app: this.app, title: this._need() }); }); }
+  _need() { if (this.titlePattern === undefined) __sfFail("This call on the main window", "Name the window with windows.whoseTitle.is(...)."); return this.titlePattern; }
+  elementClick() { __sfFail("Clicking a window", "Click a control inside it."); }
+}
+
+class SfMenuItem {
+  constructor(app, path) { this.app = app; this.path = path; }
+  get isMenuChecked() { return __sync("menu.isChecked", { app: this.app, path: this.path }) === true; }
+  get isEnabled() { return __sync("menu.isEnabled", { app: this.app, path: this.path }) === true; }
+  get exists() { try { __sync("menu.isEnabled", { app: this.app, path: this.path }); return true; } catch (e) { return false; } }
+  elementClick(o, second) { return __act(o, second, () => { __sync("menu.click", { app: this.app, path: this.path }); }); }
+  invalidate() { return this; }
+}
+
+class SfApp extends SfNode {
+  constructor(bundleID) { super(bundleID, undefined); this.bundleID = bundleID; }
+  get windows() { return new SfCollection(this, "window", undefined, true); }
+  get floatingWindows() { return this.windows; }
+  get mainWindow() { return new SfWindow(this.app, undefined); }
+  get focusedWindow() { return this.mainWindow; }
+  getWindowWithTitleStartingWith(t) { return new SfWindow(this.app, String(t) + "*"); }
+  getFloatingWindowWithTitleStartingWith(t) { return this.getWindowWithTitleStartingWith(t); }
+  getFloatingWindowWithTitle(t) { return new SfWindow(this.app, String(t)); }
+  get isRunning() { return __sync("app.isRunning", { app: this.app }) === true; }
+  appActivate(o, second) { return __act(o, second, () => { __sync("app.activate", { app: this.app }); }); }
+  appActivateMainWindow(o, second) { return this.appActivate(o, second); }
+  appEnsureIsRunning(o, second) { return __act(o, second, () => { __sync("app.launch", { app: this.app }); }); }
+  appEnsureIsRunningAndActive(o, second) { return this.appEnsureIsRunning(o, second); }
+  appWaitForActive(o, second) { return this.appActivate(o, second); }
+  getMenuItem(...path) { return new SfMenuItem(this.app, path); }
+  menuClick(o, second) {
+    return __act(o, second, (opts) => {
+      const path = opts.menuPath || [];
+      if (opts.targetValue === "Enable" || opts.targetValue === "Disable") {
+        const checked = __sync("menu.isChecked", { app: this.app, path }) === true;
+        if (checked === (opts.targetValue === "Enable")) return {};
+      }
+      __sync("menu.click", { app: this.app, path });
+    });
+  }
+}
+
+const __apps = {};
+const __app = (id) => __apps[id] || (__apps[id] = new SfApp(id));
+const __proTools = __app("com.avid.ProTools");
+for (const [name, advice] of Object.entries(__sfMissing)) {
+  Object.defineProperty(__proTools, name, { get() { __sfFail(`sf.ui.proTools.${name}`, advice); } });
+}
+
+const __keyText = (k) => String(k).trim().toLowerCase()
+  .replace(/numpad\s*enter/g, "enter").replace(/numpad\s*(\S+)/g, "num$1").replace(/\s*\+\s*/g, "+");
+
+const sf = {
+  ui: {
+    get proTools() { return __proTools; },
+    get logic() { return __app("com.apple.logic10"); },
+    get abletonLive() { return __app("com.ableton.live"); },
+    get finder() { return __app("com.apple.finder"); },
+    get frontmostApp() { __sfFail("sf.ui.frontmostApp", 'Name the app with sf.ui.app("bundle id").'); },
+    app: (id) => __app(Array.isArray(id) ? id[0] : id),
+    useSfx: () => {},
+  },
+  keyboard: {
+    press: (o, second) => __act(o, second, (opts) => {
+      const times = Math.max(1, opts.repetitions || 1);
+      const chords = String(opts.keys || "").split(",").map(__keyText).filter((k) => k);
+      for (let i = 0; i < times; i++) for (const key of chords) __sync("keys.press", { key });
+    }),
+    type: (o, second) => __act(o, second, (opts) => { __sync("keys.type", { text: String(opts.text) }); }),
+  },
+  wait: (o, second) => __act(o, second, (opts) => { __sync("wait.time", { ms: opts.intervalMs === undefined ? 100 : opts.intervalMs }); }),
+  waitFor: (o, second) => __act(o, second, (opts) => {
+    const timeout = opts.timeout === undefined ? 2000 : opts.timeout, every = opts.pollingInterval || 100, start = Date.now();
+    while (!opts.callback()) {
+      if (Date.now() - start > timeout) throw new Error(`Gave up waiting after ${timeout / 1000} seconds.`);
+      __sync("wait.time", { ms: every });
+    }
+    return { waitedMs: Date.now() - start };
+  }),
+  soundflow: {
+    runCommand: (o, second) => __act(o, second, (opts) => {
+      const p = { command: String(opts.commandId) };
+      if (opts.props) p.inputs = opts.props;
+      __sync("flow.runCommand", p);
+    }),
+  },
+  interaction: {
+    displayDialog: (o, second) => __act(o, second, (opts) => {
+      const question = opts.prompt || opts.title || "";
+      if (opts.defaultAnswer !== undefined) {
+        const text = __sync("input.prompt", { prompt: question, default: String(opts.defaultAnswer), saveAs: "answer" });
+        return { button: (opts.buttons && opts.defaultButton) || "OK", text: text === null || text === undefined ? "" : String(text), gaveUp: false };
+      }
+      const buttons = (opts.buttons || []).filter((b) => b !== opts.cancelButton);
+      if (buttons.length > 1) return { button: __sync("input.choose", { prompt: question, options: buttons, saveAs: "choice" }), text: "", gaveUp: false };
+      __sync("input.confirm", { prompt: question });
+      return { button: buttons[0] || "OK", text: "", gaveUp: false };
+    }),
+    notify: (o, second) => __act(o, second, (opts) => {
+      const p = { message: [opts.subTitle, opts.message].filter((x) => x).join(" ") || opts.title || "" };
+      if (opts.title && p.message !== opts.title) p.title = opts.title;
+      __sync("system.notify", p);
+    }),
+    popupSearch: (o, second) => __act(o, second, (opts) => {
+      const items = opts.items || [];
+      const name = __sync("input.choose", { prompt: opts.title || "Choose", options: items.map((i) => i.name), saveAs: "choice" });
+      return { item: items.find((i) => i.name === name) };
+    }),
+    popupText: (o, second) => __act(o, second, (opts) => ({ text: String(__sync("input.prompt", { prompt: opts.title || "", saveAs: "answer" }) ?? "") })),
+  },
+  system: {
+    exec: (o, second) => __act(o, second, (opts) => ({ result: String(__sync("system.shell", { command: opts.commandLine }) ?? "").replace(/\n$/, ""), standardError: "", exitCode: 0 })),
+    execAppleScript: (o, second) => __act(o, second, (opts) => ({ result: __sync("system.appleScript", opts.path ? { file: opts.path } : { source: opts.script }), standardError: "" })),
+  },
+  clipboard: {
+    getText: (o, second) => __act(o, second, () => ({ text: String(__sync("system.clipboardGet", {}) ?? "") })),
+    setText: (o, second) => __act(o, second, (opts) => { __sync("system.clipboardSet", { text: String(opts.text) }); }),
+  },
+  file: {
+    exists: (o, second) => __act(o, second, (opts) => ({ exists: __sync("files.exists", { path: opts.path }) === true })),
+    directoryExists: (o, second) => __act(o, second, (opts) => ({ exists: __sync("files.exists", { path: opts.path }) === true })),
+    directoryGetFiles: (o, second) => __act(o, second, (opts) => {
+      if (opts.isRecursive) __sfFail("directoryGetFiles with isRecursive");
+      const p = { path: opts.path };
+      if (opts.searchPattern) p.pattern = opts.searchPattern;
+      return { paths: __sync("files.list", p) || [] };
+    }),
+    open: (o, second) => __act(o, second, (opts) => { __sync("system.openURL", { url: opts.path }); }),
+  },
+  mouse: {
+    setPosition: (o, second) => __act(o, second, (opts) => { __sync("mouse.move", { x: opts.position.x, y: opts.position.y }); }),
+    click: (o, second) => __act(o, second, (opts) => {
+      const p = { x: opts.position.x, y: opts.position.y };
+      if (opts.clickCount) p.count = opts.clickCount;
+      __sync("mouse.click", p);
+    }),
+  },
+  engine: { checkForCancellation: () => {}, runInBackground: (fn) => fn() },
+  get app() { __sfFail("sf.app (Avid's Pro Tools scripting SDK)", "Use sf.ui calls for now."); },
+  get midi() { __sfFail("sf.midi", "Use SonicFlow's midi.note and midi.cc."); },
+};
+
+const alert = (message) => { try { __sync("input.confirm", { prompt: String(message) }); } catch (e) {} };
+const globalState = new Proxy({}, {
+  get: (_, key) => { if (typeof key !== "string") return undefined; const v = __getState("script.global." + key); return v === "" ? undefined : JSON.parse(v); },
+  set: (_, key, value) => { __setState("script.global." + String(key), JSON.stringify(value === undefined ? null : value)); return true; },
+});
+"""#
+}

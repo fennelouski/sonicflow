@@ -34,7 +34,7 @@ ${d ? `<meta property="og:description" content="${d}">\n` : ''}<meta property="o
 
 export const docs = [
   ['user-guide', 'User guide'], ['migration', 'Migration guide'], ['command-format', 'Command format'],
-  ['script-api', 'Script API'], ['actions', 'Action reference'], ['packs', 'Making packs'],
+  ['script-api', 'Script API'], ['soundflow-scripts', 'SoundFlow scripts'], ['actions', 'Action reference'], ['packs', 'Making packs'],
   ['themes', 'Themes and brand kits'], ['shortcuts', 'Keyboard shortcuts'], ['building', 'Building from source'],
 ];
 

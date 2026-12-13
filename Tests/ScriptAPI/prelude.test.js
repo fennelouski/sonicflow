@@ -12,6 +12,11 @@ async function runScript(source, results = {}) {
       if (results[action] instanceof Error) return Promise.reject(results[action]);
       return Promise.resolve(JSON.stringify(results[action] ?? true));
     },
+    __nativeSync: (action, params) => {
+      calls.push({ action, ...JSON.parse(params) });
+      if (results[action] instanceof Error) return JSON.stringify({ ok: false, error: results[action].message });
+      return JSON.stringify({ ok: true, value: results[action] ?? true });
+    },
     __log: (level, m) => logs.push(`${level}: ${m}`),
     __getVar: (k) => (k in vars ? JSON.stringify(vars[k]) : ''),
     __setVar: (k, v) => { vars[k] = JSON.parse(v); },

@@ -22,6 +22,7 @@ struct LibraryList: View {
     @Environment(\.palette) var p
     @State private var query = ""
     @State private var filter: LayerFilter = .all
+    @State private var pastingSoundFlow = false
 
     var items: [LibraryItem<Command>] {
         _ = model.libraryVersion
@@ -51,6 +52,7 @@ struct LibraryList: View {
                     Button("New script") { _ = model.newCommand(kind: .script(source: "")) }
                     Divider()
                     Button("Import AppleScript…") { importAppleScript() }
+                    Button("Paste SoundFlow script…") { pastingSoundFlow = true }
                     Button("Import pack…") { importPack() }
                 } label: { Text("New") }
                 .menuStyle(.borderlessButton).fixedSize()
@@ -86,6 +88,12 @@ struct LibraryList: View {
         .padding(20)
         .background(p.background)
         .onChange(of: model.pendingAppleScriptImport) { _, v in if v { model.pendingAppleScriptImport = false; importAppleScript() } }
+        .sheet(isPresented: $pastingSoundFlow) {
+            VStack(alignment: .leading, spacing: 14) {
+                SoundFlowImportView(source: "", name: "", editable: true)
+            }
+            .padding(28).frame(width: 640).background(p.background)
+        }
     }
 
     func duplicate(_ c: Command) {

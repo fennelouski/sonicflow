@@ -67,7 +67,7 @@
 
 <section id="switch" style="background:#1B1D20;border-top:1px solid #33373D;border-bottom:1px solid #33373D">
 <div class="k wrap" style="padding:72px 24px;gap:28px">
-<div class="k" style="gap:8px"><div class="m">Coming from SoundFlow?</div><h2 class="big">Bring your scripts, keep your Stream Deck</h2><p class="s" style="font-size:17px;max-width:680px">Your AppleScripts import as they are, with common lines turned into steps you can dry-run. Decks rebuild on the same grid as your Stream Deck, and Learn picks up the shortcuts and pads you already use. <a href="docs/migration.html">Read the migration guide</a>.</p></div>
+<div class="k" style="gap:8px"><div class="m">Coming from SoundFlow?</div><h2 class="big">Bring your scripts, keep your Stream Deck</h2><p class="s" style="font-size:17px;max-width:680px">Common SoundFlow scripts run as they are, and the import points out any line that won't yet. AppleScripts import too, with common lines turned into steps you can dry-run. Decks rebuild on the same grid as your Stream Deck, and Learn picks up the shortcuts and pads you already use. <a href="docs/migration.html">Read the migration guide</a>.</p></div>
 <div class="tablewrap"><table class="compare">
 <caption class="s">How the two compare, from SoundFlow's own pricing and docs as of December 2026. Plans change, so <a href="https://soundflow.org/pricing/personal">check theirs</a> for current details.</caption>
 <thead><tr><th scope="col"></th><th scope="col">SoundFlow</th><th scope="col">{{APP_NAME}}</th></tr></thead>
@@ -78,7 +78,8 @@
 <tr><th scope="row">Stream Deck and phones</th><td>Paid plans</td><td>Included</td></tr>
 <tr><th scope="row">Your own macros and scripts</th><td>Paid plans</td><td>Included</td></tr>
 <tr><th scope="row">Team sharing</th><td>Business plan</td><td>Included, through a shared folder or git</td></tr>
-<tr><th scope="row">Ready-made Pro Tools commands</th><td>1,700+</td><td>Starter packs, growing</td></tr>
+<tr><th scope="row">Ready-made commands</th><td>1,700+ for Pro Tools</td><td>Starter packs for Pro Tools, Logic Pro and Ableton Live</td></tr>
+<tr><th scope="row">SoundFlow scripts</th><td>Yes</td><td>Common sf.ui, keyboard and dialog calls; Pro Tools track helpers not yet</td></tr>
 <tr><th scope="row">Runs inside Pro Tools</th><td>Yes, Pro Tools 2025.10 and later</td><td>No, it drives Pro Tools from outside</td></tr>
 <tr><th scope="row">AI assistant</th><td>On AI plans</td><td>No</td></tr>
 <tr><th scope="row">Source code</th><td>Closed</td><td>Open</td></tr>
@@ -99,10 +100,10 @@
 <section id="faq" class="k wrap" style="padding:0 24px 72px;gap:16px">
 <div class="k" style="gap:8px;margin-bottom:4px"><div class="m">Questions</div><h2 class="big">Before you install</h2></div>
 <div class="faq">
-<details><summary>Does it work with Pro Tools?</summary><p class="s">Yes. It drives Pro Tools the way you do, through its menus, buttons and keys, so it works with any version that runs on your Mac. It doesn't run inside Pro Tools. When an update moves a button, the update check dry-runs every command and shows the step that broke.</p></details>
+<details><summary>Does it work with Pro Tools?</summary><p class="s">Yes. It drives Pro Tools the way you do, through its menus, buttons and keys, so it works with any version that runs on your Mac. It doesn't run inside Pro Tools. When an update renames a menu item, packs can carry the new name so commands keep working on both versions, and the update check dry-runs every command and shows any step that broke.</p></details>
 <details><summary>What permissions does it ask for, and why?</summary><p class="s">Accessibility, to click buttons and read menus in other apps. Automation, asked once per app the first time a command talks to it. Input Monitoring, only if you use keyboard shortcuts. Screen Recording, only if you want a screenshot when a step fails. Local Network, only if you pair a phone or tablet. Setup explains each one and opens the right page in System Settings.</p></details>
 <details><summary>Which Stream Decks work?</summary><p class="s">The original, MK.2, XL, Mini and Stream Deck +. {{APP_NAME}} talks to the device directly, so quit Elgato's Stream Deck app first: only one app can drive it at a time.</p></details>
-<details><summary>Can I bring my SoundFlow commands?</summary><p class="s">AppleScripts import directly. SoundFlow's JavaScript uses its own API, so those scripts need rewriting as macros or {{APP_NAME}} scripts; the <a href="docs/migration.html">migration guide</a> shows how.</p></details>
+<details><summary>Can I bring my SoundFlow commands?</summary><p class="s">Paste a SoundFlow script into {{APP_NAME}} and common calls (menus, buttons, windows, keys, waits and dialogs) run as they are. Before you add it, the import lists any line that won't run yet, such as Pro Tools track helpers, and what to use instead. AppleScripts import directly. See <a href="docs/soundflow-scripts.html">SoundFlow scripts</a>.</p></details>
 <details><summary>How do teams share without accounts?</summary><p class="s">Point every Mac at the same shared folder, such as Dropbox, iCloud Drive or a file server, or at a git repository. Changes sync as files, with your name on them, and editors review changes before they reach everyone.</p></details>
 <details><summary>Does it send anything anywhere?</summary><p class="s">No. There is no account, analytics or telemetry, and no server of ours to send to. Read the <a href="privacy.html">privacy page</a> for what your own team sync and phones do.</p></details>
 <details><summary>Is it really free?</summary><p class="s">Yes. There's no trial, no paid plan and no account to make. The source is open, so you can build it yourself.</p></details>

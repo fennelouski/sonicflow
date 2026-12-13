@@ -13,14 +13,19 @@ struct ImportSheet: View {
     @Environment(\.dismiss) var dismiss
     let url: URL
 
-    enum Kind { case pack, theme, invite, appleScript, command, unknown }
+    enum Kind { case pack, theme, invite, appleScript, soundFlow, command, unknown }
 
     var kind: Kind {
         switch url.pathExtension.lowercased() {
         case PackIO.fileExtension, "zip": return .pack
         case TeamInvite.fileExtension: return .invite
         case "applescript", "scpt": return .appleScript
-        case "js": return .command
+        case "js":
+            // A SoundFlow script has no SonicFlow header. Bring it across instead of failing to load it.
+            if let text = try? String(contentsOf: url, encoding: .utf8),
+               !text.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(CommandFile.scriptHeaderStart),
+               SoundFlowScript.looksLikeSoundFlow(text) { return .soundFlow }
+            return .command
         case "json":
             if let data = try? Data(contentsOf: url), let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                 if obj["palette"] != nil || obj["dark"] != nil || obj["typography"] != nil { return .theme }
@@ -40,6 +45,8 @@ struct ImportSheet: View {
             case .theme: ThemeImport(url: url)
             case .invite: InviteImport(url: url)
             case .appleScript: AppleScriptImportView(url: url)
+            case .soundFlow: SoundFlowImportView(source: (try? String(contentsOf: url, encoding: .utf8)) ?? "",
+                                                 name: url.deletingPathExtension().lastPathComponent)
             case .command: CommandImport(url: url)
             case .unknown:
                 PageTitle(eyebrow: "Open", title: url.lastPathComponent)
@@ -279,6 +286,62 @@ struct AppleScriptImportView: View {
             PageTitle(eyebrow: "AppleScript", title: url.lastPathComponent)
             Text("Couldn't read the script. Save it as text from Script Editor and try again.").font(p.ui(14)).foregroundStyle(p.error)
             HStack { Spacer(); Button("Close") { dismiss() }.buttonStyle(.pbPrimary) }
+        }
+    }
+}
+
+// MARK: SoundFlow scripts
+
+/// Brings a SoundFlow script across as a script command. Shows the calls that won't run yet before saving.
+struct SoundFlowImportView: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Environment(\.dismiss) var dismiss
+    @State var source: String
+    @State var name: String
+    /// Pasting shows an editor. Opening a file shows only the review.
+    var editable = false
+
+    init(source: String, name: String, editable: Bool = false) {
+        _source = State(initialValue: source); _name = State(initialValue: name); self.editable = editable
+    }
+
+    var body: some View {
+        let result = SoundFlowScript.importScript(source, name: name.isEmpty ? "SoundFlow script" : name)
+        PageTitle(eyebrow: "SoundFlow script", title: editable ? "Bring a script across" : result.command.name)
+        Muted("SonicFlow runs common sf.ui, sf.keyboard, sf.wait and sf.interaction calls as they are. Each call becomes a step in the run log.", size: 13)
+        if editable {
+            PBTextField("Name", text: $name)
+            TextEditor(text: $source)
+                .font(p.mono(12))
+                .scrollContentBackground(.hidden)
+                .padding(10)
+                .frame(height: 220)
+                .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.border))
+        }
+        HStack(spacing: 8) {
+            if let app = result.command.app { Tag(AppNames.display(app)) }
+            if result.notes.isEmpty { Tag("Every call is supported", .ok) } else { Tag("\(result.notes.count) won't run yet", .accent) }
+            ForEach(result.command.sensitivePermissions.sorted(), id: \.self) { Tag($0, .accent) }
+        }
+        if !result.notes.isEmpty {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(result.notes, id: \.self) { n in Text(n).font(p.ui(13)).foregroundStyle(p.text).frame(maxWidth: .infinity, alignment: .leading) }
+                }
+            }.frame(maxHeight: 140)
+            Muted("You can still add it and change those lines in the script editor.", size: 13)
+        }
+        HStack {
+            LinkButton("What's supported") { model.openHelp("soundflow-scripts") }
+            Spacer()
+            Button("Cancel") { dismiss() }.buttonStyle(.pb)
+            Button("Add to library") {
+                model.save(result.command); model.selectedCommandID = result.command.id; model.screen = .library; dismiss()
+            }
+            .buttonStyle(.pbPrimary)
+            .disabled(source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
 }
