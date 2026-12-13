@@ -166,7 +166,7 @@ public enum StepDescriber {
         let a = step.action
         func s(_ k: String) -> String { step[k]?.stringValue ?? "" }
         let t = step.target
-        let tl = t?.label ?? t?.identifier ?? ""
+        let tl = (t?.label ?? t?.identifier ?? "") + (t?.within.map { " in \($0)" } ?? "")
         switch a {
         case "menu.click": return "Menu. " + (step["path"]?.arrayValue?.compactMap(\.stringValue).joined(separator: ", ") ?? "")
         case "menu.isEnabled": return "Check menu " + (step["path"]?.arrayValue?.compactMap(\.stringValue).joined(separator: ", ") ?? "")
@@ -175,7 +175,10 @@ public enum StepDescriber {
         case "wait.elementGone": return "Wait for \(Target.friendlyRole(t?.role)) \(tl) to close"
         case "wait.time": return "Wait \(step["ms"]?.intValue ?? 0) ms"
         case "wait.condition": return "Wait until condition"
-        case "ui.click": return "Click \(Target.friendlyRole(t?.role)) \(tl)"
+        case "ui.click":
+            let held = step["modifiers"]?.stringValue.map { KeyChord.modifiers(parsing: $0) } ?? []
+            let mods = held.sorted().map(\.symbol).joined(separator: "-")
+            return (mods.isEmpty ? "Click" : "\(mods)-click") + " \(Target.friendlyRole(t?.role)) \(tl)"
         case "ui.doubleClick": return "Double-click \(Target.friendlyRole(t?.role)) \(tl)"
         case "ui.rightClick": return "Right-click \(Target.friendlyRole(t?.role)) \(tl)"
         case "ui.setValue":

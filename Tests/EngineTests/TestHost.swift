@@ -13,7 +13,7 @@ final class TestHost: AutomationHost, @unchecked Sendable {
 
     func appVersion(_ bundleID: String) -> String? { versions[bundleID] }
     func prompt(_ input: CommandInput, commandName: String) async throws -> JSONValue {
-        lock.lock(); prompted.append(input.key); lock.unlock()
+        lock.withLock { prompted.append(input.key) }
         guard let a = answers[input.key] else { throw AutomationError.cancelledByUser }
         return a
     }

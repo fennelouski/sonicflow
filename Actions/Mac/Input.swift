@@ -121,13 +121,15 @@ public enum SyntheticInput {
 
     // MARK: Mouse
 
-    public static func click(at p: CGPoint, button: CGMouseButton = .left, count: Int = 1) {
+    public static func click(at p: CGPoint, button: CGMouseButton = .left, count: Int = 1, modifiers: Set<KeyChord.Modifier> = []) {
         let (down, up): (CGEventType, CGEventType) = button == .right ? (.rightMouseDown, .rightMouseUp) : (.leftMouseDown, .leftMouseUp)
         move(to: p)
         for i in 1...max(1, count) {
             for t in [down, up] {
                 guard let e = CGEvent(mouseEventSource: source, mouseType: t, mouseCursorPosition: p, mouseButton: button) else { continue }
                 e.setIntegerValueField(.mouseEventClickState, value: Int64(i))
+                // Apps such as Pro Tools only see Shift or Command on a real click carrying the flags.
+                if !modifiers.isEmpty { e.flags = flags(modifiers) }
                 e.post(tap: .cghidEventTap)
                 usleep(10_000)
             }

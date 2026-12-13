@@ -253,6 +253,11 @@ public struct KeyChord: Codable, Hashable, Sendable, CustomStringConvertible {
     }
 
     /// Parses "cmd+shift+n", "Ctrl N" or "⌘⇧N".
+    /// Modifier keys named in text such as "shift+cmd" or "⌘⇧". Other words are ignored.
+    public static func modifiers(parsing text: String) -> Set<Modifier> {
+        KeyChord(parsing: text + "+a")?.modifiers ?? []
+    }
+
     public init?(parsing text: String) {
         var mods = Set<Modifier>()
         var s = text
@@ -376,5 +381,23 @@ public struct RoomProfile: Codable, Identifiable, Hashable, Sendable {
 
     public init(id: String = IDGenerator.make(), name: String, devices: [String] = [], variables: [String: String] = [:], deckForDevice: [String: String] = [:]) {
         self.id = id; self.name = name; self.devices = devices; self.variables = variables; self.deckForDevice = deckForDevice
+    }
+}
+
+/// Breadth-first search of a tree of controls, nearest first. With `inside`, only nodes below one that
+/// `inside` accepts are matched, so a target can be scoped to one container, such as a track's header.
+public enum TreeSearch {
+    public static func all<N>(from root: N, children: (N) -> [N], matches: (N) -> Bool, inside: ((N) -> Bool)? = nil,
+                              maxNodes: Int = 8000, limit: Int = 500) -> [N] {
+        var queue: [(N, Bool)] = [(root, inside == nil)]
+        var head = 0
+        var out: [N] = []
+        while head < queue.count, head < maxNodes, out.count < limit {
+            let (n, isInside) = queue[head]; head += 1
+            if isInside, matches(n) { out.append(n) }
+            let childInside = isInside || (inside?(n) ?? false)
+            queue += children(n).map { ($0, childInside) }
+        }
+        return out
     }
 }

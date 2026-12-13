@@ -153,6 +153,17 @@ public enum MacActions {
                 let what = step.target?.plainDescription.capitalizedFirst ?? "The control"
                 throw AutomationError.actionFailed("\(what) is greyed out.")
             }
+            let held = step["modifiers"]?.stringValue.map { KeyChord.modifiers(parsing: $0) } ?? []
+            if !held.isEmpty || step["mouse"]?.boolValue == true || step["offsetX"] != nil || step["offsetY"] != nil {
+                // A real click with the pointer: some apps ignore held keys on a plain press, and pressing
+                // Pro Tools' track name opens Rename instead of selecting the track.
+                guard let f = node.frame else { throw AutomationError.actionFailed("The control has no position on screen.") }
+                let x = step["offsetX"]?.doubleValue.map { f.minX + $0 } ?? f.midX
+                let y = step["offsetY"]?.doubleValue.map { f.minY + $0 } ?? f.midY
+                if let id = step["app"]?.stringValue ?? ctx.command.app, let app = running(id) { try await bringForward(app, ctx: ctx) }
+                SyntheticInput.click(at: CGPoint(x: x, y: y), modifiers: held)
+                return .bool(true)
+            }
             if !node.perform(kAXPressAction) {
                 SyntheticInput.click(at: try center(node))
             }

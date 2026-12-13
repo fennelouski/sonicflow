@@ -30,6 +30,16 @@ const __act = (opts, second, body) => {
 };
 const __pattern = (kind, s) => ({ is: s, startsWith: s + "*", endsWith: "*" + s, contains: "*" + s + "*" })[kind];
 const __wild = (p, s) => new RegExp("^" + p.split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$", "i").test(s || "");
+// SoundFlow's click options as a real mouse click: held keys, and a point measured from the top-left corner.
+const __mouse = (opts) => {
+  const p = { mouse: true };
+  const held = [opts.isShift && "shift", opts.isCommand && "cmd", opts.isOption && "opt", opts.isControl && "ctrl"].filter((x) => x);
+  if (held.length) p.modifiers = held.join("+");
+  const r = opts.relativePosition;
+  if (r && (opts.anchor === undefined || opts.anchor === "TopLeft")) { p.offsetX = r.x; p.offsetY = r.y; }
+  else if (r || opts.anchor) __sfFail("mouseClickElement with anchor " + opts.anchor, "Use anchor TopLeft, or no anchor for the centre.");
+  return p;
+};
 const __roles = { buttons: "button", checkBoxes: "checkBox", comboBoxes: "comboBox", popupButtons: "popUpButton", radioButtons: "radioButton",
   sliders: "slider", faders: "slider", textFields: "textField", textAreas: "textArea", menuItems: "menuItem", groups: "group",
   tables: "table", scrollAreas: "scrollArea", scrollBars: "scrollBar", tabGroups: "tabGroup", splitGroups: "splitGroup",
@@ -67,6 +77,14 @@ class SfCollection {
     if (this.role) t.role = this.role;
     if (this.label !== undefined) t.label = this.label;
     if (this.owner.windowTitle !== undefined) t.window = this.owner.windowTitle;
+    // Children of an element are searched inside it, not across the whole window.
+    if (this.owner instanceof SfElement) {
+      const o = this.owner.target, inside = o.label !== undefined ? o.label : o.within;
+      // Searching the whole window instead could press the right button on the wrong track, so refuse.
+      if (inside === undefined) __sfFail("Looking inside a control found without a title", 'Find it by title first, such as groups.whoseTitle.is("Vocal - Audio Track ").first.');
+      if (o.index) __sfFail("Looking inside the second or later item of allItems", "Find that control by its own title instead.");
+      t.within = inside;
+    }
     return new SfElement(this.owner.app, t);
   }
   getByTitle(title) { return this.whoseTitle.is(title).first; }
@@ -109,8 +127,9 @@ class SfElement extends SfNode {
   }
   mouseClickElement(o, second) {
     return __act(o, second, (opts) => {
-      const action = opts.isRightClick ? "ui.rightClick" : (opts.clickCount === 2 ? "ui.doubleClick" : "ui.click");
-      __sync(action, this._p());
+      if (opts.isRightClick) return void __sync("ui.rightClick", this._p());
+      if (opts.clickCount === 2) return void __sync("ui.doubleClick", this._p());
+      __sync("ui.click", this._p(__mouse(opts)));
     });
   }
   elementWaitFor(o, second) {
@@ -217,8 +236,62 @@ class SfApp extends SfNode {
   }
 }
 
+// Pro Tools tracks, read from the Edit window. See docs/research/pro-tools-ax.md for where these titles come from.
+const __ptEdit = "Edit: *";
+const __ptHeader = (name) => String(name).replace(/[*?]/g, "?") + " - * Track";
+const __ptName = (title) => { const t = String(title || "").trim(), i = t.lastIndexOf(" - "); return i < 0 ? t : t.slice(0, i); };
+const __ptOn = (v) => String(v === null || v === undefined ? "" : v).startsWith("on state");
+
+class SfTrack extends SfElement {
+  constructor(app, name) { super(app, { role: "group", label: __ptHeader(name), window: __ptEdit }); this.name = String(name); }
+  get normalizedTrackName() { return this.name; }
+  _part(t) { return new SfElement(this.app, Object.assign({ window: __ptEdit, within: this.target.label }, t)); }
+  get titleButton() { return this._part({ role: "popUpButton" }); }
+  get muteButton() { return this._part({ role: "button", label: "Mute" }); }
+  get soloButton() { return this._part({ role: "button", label: "Solo" }); }
+  get isMuted() { return __ptOn(__sync("ui.getValue", this.muteButton._p())); }
+  get isSoloed() { return __ptOn(__sync("ui.getValue", this.soloButton._p())); }
+  // Pressing the name opens Rename, so select with a real click near its top-left corner.
+  trackSelect(o, second) { return this.titleButton.mouseClickElement(Object.assign({ relativePosition: { x: 5, y: 5 } }, o || {}), second); }
+}
+
+class SfProTools extends SfApp {
+  _headers() { return __sync("ui.list", { app: this.app, target: { role: "group", label: "* - * Track", window: __ptEdit } }) || []; }
+  get visibleTrackNames() { return this._headers().map((h) => __ptName(h.title || h.label)); }
+  get visibleTrackHeaders() { return this.visibleTrackNames.map((n) => new SfTrack(this.app, n)); }
+  // Hidden tracks have no header, so they aren't listed.
+  get trackNames() { return this.visibleTrackNames; }
+  get selectedTrackNames() {
+    const rows = __sync("ui.list", { app: this.app, target: { role: "button", label: "Selected. *", window: __ptEdit, within: "Track List" } }) || [];
+    return rows.map((r) => String(r.title || r.label).replace(/^((Selected|Open)\. )+/, ""));
+  }
+  get selectedTrackHeaders() { return this.selectedTrackNames.map((n) => new SfTrack(this.app, n)); }
+  get selectedTrack() { const n = this.selectedTrackNames[0]; return n === undefined ? null : new SfTrack(this.app, n); }
+  get selectedTrackCount() { return this.selectedTrackNames.length; }
+  trackGetByName(o) {
+    const t = new SfTrack(this.app, (o || {}).name);
+    return { track: t.exists ? t : null };
+  }
+  trackSelectByName(o, second) {
+    return __act(o, second, (opts) => {
+      const names = (opts.names || []).map(String);
+      if (!names.length) throw new Error("trackSelectByName needs names.");
+      names.forEach((n, i) => new SfTrack(this.app, n).trackSelect({ isCommand: i > 0 || opts.deselectOthers === false }));
+    });
+  }
+  _setByName(button, opts) {
+    const want = opts.targetValue || "Toggle";
+    for (const n of (opts.trackNames || opts.names || []).map(String)) {
+      const t = new SfTrack(this.app, n), on = button === "Mute" ? t.isMuted : t.isSoloed;
+      if (want === "Toggle" || (want === "Enable") !== on) __sync("ui.click", t._part({ role: "button", label: button })._p());
+    }
+  }
+  trackSetMuteByName(o, second) { return __act(o, second, (opts) => this._setByName("Mute", opts)); }
+  trackSetSoloByName(o, second) { return __act(o, second, (opts) => this._setByName("Solo", opts)); }
+}
+
 const __apps = {};
-const __app = (id) => __apps[id] || (__apps[id] = new SfApp(id));
+const __app = (id) => __apps[id] || (__apps[id] = id === "com.avid.ProTools" ? new SfProTools(id) : new SfApp(id));
 const __proTools = __app("com.avid.ProTools");
 for (const [name, advice] of Object.entries(__sfMissing)) {
   Object.defineProperty(__proTools, name, { get() { __sfFail(`sf.ui.proTools.${name}`, advice); } });

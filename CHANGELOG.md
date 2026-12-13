@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Pro Tools track helpers in SoundFlow scripts: `visibleTrackNames`, `selectedTrackNames`, `selectedTrack`, `trackGetByName`, `trackSelectByName`, `trackSetMuteByName`, `trackSetSoloByName`, and on a track `trackSelect`, `muteButton`, `soloButton`, `isMuted` and `isSoloed`. Not yet tried in Pro Tools.
+- Targets can say `within`: only look inside a control whose label matches, such as one track's header. In SoundFlow scripts, a control's own collections now search inside it; looking inside a control found without a title stops with advice instead of searching the whole window, and the import lists those lines.
+- `ui.click` can click with the pointer while holding keys (`modifiers`), and at a point measured from the control's top-left corner. `mouseClickElement` in SoundFlow scripts uses this.
 - The product is now called SonicFlow.
 - SoundFlow scripts run as they are: common `sf.ui`, `sf.keyboard`, `sf.wait`, `sf.interaction`, `sf.system` and `sf.file` calls become steps. Paste a script into Library > New, open its .js file, or run `sonicflow-cli import-soundflow`; the import lists lines that won't run yet. In SonicFlow's own scripts, `confirm()` now answers right away and `log("…")` can be called directly.
 - Pack indexes: Library > New > Browse packs reads an `index.json` from any HTTPS address, downloads the pack you pick, checks its SHA-256 and shows the pack review. `sonicflow-cli pack-index` writes an index for a folder of packs; `packs` and `pack-get` search and install from one. The website publishes an index of the starter packs.

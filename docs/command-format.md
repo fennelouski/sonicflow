@@ -81,6 +81,14 @@ Every step has an `action` and that action's settings (see the action reference)
 
 A target describes a control: `role`, `label`, `identifier`, `window`, `index`, and `path` (child indexes from the window down). They're tried in that order, so a label change falls back to the identifier and then the position.
 
+`within` limits the search to the inside of another control whose label matches, such as one Pro Tools track's header. Labels and `within` take `*` and `?` wildcards:
+
+```json
+{ "role": "button", "label": "Mute", "window": "Edit: *", "within": "Lead Vox - * Track" }
+```
+
+`ui.click` normally presses a control the way VoiceOver does. Add `"modifiers": "cmd"` (or `shift`, `opt`, `ctrl`) to click it with the pointer while holding keys, `"mouse": true` to click it with the pointer, and `offsetX`/`offsetY` to click at a point measured from its top-left corner. Pro Tools needs this to select tracks: pressing a track's name opens Rename instead.
+
 ## Variables
 
 `{{name}}` in any text setting is replaced at run time. Names come from inputs, `saveAs`, per-Mac variables set in Settings (such as `{{bounceFolder}}`), and `{{room}}`.

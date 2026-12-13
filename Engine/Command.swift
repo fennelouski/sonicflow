@@ -259,9 +259,14 @@ public struct Target: Hashable, Sendable, Codable {
     public var window: String?
     /// Which match to use when several controls fit. Zero based.
     public var index: Int?
+    /// Only look inside a control whose label matches this, such as one track's header: `Vocal - * Track`.
+    /// Takes `*` and `?` wildcards, like `label`.
+    public var within: String?
 
-    public init(role: String? = nil, label: String? = nil, identifier: String? = nil, path: [Int]? = nil, window: String? = nil, index: Int? = nil) {
+    public init(role: String? = nil, label: String? = nil, identifier: String? = nil, path: [Int]? = nil, window: String? = nil,
+                index: Int? = nil, within: String? = nil) {
         self.role = role; self.label = label; self.identifier = identifier; self.path = path; self.window = window; self.index = index
+        self.within = within
     }
 
     public init?(json: JSONValue) {
@@ -282,6 +287,11 @@ public struct Target: Hashable, Sendable, Codable {
 
     /// Plain description used in failure messages, such as "the Create button".
     public var plainDescription: String {
+        if let within, !within.isEmpty {
+            var inner = self
+            inner.within = nil
+            return inner.plainDescription + " in \(within)"
+        }
         if let label, !label.isEmpty { return "the \(label) \(Target.friendlyRole(role))" }
         if let identifier { return "the \(Target.friendlyRole(role)) with identifier \(identifier)" }
         if let path { return "the \(Target.friendlyRole(role)) at \(path.map(String.init).joined(separator: "."))" }

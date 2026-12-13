@@ -5,12 +5,10 @@ public enum SoundFlowScript {
     /// Calls SonicFlow can't run yet, with what to do instead. Scripts that use one fail with this advice,
     /// and `report` lists them before the script is saved.
     public static let missing: [String: String] = {
-        let tracks = "Pro Tools track helpers aren't supported yet. Click the track name with elementClick, or use a keyboard or menu step."
+        let tracks = "This Pro Tools track helper isn't supported yet. Use trackGetByName, trackSelectByName or selectedTrackNames, or a keyboard or menu step."
         let ptOther = "This Pro Tools helper isn't supported yet. Use menuClick, a window lookup or a keyboard step instead."
         var m: [String: String] = [:]
-        for n in ["selectedTrack", "selectedTracks", "selectedTrackNames", "selectedTrackHeaders", "selectedTrackCount", "trackNames",
-                  "visibleTrackNames", "visibleTrackHeaders", "trackSelectByName", "trackGetByName", "trackDeselectAll",
-                  "trackShowByName", "trackSetMuteByName", "trackSetSoloByName"] { m[n] = tracks }
+        for n in ["selectedTracks", "trackDeselectAll", "trackShowByName", "trackScrollToView", "trackOpenPlugin"] { m[n] = tracks }
         for n in ["confirmationDialog", "waitForNoModals", "audioSuiteOpenPlugin", "audioSuiteRender", "audioSuiteSetOptions",
                   "memoryLocationsGoto", "memoryLocationsCreate", "selectionGet", "selectionSet", "selectionGetInSamples",
                   "mainCounterDoWithValue", "mainCounterSetValue", "colorsSelect", "editModeSet", "toolsSelect", "isPlaying",
@@ -29,6 +27,8 @@ public enum SoundFlowScript {
             (#"sf\.file\.(readText|writeText|readJson|writeJson|readLines|copy|move|delete|directoryCreate)\b"#,
              "This file call isn't supported yet. Use sf.system.exec with a shell command."),
             (#"sf\.midi\.|sf\.osc\."#, "SoundFlow's MIDI and OSC calls aren't supported. Use SonicFlow's midi and osc script functions."),
+            (#"\.(buttons|checkBoxes|comboBoxes|popupButtons|radioButtons|sliders|textFields|textAreas|groups|tables|scrollAreas|children|splitGroups|tabGroups)\.first\.(buttons|checkBoxes|comboBoxes|popupButtons|radioButtons|sliders|textFields|textAreas|groups|tables|scrollAreas|children|splitGroups|tabGroups|getFirst|childrenByRole)"#,
+             "This looks inside a control found without a title. Filter it with whoseTitle or whoseDescription first, so SonicFlow knows which one."),
             (#"sf\.soundflow\.runCommand"#, "runCommand names a SoundFlow command ID. After saving, change it to the ID of the SonicFlow command it should run."),
             (#"sf\.ui\.frontmostApp"#, "sf.ui.frontmostApp isn't supported yet. Name the app with sf.ui.app(\"bundle id\")."),
         ]

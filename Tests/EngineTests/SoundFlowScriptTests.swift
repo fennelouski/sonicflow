@@ -4,8 +4,8 @@ import XCTest
 final class SoundFlowScriptTests: XCTestCase {
     let script = """
     sf.ui.proTools.appActivateMainWindow();
-    // sf.ui.proTools.selectedTrackNames in a comment is fine
-    const names = sf.ui.proTools.selectedTrackNames;
+    // sf.ui.proTools.trackDeselectAll() in a comment is fine
+    const names = sf.ui.proTools.trackDeselectAll();
     sf.app.proTools.selectTracksByName({ trackNames: names });
     sf.ui.proTools.mainWindow.buttons.whoseValue.is("x").first.elementClick();
     """
@@ -13,10 +13,13 @@ final class SoundFlowScriptTests: XCTestCase {
     func testReportListsWhatWontRunWithLineNumbers() {
         let r = SoundFlowScript.report(script)
         XCTAssertEqual(r.count, 3, "\(r)")
-        XCTAssertTrue(r[0].hasPrefix("Line 3: selectedTrackNames: Pro Tools track helpers"))
+        XCTAssertTrue(r[0].hasPrefix("Line 3: trackDeselectAll: This Pro Tools track helper"))
+        XCTAssertTrue(SoundFlowScript.report("const n = sf.ui.proTools.selectedTrackNames;").isEmpty, "track names are supported now")
         XCTAssertTrue(r[1].hasPrefix("Line 4: sf.app.proTools"))
         XCTAssertTrue(r[2].hasPrefix("Line 5: whoseValue"))
         XCTAssertTrue(SoundFlowScript.report("sf.ui.proTools.menuClick({ menuPath: ['File', 'Save'] });").isEmpty)
+        XCTAssertEqual(SoundFlowScript.report("w.groups.first.buttons.whoseTitle.is('Solo').first.elementClick();").count, 1)
+        XCTAssertTrue(SoundFlowScript.report("w.groups.whoseTitle.is('Bass').first.buttons.whoseTitle.is('Solo').first;").isEmpty)
         let run = SoundFlowScript.report("sf.soundflow.runCommand({ commandId: 'user:ckxyz:abc' });")
         XCTAssertEqual(run.count, 1)
         XCTAssertTrue(run[0].contains("SonicFlow command"), run[0])

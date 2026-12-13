@@ -544,7 +544,10 @@ struct TargetField: View {
                 }.labelsHidden().frame(maxWidth: 160)
                 PBTextField("Label", text: Binding(get: { target.label ?? "" }, set: { target.label = $0.isEmpty ? nil : $0 }))
             }
-            PBTextField("Window title (optional)", text: Binding(get: { target.window ?? "" }, set: { target.window = $0.isEmpty ? nil : $0 }))
+            HStack {
+                PBTextField("Window title (optional)", text: Binding(get: { target.window ?? "" }, set: { target.window = $0.isEmpty ? nil : $0 }))
+                PBTextField("Inside (optional), such as Vocal - * Track", text: Binding(get: { target.within ?? "" }, set: { target.within = $0.isEmpty ? nil : $0 }))
+            }
             HStack {
                 PBTextField("Identifier (optional)", text: Binding(get: { target.identifier ?? "" }, set: { target.identifier = $0.isEmpty ? nil : $0 }), mono: true)
                 PBTextField("Match #", text: Binding(get: { target.index.map(String.init) ?? "" }, set: { target.index = Int($0) }), mono: true).frame(width: 90)

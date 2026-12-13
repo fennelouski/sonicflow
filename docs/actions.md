@@ -70,11 +70,15 @@ True if the menu item has a checkmark. Default timeout 5000 ms.
 
 ### `ui.click` Click (Mac app)
 
-Press a button or control. Default timeout 5000 ms.
+Press a button or control. Hold keys or Mouse clicks it with the pointer, for apps that ignore a plain press. Default timeout 5000 ms.
 
 | Setting | Kind | |
 |---|---|---|
 | `target` | control target | Control, required |
+| `modifiers` | text | Hold keys, e.g. `shift+cmd` |
+| `mouse` | true/false | Click with the mouse |
+| `offsetX` | number | From the left edge |
+| `offsetY` | number | From the top edge |
 
 ### `ui.doubleClick` Double-click (Mac app)
 

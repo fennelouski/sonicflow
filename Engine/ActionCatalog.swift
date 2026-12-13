@@ -58,7 +58,7 @@ public enum ActionCatalog {
         .init("menu.isEnabled", group: "Menu", title: "Is enabled", summary: "True if the menu item can be chosen", params: [P("path", "Menu path", .menuPath, required: true), P("app", "App", .app)], sideEffect: false, macOnly: true),
         .init("menu.isChecked", group: "Menu", title: "Is checked", summary: "True if the menu item has a checkmark", params: [P("path", "Menu path", .menuPath, required: true), P("app", "App", .app)], sideEffect: false, macOnly: true),
         // UI
-        .init("ui.click", group: "UI", title: "Click", summary: "Press a button or control", params: [target], dryRunAware: true, macOnly: true),
+        .init("ui.click", group: "UI", title: "Click", summary: "Press a button or control. Hold keys or Mouse clicks it with the pointer, for apps that ignore a plain press", params: [target, P("modifiers", "Hold keys", .text, placeholder: "shift+cmd"), P("mouse", "Click with the mouse", .bool), P("offsetX", "From the left edge", .number), P("offsetY", "From the top edge", .number)], dryRunAware: true, macOnly: true),
         .init("ui.doubleClick", group: "UI", title: "Double-click", summary: "Double-click a control", params: [target], dryRunAware: true, macOnly: true),
         .init("ui.rightClick", group: "UI", title: "Right-click", summary: "Open a control's context menu", params: [target], dryRunAware: true, macOnly: true),
         .init("ui.setValue", group: "UI", title: "Set value", summary: "Fill a field or choose from a pop-up menu. A list of names opens submenus", params: [target, P("value", "Value", .text, required: true)], dryRunAware: true, macOnly: true),

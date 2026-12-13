@@ -19,7 +19,7 @@ function run(source, results = {}, input = {}) {
     __getVar: () => '', __setVar: () => {},
     __getState: (k) => (k in state ? JSON.stringify(state[k]) : ''),
     __setState: (k, v) => { state[k] = JSON.parse(v); },
-    __sfMissing: { selectedTrackNames: 'Pro Tools track helpers aren\'t supported yet.' },
+    __sfMissing: { trackDeselectAll: 'This Pro Tools track helper isn\'t supported yet.' },
   };
   vm.createContext(sandbox);
   vm.runInContext(prelude, sandbox);
@@ -110,7 +110,36 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(r.state, { 'script.global.count': 1 });
 
   // Unsupported calls fail with advice, not a TypeError.
-  await assert.rejects(run('sf.ui.proTools.selectedTrackNames;'), /selectedTrackNames isn't supported in SonicFlow yet\. Pro Tools track helpers/);
+  await assert.rejects(run('sf.ui.proTools.trackDeselectAll();'), /trackDeselectAll isn't supported in SonicFlow yet\. This Pro Tools track helper/);
+
+  // Pro Tools tracks: names come from the Edit window's headers and the Track List's selected rows.
+  const lists = (p) => p.target.within === 'Track List'
+    ? [{ role: 'AXButton', title: 'Selected. Lead Vox' }, { role: 'AXButton', title: 'Selected. Open. BV 1' }]
+    : [{ role: 'AXGroup', title: 'Kick - Audio Track ' }, { role: 'AXGroup', title: 'Lead Vox - Audio Track ' }, { role: 'AXGroup', title: 'FX - Rev - Aux Track ' }];
+  r = await run(`
+    const pt = sf.ui.proTools;
+    log(pt.visibleTrackNames.join("|"), pt.selectedTrackNames.join("|"), pt.selectedTrackCount, pt.selectedTrack.normalizedTrackName);
+    pt.trackSelectByName({ names: ["Kick", "Lead Vox"] });
+    const vox = pt.trackGetByName({ name: "Lead Vox" }).track;
+    vox.buttons.whoseTitle.is("Solo").first.elementClick();
+    log(vox.isMuted);
+    pt.trackSetMuteByName({ trackNames: ["Lead Vox"], targetValue: "Enable" });
+  `, { 'ui.list': lists, 'ui.getValue': 'on state' });
+  assert.deepStrictEqual(r.logs, ['info: Kick|Lead Vox|FX - Rev Lead Vox|BV 1 2 Lead Vox', 'info: true']);
+  const edit = 'Edit: *';
+  assert.deepStrictEqual(r.calls.filter((c) => c.action !== 'ui.list' && c.action !== 'ui.getValue'), [
+    { action: 'ui.click', app: pt, target: { window: edit, within: 'Kick - * Track', role: 'popUpButton' }, mouse: true, offsetX: 5, offsetY: 5 },
+    { action: 'ui.click', app: pt, target: { window: edit, within: 'Lead Vox - * Track', role: 'popUpButton' }, mouse: true, modifiers: 'cmd', offsetX: 5, offsetY: 5 },
+    { action: 'ui.exists', app: pt, target: { role: 'group', label: 'Lead Vox - * Track', window: edit } },
+    { action: 'ui.click', app: pt, target: { role: 'button', label: 'Solo', window: edit, within: 'Lead Vox - * Track' } },
+  ], 'already muted, so Enable clicks nothing');
+  // Looking inside a titled control scopes the search; inside an untitled one stops rather than search the whole window.
+  r = await run('sf.ui.proTools.mainWindow.groups.whoseTitle.is("Bass - Audio Track ").first.buttons.whoseTitle.is("Solo").first.elementClick();');
+  assert.deepStrictEqual(r.calls[0].target, { role: 'button', label: 'Solo', within: 'Bass - Audio Track ' });
+  await assert.rejects(run('sf.ui.proTools.mainWindow.groups.first.buttons.whoseTitle.is("Solo").first.elementClick();'), /found without a title isn't supported/);
+  await assert.rejects(run('sf.ui.proTools.mainWindow.groups.whoseTitle.endsWith("Track ").allItems[1].buttons.first.elementClick();', { 'ui.list': [{}, {}] }), /second or later item/);
+  r = await run('log(sf.ui.proTools.trackGetByName({ name: "Gone" }).track);', { 'ui.exists': false });
+  assert.deepStrictEqual(r.logs, ['info: null']);
   // allItems on controls lists matches; each item targets its own match by index. Submenu paths pass as a list.
   r = await run(`
     const inserts = sf.ui.proTools.mainWindow.popupButtons.whoseDescription.startsWith("Insert selector").allItems;

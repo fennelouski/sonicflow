@@ -174,6 +174,12 @@ public enum AXFinder {
         return out
     }
 
+    /// The container test for a target's `within`, if it has one.
+    static func insideFilter(_ target: Target) -> ((AXNode) -> Bool)? {
+        guard let w = target.within, !w.isEmpty else { return nil }
+        return { (node: AXNode) -> Bool in labelMatches(w, node) }
+    }
+
     /// Breadth-first search, so the nearest match wins. Bounded so a huge mixer window can't hang a run.
     public static func find(_ target: Target, in app: AXNode, maxNodes: Int = 8000) -> AXNode? {
         for window in windows(of: app, title: target.window) {
@@ -188,17 +194,10 @@ public enum AXFinder {
                 if ok, target.role == nil && target.label == nil && target.identifier == nil || matches(target, node) { return node }
                 continue
             }
-            var queue: [AXNode] = [window]
-            var head = 0
-            var found = 0
-            while head < queue.count, head < maxNodes {
-                let n = queue[head]; head += 1
-                if matches(target, n) {
-                    if found == (target.index ?? 0) { return n }
-                    found += 1
-                }
-                queue += n.children
-            }
+            let hits = TreeSearch.all(from: window, children: { (n: AXNode) in n.children }, matches: { (n: AXNode) in matches(target, n) },
+                                      inside: insideFilter(target),
+                                      maxNodes: maxNodes, limit: (target.index ?? 0) + 1)
+            if let n = hits.dropFirst(target.index ?? 0).first { return n }
         }
         return nil
     }
@@ -210,14 +209,8 @@ public enum AXFinder {
         t.index = nil
         guard t.path == nil else { return find(t, in: app).map { [$0] } ?? [] }
         for window in windows(of: app, title: t.window) {
-            var queue: [AXNode] = [window]
-            var head = 0
-            var out: [AXNode] = []
-            while head < queue.count, head < maxNodes, out.count < limit {
-                let n = queue[head]; head += 1
-                if matches(t, n) { out.append(n) }
-                queue += n.children
-            }
+            let out = TreeSearch.all(from: window, children: { (n: AXNode) in n.children }, matches: { (n: AXNode) in matches(t, n) },
+                                     inside: insideFilter(t), maxNodes: maxNodes, limit: limit)
             if !out.isEmpty { return out }
         }
         return []

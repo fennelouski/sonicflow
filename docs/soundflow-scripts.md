@@ -1,6 +1,6 @@
 # SoundFlow scripts
 
-SonicFlow runs common SoundFlow scripts as they are. Each `sf.*` call becomes one step, so it gets SonicFlow's waits, retries, timeouts, [renamed-label fixes](packs.md#renamed-labels) and run log. Calls wait for their step to finish, as in SoundFlow, so scripts don't need `await`.
+Common SoundFlow scripts are built to run unchanged in SonicFlow; none has been tried on a Mac yet. Each `sf.*` call becomes one step, so it gets SonicFlow's waits, retries, timeouts, [renamed-label fixes](packs.md#renamed-labels) and run log. Calls wait for their step to finish, as in SoundFlow, so scripts don't need `await`.
 
 ## Bringing a script across
 
@@ -25,7 +25,9 @@ The import picks the app from the script's first `sf.ui.proTools`, `sf.ui.logic`
 | `windows.whoseTitle.is("X").first`, `mainWindow`, `focusedWindow`, `windows.allItems` | a window; `allItems` lists open windows |
 | `.allItems` and `.count` on controls, such as `popupButtons.whoseDescription.startsWith("Insert selector").allItems` | `ui.list`; each item then targets its own match, and `title.value` reads its title |
 | `buttons`, `popupButtons`, `checkBoxes`, `textFields`, `groups`, `children`, … `.whoseTitle`, `.whoseDescription`, `.whoseLabel`, `.whoseRole` with `.is`, `.startsWith`, `.endsWith`, `.contains`, then `.first` | a control target: role, label (wildcards for startsWith, endsWith and contains) and window |
-| `elementClick()`, `mouseClickElement()` | `ui.click`, `ui.doubleClick` with `clickCount: 2`, `ui.rightClick` with `isRightClick` or `actionName: "AXShowMenu"` |
+| `elementClick()` | `ui.click`; `ui.rightClick` with `actionName: "AXShowMenu"` |
+| `mouseClickElement({ isShift, isCommand, isOption, isControl, relativePosition })` | `ui.click` with the pointer, holding those keys, at `relativePosition` from the top-left corner (other anchors aren't supported yet); `ui.doubleClick` with `clickCount: 2`, `ui.rightClick` with `isRightClick` |
+| A control's own collections, such as `track.buttons.whoseTitle.is("Mute").first` | a target with `within` set, so only that control's inside is searched |
 | `elementWaitFor({ waitType, timeout })` | `wait.element`, `wait.elementGone`, `wait.window` |
 | `checkboxSet({ targetValue })` | `ui.setValue` or `ui.click` for Toggle |
 | `popupMenuSelect({ menuPath })`, including submenus such as `["plug-in", "EQ", "EQ3 7-Band (mono)"]` | `ui.setValue` on the pop-up menu with the path; renamed-label fixes apply to each name |
@@ -39,6 +41,8 @@ The import picks the app from the script's first `sf.ui.proTools`, `sf.ui.logic`
 | `sf.clipboard.getText()`, `setText()` | the clipboard steps |
 | `sf.file.exists`, `directoryExists`, `directoryGetFiles`, `open` | `files.exists`, `files.list`, `system.openURL` |
 | `sf.mouse.setPosition`, `sf.mouse.click` | `mouse.move`, `mouse.click` |
+| Pro Tools tracks: `visibleTrackNames`, `trackNames`, `visibleTrackHeaders`, `selectedTrackNames`, `selectedTrack`, `selectedTrackHeaders`, `selectedTrackCount` | `ui.list` of the Edit window's track headers, and of the Track List rows titled "Selected. …". `trackNames` only lists tracks that aren't hidden |
+| `trackGetByName({ name })` → `{ track }`, `trackSelectByName({ names, deselectOthers })`, `trackSetMuteByName`, `trackSetSoloByName({ trackNames, targetValue })` | the track's header; selecting Command-clicks each name after the first; `track.trackSelect()`, `titleButton`, `muteButton`, `soloButton`, `isMuted`, `isSoloed` |
 | `event.props` | the command's inputs |
 | `log(...)`, `alert(message)`, `confirm(message)`, `globalState`, `throw 0` | the run log, a dialog, yes or no, values kept until SonicFlow quits, a quiet stop |
 
@@ -46,13 +50,13 @@ Every action also takes `onError: "Continue"`, an error callback or an error mes
 
 ## Not yet
 
-- **Pro Tools track helpers:** `selectedTrackNames`, `trackSelectByName`, `trackGetByName` and the others. Click a track's name with `elementClick`, or use a menu or keyboard step.
+- **Some Pro Tools track helpers:** `selectedTracks`, `trackDeselectAll`, `trackShowByName`, `trackScrollToView`, `trackOpenPlugin`. A track has to be on screen to be selected, muted or soloed. The track helpers that are supported haven't been run against Pro Tools yet; they use control titles collected from public SoundFlow scripts and may need label fixes.
 - **Other Pro Tools helpers:** `confirmationDialog`, `waitForNoModals`, `audioSuiteOpenPlugin`, `memoryLocationsGoto`, `selectionGet`, `mainCounterDoWithValue`. Use window lookups and menu steps.
 - **`sf.app.proTools`:** this uses Avid's scripting SDK, which SonicFlow doesn't connect to yet.
 - **Other gaps:**
   - Filters by `whoseValue` or `matches`, and two text filters on one collection.
   - `menuSelector`, right-click pop-ups, and `sf.ui.frontmostApp`.
   - Recursive file listing, and `sf.file` reads and writes.
-- **Nested lookups are flattened:** SonicFlow finds a control by role and label anywhere in its window, so `mainWindow.groups.first.buttons.whoseTitle.is("Solo").first` looks for any Solo button. Give the button's own title or description when a window has several.
+- **Looking inside a control found without a title:** `mainWindow.groups.first.buttons…` stops with advice, because SonicFlow can't tell which group is first the way SoundFlow does. Filter the outer control by title or description first, such as `groups.whoseTitle.is("Vocal - Audio Track ").first.buttons…`. Looking inside the second or later item of `allItems` stops the same way. The import lists these lines.
 
 All of these fail with a plain message naming the call.
