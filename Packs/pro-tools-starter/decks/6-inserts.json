@@ -18,6 +18,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:1.square",
       "commandID": "pt-open-insert-1"
     },
     {
@@ -32,6 +33,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:2.square",
       "commandID": "pt-open-insert-2"
     },
     {
@@ -46,6 +48,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:3.square",
       "commandID": "pt-open-insert-3"
     },
     {
@@ -60,6 +63,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:4.square",
       "commandID": "pt-open-insert-4"
     },
     {
@@ -74,6 +78,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:5.square",
       "commandID": "pt-open-insert-5"
     },
     {
@@ -88,6 +93,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:6.square",
       "commandID": "pt-open-insert-6"
     },
     {
@@ -102,6 +108,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:7.square",
       "commandID": "pt-open-insert-7"
     },
     {
@@ -116,6 +123,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:8.square",
       "commandID": "pt-open-insert-8"
     },
     {
@@ -130,6 +138,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:9.square",
       "commandID": "pt-open-insert-9"
     },
     {
@@ -144,6 +153,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:10.square",
       "commandID": "pt-open-insert-10"
     }
   ]

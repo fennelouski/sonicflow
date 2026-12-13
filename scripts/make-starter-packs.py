@@ -250,12 +250,42 @@ pro_tools += [
 pt_fixes = [{"app": PT, "versions": "<2024.10", "from": f"{w}plugin", "to": f"{w}plug-in",
              "note": "Pro Tools before 2024.10 spells it plug-in"} for w in ["", "multichannel ", "multi-mono "]]
 
+# SF Symbols for starter deck keys, by label. Names from SF Symbols 1 to 3, so they draw on macOS 14.
+# Lint checks deck icons in packs against Engine/SFSymbols.swift, which lists every name used here.
+ICONS = {
+    "Add locator": "flag", "Marker": "flag", "Add send": "arrow.turn.down.right", "Alt versions": "square.on.square",
+    "Arrangement record": "record.circle", "Record": "record.circle", "Record arm selected": "record.circle", "Record enable track": "record.circle",
+    "Bounce project": "square.and.arrow.down", "Bounce regions in place": "arrow.down.doc", "Bounce track in place": "arrow.down.doc",
+    "Click off": "metronome", "Click on or off": "metronome", "Metronome on or off": "metronome", "Count-in on or off": "timer",
+    "Color palette": "paintpalette", "Consolidate": "rectangle.compress.vertical", "Consolidate clip": "rectangle.compress.vertical",
+    "Create track stack": "square.stack.3d.up", "Cycle on or off": "repeat", "Loop on": "repeat", "Loop selection": "repeat",
+    "Duplicate": "plus.square.on.square", "Duplicate selection": "plus.square.on.square", "Duplicate track": "plus.square.on.square",
+    "Fade selection": "line.diagonal", "Grabber tool": "hand.raised", "Grid mode": "grid", "Heal separation": "bandage",
+    "Import audio": "square.and.arrow.down.on.square", "Import session data": "square.and.arrow.down.on.square",
+    "Input monitor selected": "headphones", "Insert MIDI track": "pianokeys", "New instrument track": "pianokeys",
+    "Insert audio track": "waveform", "New audio track": "waveform", "Join regions": "link",
+    "Mix or Edit window": "rectangle.2.swap", "Session or Arrangement": "rectangle.2.swap",
+    "Mute clip": "speaker.slash", "Mute selected track": "speaker.slash", "Mute selected tracks": "speaker.slash",
+    "New playlist": "list.bullet", "New stereo aux": "arrow.triangle.branch", "Route to bus": "arrow.triangle.branch", "New vocal track": "mic",
+    "Next track view": "chevron.right", "Previous track view": "chevron.left", "Normalize region gain": "speaker.wave.3",
+    "Play or stop": "playpause", "Print mix": "square.and.arrow.up", "Print stems": "square.stack", "Quantize": "squareshape.split.2x2",
+    "Quick punch": "bolt", "Save Live Set": "square.and.arrow.down", "Save project": "square.and.arrow.down", "Save session": "square.and.arrow.down",
+    "Save copy": "doc.on.doc", "Selector tool": "character.cursor.ibeam", "Send to RX": "wand.and.stars",
+    "Separate clip": "scissors", "Split at playhead": "scissors", "Split clip": "scissors", "Show editors": "square.and.pencil",
+    "Show mixer": "slider.vertical.3", "Shuffle mode": "shuffle", "Slip mode": "arrow.left.and.right", "Smart tool": "cursorarrow.rays",
+    "Solo selected track": "s.circle", "Solo selected tracks": "s.circle", "Spot mode": "scope", "Strip silence": "waveform.path",
+    "Track shorter": "arrow.down.right.and.arrow.up.left", "Track taller": "arrow.up.left.and.arrow.down.right", "Trim tool": "crop",
+    "Undo": "arrow.uturn.backward",
+    **{f"Open insert {n}": f"{n}.square" for n in range(1, 11)},
+}
+
 def deck(id, name, labels, rows=3, columns=4, parent=None, commands=None, app=PT, default=False):
     lookup = {c["name"]: c["id"] for c in (commands or pro_tools)}
     buttons = []
     for i, l in enumerate(labels):
         if l is None: continue
         b = {"id": f"{id}-{i}", "position": i, "label": l, "stateRules": []}
+        if l in ICONS: b["icon"] = "sf:" + ICONS[l]
         if l in lookup:
             b["commandID"] = lookup[l]
             b["stateRules"] = [{"key": f"command.{lookup[l]}.running", "equals": True, "color": "#1F3B35", "textColor": "#4FD1B5"}]
@@ -415,10 +445,11 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.7.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.7.1",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.7.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]},
         {"version": "1.7.0", "date": "2026-12-13", "notes": [
           "Edit modes (Shuffle, Slip, Spot, Grid) and edit tools (Smart, Selector, Grabber, Trim, Zoomer, Pencil, Scrubber), with a Tools deck.",
           "Track taller and shorter, and next and previous track view, on the selected tracks."]},
@@ -440,12 +471,12 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.1.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.1.1",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.1.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Logic Pro shows when it comes forward."]}]}, logic, logic_decks, logic_fixes)
-write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.1.0",
+      "changes": [{"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Logic Pro shows when it comes forward."]}]}, logic, logic_decks, logic_fixes)
+write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.1.1",
       "author": "SonicFlow", "description": "Arrangement, editing and export commands for Ableton Live 12, using its default shortcuts.",
       "permissions": [], "tags": ["arrangement", "editing", "export"],
-      "changes": [{"version": "1.1.0", "date": "2026-12-13", "notes": ["The Arrange deck is what Live shows when it comes forward."]}]}, live, live_decks)
+      "changes": [{"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Arrange deck is what Live shows when it comes forward."]}]}, live, live_decks)
 print("ok")

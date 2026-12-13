@@ -18,6 +18,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.and.arrow.up",
       "commandID": "pt-print-mix"
     },
     {
@@ -32,6 +33,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.stack",
       "commandID": "pt-print-stems"
     },
     {
@@ -46,6 +48,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.on.square",
       "commandID": "pt-alt-versions"
     },
     {
@@ -60,6 +63,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:arrow.triangle.branch",
       "commandID": "pt-route-bus"
     },
     {
@@ -74,6 +78,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:paintpalette",
       "commandID": "pt-color-tracks"
     },
     {
@@ -88,6 +93,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:arrow.turn.down.right",
       "commandID": "pt-add-send"
     },
     {
@@ -102,6 +108,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:repeat",
       "commandID": "pt-loop"
     },
     {
@@ -116,6 +123,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:metronome",
       "commandID": "pt-click"
     },
     {
@@ -130,6 +138,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:flag",
       "commandID": "pt-marker"
     },
     {
@@ -144,6 +153,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:wand.and.stars",
       "commandID": "pt-send-rx"
     },
     {
@@ -158,6 +168,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:doc.on.doc",
       "commandID": "pt-save-copy"
     },
     {
@@ -172,6 +183,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:playpause",
       "commandID": "pt-stop-all"
     }
   ]

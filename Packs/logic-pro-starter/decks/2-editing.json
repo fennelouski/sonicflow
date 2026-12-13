@@ -18,6 +18,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:scissors",
       "commandID": "logic-split"
     },
     {
@@ -32,6 +33,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:link",
       "commandID": "logic-join"
     },
     {
@@ -46,6 +48,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:squareshape.split.2x2",
       "commandID": "logic-quantize"
     },
     {
@@ -60,6 +63,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:speaker.wave.3",
       "commandID": "logic-normalize"
     },
     {
@@ -74,6 +78,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:arrow.down.doc",
       "commandID": "logic-bounce-regions"
     },
     {
@@ -88,6 +93,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:arrow.down.doc",
       "commandID": "logic-bounce-track"
     },
     {
@@ -102,6 +108,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.stack.3d.up",
       "commandID": "logic-track-stack"
     },
     {
@@ -116,6 +123,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:slider.vertical.3",
       "commandID": "logic-show-mixer"
     },
     {
@@ -130,6 +138,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.and.pencil",
       "commandID": "logic-show-editors"
     },
     {
@@ -144,6 +153,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.and.arrow.down",
       "commandID": "logic-bounce"
     },
     {
@@ -158,6 +168,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.and.arrow.down",
       "commandID": "logic-save"
     },
     {
@@ -172,6 +183,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:arrow.uturn.backward",
       "commandID": "logic-undo"
     }
   ]

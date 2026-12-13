@@ -18,6 +18,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:waveform",
       "commandID": "logic-new-audio-track"
     },
     {
@@ -32,6 +33,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:pianokeys",
       "commandID": "logic-new-instrument-track"
     },
     {
@@ -46,6 +48,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:record.circle",
       "commandID": "logic-record-enable"
     },
     {
@@ -60,6 +63,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:record.circle",
       "commandID": "logic-record"
     },
     {
@@ -74,6 +78,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:repeat",
       "commandID": "logic-cycle"
     },
     {
@@ -88,6 +93,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:metronome",
       "commandID": "logic-metronome"
     },
     {
@@ -102,6 +108,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:timer",
       "commandID": "logic-count-in"
     },
     {
@@ -116,6 +123,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:flag",
       "commandID": "logic-marker"
     },
     {
@@ -130,6 +138,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:s.circle",
       "commandID": "logic-solo"
     },
     {
@@ -144,6 +153,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:speaker.slash",
       "commandID": "logic-mute"
     },
     {
@@ -158,6 +168,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:plus.square.on.square",
       "commandID": "logic-duplicate-track"
     },
     {
@@ -172,6 +183,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:playpause",
       "commandID": "logic-play-stop"
     }
   ],

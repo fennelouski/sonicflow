@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Every key on the starter decks has an icon: an SF Symbol, drawn on the Stream Deck and on phones (Pro Tools starter 1.7.1, Logic Pro and Ableton Live starters 1.1.1). `sonicflow-cli lint` checks SF Symbol names in pack decks and suggests the right one for a typo.
 - New **Surfaces** screen: design a phone or tablet page with buttons, faders, labels and groups on a grid, for phone or tablet sizes, upright or landscape, blank or from a deck. Phones show it as a tab and scale it to fit. Faders pass `{{surfaceValue}}` and `{{surfaceValue127}}` and keep their position across phones. **Open on a device** shows a QR code that opens the surface. `sonicflow-cli lint` checks surface files.
 - Phones: a key's own colour no longer gets green text while it's active; the green outline shows it instead.
 - A Wake or device trigger can name a Stream Deck by serial number, to tell two of the same model apart.

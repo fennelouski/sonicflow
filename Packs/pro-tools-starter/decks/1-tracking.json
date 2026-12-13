@@ -18,6 +18,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:mic",
       "commandID": "01J8Z3K9Q2"
     },
     {
@@ -32,6 +33,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:arrow.triangle.branch",
       "commandID": "pt-new-stereo-aux"
     },
     {
@@ -46,6 +48,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:record.circle",
       "commandID": "pt-record-arm"
     },
     {
@@ -60,6 +63,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:bolt",
       "commandID": "pt-punch"
     },
     {
@@ -74,6 +78,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:list.bullet",
       "commandID": "pt-playlist-new"
     },
     {
@@ -88,6 +93,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:repeat",
       "commandID": "pt-loop"
     },
     {
@@ -102,6 +108,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:metronome",
       "commandID": "pt-click"
     },
     {
@@ -116,6 +123,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:flag",
       "commandID": "pt-marker"
     },
     {
@@ -130,6 +138,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:headphones",
       "commandID": "pt-input-monitor"
     },
     {
@@ -144,6 +153,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:s.circle",
       "commandID": "pt-solo-selected"
     },
     {
@@ -158,6 +168,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:speaker.slash",
       "commandID": "pt-mute-selected"
     },
     {
@@ -172,6 +183,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:playpause",
       "commandID": "pt-stop-all"
     }
   ],

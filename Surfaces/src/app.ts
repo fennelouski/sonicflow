@@ -436,6 +436,9 @@ const SYMBOL_GLYPHS: Record<string, string> = {
   'backward.end.fill': '⏮', 'forward.end.fill': '⏭', 'arrow.uturn.backward': '↶', 'arrow.uturn.forward': '↷', 'mic.fill': '🎙', mic: '🎙',
   'speaker.wave.2.fill': '🔊', 'speaker.slash.fill': '🔇', 'scissors': '✂', 'plus': '+', 'minus': '−', 'star.fill': '★', 'checkmark': '✓',
   'xmark': '✕', 'folder.fill': '📁', 'square.and.arrow.down': '⇩', 'square.and.arrow.up': '⇧', 'metronome': '♩', 'repeat': '⟳',
+  playpause: '⏯', flag: '⚑', 'speaker.slash': '🔇', 'chevron.right': '›', 'chevron.left': '‹',
+  'arrow.left.and.right': '↔', shuffle: '⇄', link: '🔗', bolt: '⚡', 'hand.raised': '✋', pianokeys: '🎹', headphones: '🎧', timer: '⏱',
+  'doc.on.doc': '⧉', crop: '⌗', 'wand.and.stars': '✦', 'paintpalette': '🎨', 'list.bullet': '☰', 'slider.vertical.3': '☷',
 };
 
 function iconFor(icon: string | undefined): Child {

@@ -1,0 +1,26 @@
+import Foundation
+
+/// SF Symbol names that SonicFlow knows draw on macOS 14: every symbol the starter packs use, and common ones.
+/// Lint checks `sf:` icons in packs against this list to catch misspellings, which would otherwise show as a blank key
+/// only on a Mac. A name missing here may still exist; check it in Apple's SF Symbols app and add it.
+public enum SFSymbols {
+    public static let known: Set<String> = [
+    "1.square", "10.square", "2.square", "3.square", "4.square", "5.square", "6.square", "7.square", "8.square", "9.square",
+    "arrow.down.doc", "arrow.down.right.and.arrow.up.left", "arrow.left.and.right", "arrow.triangle.branch", "arrow.turn.down.right",
+    "arrow.up.left.and.arrow.down.right", "arrow.uturn.backward", "arrow.uturn.forward", "backward.end.fill", "bandage", "bell", "bolt",
+    "character.cursor.ibeam", "checkmark", "chevron.left", "chevron.right", "crop", "cursorarrow.rays", "doc.on.doc", "eye", "eye.slash",
+    "flag", "folder", "folder.fill", "forward.end.fill", "gearshape", "grid", "hand.point.up.left", "hand.raised", "headphones",
+    "line.diagonal", "link", "list.bullet", "lock", "lock.open", "magnifyingglass", "metronome", "mic", "mic.fill", "minus", "music.note",
+    "music.note.list", "paintpalette", "pause", "pause.fill", "pencil", "pianokeys", "play", "play.fill", "playpause", "plus",
+    "plus.square.on.square", "record.circle", "record.circle.fill", "rectangle.2.swap", "rectangle.compress.vertical", "repeat",
+    "s.circle", "scissors", "scope", "shuffle", "slider.horizontal.3", "slider.vertical.3", "speaker.slash", "speaker.slash.fill",
+    "speaker.wave.2.fill", "speaker.wave.3", "square.and.arrow.down", "square.and.arrow.down.on.square", "square.and.arrow.up",
+    "square.and.pencil", "square.on.square", "square.stack", "square.stack.3d.up", "squareshape.split.2x2", "star", "star.fill", "stop",
+    "stop.fill", "timer", "trash", "tuningfork", "wand.and.stars", "waveform", "waveform.circle", "waveform.path", "xmark"
+    ]
+
+    /// The closest known name, for "did you mean".
+    public static func suggestion(for name: String) -> String? {
+        known.map { ($0, ScriptCheck.distance(name, $0)) }.filter { $0.1 <= max(2, name.count / 4) }.min { $0.1 < $1.1 }?.0
+    }
+}

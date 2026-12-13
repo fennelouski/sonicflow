@@ -18,6 +18,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:waveform",
       "commandID": "live-audio-track"
     },
     {
@@ -32,6 +33,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:pianokeys",
       "commandID": "live-midi-track"
     },
     {
@@ -46,6 +48,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:record.circle",
       "commandID": "live-record"
     },
     {
@@ -60,6 +63,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:metronome",
       "commandID": "live-metronome"
     },
     {
@@ -74,6 +78,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:scissors",
       "commandID": "live-split"
     },
     {
@@ -88,6 +93,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:rectangle.compress.vertical",
       "commandID": "live-consolidate"
     },
     {
@@ -102,6 +108,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:plus.square.on.square",
       "commandID": "live-duplicate"
     },
     {
@@ -116,6 +123,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:repeat",
       "commandID": "live-loop-selection"
     },
     {
@@ -130,6 +138,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:flag",
       "commandID": "live-locator"
     },
     {
@@ -144,6 +153,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:rectangle.2.swap",
       "commandID": "live-toggle-view"
     },
     {
@@ -158,6 +168,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.and.arrow.down",
       "commandID": "live-save"
     },
     {
@@ -172,6 +183,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:arrow.uturn.backward",
       "commandID": "live-undo"
     }
   ],

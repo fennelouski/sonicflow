@@ -18,6 +18,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:shuffle",
       "commandID": "pt-mode-shuffle"
     },
     {
@@ -32,6 +33,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:arrow.left.and.right",
       "commandID": "pt-mode-slip"
     },
     {
@@ -46,6 +48,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:scope",
       "commandID": "pt-mode-spot"
     },
     {
@@ -60,6 +63,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:grid",
       "commandID": "pt-mode-grid"
     },
     {
@@ -74,6 +78,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:cursorarrow.rays",
       "commandID": "pt-tool-smart"
     },
     {
@@ -88,6 +93,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:character.cursor.ibeam",
       "commandID": "pt-tool-selector"
     },
     {
@@ -102,6 +108,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:hand.raised",
       "commandID": "pt-tool-grabber"
     },
     {
@@ -116,6 +123,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:crop",
       "commandID": "pt-tool-trim"
     },
     {
@@ -130,6 +138,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:chevron.left",
       "commandID": "pt-track-view-previous"
     },
     {
@@ -144,6 +153,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:chevron.right",
       "commandID": "pt-track-view-next"
     },
     {
@@ -158,6 +168,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:arrow.down.right.and.arrow.up.left",
       "commandID": "pt-track-shorter"
     },
     {
@@ -172,6 +183,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:arrow.up.left.and.arrow.down.right",
       "commandID": "pt-track-taller"
     }
   ]

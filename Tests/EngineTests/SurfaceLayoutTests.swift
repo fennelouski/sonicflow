@@ -119,3 +119,23 @@ final class SurfaceLayoutTests: XCTestCase {
         XCTAssertEqual(gate.submit("f", 0.4, now: t0.addingTimeInterval(0.5)), .runNow)
     }
 }
+
+final class SFSymbolTests: XCTestCase {
+    func testEveryStarterDeckKeyHasAKnownSymbol() throws {
+        let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
+        var keys = 0
+        for pack in try FileManager.default.contentsOfDirectory(at: packs, includingPropertiesForKeys: nil) {
+            for file in Library.files(in: pack.appendingPathComponent("decks"), ext: ["json"]) {
+                let deck = try JSONDecoder().decode(Deck.self, from: Data(contentsOf: file))
+                for b in deck.buttons {
+                    keys += 1
+                    let icon = try XCTUnwrap(b.icon, "\(file.lastPathComponent): \(b.label) has no icon")
+                    XCTAssertTrue(icon.hasPrefix("sf:") && SFSymbols.known.contains(String(icon.dropFirst(3))), "\(b.label): \(icon)")
+                }
+            }
+        }
+        XCTAssertGreaterThan(keys, 80)
+        XCTAssertEqual(SFSymbols.suggestion(for: "metronom"), "metronome")
+        XCTAssertNil(SFSymbols.suggestion(for: "completely.different.thing"))
+    }
+}

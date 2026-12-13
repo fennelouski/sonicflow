@@ -18,6 +18,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.and.arrow.up",
       "commandID": "pt-print-mix"
     },
     {
@@ -32,6 +33,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.stack",
       "commandID": "pt-print-stems"
     },
     {
@@ -46,6 +48,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.on.square",
       "commandID": "pt-alt-versions"
     },
     {
@@ -60,6 +63,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:doc.on.doc",
       "commandID": "pt-save-copy"
     },
     {
@@ -74,6 +78,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.and.arrow.down",
       "commandID": "pt-save"
     },
     {
@@ -88,6 +93,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.and.arrow.down.on.square",
       "commandID": "pt-import-audio"
     },
     {
@@ -102,6 +108,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:square.and.arrow.down.on.square",
       "commandID": "pt-import-session-data"
     },
     {
@@ -116,6 +123,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:rectangle.2.swap",
       "commandID": "pt-mix-edit"
     },
     {
@@ -130,6 +138,7 @@
           "textColor": "#4FD1B5"
         }
       ],
+      "icon": "sf:playpause",
       "commandID": "pt-stop-all"
     }
   ]

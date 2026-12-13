@@ -216,6 +216,16 @@ case "lint":
                     }
                     if !seen.insert(b.position).inserted { print("\(f.lastPathComponent): two keys are at position \(b.position + 1)."); problems += 1 }
                 }
+                // In a pack, an SF Symbol name must be one SonicFlow knows, so a typo doesn't ship as a blank key.
+                let inPack = FileManager.default.fileExists(atPath: f.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("pack.json").path)
+                for b in d.buttons where inPack {
+                    guard let icon = b.icon, icon.hasPrefix("sf:") else { continue }
+                    let name = String(icon.dropFirst(3))
+                    if !SFSymbols.known.contains(name) {
+                        let hint = SFSymbols.suggestion(for: name).map { " Did you mean sf:\($0)?" } ?? " Check the name in Apple's SF Symbols app, then add it to Engine/SFSymbols.swift."
+                        print("\(f.lastPathComponent): key \(b.label) has icon \(icon), which isn't a symbol SonicFlow knows.\(hint)"); problems += 1
+                    }
+                }
             } catch {
                 let why: String
                 switch error as? DecodingError {
