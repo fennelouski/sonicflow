@@ -34,6 +34,7 @@ Commands:
   import-soundflow <file> [--name NAME]
                              Make a script command from a SoundFlow script and list calls that won't run yet
   actions [--markdown]       List every built-in action and its settings
+  to-script <command ID>     Print a macro as a script that runs the same steps
   compatibility [packs dir]  Print the compatibility table for a folder of packs (default: ./Packs)
 
 Options:
@@ -240,6 +241,11 @@ case "compatibility":
     let info = Compatibility.load(packsIn: dir)
     if info.isEmpty { fail("No packs found in \(dir.path).") }
     print(Compatibility.markdown(info), terminator: "")
+
+case "to-script":
+    guard let id = args.dropFirst().first, let c = workspace.library.command(id) else { fail("Give the ID of a command in your library.") }
+    guard case .macro = c.kind else { fail("\(c.name) is already a script.") }
+    print(MacroToScript.convert(c), terminator: "")
 
 case "report":
     let recent = workspace.runLog.recent(limit: 500)

@@ -326,6 +326,10 @@ struct CommandEditor: View {
                     }
                 }
                 Button("Add keyboard shortcut…") { addingShortcut = true }
+                if case .macro = command.kind {
+                    Divider()
+                    Button("Make a script copy") { makeScriptCopy() }
+                }
                 if model.library.needsReview(command) { Button("Approve shell and AppleScript steps") { try? model.library.approve(command); model.reload() } }
             } label: { Text("Test") }.menuStyle(.borderlessButton).fixedSize()
             Button { runNow() } label: { Label("Run", systemImage: "play.fill") }.buttonStyle(.pbPrimary).keyboardShortcut("r")
@@ -364,6 +368,19 @@ struct CommandEditor: View {
         let layer = model.library.decks[d.id]?.layer ?? .personal
         if case .pack = layer { model.save(d, layer: .personal) } else { model.save(d, layer: layer) }
         added = "Added to \(deck.name), key \(pos + 1)."
+    }
+
+    /// A new personal command that runs the same steps as a script. This macro stays as it is.
+    func makeScriptCopy() {
+        var copy = command
+        copy.id = IDGenerator.make()
+        copy.name = command.name + " (script)"
+        copy.kind = .script(source: MacroToScript.convert(command))
+        copy.steps = []
+        copy.version = 1
+        model.save(copy)
+        model.selectedCommandID = copy.id
+        model.toast = "Made \(copy.name). The macro is unchanged."
     }
 
     func save() {

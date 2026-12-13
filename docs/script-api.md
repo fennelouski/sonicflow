@@ -53,3 +53,7 @@ Packs that use `shell`, `appleScript` or the network are reviewed once before th
 Each call shows up in the run log as a step, so a script failure reads like a macro failure: which call, what it was looking for, and why it stopped.
 
 Scripts written for SoundFlow's `sf` API also run. See [SoundFlow scripts](soundflow-scripts.md).
+
+## From a macro
+
+A macro's **Test** menu has **Make a script copy**: a new command that runs the same steps as a script, so you can add loops, conditions and your own logic. The macro stays as it is. Common steps become readable lines such as `await keys.press("cmd+s")` or `await app("com.avid.ProTools").menu("Track", "New...").click()`; steps with retries, timeouts or other settings become `await action("ui.setValue", {...})` with every setting kept. `{{name}}` values work as before, and step notes become comments.
