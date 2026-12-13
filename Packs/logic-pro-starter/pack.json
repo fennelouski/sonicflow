@@ -3,7 +3,7 @@
   "id": "logic-pro-starter",
   "name": "Logic Pro starter",
   "app": "com.apple.logic10",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "SonicFlow",
   "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
   "permissions": []

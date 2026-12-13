@@ -143,6 +143,10 @@ struct DecksScreen: View {
                     FieldLabel("Only in windows named")
                     PBTextField("Any window, or such as Mix: *", text: Binding(get: { deck.wrappedValue.window ?? "" }, set: { deck.wrappedValue.window = $0.isEmpty ? nil : $0 })).frame(width: 200)
                 }
+                if (deck.wrappedValue.window ?? "").isEmpty {
+                    Toggle("App's default deck", isOn: Binding(get: { deck.wrappedValue.isAppDefault == true }, set: { deck.wrappedValue.isAppDefault = $0 ? true : nil }))
+                        .toggleStyle(.checkbox).font(p.ui(13)).foregroundStyle(p.text).padding(.top, 18)
+                }
             }
             VStack(alignment: .leading, spacing: 6) {
                 FieldLabel("Opens from")

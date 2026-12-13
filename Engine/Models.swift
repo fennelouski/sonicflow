@@ -13,6 +13,8 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
     public var app: String?
     /// With `app`: only when the focused window's title matches, such as `Mix: *`. Takes `*` and `?` wildcards.
     public var window: String?
+    /// With `app`: the deck to show when the app comes forward, if it has several without a window.
+    public var isAppDefault: Bool?
     public var buttons: [DeckButton]
     /// Set on sub-decks: the deck that opens this one. A back button is added automatically on hardware.
     public var parentID: String?
@@ -35,7 +37,9 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
         if let title = windowTitle, let d = mine.first(where: { d in d.window.map { !$0.isEmpty && Wildcard.matches($0, title) } ?? false }) {
             return d
         }
-        return windowOnly ? nil : mine.first { ($0.window ?? "").isEmpty }
+        if windowOnly { return nil }
+        let plain = mine.filter { ($0.window ?? "").isEmpty }
+        return plain.first { $0.isAppDefault == true } ?? plain.first
     }
 
     public func dial(_ index: Int) -> DeckDial? { dials?.first { $0.index == index } }

@@ -174,5 +174,6 @@
       ],
       "commandID": "pt-stop-all"
     }
-  ]
+  ],
+  "isAppDefault": true
 }

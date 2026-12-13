@@ -76,6 +76,9 @@ final class TargetAndDeckTests: XCTestCase {
         XCTAssertNil(Deck.forContext(all, bundleID: pt, windowTitle: "Bounce Mix", windowOnly: true), "a dialog keeps the deck")
         XCTAssertEqual(Deck.forContext(all, bundleID: pt, windowTitle: "Mix: Song", windowOnly: true)?.id, "M")
         XCTAssertNil(Deck.forContext(all, bundleID: "com.apple.finder", windowTitle: nil))
+        var tracking = Deck(id: "T", name: "Tracking", app: pt); tracking.isAppDefault = true
+        XCTAssertEqual(Deck.forContext(all + [tracking], bundleID: pt, windowTitle: "Bounce Mix")?.id, "T", "the app's default beats name order")
+        XCTAssertEqual(Deck.forContext(all + [tracking], bundleID: pt, windowTitle: "Mix: Song")?.id, "M", "a window match still wins")
         let old = try? JSONDecoder().decode(Deck.self, from: Data(#"{"schemaVersion":1,"id":"X","name":"x","rows":1,"columns":1,"buttons":[]}"#.utf8))
         XCTAssertNotNil(old, "older files have no window")
     }

@@ -174,5 +174,6 @@
       ],
       "commandID": "logic-play-stop"
     }
-  ]
+  ],
+  "isAppDefault": true
 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A deck can be its app's default, shown when the app comes forward. The starter packs mark their first deck (Tracking, or Arrange in Live).
 - Packs can suggest keyboard shortcuts, off until you turn the set on under Triggers. The Pro Tools starter's set maps 1 to 0 to Open insert 1 to 10 in the Edit window. Lint checks pack shortcuts.
 - Decks can follow the focused window as well as the app, such as one deck for Pro Tools' Edit window and another for its Mix window.
 - Decks: drag a command from the list beside the grid onto a key. The key takes the command's name and lights while it runs.

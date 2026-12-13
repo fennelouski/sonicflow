@@ -150,7 +150,7 @@ if (!track) throw new Error("Select a track first.");
 track.buttons.whoseTitle.is("Insert Assignment {slot}").first.elementClick();
 """))
 
-def deck(id, name, labels, rows=3, columns=4, parent=None, commands=None, app=PT):
+def deck(id, name, labels, rows=3, columns=4, parent=None, commands=None, app=PT, default=False):
     lookup = {c["name"]: c["id"] for c in (commands or pro_tools)}
     buttons = []
     for i, l in enumerate(labels):
@@ -162,6 +162,7 @@ def deck(id, name, labels, rows=3, columns=4, parent=None, commands=None, app=PT
         buttons.append(b)
     d = {"schemaVersion": 1, "id": id, "name": name, "rows": rows, "columns": columns, "app": app, "buttons": buttons}
     if parent: d["parentID"] = parent
+    if default: d["isAppDefault"] = True
     return d
 
 def dials(d, specs):
@@ -305,21 +306,23 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
     if decks:
         os.makedirs(os.path.join(base, "decks"))
         for fname, d in decks:
+            # The first deck of each pack is what its app shows when it comes forward.
+            if fname.startswith("1-"): d["isAppDefault"] = True
             with open(os.path.join(base, "decks", fname + ".json"), "w") as f: json.dump(d, f, indent=2); f.write("\n")
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.2.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.3.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       # Like SoundFlow's default keys: 1-0 open inserts 1-10 on the selected track. Off until turned on in Triggers.
       "shortcuts": [{"key": str(n % 10), "commandID": f"pt-open-insert-{n}", "window": "Edit: *"} for n in range(1, 11)]},
       pro_tools, decks)
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.0.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.1.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": []}, logic, logic_decks, logic_fixes)
-write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.0.0",
+write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.1.0",
       "author": "SonicFlow", "description": "Arrangement, editing and export commands for Ableton Live 12, using its default shortcuts.",
       "permissions": []}, live, live_decks)
 print("ok")
