@@ -360,3 +360,139 @@ everything is committed locally.
   for macOS.
 - As before: the Ableton bundle ID, Logic's exact menu titles, and every
   Pro Tools shortcut.
+
+## Round 4 — Sunday 13 December 2026
+
+Started at 13:56 UTC, from the 13:41 scheduled start; round 3 was still
+finishing. No GitHub repository showed up in repo access, so everything is
+committed locally.
+
+### Done
+- **Pro Tools track helpers (build list item 1):**
+  - Targets gain `within`, which searches only inside a control whose label
+    matches, such as `Lead Vox - * Track`. The search rule sits in a portable
+    `TreeSearch` with tests; the Mac finder uses it.
+  - `ui.click` can click with the pointer while holding keys (`modifiers`),
+    at a point measured from the top-left corner (`offsetX`/`offsetY`).
+    The research notes say Pro Tools ignores held keys on a plain press, and
+    that pressing a track name opens Rename.
+  - In SoundFlow scripts:
+    - Track helpers: `visibleTrackNames`, `trackNames` (visible tracks only),
+      `selectedTrackNames`, `selectedTrack`, `selectedTrackHeaders`,
+      `selectedTrackCount`, `trackGetByName`, `trackSelectByName`,
+      `trackSetMuteByName`, `trackSetSoloByName`.
+    - On a track: `trackSelect`, `titleButton`, `muteButton`, `soloButton`,
+      `isMuted`, `isSoloed`.
+    - Names come from the Edit window's track headers. Selection comes from
+      Track List rows titled "Selected. …".
+    - `mouseClickElement` now passes `isShift`/`isCommand`/… and
+      `relativePosition`.
+  - **The comparison's most urgent finding is fixed.** A control's own
+    collections now search inside it. Before, `track.buttons…Solo` could
+    press Solo on the wrong track. Looking inside a control found without a
+    title, or inside the second or later item of `allItems`, now stops with
+    advice instead of searching the whole window, and the import flags those
+    lines.
+- **Pro Tools starter 1.2.0:**
+  - Open insert 1 to 10 opens a plug-in on the selected track, with an
+    Inserts deck. These are the pack's first script commands; the generator
+    now writes `.js` commands.
+- **Shortcut sets in packs (comparison item 3):**
+  - `pack.json` gains `shortcuts`. Triggers > Shortcuts from packs turns a
+    set on as ordinary triggers, skipping keys already used there, and off
+    again.
+  - The Pro Tools set maps 1 to 0 to Open insert 1 to 10 in the Edit
+    window, like SoundFlow's defaults.
+  - Lint checks that each shortcut parses and names a command in its pack.
+    Lint also says "1 problem" now, not "1 problems".
+- **Design iteration:**
+  - Decks can follow the focused window, so Pro Tools' Edit and Mix windows
+    can have different decks. Dialogs don't flip the deck, and the rule is
+    tested (`Deck.forContext`).
+  - Commands can now be dragged from a list onto deck keys. The migration
+    guide already said you could; before this, a drop only swapped keys.
+- **Marketing page:**
+  - Dropped "Apple silicon and Intel": `scripts/build-app.sh` makes a
+    single-architecture build.
+  - Source row: "To be published at release; license not chosen yet".
+  - The Stream Deck FAQ says it's untested on hardware and that there's no
+    Pedal, Neo or Studio support.
+  - Script claims say "built to run unchanged; not yet tried on a Mac", and
+    the track-helper wording is updated.
+  - SoundFlow's per-plan rows point at its plans instead of guessing.
+  - The packs page says what will ship and lists every command in each
+    pack.
+  - The shortcuts doc gets a real description.
+  - New site tests cover each of these.
+- **Comparison (task 5):** a subagent compared the build with soundflow.org
+  (home, pricing, docs, Stream Deck setup, system requirements, store,
+  keyboard triggers, pinning). Its build list is folded in below.
+- **Checks at the end of the round:**
+  - `swift build` ok; `swift test` 148 tests, 0 failures. The test host's
+    lock warnings are fixed, so test builds are warning-free.
+  - 125 pack files lint clean, and `docs/actions.md` matches the catalog.
+  - Node: the script prelude and SoundFlow compatibility tests pass. They
+    include the track helpers, scoped lookups and the pack's own insert
+    script.
+  - The site, site layout (16 pages at 390px) and surface e2e tests pass.
+    The e2e now expects the Inserts deck tab.
+  - Every file under App, Actions/Mac, Triggers/Mac and ScriptAPI passes
+    `swiftc -parse`.
+
+### Next round: prioritized build list
+1. **"Check my Pro Tools" setup step (M).** Replace the Finder test.
+   Detect Pro Tools and its version, warn if its menus aren't English (as
+   SoundFlow also requires), dry-run the pack and show what was and wasn't
+   found, then run one harmless command.
+2. **Plain-deck choice per app (S).** When an app has several decks with
+   no window name, the one shown follows name order (Pro Tools: Delivery).
+   Let one deck be marked as the app's default, and make Tracking the
+   default in the Pro Tools pack.
+3. **Stream Deck setup like SoundFlow's (S).** Offer to quit Elgato's app,
+   with a note on login items. Name each device so you can tell them apart,
+   and set brightness.
+4. **Pro Tools 2024.10 label fixes (S).** The Plug-in/Plugin rename and the
+   input monitor title. Inserts by plug-in name now have a way in through
+   `within`.
+5. **More Pro Tools helpers (M).** `trackDeselectAll`, `trackScrollToView`,
+   `waitForNoModals` (27 forum topics), memory locations.
+6. **Bigger Pro Tools library (L).** It's 57 commands against SoundFlow's
+   1,700+. Next: memory locations 1–9, named track-creation presets, clip
+   gain, AudioSuite, playlists.
+7. **"Will my SoundFlow script run?" checker on the site (S/M).** Export
+   the import report's rules as JSON at build time and check pasted scripts
+   in the browser, with nothing uploaded.
+8. **Universal build (S, needs a Mac).** Build for both architectures in
+   `scripts/build-app.sh`, then put the Apple silicon and Intel claim back.
+9. **More Stream Deck models (S, needs hardware).** Pedal, Mini mk2, Neo.
+   Use USB IDs from a reliable source, not guesses.
+10. **Live DAW state on keys (L)**, surface designer, macro recorder.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`, which includes `/packs/index.json` when CI builds it.
+- A public GitHub repository; then set `projectURL`.
+- Choose a license and add `LICENSE`; set `license`. Only then does the
+  site say "open source".
+- An Apple Developer ID ($99/year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`.
+- Build and test on a real Mac first, including a universal build.
+  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
+  been syntax-checked.
+- Before publishing, re-check the SoundFlow comparison rows on soundflow.org
+  by eye. Which plan includes Stream Deck and own scripts couldn't be
+  confirmed from page text.
+
+### Unverified
+- All the new Pro Tools titles are untested in Pro Tools. They come from
+  forum scripts (`docs/research/pro-tools-ax.md`):
+  - track headers `<name> - <Type> Track `;
+  - the Track List rows "Selected. …";
+  - "Insert Assignment A"–"J";
+  - "on state" for Mute and Solo.
+- Whether a pointer click with held keys reaches Pro Tools as the research
+  says.
+- The one-second focused-window poll's cost on the main thread. It uses a
+  0.25 s Accessibility timeout.
+- As before: round 3's Bounce and New Tracks fields, the Ableton bundle ID,
+  Logic's menu titles, and every Pro Tools shortcut.
