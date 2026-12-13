@@ -34,6 +34,7 @@ Commands:
   import-soundflow <file> [--name NAME]
                              Make a script command from a SoundFlow script and list calls that won't run yet
   actions [--markdown]       List every built-in action and its settings
+  compatibility [packs dir]  Print the compatibility table for a folder of packs (default: ./Packs)
 
 Options:
   --library <path>           Library folder (default: \(Library.defaultRoot.path))
@@ -233,6 +234,12 @@ case "log":
         print("\(f.string(from: r.startedAt))  \(r.status.rawValue.padding(toLength: 16, withPad: " ", startingAt: 0)) \(r.commandName)  \(r.headline)\(r.trigger.map { "  via \($0)" } ?? "")")
         if let fl = r.failure { print("    \(fl.message)") }
     }
+
+case "compatibility":
+    let dir = URL(fileURLWithPath: args.dropFirst().first { !$0.hasPrefix("--") } ?? "Packs")
+    let info = Compatibility.load(packsIn: dir)
+    if info.isEmpty { fail("No packs found in \(dir.path).") }
+    print(Compatibility.markdown(info), terminator: "")
 
 case "report":
     let recent = workspace.runLog.recent(limit: 500)

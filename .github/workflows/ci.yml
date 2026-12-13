@@ -55,6 +55,8 @@ jobs:
           swift build --product sonicflow-cli
           .build/debug/sonicflow-cli actions --markdown > /tmp/actions.md
           diff -u docs/actions.md /tmp/actions.md
+          .build/debug/sonicflow-cli compatibility Packs > /tmp/compatibility.md
+          diff -u docs/compatibility.md /tmp/compatibility.md
       - name: Lint starter packs
         run: .build/debug/sonicflow-cli lint Packs
       - name: Phone surface end-to-end

@@ -1,0 +1,22 @@
+# Compatibility
+
+Which apps each starter pack drives, and the renamed menu items and controls it knows about. This page is made from the packs themselves.
+
+**No pack has been tried in SonicFlow on a real Mac yet.** Commands were written from each app's menus and documentation. Run **Troubleshooting > Run update check** to see what works with your version: it looks for every menu item and control without clicking anything.
+
+| Pack | App | Pack version | Commands | Renamed labels it knows | Tried on a real Mac |
+| --- | --- | --- | --- | --- | --- |
+| Ableton Live starter | Ableton Live | 1.1.0 | 22 | 0 | Not yet |
+| Logic Pro starter | Logic Pro | 1.1.0 | 28 | 1 | Not yet |
+| Pro Tools starter | Pro Tools | 1.3.0 | 57 | 0 | Not yet |
+| Studio utilities | Finder and the system | 1.0.0 | 4 | 0 | Not yet |
+
+## Renamed labels
+
+When an app renames a menu item or control, a pack's `fixes.json` maps the old name to the new one for the versions that use it. See [Making packs](packs.md#renamed-labels).
+
+**Logic Pro starter**
+
+- Logic Pro <12: “Bounce or Join” is “Bounce and Join”. Logic Pro 11 calls this submenu Bounce and Join.
+
+Something not working with your version? Copy the run's report from the run log and include your app's version.
