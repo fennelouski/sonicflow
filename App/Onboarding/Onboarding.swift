@@ -332,18 +332,22 @@ struct TourStep: View {
                 }
             }
             HStack {
-                Button("Run Say hello") {
-                    model.run("util-hello", trigger: "Tour")
+                Button("Open my home folder") {
+                    model.run(firstCommand, trigger: "Tour")
                     ran = true
-                }.buttonStyle(.pb).disabled(model.library.command("util-hello") == nil)
+                }.buttonStyle(.pb).disabled(model.library.command(firstCommand) == nil)
                 Spacer()
                 Button("Open the library") { done() }.buttonStyle(.pbPrimary)
             }
         }
     }
 
+    /// A safe first run that proves Accessibility works. Falls back to the log-only command if the
+    /// Finder test isn't installed.
+    var firstCommand: String { model.library.command("util-finder-test") != nil ? "util-finder-test" : "util-hello" }
+
     var tourItems: [(String, String)] {
-        [("Run a command", "Press Run Say hello. It writes a line to the run log."),
+        [("Run a command", "Press Open my home folder. SonicFlow clicks Finder's Go menu for you, the same way commands click menus in your DAW. If it can't, the run log says why."),
          ("Open the palette", "Press \(KeyChord(parsing: model.prefs.paletteHotkey)?.display ?? "Ctrl Opt Space") in any app and type part of a command name."),
          ("Put it on a deck", "Decks hold buttons for Stream Deck, the menu bar and your phone."),
          ("Stop everything", "\(KeyChord(parsing: model.prefs.panicKey)?.display ?? "Ctrl Opt Cmd .") stops every running command and releases held keys.")]

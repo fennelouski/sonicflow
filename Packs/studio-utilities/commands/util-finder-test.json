@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "util-finder-test",
+  "name": "Open my home folder",
+  "app": "com.apple.finder",
+  "version": 1,
+  "tags": [
+    "test"
+  ],
+  "steps": [
+    {
+      "action": "app.activate",
+      "app": "com.apple.finder"
+    },
+    {
+      "action": "menu.click",
+      "app": "com.apple.finder",
+      "path": [
+        "Go",
+        "Home"
+      ]
+    },
+    {
+      "action": "wait.time",
+      "ms": 300
+    },
+    {
+      "action": "system.log",
+      "message": "SonicFlow clicked Finder's Go menu. Commands drive your DAW the same way."
+    }
+  ],
+  "onError": "stop",
+  "description": "Clicks Go > Home in Finder, the same way commands click menus in your DAW. A safe first run that checks Accessibility permission."
+}

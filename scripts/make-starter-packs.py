@@ -100,6 +100,13 @@ utilities = [
          "else": [{"action": "system.log", "message": "Nothing to archive."}]}], app=None, tags=["delivery"]),
     cmd("util-hello", "Say hello", [{"action": "system.log", "message": "Hello from {{room}}"}, {"action": "wait.time", "ms": 400}],
         app=None, tags=["test"], desc="A harmless command for checking that a surface or trigger works."),
+    cmd("util-finder-test", "Open my home folder", [
+            {"action": "app.activate", "app": "com.apple.finder"},
+            {"action": "menu.click", "app": "com.apple.finder", "path": ["Go", "Home"]},
+            {"action": "wait.time", "ms": 300},
+            {"action": "system.log", "message": "SonicFlow clicked Finder's Go menu. Commands drive your DAW the same way."}],
+        app="com.apple.finder", tags=["test"],
+        desc="Clicks Go > Home in Finder, the same way commands click menus in your DAW. A safe first run that checks Accessibility permission."),
 ]
 
 def write(pack_id, manifest, commands, decks=()):
