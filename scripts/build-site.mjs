@@ -136,7 +136,7 @@ function footer(rootPrefix) {
     : `${esc(appName)} is free. Its source will be published; the license is being chosen.`;
   return `<footer style="border-top:1px solid #33373D"><div class="w wrap" style="padding:28px 24px;gap:24px;justify-content:space-between">
 <span class="s">${license}</span>
-<nav class="w" aria-label="Footer" style="gap:20px"><a href="${rootPrefix}docs/index.html">Docs</a><a href="${rootPrefix}packs.html">Packs</a><a href="${rootPrefix}changelog.html">Changelog</a><a href="${rootPrefix}privacy.html">Privacy</a></nav>
+<nav class="w" aria-label="Footer" style="gap:20px"><a href="${rootPrefix}docs/index.html">Docs</a><a href="${rootPrefix}packs.html">Packs</a><a href="${rootPrefix}check.html">Script check</a><a href="${rootPrefix}changelog.html">Changelog</a><a href="${rootPrefix}privacy.html">Privacy</a></nav>
 </div></footer>`;
 }
 
@@ -257,6 +257,68 @@ function prosePage(file, title, rel, description) {
   return page({ title, rootPrefix, rel, description, body: `<div class="wrap" style="padding:56px 24px 72px"><article class="prose">${markdown(subst(fs.readFileSync(file, 'utf8')))}</article></div>` });
 }
 
+// MARK: Script check
+
+// The same rules the app's SoundFlow import uses, read from its source so the two can't drift.
+export function soundflowRules() {
+  const src = fs.readFileSync(path.join(root, 'Engine/SoundFlowScript.swift'), 'utf8');
+  const str = (q) => JSON.parse(`"${q}"`);
+  const messages = {};
+  for (const m of src.matchAll(/let (\w+) = "((?:[^"\\]|\\.)*)"/g)) messages[m[1]] = str(m[2]);
+  const missing = [];
+  for (const m of src.matchAll(/for n in \[([^\]]+)\] \{ m\[n\] = (\w+) \}/g)) {
+    for (const n of m[1].match(/"[^"]+"/g)) missing.push([JSON.parse(n), messages[m[2]]]);
+  }
+  missing.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const extra = [...src.matchAll(/\(#"(.+?)"#,\s*"((?:[^"\\]|\\.)*)"\)/g)].map((m) => [m[1], str(m[2])]);
+  const looks = (src.match(/func looksLikeSoundFlow[\s\S]*?range\(of: #"(.+?)"#/) || [])[1];
+  if (!missing.length || !extra.length || !looks || missing.some(([, why]) => !why)) throw new Error('Could not read the SoundFlow rules from Engine/SoundFlowScript.swift');
+  return { missing, extra, looks };
+}
+
+// Runs in the browser. Mirrors SoundFlowScript.report line for line.
+function checkScript(rules, source) {
+  const out = [];
+  source.split('\n').forEach((line, i) => {
+    const code = line.split('//')[0];
+    const notes = [];
+    for (const [name, why] of rules.missing) if (new RegExp('\\.' + name + '\\b').test(code)) notes.push(name + ': ' + why);
+    for (const [pattern, why] of rules.extra) if (new RegExp(pattern).test(code)) notes.push(why);
+    for (const n of notes) out.push({ line: i + 1, note: n });
+  });
+  return out;
+}
+
+function checkPage() {
+  const rules = soundflowRules();
+  const body = `<div class="wrap" style="padding:56px 24px 72px"><div class="k" style="gap:20px;max-width:760px">
+<div class="k" style="gap:8px"><div class="m">Coming from SoundFlow?</div><h1 class="big">Will my script run?</h1>
+<p class="s" style="font-size:17px">Paste a SoundFlow script to see which lines ${esc(appName)} can't run yet. It's the same check the app runs when you import a script. The check runs in this page; nothing you paste is sent anywhere.</p></div>
+<label class="k" style="gap:6px" for="src"><span style="font-weight:600">SoundFlow script</span>
+<textarea id="src" class="code" rows="14" spellcheck="false" autocapitalize="off" placeholder="sf.ui.proTools.appActivateMainWindow();&#10;sf.ui.proTools.menuClick({ menuPath: [&quot;Track&quot;, &quot;New...&quot;] });"></textarea></label>
+<div class="w" style="gap:12px"><button class="b p" type="button" id="go">Check script</button></div>
+<div id="result" class="k" style="gap:10px" role="status" aria-live="polite" tabindex="-1"></div>
+<p class="s" style="font-size:14px">A clean result means none of the lines uses a call on the list of things ${esc(appName)} can't do yet. ${esc(appName)} hasn't been tried on a Mac with Pro Tools yet, so a control may still have a different name than the script expects. <a href="docs/soundflow-scripts.html">See which calls are covered</a> and <a href="docs/migration.html">how to bring scripts across</a>.</p>
+</div></div>
+<script>
+const RULES = ${JSON.stringify(rules).replace(/</g, '\\u003c')};
+${checkScript.toString()}
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+document.getElementById('go').addEventListener('click', () => {
+  const src = document.getElementById('src').value, box = document.getElementById('result');
+  if (!src.trim()) { box.innerHTML = '<p>Paste a script first.</p>'; return; }
+  const found = checkScript(RULES, src);
+  const hint = new RegExp(RULES.looks).test(src) ? '' : "<p class=\\"s\\">This doesn't look like a SoundFlow script: it has no sf.ui, sf.keyboard or sf.wait calls.</p>";
+  box.innerHTML = hint + (found.length
+    ? '<p><strong>' + found.length + (found.length === 1 ? ' line needs' : ' lines need') + ' a change.</strong></p><ul class="checklist">' + found.map((f) => '<li><span class="m">Line ' + f.line + '</span> ' + esc(f.note) + '</li>').join('') + '</ul>'
+    : '<p><strong>No lines on the list of things ' + ${JSON.stringify(appName)} + " can't run yet.</strong></p>");
+  box.focus();
+});
+</script>`;
+  return page({ title: 'Will my SoundFlow script run?', rootPrefix: '', rel: 'check.html', body,
+    description: `Paste a SoundFlow script to see which lines ${appName} can't run yet. Runs in your browser.` });
+}
+
 // MARK: Write
 
 export function build() {
@@ -290,6 +352,7 @@ export function build() {
   for (const [f, t] of docs) fs.writeFileSync(path.join(out, 'docs', f + '.html'), docPage(f, t));
   fs.writeFileSync(path.join(out, 'docs', 'index.html'), docsIndex());
   fs.writeFileSync(path.join(out, 'packs.html'), packsPage());
+  fs.writeFileSync(path.join(out, 'check.html'), checkPage());
   if (packIndex) fs.cpSync(packIndexDir, path.join(out, 'packs'), { recursive: true });
   fs.writeFileSync(path.join(out, 'changelog.html'), prosePage(path.join(root, 'CHANGELOG.md'), 'Changelog', 'changelog.html', `What changed in each version of ${appName}.`));
   fs.writeFileSync(path.join(out, 'privacy.html'), prosePage(path.join(site, 'privacy.md'), 'Privacy', 'privacy.html', `${appName} has no account, no analytics and no telemetry.`));

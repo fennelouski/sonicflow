@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Website: a Script check page lists which lines of a pasted SoundFlow script won't run yet, using the same rules as the app's import. It runs in the browser.
 - New Wait > No dialogs step waits until the app has no dialog, modal window or sheet open. SoundFlow scripts' `waitForNoModals` and `trackDeselectAll` now run. Not yet tried in Pro Tools.
 - A deck can be its app's default, shown when the app comes forward. The starter packs mark their first deck (Tracking, or Arrange in Live).
 - Packs can suggest keyboard shortcuts, off until you turn the set on under Triggers. The Pro Tools starter's set maps 1 to 0 to Open insert 1 to 10 in the Edit window. Lint checks pack shortcuts.

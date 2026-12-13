@@ -85,3 +85,9 @@ a:focus-visible,.b:focus-visible{outline:2px solid #FFC466;outline-offset:2px}
 .cmds ul{margin:8px 0 4px;padding-left:18px;font-size:14px;line-height:1.5}
 .cmds li{margin:3px 0}
 .row:has(details[open]){align-items:flex-start}
+textarea.code{font:13px/1.5 'IBM Plex Mono',monospace;width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid #33373D;background:#1B1D20;color:#F2F3F4;resize:vertical}
+textarea.code:focus-visible{outline:2px solid #F2A93B;outline-offset:2px}
+.checklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.checklist li{border-left:3px solid #F2A93B;padding:6px 0 6px 12px;overflow-wrap:anywhere}
+.checklist .m{display:block;margin-bottom:2px}
+#result:focus{outline:none}
