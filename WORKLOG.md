@@ -748,7 +748,7 @@ committed locally.
    `MacroToScript`.
 5. **Keyboard map: mark pack-set keys (S),** and say which trigger wins
    when an app trigger overrides a global one.
-6. **Run an AppleScript-free "first command" walkthrough in the tour (S).**
+6. **A first-command walkthrough in the tour (S).**
    Build and run a two-step macro during setup.
 7. **Universal build (S, needs a Mac)**, then the Apple silicon and Intel
    claim.
