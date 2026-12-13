@@ -260,11 +260,26 @@ struct RunDetail: View {
                     Button("Step through") { open(stepThrough: true) }.buttonStyle(.pb)
                     Button("Run again") { model.run(run.commandID, trigger: "Troubleshooting") }.buttonStyle(.pbPrimary)
                 }
+                Menu("Copy report") {
+                    Button("Copy report") { copyReport(withCommand: false) }
+                    Button("Copy report with the command's steps") { copyReport(withCommand: true) }
+                }.menuStyle(.borderlessButton).fixedSize()
+                    .help("Copies this run as text to paste into a bug report or a forum post. Steps can contain paths and names, so they're only included if you choose.")
                 if let shot = run.steps.compactMap(\.screenshot).last {
                     Button("See screenshot") { NSWorkspace.shared.open(URL(fileURLWithPath: shot)) }.buttonStyle(.pb)
                 }
             }
         }
+    }
+
+    func copyReport(withCommand: Bool) {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        let text = RunReport.markdown(run, appVersion: run.app.flatMap { model.host.appVersion($0) },
+                                      macOS: "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)",
+                                      command: model.library.command(run.commandID), includeCommand: withCommand)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        model.toast = "Report copied."
     }
 
     func open(stepThrough: Bool = false) {

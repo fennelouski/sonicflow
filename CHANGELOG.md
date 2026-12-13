@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Copy report on a run copies it as Markdown for a bug report or forum post: versions, each step with its result and time, and the failure. The command's steps are added only if you choose. `sonicflow-cli report` prints the last failed run.
 - A command's Test menu can add it to a deck's first free key, or give it a keyboard shortcut (in its app or everywhere), with a warning when the keys are already used. Its shortcuts show under its name and in the palette.
 - Setup's last step can check your DAW: whether it's open and which version, whether its menus are in English, and a dry run of its commands that lists what was found, what couldn't be fully checked and what's missing. Nothing is clicked.
 - The UI inspector opens from Run > UI Inspector (Option-Cmd-I), the menu bar, Library > New and a failed run. It lists the controls around the one under the pointer, pauses while you hold Option or point at SonicFlow, and copies a step or a script line. Pick on screen and the inspector scope a control in a Pro Tools track header to that track and save the Edit and Mix windows as `Edit: *` and `Mix: *`.

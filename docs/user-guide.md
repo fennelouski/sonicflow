@@ -45,6 +45,8 @@ You don't need SonicFlow in front to see a failure. For 8 seconds after a comman
 
 The **Troubleshooting** screen also has health checks for permissions, hardware, the phone server and sync, and an **update check** that dry-runs every command after you update your DAW. When an update renames a menu item or button, a pack can carry the new name in its `fixes.json`, and SonicFlow uses whichever name fits the version you have. The run log says when it did. See [Making packs](packs.md#renamed-labels).
 
+To ask for help with a run, use **Copy report** on it in the run log. It copies the run as text, with versions, each step's result and the failure, ready to paste. The command's own steps are added only if you pick **Copy report with the command's steps**, since they can hold file paths and names. `sonicflow-cli report` prints the last failed run the same way.
+
 The **panic key** (Ctrl-Opt-Cmd-period by default) stops everything and releases any held keys and mouse buttons.
 
 ## Scripts

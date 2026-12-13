@@ -16,6 +16,8 @@ Commands:
                              Run a command by ID or from a .json/.js file
   lint [paths ...]           Check command files for errors (defaults to the library)
   log [--limit N]            Show recent runs
+  report [run ID] [--with-command]
+                             Print a run (the last failed one by default) as Markdown to paste into a bug report
   serve [--port N] [--pair] [--osc-port N] [--room NAME]
                              Serve phone and tablet surfaces. --pair prints a pairing code.
                              --osc-port also listens for OSC triggers.
@@ -231,6 +233,21 @@ case "log":
         print("\(f.string(from: r.startedAt))  \(r.status.rawValue.padding(toLength: 16, withPad: " ", startingAt: 0)) \(r.commandName)  \(r.headline)\(r.trigger.map { "  via \($0)" } ?? "")")
         if let fl = r.failure { print("    \(fl.message)") }
     }
+
+case "report":
+    let recent = workspace.runLog.recent(limit: 500)
+    let wanted = args.dropFirst().first { !$0.hasPrefix("--") }
+    guard let run = wanted.map({ id in recent.first { $0.id == id || $0.id.hasPrefix(id) } }) ?? recent.first(where: { $0.status == .failed }) else {
+        fail(wanted == nil ? "No failed runs in the log." : "No run with ID \(wanted!) in the log.")
+    }
+    #if os(macOS)
+    let v = ProcessInfo.processInfo.operatingSystemVersion
+    let macOS: String? = "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
+    #else
+    let macOS: String? = nil
+    #endif
+    print(RunReport.markdown(run, appVersion: run.app.flatMap { TerminalHost().appVersion($0) }, macOS: macOS,
+                             command: workspace.library.command(run.commandID), includeCommand: args.contains("--with-command")), terminator: "")
 
 case "serve":
     let port = UInt16(option("--port") ?? "8443") ?? 8443
