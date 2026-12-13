@@ -78,6 +78,16 @@ struct TroubleshootingScreen: View {
     }
 
     var checks: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            checkGrid
+            HStack(spacing: 6) {
+                Muted("Allowed but still not working after an update?", size: 13)
+                Button("Known issues") { model.helpTopic = "known-issues"; model.screen = .help }.buttonStyle(.pbSmall)
+            }
+        }
+    }
+
+    var checkGrid: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 10)], spacing: 10) {
             ForEach(healthChecks) { c in
                 HStack {

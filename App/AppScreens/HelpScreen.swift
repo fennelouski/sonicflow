@@ -13,6 +13,7 @@ enum Docs {
 
     static let guides: [Article] = [
         Article(file: "user-guide", title: "User guide", summary: "Macros, decks, triggers and surfaces."),
+        Article(file: "known-issues", title: "Requirements and known issues", summary: "What it needs, permissions, and fixes for common problems."),
         Article(file: "migration", title: "Migration guide", summary: "Bring over AppleScripts and rebuild your decks."),
         Article(file: "script-api", title: "Script API reference", summary: "Every action, with examples."),
         Article(file: "soundflow-scripts", title: "SoundFlow scripts", summary: "Run your SoundFlow scripts, and what isn't supported yet."),
