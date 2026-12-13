@@ -46,6 +46,7 @@ try {
   assert(index.includes('Free for macOS · pre-release') && !index.includes('Download for Mac'), 'pre-release wording');
   assert(!index.includes('open source under'), 'no open-source claim without a repository');
   assert(site.pages['packs.html'].includes('<title>Packs ·'), 'packs page title');
+  assert(/<summary>\d+ commands<\/summary>/.test(site.pages['packs.html']) && site.pages['packs.html'].includes('<strong>Open insert 1</strong>'), 'packs page lists every command, scripts included');
   assert(site.pages['packs.html'].includes('These will ship with') && !site.pages['packs.html'].includes('in the repository'), 'packs page before release');
   assert(!index.includes('Apple silicon and Intel'), 'no architecture claim until the build is universal');
   assert(index.includes('To be published at release'), 'source row before release');

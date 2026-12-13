@@ -234,7 +234,14 @@ function packsPage() {
     const perms = (m.permissions || []).map((p) => `<span class="t">${esc(p)}</span>`).join(' ');
     const entry = packIndex && packIndex.packs.find((e) => e.id === m.id);
     const get = entry ? `<a class="b" href="packs/${esc(entry.url)}" download>Download</a>` : '';
-    return `<div class="row"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span></div>${perms}<span class="t">${plural(count('commands'), 'command')}</span>${count('decks') ? `<span class="t">${plural(count('decks'), 'deck')}</span>` : ''}<span class="t">v${esc(m.version)}</span>${get}</div>`;
+    // Every command in the pack, read from its files: JSON macros, and scripts with a JSON header.
+    const cmdDir = path.join(dir, d, 'commands');
+    const cmds = fs.existsSync(cmdDir) ? fs.readdirSync(cmdDir).sort().map((f) => {
+      const text = fs.readFileSync(path.join(cmdDir, f), 'utf8');
+      try { return JSON.parse(f.endsWith('.js') ? /\/\* @command\n([\s\S]*?)\n\*\//.exec(text)[1] : text); } catch { return null; }
+    }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })) : [];
+    const list = cmds.length ? `<details class="cmds"><summary>${plural(cmds.length, 'command')}</summary><ul>${cmds.map((c) => `<li><strong>${esc(c.name)}</strong>${c.description ? ` <span class="s">${esc(c.description)}</span>` : ''}</li>`).join('')}</ul></details>` : '';
+    return `<div class="row"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span>${list}</div>${perms}<span class="t">${plural(count('commands'), 'command')}</span>${count('decks') ? `<span class="t">${plural(count('decks'), 'deck')}</span>` : ''}<span class="t">v${esc(m.version)}</span>${get}</div>`;
   }).join('\n');
   const where = config.projectURL
     ? `Share your own by opening a pull request that adds a folder to <a href="${esc(config.projectURL)}">the Packs folder</a>.`

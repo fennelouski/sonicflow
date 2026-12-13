@@ -80,3 +80,8 @@ a:focus-visible,.b:focus-visible{outline:2px solid #FFC466;outline-offset:2px}
 .faq summary:focus-visible{outline:2px solid #F2A93B;outline-offset:-2px}
 .faq details p{margin:0;padding:0 20px 18px;max-width:720px}
 @media (max-width:640px){.compare{min-width:0;font-size:13px}.compare th,.compare td{padding:10px}.compare tbody th{width:34%}}
+.cmds{margin-top:6px}
+.cmds summary{cursor:pointer;color:#A9AFB6;font-size:14px}
+.cmds ul{margin:8px 0 4px;padding-left:18px;font-size:14px;line-height:1.5}
+.cmds li{margin:3px 0}
+.row:has(details[open]){align-items:flex-start}
