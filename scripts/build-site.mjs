@@ -174,10 +174,15 @@ ${footer(rootPrefix)}
 
 const subst = (s) => s.split('{{APP_NAME}}').join(appName);
 
+// The first plain paragraph of a doc: not a heading, table, list, quote or code block.
+function firstParagraph(src, title) {
+  return src.split('\n\n').map((p) => p.trim()).find((p) => p && !/^(#|\||-|\*|>|```|<)/.test(p)) || `The ${title.toLowerCase()} reference.`;
+}
+
 function docPage(file, title) {
   const src = subst(fs.readFileSync(path.join(root, 'docs', file + '.md'), 'utf8'));
   const nav = docs.map(([f, t]) => `<a href="${f}.html"${f === file ? ' class="on" aria-current="page"' : ''}>${t}</a>`).join('');
-  const intro = src.split('\n\n').map((p) => p.trim()).find((p) => p && !p.startsWith('#')) || '';
+  const intro = firstParagraph(src, title);
   return page({
     title, rootPrefix: '../', current: 'docs', rel: `docs/${file}.html`, description: intro.replace(/[`*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').split(/(?<=\.)\s/)[0],
     body: `<div class="docs wrap"><nav aria-label="Docs">${nav}</nav><article class="prose">${markdown(src)}</article></div>`,
@@ -187,8 +192,7 @@ function docPage(file, title) {
 function docsIndex() {
   const cards = docs.map(([f, t]) => {
     const src = fs.readFileSync(path.join(root, 'docs', f + '.md'), 'utf8');
-    // The first plain paragraph: not a heading, table, list, quote or code block.
-    const first = src.split('\n\n').map((p) => p.trim()).find((p) => p && !/^(#|\||-|\*|>|```|<)/.test(p)) || `The ${t.toLowerCase()} reference.`;
+    const first = firstParagraph(src, t);
     const summary = first.replace(/`/g, '').replace(/\*\*/g, '').split(/(?<=\.)\s/)[0];
     return `<a class="c k" href="${f}.html" style="flex:1 1 300px;padding:22px;gap:8px;text-decoration:none;color:#F2F3F4"><h2>${t}</h2><p class="s">${inline(subst(summary))}</p></a>`;
   }).join('\n');
@@ -234,10 +238,10 @@ function packsPage() {
   }).join('\n');
   const where = config.projectURL
     ? `Share your own by opening a pull request that adds a folder to <a href="${esc(config.projectURL)}">the Packs folder</a>.`
-    : 'Share your own by adding a folder to the Packs folder in the repository.';
+    : '';
   return page({
     title: 'Packs', rootPrefix: '', current: 'packs', rel: 'packs.html', description: `Commands and decks for Pro Tools and other apps, ready to install in ${appName}.`,
-    body: `<section class="k wrap" style="padding:56px 24px 72px"><div class="k" style="gap:8px;margin-bottom:12px"><div class="m">Packs</div><h1 class="big">Packs</h1><p class="s" style="font-size:17px;max-width:640px">Packs bundle commands and decks for an app. These ship with ${esc(appName)}; install them from the Library.${packIndex ? ` To add another source of packs, give ${esc(appName)} the address of its <code>index.json</code> in Library &gt; Browse packs. This site's index is <a href="packs/index.json">packs/index.json</a>.` : ''} ${where} <a href="docs/packs.html">How to make a pack</a>.</p></div><div>${rows}</div></section>`,
+    body: `<section class="k wrap" style="padding:56px 24px 72px"><div class="k" style="gap:8px;margin-bottom:12px"><div class="m">Packs</div><h1 class="big">Packs</h1><p class="s" style="font-size:17px;max-width:640px">Packs bundle commands and decks for an app. ${stage === 'released' ? `These ship with ${esc(appName)}; install them from the Library.` : `These will ship with ${esc(appName)}. None has been run against a real DAW yet.`}${packIndex ? ` To add another source of packs, give ${esc(appName)} the address of its <code>index.json</code> in Library &gt; Browse packs. This site's index is <a href="packs/index.json">packs/index.json</a>.` : ''} ${where} <a href="docs/packs.html">How to make a pack</a>.</p></div><div>${rows}</div></section>`,
   });
 }
 
@@ -262,6 +266,7 @@ export function build() {
     }[stage],
     PACK_COUNTS: packCounts(),
     CTA_TITLE: stage === 'released' ? 'Get your evenings back' : 'Coming soon',
+    SOURCE_ROW: openSource ? `Open, ${esc(config.license)} license` : 'To be published at release; license not chosen yet',
     FREE_SHORT: openSource ? 'Free and open source.' : 'Free.',
     EYEBROW: openSource ? 'Free and open source for macOS' : (stage === 'released' ? 'Free for macOS' : 'Free for macOS · pre-release'),
     STATUS: stage === 'released' ? ''
@@ -270,7 +275,7 @@ export function build() {
       : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),
     META: meta('index.html', `${appName}: studio automation you own`, `Macros, decks and control surfaces for your DAW and every other Mac app. ${openSource ? 'Free and open source.' : 'Free.'}`),
-    DOWNLOAD_DETAILS: esc([`Version ${version}`, 'macOS 14 or later', 'Apple silicon and Intel', config.notarized ? 'Signed and notarized by Apple' : ''].filter(Boolean).join(' · ')),
+    DOWNLOAD_DETAILS: esc([`Version ${version}`, 'macOS 14 or later', config.notarized ? 'Signed and notarized by Apple' : ''].filter(Boolean).join(' · ')),
   });
   fs.writeFileSync(path.join(out, 'index.html'), index);
   for (const f of ['styles.css', 'icon.svg', 'social.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));

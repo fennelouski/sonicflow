@@ -4,7 +4,7 @@ Moving from another automation tool takes three steps: bring over your scripts, 
 
 ## SoundFlow scripts
 
-Paste a SoundFlow script into **Library > New > Paste SoundFlow script…**, open its `.js` file in SonicFlow, or run `sonicflow-cli import-soundflow script.js`. Common `sf.ui`, `sf.keyboard`, `sf.wait` and `sf.interaction` calls run as they are, and the import lists any line that won't run yet. See [SoundFlow scripts](soundflow-scripts.md).
+Paste a SoundFlow script into **Library > New > Paste SoundFlow script…**, open its `.js` file in SonicFlow, or run `sonicflow-cli import-soundflow script.js`. Common `sf.ui`, `sf.keyboard`, `sf.wait` and `sf.interaction` calls are built to run unchanged, and the import lists any line that won't run yet. See [SoundFlow scripts](soundflow-scripts.md).
 
 ### Macros built in SoundFlow's editor
 

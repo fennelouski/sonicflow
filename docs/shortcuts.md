@@ -1,5 +1,7 @@
 # Keyboard shortcuts
 
+Keyboard shortcuts for the command palette, the panic key and the editor.
+
 | Shortcut | |
 |---|---|
 | Ctrl-Opt-Space | Open the command palette from any app (change it in Settings > Shortcuts) |

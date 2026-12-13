@@ -46,6 +46,10 @@ try {
   assert(index.includes('Free for macOS · pre-release') && !index.includes('Download for Mac'), 'pre-release wording');
   assert(!index.includes('open source under'), 'no open-source claim without a repository');
   assert(site.pages['packs.html'].includes('<title>Packs ·'), 'packs page title');
+  assert(site.pages['packs.html'].includes('These will ship with') && !site.pages['packs.html'].includes('in the repository'), 'packs page before release');
+  assert(!index.includes('Apple silicon and Intel'), 'no architecture claim until the build is universal');
+  assert(index.includes('To be published at release'), 'source row before release');
+  assert(/<meta name="description" content="Keyboard shortcuts for/.test(site.pages['docs/shortcuts.html']), 'doc descriptions are prose');
   assert(site.pages['docs/index.html'] && !/<p class="s">\|/.test(site.pages['docs/index.html']), 'doc summaries are prose, not tables');
   assert(site.pages['index.html'].includes('the license is being chosen'), 'license wording without a license');
   for (const [rel, html] of Object.entries(site.pages)) assert(!/open source/i.test(html), `${rel} claims open source before release`);
