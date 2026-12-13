@@ -26,4 +26,14 @@ final class SetupCheckTests: XCTestCase {
         XCTAssertEqual(s.headline, "1 of 3 commands found everything it needs. 1 couldn't be fully checked without running it. 1 couldn't find something.")
         XCTAssertEqual(SetupCheck.summarize([]).headline, "Nothing was checked.")
     }
+
+    func testSettingNotes() {
+        XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: nil, displays: 1), [], "one display: Spaces don't matter")
+        XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: true, displays: 2), [])
+        XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: nil, displays: 2).count, 1, "no value means separate Spaces, the default")
+        XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: false, displays: 3).count, 1)
+        let pt = SetupCheck.settingNotes(app: "com.avid.ProTools", spansDisplays: true, displays: 1)
+        XCTAssertEqual(pt.count, 1)
+        XCTAssertTrue(pt[0].contains("tool tips"))
+    }
 }

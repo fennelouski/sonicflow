@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Check my DAW reminds you to turn on Pro Tools' tool tips, and warns when "Displays have separate Spaces" is on with more than one display. Known issues covers both, automatic date and time, and Stream Deck power, hubs and KVMs.
 - Website: a three-step "how it works" strip; a DAW settings FAQ; plainer claims ("button decks", "keys, pads and events", shortcuts and MIDI staying on each Mac); and the comparison adds a Triggers row where SoundFlow is ahead, SoundFlow's paid store and Pro-only tablet app, and that SonicFlow's packs are free from any index.
 - A Choose step (or `choose(…, { onStreamDeck: true })` in a script) can show its choices on a Stream Deck's keys, with page keys and Cancel, and asks on screen when no Stream Deck is connected.
 - Show deck also switches connected phones and tablets, every one or the one you name.

@@ -10,6 +10,20 @@ public enum SetupCheck {
     ]
 
     /// True when the menu bar has every English title, false when it has none of them, nil when it can't tell.
+    /// Settings worth a reminder, beside the dry run. `spansDisplays` is macOS's com.apple.spaces
+    /// "spans-displays" value: true means "Displays have separate Spaces" is off. No value means it's on,
+    /// macOS's default. It only matters with more than one display.
+    public static func settingNotes(app: String, spansDisplays: Bool?, displays: Int) -> [String] {
+        var notes: [String] = []
+        if displays > 1 && spansDisplays != true {
+            notes.append("\"Displays have separate Spaces\" is on (System Settings > Desktop & Dock). Turn it off if commands can't reach windows on your other display.")
+        }
+        if app == "com.avid.ProTools" {
+            notes.append("Turn on Function and Details tool tips in Pro Tools (Settings > Display). Some controls may only have a readable name while they're on. This can't be checked from outside Pro Tools.")
+        }
+        return notes
+    }
+
     public static func menusLookEnglish(app: String, titles: [String]) -> Bool? {
         guard let expected = englishMenus[app], !titles.isEmpty else { return nil }
         let have = Set(titles.map { $0.trimmingCharacters(in: .whitespaces).lowercased() })

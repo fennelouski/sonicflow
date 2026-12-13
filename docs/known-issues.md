@@ -48,11 +48,16 @@ Only one app can use a Stream Deck at a time. If Elgato's Stream Deck app is ope
 
 DAW updates sometimes rename things. Run the **update check** on **Troubleshooting**: it dry-runs every command, clicking nothing, and lists what it can't find. Open the step in the inspector to pick the control again. Packs can carry renamed labels for each version in their `fixes.json`; see [Making packs](packs.md#renamed-labels).
 
-### Not yet known
+### Stream Deck keeps disconnecting, or keys stop updating
 
-These settings matter for other tools that drive Pro Tools from outside. We don't know yet whether they matter for SonicFlow:
+Most Stream Deck problems are power and cabling. Plug it straight into the Mac, or into a powered hub; unpowered hubs, long USB extensions and KVM switches often drop it or can't keep up with key images. If it vanishes, unplug it, wait a few seconds and plug it back in; **Connections** finds it again without a restart.
 
-- Pro Tools' tool tips. Some controls may only have a readable name while tool tips are on.
-- Pro Tools windows spread across several desktops (Spaces).
+### Settings Pro Tools and macOS probably need
 
-The changelog will say when we know.
+SoundFlow, which also drives Pro Tools through macOS Accessibility, [asks its users](https://soundflow.org/docs/getting-started/install-soundflow/known-issues) for these. We expect SonicFlow needs the same, but it hasn't been tested on a Mac yet:
+
+- **Pro Tools tool tips on:** in Pro Tools, Settings > Display, turn on **Function** and **Details** tool tips. Some controls may only have a readable name while they're on. There's no way to read this setting from outside, so **Check my DAW** just reminds you.
+- **"Displays have separate Spaces" off:** in System Settings > Desktop & Dock. With it on, windows on another display can be out of reach. **Check my DAW** warns when it's on.
+- **Date and time set automatically,** in System Settings > General > Date & Time. Schedule triggers use the Mac's clock.
+
+The changelog will say when these are confirmed.

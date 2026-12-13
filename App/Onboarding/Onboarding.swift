@@ -389,6 +389,7 @@ struct DAWCheckCard: View {
     @State private var english: Bool?
     @State private var summary: SetupCheck.Summary?
     @State private var note: String?
+    @State private var settingNotes: [String] = []
 
     var name: String { AppNames.display(app) }
 
@@ -407,6 +408,7 @@ struct DAWCheckCard: View {
             if english == false {
                 Row { Tag("Menus", .error); Muted("\(name)'s menus don't look English. The starter commands find menu items by their English names, so switch \(name) to English for them to work.", size: 13) }
             }
+            ForEach(settingNotes, id: \.self) { n in Row { Tag("Setting", .accent); Muted(n, size: 13) } }
             if let summary {
                 Row { Tag(summary.missing.isEmpty ? "Ready" : "Check", summary.missing.isEmpty ? .ok : .accent); Text(summary.headline).font(p.ui(14)).foregroundStyle(p.text) }
                 ForEach(Array(summary.missing.prefix(5).enumerated()), id: \.offset) { _, m in
@@ -424,6 +426,8 @@ struct DAWCheckCard: View {
         }
         let version = model.host.appVersion(app)
         note = "\(name)\(version.map { " " + $0 } ?? "") is open."
+        settingNotes = SetupCheck.settingNotes(app: app, spansDisplays: UserDefaults(suiteName: "com.apple.spaces")?.object(forKey: "spans-displays") as? Bool,
+                                               displays: NSScreen.screens.count)
         if AXIsProcessTrusted() {
             let bar = AXNode.app(pid: running.processIdentifier).node(kAXMenuBarAttribute)
             english = SetupCheck.menusLookEnglish(app: app, titles: bar?.children.compactMap(\.title) ?? [])
