@@ -25,10 +25,11 @@ public enum ScriptCheck {
                 let chain = ScriptCompletionIndex.parseChain(prefix + ".").chain
                 guard !chain.isEmpty else { continue }
                 if chain == ["input"] {
-                    if let inputs, !inputs.contains(name) {
-                        out.append(Problem(line: n + 1, message: inputs.isEmpty
-                            ? "input.\(name): this command has no inputs. Add one on the Inputs tab."
-                            : "input.\(name) isn't one of this command's inputs (\(inputs.joined(separator: ", ")))."))
+                    // input also holds per-Mac variables, which aren't known here, so only a near miss
+                    // of an input's name (a likely typo) is reported.
+                    if let inputs, !inputs.contains(name),
+                       let near = inputs.first(where: { distance($0.lowercased(), name.lowercased()) <= max(1, min(2, $0.count / 4)) }) {
+                        out.append(Problem(line: n + 1, message: "input.\(name) isn't one of this command's inputs. Did you mean \(near)?"))
                     }
                     continue
                 }
@@ -97,5 +98,22 @@ public enum ScriptCheck {
             i += 1
         }
         return out
+    }
+
+    /// Edit distance between two short names.
+    static func distance(_ a: String, _ b: String) -> Int {
+        let a = Array(a), b = Array(b)
+        if a.isEmpty { return b.count }
+        if b.isEmpty { return a.count }
+        var row = Array(0...b.count)
+        for i in 1...a.count {
+            var prev = row[0]; row[0] = i
+            for j in 1...b.count {
+                let cur = row[j]
+                row[j] = min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] == b[j - 1] ? 0 : 1))
+                prev = cur
+            }
+        }
+        return row[b.count]
     }
 }

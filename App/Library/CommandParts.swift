@@ -40,7 +40,15 @@ struct ScriptEditor: View {
                     }
                 }
                 HStack {
-                    Button("Check") { problem = JSRunner.check(source); checked = true }.buttonStyle(.pb)
+                    Button("Check") {
+                        // Syntax first; if it parses, the calls are checked against the script API.
+                        problem = JSRunner.check(source) ?? {
+                            let found = ScriptCheck.check(source, index: ScriptTypes.completions,
+                                                          actions: Set(ActionCatalog.all.map(\.name)), inputs: inputKeys)
+                            return found.isEmpty ? nil : found.prefix(3).map(\.description).joined(separator: "\n")
+                        }()
+                        checked = true
+                    }.buttonStyle(.pb)
                     if !locked {
                         Menu("Insert") {
                             ForEach(ScriptSnippets.all(app: app), id: \.title) { s in

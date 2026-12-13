@@ -21,7 +21,7 @@ final class ScriptCheckTests: XCTestCase {
             "script line 1: keys.pres isn't part of the script API. Did you mean press?",
             "script line 3: app…window.buton isn't part of the script API. Did you mean button?",
             "script line 4: action(\"ui.clik\") isn't a known action. See the actions reference.",
-            "script line 5: input.trackNme isn't one of this command's inputs (trackName).",
+            "script line 5: input.trackNme isn't one of this command's inputs. Did you mean trackName?",
         ])
     }
 
@@ -41,8 +41,9 @@ final class ScriptCheckTests: XCTestCase {
         XCTAssertEqual(problems(script), [])
     }
 
-    func testInputsWhenTheCommandHasNone() {
-        XCTAssertEqual(problems("keys.type(input.name);", inputs: []), ["script line 1: input.name: this command has no inputs. Add one on the Inputs tab."])
-        XCTAssertEqual(problems("keys.type(input.name);", inputs: nil), [], "unknown inputs aren't checked")
+    func testInputsLeavePerMacVariablesAlone() {
+        XCTAssertEqual(problems("keys.type(input.room + input.name);", inputs: ["trackName"]), [], "per-Mac variables are in input too")
+        XCTAssertEqual(problems("keys.type(input.tracName);", inputs: nil), [], "unknown inputs aren't checked")
+        XCTAssertEqual(problems("keys.type(input.TrackName);"), ["script line 1: input.TrackName isn't one of this command's inputs. Did you mean trackName?"])
     }
 }
