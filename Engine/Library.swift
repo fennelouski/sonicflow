@@ -236,6 +236,13 @@ public final class Library {
     }
     public func deck(_ id: String) -> Deck? { decks[id]?.value }
 
+    /// A deck by ID, else by name ignoring case, for steps and scripts that name one.
+    public func findDeck(_ ref: String) -> Deck? {
+        let r = ref.trimmingCharacters(in: .whitespaces)
+        if let d = deck(r) { return d }
+        return decks.values.map(\.value).sorted { $0.id < $1.id }.first { $0.name.compare(r, options: .caseInsensitive) == .orderedSame }
+    }
+
     public var sortedCommands: [Command] {
         commands.values.map(\.value).sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }

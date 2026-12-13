@@ -43,6 +43,8 @@ public protocol AutomationHost: AnyObject, Sendable {
     func prepareForDestructiveCommand(app: String?) async
     /// Per-Mac variables, such as a room's bounce folder.
     func machineVariables() -> [String: JSONValue]
+    /// Shows a deck on Stream Decks: all of them, or the one with this name. Returns what was done.
+    func showDeck(_ deck: String, on device: String?) async throws -> String
 }
 
 public extension AutomationHost {
@@ -51,6 +53,9 @@ public extension AutomationHost {
     func captureFailureScreenshot(app: String?, to url: URL) -> Bool { false }
     func prepareForDestructiveCommand(app: String?) async {}
     func machineVariables() -> [String: JSONValue] { [:] }
+    func showDeck(_ deck: String, on device: String?) async throws -> String {
+        throw AutomationError.invalidStep("Decks can only be shown from the SonicFlow app.")
+    }
 }
 
 /// Runs JavaScript commands. Provided by ScriptAPI on macOS.

@@ -13,6 +13,8 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
     public var promptHandler: PromptHandler = { input, name in await MacHost.alertPrompt(input, commandName: name) }
     /// Per-Mac values such as the room name or bounce folder, from Settings.
     public var variables: () -> [String: JSONValue] = { [:] }
+    /// Shows a deck on Stream Decks; set by the app, which owns the devices.
+    public var deckHandler: (@MainActor (String, String?) throws -> String)?
 
     public init() {}
 
@@ -31,6 +33,11 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
     }
 
     public func releaseHeldInputs() { SyntheticInput.releaseAll() }
+
+    public func showDeck(_ deck: String, on device: String?) async throws -> String {
+        guard let handler = deckHandler else { throw AutomationError.invalidStep("Decks can only be shown from the SonicFlow app.") }
+        return try await MainActor.run { try handler(deck, device) }
+    }
 
     public func captureFailureScreenshot(app: String?, to url: URL) -> Bool {
         guard CGPreflightScreenCaptureAccess() else { return false }

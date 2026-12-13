@@ -146,6 +146,10 @@ final class AppModel {
             if !saved.roomName.isEmpty { v["room"] = .string(saved.roomName) }
             return v
         }
+        host.deckHandler = { [weak self] deck, device in
+            guard let self else { return "SonicFlow is closing." }
+            return try self.showDeck(deck, on: device)
+        }
         workspace.onEngineEvent = { [weak self] event in
             Task { @MainActor in self?.handle(event) }
         }
@@ -472,6 +476,19 @@ final class AppModel {
         Task { @MainActor in
             for level in steps { device.setBrightness(level); try? await Task.sleep(nanoseconds: 250_000_000) }
         }
+    }
+
+    /// For the Show deck step: shows a deck now (not each time it connects) on every Stream Deck, or the one named.
+    func showDeck(_ ref: String, on device: String?) throws -> String {
+        guard let deck = library.findDeck(ref) else { throw AutomationError.invalidStep("There's no deck called \"\(ref)\".") }
+        let names = Dictionary(uniqueKeysWithValues: streamDecks.map { ($0.id, name(of: $0)) })
+        if names.isEmpty { return "No Stream Deck is connected, so \(deck.name) wasn't shown." }
+        let ids: [String]
+        do { ids = try StreamDeckSetup.devices(named: device, in: names) }
+        catch let e as StreamDeckChoiceError { throw AutomationError.invalidStep(e.description) }
+        for id in ids { deckOnStreamDeck[id] = deck.id }
+        refreshStreamDecks()
+        return "Showed \(deck.name) on " + ids.compactMap { names[$0] }.joined(separator: ", ")
     }
 
     /// Shows a deck on a Stream Deck now and each time it connects.

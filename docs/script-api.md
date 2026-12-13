@@ -31,6 +31,7 @@ await keys.press("return");
 - `files.copy(path, to)`, `files.move(path, to)`, `files.rename(path, to)`, `files.exists(path)`, `files.list(path, pattern)`, `files.zip(path, to)`, `files.reveal(path)`.
 - `clipboard.get()`, `clipboard.set(text)`.
 - `shell(command)`, `appleScript(source)`, `openURL(url)`, `notify(message, title)`.
+- `showDeck(deck, device)` shows a deck, by ID or name, on every Stream Deck, or on the one you named (as Settings names it).
 - `midi.note(note, options)`, `midi.cc(cc, value, options)`, `osc.send(host, port, address, ...args)`.
 
 Packs that use `shell`, `appleScript` or the network are reviewed once before their first run.

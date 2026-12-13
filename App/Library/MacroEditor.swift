@@ -366,6 +366,20 @@ struct ParamField: View {
                 Text("Choose…").tag("")
                 ForEach(model.library.commands.values.map(\.value).sorted { $0.name < $1.name }, id: \.id) { Text($0.name).tag($0.id) }
             }.labelsHidden()
+        case .deck:
+            Picker("Deck", selection: Binding(get: { step[param.key]?.stringValue ?? "" }, set: { step[param.key] = .string($0) })) {
+                Text("Choose…").tag("")
+                let decks = model.library.decks.values.map(\.value).sorted { $0.name < $1.name }
+                if let cur = step[param.key]?.stringValue, !cur.isEmpty, !decks.contains(where: { $0.id == cur }) { Text("\(cur) (not found)").tag(cur) }
+                ForEach(decks, id: \.id) { d in Text(d.parentID == nil ? d.name : "  \(d.name)").tag(d.id) }
+            }.labelsHidden()
+        case .streamDeck:
+            Picker("Stream Deck", selection: Binding(get: { step[param.key]?.stringValue ?? "" }, set: { step[param.key] = $0.isEmpty ? nil : .string($0) })) {
+                Text("Every Stream Deck").tag("")
+                let names = model.streamDecks.map { model.name(of: $0) }
+                if let cur = step[param.key]?.stringValue, !cur.isEmpty, !names.contains(cur) { Text("\(cur) (not connected)").tag(cur) }
+                ForEach(names, id: \.self) { Text($0).tag($0) }
+            }.labelsHidden()
         case .steps:
             NestedSteps(steps: Binding(get: { step.nested(param.key) }, set: { step[param.key] = .array($0.map { .object($0.json) }) }))
         case .condition, .json:

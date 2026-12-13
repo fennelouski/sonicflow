@@ -165,7 +165,7 @@ final class RunnerTests: XCTestCase {
     func testDryRunSkipsSideEffects() async throws {
         let dir = tempDir()
         let file = dir.appendingPathComponent("a.txt").path
-        FileManager.default.createFile(atPath: file, contents: Data())
+        _ = FileManager.default.createFile(atPath: file, contents: Data())
         let c = Command(id: "C", name: "x", inputs: [CommandInput(key: "n", prompt: "N", defaultValue: "def")],
                         steps: [Step(action: "files.rename", ["path": .string(file), "to": "b.txt"]), Step(action: "files.exists", ["path": .string(file)])])
         let (engine, _, host) = makeEngine([c])

@@ -176,6 +176,15 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(lib.command("VOX")?.presets.map(\.name), ["Backing vocal"])
     }
 
+    func testFindDeckByIDThenName() throws {
+        let lib = try makeLibrary()
+        _ = try lib.save(Deck(id: "pt-mix", name: "Mixing"))
+        lib.reload()
+        XCTAssertEqual(lib.findDeck("pt-mix")?.name, "Mixing")
+        XCTAssertEqual(lib.findDeck(" mixing ")?.id, "pt-mix")
+        XCTAssertNil(lib.findDeck("Editing"))
+    }
+
     func testRunLogStoreRotatesAndReadsNewestFirst() throws {
         let dir = tempDir()
         let store = RunLogStore(directory: dir, maxBytes: 1000)

@@ -18,4 +18,15 @@ final class StreamDeckSetupTests: XCTestCase {
         XCTAssertEqual(StreamDeckSetup.brightness(250), 100)
         XCTAssertEqual(StreamDeckSetup.identifySteps(restoring: 40), [100, 10, 100, 10, 100, 10, 40])
     }
+
+    func testShowDeckPicksDevicesByName() throws {
+        let names = ["A1": "Left XL", "B2": "Stream Deck +"]
+        XCTAssertEqual(try StreamDeckSetup.devices(named: nil, in: names), ["A1", "B2"])
+        XCTAssertEqual(try StreamDeckSetup.devices(named: " ", in: names), ["A1", "B2"])
+        XCTAssertEqual(try StreamDeckSetup.devices(named: "All", in: names), ["A1", "B2"])
+        XCTAssertEqual(try StreamDeckSetup.devices(named: "left xl", in: names), ["A1"])
+        XCTAssertThrowsError(try StreamDeckSetup.devices(named: "Right", in: names)) { e in
+            XCTAssertEqual("\(e)", "No Stream Deck called \"Right\" is connected. Connected: Left XL, Stream Deck +.")
+        }
+    }
 }

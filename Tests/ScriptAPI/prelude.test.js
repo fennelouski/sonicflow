@@ -62,6 +62,10 @@ async function runScript(source, results = {}) {
   assert.deepStrictEqual(r.logs, ["warn: It was looking for the Nope button and didn't find it.", 'info: declined']);
   assert.deepStrictEqual(r.calls[1].target, { role: 'button', label: 'Nope' }, 'app-level controls have no window');
 
+  // Show deck, on every Stream Deck or one by name.
+  const d = await runScript('await showDeck("Mixing"); await showDeck("pt-mix", "Left XL");');
+  assert.deepStrictEqual(d.calls, [{ action: 'deck.show', deck: 'Mixing' }, { action: 'deck.show', deck: 'pt-mix', device: 'Left XL' }]);
+
   // Uncaught failures reject the script.
   await assert.rejects(runScript('await keys.press("cmd+s");', { 'keys.press': new Error('boom') }), /boom/);
   console.log('script prelude tests passed');

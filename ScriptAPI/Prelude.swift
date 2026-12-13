@@ -105,6 +105,7 @@ const shell = (command, o) => __call("system.shell", __clean(Object.assign({ com
 const appleScript = (source) => __call("system.appleScript", { source });
 const notify = (message, title) => __call("system.notify", __clean({ message, title }));
 const openURL = (url) => __call("system.openURL", { url });
+const showDeck = (deck, device) => __call("deck.show", __clean({ deck, device }));
 const wait = (ms) => __call("wait.time", { ms });
 const prompt = (question, defaultValue) => __call("input.prompt", __clean({ prompt: question, default: defaultValue, saveAs: "answer" }));
 const choose = (question, options) => __call("input.choose", { prompt: question, options, saveAs: "choice" });

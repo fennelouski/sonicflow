@@ -30,4 +30,28 @@ public enum StreamDeckSetup {
     public static func identifySteps(restoring level: Int) -> [Int] {
         Array(repeating: [100, 10], count: 3).flatMap { $0 } + [brightness(level)]
     }
+
+    /// Which devices a "Show deck" step means: every one when no name is given, else those whose
+    /// name matches, ignoring case. Throws when a name is given and nothing connected has it.
+    public static func devices(named name: String?, in names: [String: String]) throws -> [String] {
+        let wanted = (name ?? "").trimmingCharacters(in: .whitespaces)
+        if wanted.isEmpty || wanted.lowercased() == "all" { return names.keys.sorted() }
+        let hits = names.filter { $0.value.compare(wanted, options: .caseInsensitive) == .orderedSame }.keys.sorted()
+        if hits.isEmpty {
+            let have = names.values.sorted()
+            throw StreamDeckChoiceError.notConnected(wanted, connected: have)
+        }
+        return hits
+    }
+}
+
+public enum StreamDeckChoiceError: Error, CustomStringConvertible, Equatable {
+    case notConnected(String, connected: [String])
+    public var description: String {
+        switch self {
+        case .notConnected(let name, let have):
+            return have.isEmpty ? "No Stream Deck called \"\(name)\" is connected. None are connected now."
+                : "No Stream Deck called \"\(name)\" is connected. Connected: \(have.joined(separator: ", "))."
+        }
+    }
 }

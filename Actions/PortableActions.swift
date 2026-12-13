@@ -130,6 +130,13 @@ public enum PortableActions {
             return .null
         }
 
+        r.register("deck.show") { step, ctx in
+            guard let deck = step["deck"]?.stringValue, !deck.isEmpty else { throw AutomationError.invalidStep("Choose a deck to show.") }
+            let done = try await ctx.host.showDeck(deck, on: step["device"]?.stringValue)
+            ctx.log(done)
+            return .null
+        }
+
         #if !os(macOS)
         r.register("system.notify") { step, ctx in
             ctx.log("Notification: \(step["message"]?.stringValue ?? "")")

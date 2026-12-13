@@ -554,6 +554,15 @@ Store a value for later steps. Default timeout 5000 ms.
 | `name` | text | Name, required |
 | `value` | text | Value |
 
+### `deck.show` Show deck
+
+Show a deck on your Stream Decks, or on one of them. Default timeout 5000 ms.
+
+| Setting | Kind | |
+|---|---|---|
+| `deck` | deck ID or name | Deck, required |
+| `device` | Stream Deck name | Stream Deck, e.g. `Every Stream Deck` |
+
 ### `state.set` Set button state (read-only)
 
 Change a state key that deck buttons react to. Default timeout 5000 ms.
