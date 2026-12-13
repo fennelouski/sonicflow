@@ -148,7 +148,6 @@ struct DeviceSettings: View {
     @Environment(\.palette) var p
     @State private var newKey = ""
     @State private var newValue = ""
-    @State private var brightness = 70.0
 
     var body: some View {
         @Bindable var model = model
@@ -178,12 +177,10 @@ struct DeviceSettings: View {
             }
             Card {
                 SectionTitle("Stream Deck")
+                ElgatoNotice()
                 if model.streamDecks.isEmpty { Muted("No Stream Deck connected.", size: 13) }
-                ForEach(model.streamDecks) { d in Text(d.model.name).font(p.ui(14)).foregroundStyle(p.text) }
-                FieldLabel("Brightness")
-                Slider(value: $brightness, in: 10...100, step: 5, onEditingChanged: { _ in
-                    for d in model.streamDecks { d.setBrightness(Int(brightness)) }
-                })
+                ForEach(model.streamDecks) { d in StreamDeckRow(device: d) }
+                Muted("Names, brightness and the deck each one starts on are kept for this Mac.", size: 13)
                 SectionTitle("Phones and tablets")
                 FieldLabel("Port")
                 TextField("8443", value: $model.prefs.surfacePort, format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 100)

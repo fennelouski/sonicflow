@@ -38,33 +38,12 @@ struct ConnectionsScreen: View {
     var hardware: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionTitle("Hardware").padding(.bottom, 8)
+            ElgatoNotice()
             if model.streamDecks.isEmpty {
                 Row { Muted("No Stream Deck found. Plug one in and it shows up here. Close the Elgato app first: only one app can use a Stream Deck at a time.") }
             }
-            ForEach(model.streamDecks) { d in
-                Row {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(d.model.name).font(p.ui(14, .semibold)).foregroundStyle(p.text)
-                        Muted(caption(d), size: 13)
-                    }
-                    Spacer()
-                    Menu("Deck") {
-                        ForEach(model.library.sortedDecks.filter { $0.parentID == nil }) { deck in
-                            Button(deck.name) { model.deckOnStreamDeck[d.id] = deck.id; model.refreshStreamDecks() }
-                        }
-                    }.menuStyle(.borderlessButton).fixedSize()
-                    Tag("Connected", .ok)
-                }
-            }
+            ForEach(model.streamDecks) { d in StreamDeckRow(device: d, showDeck: true) }
         }
-    }
-
-    func caption(_ d: StreamDeckManager.Device) -> String {
-        let deck = model.deckOnStreamDeck[d.id].flatMap(model.library.deck) ?? model.defaultDeck(for: d)
-        var parts: [String] = []
-        if let deck { parts.append("Showing the \(deck.name) deck") }
-        if d.model.dials > 0 { parts.append("\(d.model.dials) knobs") }
-        return parts.isEmpty ? "No deck fits this size yet" : parts.joined(separator: " · ")
     }
 
     // MARK: MIDI
@@ -281,5 +260,84 @@ struct QRCode: View {
         let img = NSImage(size: rep.size)
         img.addRepresentation(rep)
         return img
+    }
+}
+
+/// Shown while Elgato's Stream Deck app is open, since it holds the devices.
+struct ElgatoNotice: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var running = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if running {
+                Row(divider: false) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Elgato's Stream Deck app is open").font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                        Muted("Only one app can use a Stream Deck at a time. Quit Elgato's app and SonicFlow looks for your devices again. It may open again when you log in: to stop that, remove Stream Deck under System Settings > General > Login Items.", size: 13)
+                    }
+                    Spacer()
+                    Button("Quit Elgato's app") { model.quitElgatoApp(); running = false }.buttonStyle(.pbPrimary)
+                }
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                running = model.elgatoAppRunning
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+            }
+        }
+    }
+}
+
+/// One connected Stream Deck: its name, brightness, a flash to find it and, optionally, the deck it starts on.
+struct StreamDeckRow: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let device: StreamDeckManager.Device
+    var showDeck = false
+
+    var body: some View {
+        Row {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    TextField(device.model.name, text: Binding(
+                        get: { model.prefs.streamDeckNames[device.id] ?? "" },
+                        set: { model.prefs.streamDeckNames[device.id] = $0.isEmpty ? nil : $0 }))
+                        .textFieldStyle(.roundedBorder).frame(maxWidth: 220)
+                        .accessibilityLabel("Name for \(model.name(of: device))")
+                    Button("Identify") { model.identify(device) }.buttonStyle(.pbSmall)
+                        .help("Flash this Stream Deck so you can tell which one it is")
+                }
+                Muted(caption, size: 13)
+                HStack(spacing: 8) {
+                    Image(systemName: "sun.min").foregroundStyle(p.muted).accessibilityHidden(true)
+                    Slider(value: Binding(
+                        get: { Double(StreamDeckSetup.brightness(model.prefs.streamDeckBrightness[device.id])) },
+                        set: { model.setBrightness(Int($0), for: device) }),
+                        in: Double(StreamDeckSetup.brightnessRange.lowerBound)...Double(StreamDeckSetup.brightnessRange.upperBound), step: 5)
+                        .frame(maxWidth: 220).accessibilityLabel("Brightness")
+                    Image(systemName: "sun.max").foregroundStyle(p.muted).accessibilityHidden(true)
+                }
+            }
+            Spacer()
+            if showDeck {
+                Menu("Starts on") {
+                    ForEach(model.library.sortedDecks.filter { $0.parentID == nil }) { deck in
+                        Button(deck.name) { model.pin(deck, to: device) }
+                    }
+                }.menuStyle(.borderlessButton).fixedSize()
+            }
+            Tag("Connected", .ok)
+        }
+    }
+
+    var caption: String {
+        let deck = model.deckOnStreamDeck[device.id].flatMap(model.library.deck) ?? model.defaultDeck(for: device)
+        var parts = [device.model.name]
+        if let deck { parts.append("Showing the \(deck.name) deck") } else { parts.append("No deck fits this size yet") }
+        if device.model.dials > 0 { parts.append("\(device.model.dials) knobs") }
+        return parts.joined(separator: " · ")
     }
 }

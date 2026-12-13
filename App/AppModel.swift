@@ -46,6 +46,10 @@ struct Preferences: Codable, Equatable {
     var stripCommands: [String] = []
     /// The pack index Library > Browse packs reads. Nil means the website's.
     var packIndexURL: String?
+    /// Per Stream Deck, by serial number: the name you gave it, its brightness and the deck it starts on.
+    var streamDeckNames: [String: String] = [:]
+    var streamDeckBrightness: [String: Int] = [:]
+    var streamDeckDecks: [String: String] = [:]
 
     static let key = "preferences.v1"
     /// Saved values laid over the defaults, so adding a setting never resets the others.
@@ -172,7 +176,12 @@ final class AppModel {
     func start() {
         startTriggers()
         streamDeck.onChange = { [weak self] devices in
-            Task { @MainActor in self?.streamDecks = devices; self?.refreshStreamDecks() }
+            Task { @MainActor in
+                guard let self else { return }
+                self.streamDecks = devices
+                for d in devices { d.setBrightness(StreamDeckSetup.brightness(self.prefs.streamDeckBrightness[d.id])) }
+                self.refreshStreamDecks()
+            }
         }
         streamDeck.onKey = { [weak self] device, key in
             Task { @MainActor in self?.streamDeckPressed(device, key) }
@@ -416,8 +425,45 @@ final class AppModel {
     }
 
     func defaultDeck(for device: StreamDeckManager.Device) -> Deck? {
+        if let pinned = prefs.streamDeckDecks[device.id].flatMap(library.deck) { return pinned }
         let decks = library.decks.values.map(\.value).filter { $0.parentID == nil }
         return decks.first { $0.rows == device.model.rows && $0.columns == device.model.columns } ?? decks.sorted { $0.name < $1.name }.first
+    }
+
+    /// The name to show for a Stream Deck: yours, else its model, numbered when two match.
+    func name(of device: StreamDeckManager.Device) -> String {
+        StreamDeckSetup.names(for: streamDecks.map { (id: $0.id, model: $0.model.name) }, custom: prefs.streamDeckNames)[device.id] ?? device.model.name
+    }
+
+    func setBrightness(_ percent: Int, for device: StreamDeckManager.Device) {
+        prefs.streamDeckBrightness[device.id] = StreamDeckSetup.brightness(percent)
+        device.setBrightness(StreamDeckSetup.brightness(percent))
+    }
+
+    /// Flashes a Stream Deck so you can tell which one it is.
+    func identify(_ device: StreamDeckManager.Device) {
+        let steps = StreamDeckSetup.identifySteps(restoring: StreamDeckSetup.brightness(prefs.streamDeckBrightness[device.id]))
+        Task { @MainActor in
+            for level in steps { device.setBrightness(level); try? await Task.sleep(nanoseconds: 250_000_000) }
+        }
+    }
+
+    /// Shows a deck on a Stream Deck now and each time it connects.
+    func pin(_ deck: Deck, to device: StreamDeckManager.Device) {
+        prefs.streamDeckDecks[device.id] = deck.id
+        deckOnStreamDeck[device.id] = deck.id
+        refreshStreamDecks()
+    }
+
+    var elgatoAppRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: StreamDeckSetup.elgatoBundleID).isEmpty }
+
+    /// Quits Elgato's Stream Deck app so SonicFlow can use the devices, then looks for them again.
+    func quitElgatoApp() {
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: StreamDeckSetup.elgatoBundleID) { app.terminate() }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            self.rescanHardware()
+        }
     }
 
     func refreshStreamDecks() {

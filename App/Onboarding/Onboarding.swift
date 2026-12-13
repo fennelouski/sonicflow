@@ -252,10 +252,12 @@ struct SetupStep: View {
             }
             Card {
                 SectionTitle("Devices found")
+                ElgatoNotice()
                 Row(divider: false) {
                     Text("Stream Deck").font(p.ui(14, .semibold)); Spacer()
                     if model.streamDecks.isEmpty { Tag("None found") } else { Tag("Connected", .ok) }
                 }
+                ForEach(model.streamDecks) { d in StreamDeckRow(device: d) }
                 if model.streamDecks.isEmpty {
                     Muted("Plugged one in? Quit Elgato's Stream Deck app first: only one app can drive a Stream Deck at a time.", size: 13)
                 }
