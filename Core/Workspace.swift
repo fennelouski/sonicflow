@@ -92,9 +92,10 @@ public final class Workspace: @unchecked Sendable {
             var v: [String: JSONValue] = ["triggerApp": .string(b)]
             if let title { v["triggerWindow"] = .string(title) }
             return v
-        case .system(_, let device, let name):
+        case .system(_, let device, let name, let serial):
             var v: [String: JSONValue] = [:]
             if let name { v["triggerDevice"] = .string(name) }
+            if let serial { v["triggerDeviceSerial"] = .string(serial) }
             if let device { v["triggerDeviceKind"] = .string(device.rawValue) }
             return v
         default: return [:]
@@ -132,7 +133,7 @@ public final class Workspace: @unchecked Sendable {
             return "\(AppNames.display(b)) \(kind.display)" + (kind.isWindow ? title.map { " \"\($0)\"" } ?? "" : "")
         case .file(let path): return "New file \(URL(fileURLWithPath: path).lastPathComponent)"
         case .schedule: return "Schedule"
-        case .system(let kind, let device, let name):
+        case .system(let kind, let device, let name, _):
             guard kind.isDevice else { return "This Mac woke" }
             return "\(name ?? device?.display ?? "A device") \(kind == .deviceConnected ? "connected" : "disconnected")"
         }
@@ -171,6 +172,11 @@ public final class Workspace: @unchecked Sendable {
     /// what was already there.
     public func devicesChanged(_ kind: SystemEventInput.Device, names: [String]) {
         for e in deviceChanges.update(kind, names: names) { router.handle(e) }
+    }
+
+    /// The same for devices with serial numbers, such as Stream Decks, so two of one model can be told apart.
+    public func devicesChanged(_ kind: SystemEventInput.Device, devices: [(name: String, serial: String)]) {
+        for e in deviceChanges.update(kind, devices: devices) { router.handle(e) }
     }
 
     // MARK: Surface server

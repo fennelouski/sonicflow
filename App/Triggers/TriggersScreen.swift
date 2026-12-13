@@ -267,7 +267,8 @@ struct TriggerEditor: View {
         let decks = model.streamDecks.map(\.model.name), midi = model.midiDevices
         let phones = (model.workspace.server?.connectedDevices ?? []).map(\.name)
         switch device {
-        case .streamDeck: return Array(Set(decks)).sorted()
+        // Serial numbers too, to pick one of two identical Stream Decks.
+        case .streamDeck: return Array(Set(decks)).sorted() + (Set(decks).count < decks.count ? model.streamDecks.map(\.id) : [])
         case .midi: return midi
         case .phone: return phones
         case .any: return Array(Set(decks + midi + phones)).sorted()
@@ -291,7 +292,7 @@ struct TriggerEditor: View {
                         }
                     }
                 }
-                Muted("Stream Decks go by model name, MIDI devices by the name macOS gives them, phones and tablets by the name they were paired with. The command gets the name as {{triggerDevice}}. Devices already connected when SonicFlow opens don't count as connecting.", size: 12)
+                Muted("Stream Decks go by model name or serial number, MIDI devices by the name macOS gives them, phones and tablets by the name they were paired with. The command gets the name as {{triggerDevice}}. Devices already connected when SonicFlow opens don't count as connecting.", size: 12)
             } else {
                 Muted("Runs each time this Mac wakes from sleep, such as to put your decks back or reopen a session. Schedules missed while it slept are handled on their own.", size: 12)
             }

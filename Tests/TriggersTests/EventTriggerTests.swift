@@ -126,6 +126,18 @@ final class EventTriggerTests: XCTestCase {
         XCTAssertEqual(t.update(.streamDeck, names: ["Stream Deck XL"]), [.system(kind: .deviceDisconnected, device: .streamDeck, name: "Stream Deck XL")])
     }
 
+    func testTwoStreamDecksOfOneModelAreToldApartBySerial() {
+        let t = DeviceChangeTracker()
+        XCTAssertEqual(t.update(.streamDeck, devices: [(name: "Stream Deck XL", serial: "A1")]), [])
+        let both = t.update(.streamDeck, devices: [(name: "Stream Deck XL", serial: "A1"), (name: "Stream Deck XL", serial: "B2")])
+        XCTAssertEqual(both, [.system(kind: .deviceConnected, device: .streamDeck, name: "Stream Deck XL", serial: "B2")])
+        let left = SystemEventInput(kind: .deviceConnected, device: .streamDeck, namePattern: "B2")
+        XCTAssertTrue(left.matches(kind: .deviceConnected, device: .streamDeck, name: "Stream Deck XL", serial: "B2"))
+        XCTAssertFalse(left.matches(kind: .deviceConnected, device: .streamDeck, name: "Stream Deck XL", serial: "A1"))
+        XCTAssertEqual(t.update(.streamDeck, devices: [(name: "Stream Deck XL", serial: "B2")]),
+                       [.system(kind: .deviceDisconnected, device: .streamDeck, name: "Stream Deck XL", serial: "A1")])
+    }
+
     func testSystemTriggersMatchKindDeviceAndName() {
         let wake = Trigger(id: "w", input: .system(SystemEventInput(kind: .wake)), commandID: "wake")
         let anyDeck = Trigger(id: "d", input: .system(SystemEventInput(kind: .deviceConnected, device: .streamDeck)), commandID: "deck")

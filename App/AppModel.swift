@@ -192,8 +192,8 @@ final class AppModel {
             Task { @MainActor in
                 guard let self else { return }
                 self.streamDecks = devices
-                // By model name, which stays the same when a Stream Deck is renamed in Settings.
-                self.workspace.devicesChanged(.streamDeck, names: devices.map(\.model.name))
+                // By model name and serial number, which stay the same when a Stream Deck is renamed in Settings.
+                self.workspace.devicesChanged(.streamDeck, devices: devices.map { (name: $0.model.name, serial: $0.id) })
                 for d in devices { d.setBrightness(StreamDeckSetup.brightness(self.prefs.streamDeckBrightness[d.id])) }
                 self.refreshStreamDecks()
             }

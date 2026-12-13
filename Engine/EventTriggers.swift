@@ -68,7 +68,7 @@ public struct SystemEventInput: Codable, Hashable, Sendable {
 
     public var kind: Kind
     public var device: Device
-    /// Device name pattern, such as "Stream Deck XL*". `*` matches anything; nil matches every device.
+    /// Device name pattern, such as "Stream Deck XL*", or a serial number. `*` matches anything; nil matches every device.
     public var namePattern: String?
 
     public init(kind: Kind, device: Device = .any, namePattern: String? = nil) {
@@ -82,12 +82,12 @@ public struct SystemEventInput: Codable, Hashable, Sendable {
         return "\(typed) \(kind == .deviceConnected ? "connects" : "disconnects")"
     }
 
-    public func matches(kind k: Kind, device d: Device?, name: String?) -> Bool {
+    public func matches(kind k: Kind, device d: Device?, name: String?, serial: String? = nil) -> Bool {
         guard k == kind else { return false }
         guard kind.isDevice else { return true }
         if device != .any, device != d { return false }
         guard let pattern = namePattern, !pattern.isEmpty, pattern != "*" else { return true }
-        return name.map { Wildcard.matches(pattern, $0) } ?? false
+        return [name, serial].contains { $0.map { Wildcard.matches(pattern, $0) } ?? false }
     }
 }
 

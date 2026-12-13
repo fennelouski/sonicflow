@@ -59,6 +59,25 @@ public final class DeviceChangeTracker: @unchecked Sendable {
         }
         return out
     }
+
+    private var knownSerials: [SystemEventInput.Device: [String: String]] = [:]
+
+    /// Like `update(_:names:)` for devices with serial numbers: events carry the serial, so a trigger can
+    /// name one of two identical Stream Decks.
+    public func update(_ device: SystemEventInput.Device, devices: [(name: String, serial: String)]) -> [InputEvent] {
+        lock.lock(); defer { lock.unlock() }
+        let now = Dictionary(devices.map { ($0.serial, $0.name) }, uniquingKeysWith: { a, _ in a })
+        guard let before = knownSerials[device] else { knownSerials[device] = now; return [] }
+        knownSerials[device] = now
+        var out: [InputEvent] = []
+        for (serial, name) in now.sorted(by: { $0.key < $1.key }) where before[serial] == nil {
+            out.append(.system(kind: .deviceConnected, device: device, name: name, serial: serial))
+        }
+        for (serial, name) in before.sorted(by: { $0.key < $1.key }) where now[serial] == nil {
+            out.append(.system(kind: .deviceDisconnected, device: device, name: name, serial: serial))
+        }
+        return out
+    }
 }
 
 // MARK: Files
