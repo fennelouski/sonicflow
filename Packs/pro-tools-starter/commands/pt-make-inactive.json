@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-make-inactive",
+  "name": "Make track inactive",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Track",
+        "Make Inactive"
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Frees the DSP and voices of the selected tracks."
+}

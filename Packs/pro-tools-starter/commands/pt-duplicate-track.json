@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-duplicate-track",
+  "name": "Duplicate track",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "tracking",
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Track",
+        "Duplicate..."
+      ]
+    },
+    {
+      "action": "wait.window",
+      "title": "Duplicate Tracks",
+      "timeoutMs": 3000
+    },
+    {
+      "action": "ui.click",
+      "target": {
+        "role": "button",
+        "label": "OK"
+      }
+    }
+  ],
+  "onError": "stop"
+}

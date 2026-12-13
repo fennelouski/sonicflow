@@ -63,6 +63,62 @@
       "commandID": "pt-save-copy"
     },
     {
+      "id": "pt-delivery-4",
+      "position": 4,
+      "label": "Save session",
+      "stateRules": [
+        {
+          "key": "command.pt-save.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-save"
+    },
+    {
+      "id": "pt-delivery-5",
+      "position": 5,
+      "label": "Import audio",
+      "stateRules": [
+        {
+          "key": "command.pt-import-audio.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-import-audio"
+    },
+    {
+      "id": "pt-delivery-6",
+      "position": 6,
+      "label": "Import session data",
+      "stateRules": [
+        {
+          "key": "command.pt-import-session-data.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-import-session-data"
+    },
+    {
+      "id": "pt-delivery-7",
+      "position": 7,
+      "label": "Mix or Edit window",
+      "stateRules": [
+        {
+          "key": "command.pt-mix-edit.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-mix-edit"
+    },
+    {
       "id": "pt-delivery-11",
       "position": 11,
       "label": "Stop all",

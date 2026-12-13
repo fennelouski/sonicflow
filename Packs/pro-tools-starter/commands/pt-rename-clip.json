@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-rename-clip",
+  "name": "Rename clip",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+shift+r"
+    },
+    {
+      "action": "wait.window",
+      "title": "Name",
+      "timeoutMs": 2000
+    },
+    {
+      "action": "keys.press",
+      "key": "cmd+a"
+    },
+    {
+      "action": "keys.type",
+      "text": "{{name}}"
+    },
+    {
+      "action": "keys.press",
+      "key": "return"
+    }
+  ],
+  "onError": "stop",
+  "inputs": [
+    {
+      "key": "name",
+      "type": "text",
+      "prompt": "Clip name"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-repeat",
+  "name": "Repeat selection",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "alt+r"
+    },
+    {
+      "action": "wait.window",
+      "title": "Repeat",
+      "timeoutMs": 2000
+    },
+    {
+      "action": "keys.type",
+      "text": "{{times}}"
+    },
+    {
+      "action": "keys.press",
+      "key": "return"
+    }
+  ],
+  "onError": "stop",
+  "inputs": [
+    {
+      "key": "times",
+      "type": "number",
+      "prompt": "How many times",
+      "default": 4
+    }
+  ],
+  "presets": [
+    {
+      "id": "twice",
+      "name": "Twice",
+      "inputs": {
+        "times": 2
+      }
+    },
+    {
+      "id": "four",
+      "name": "Four times",
+      "inputs": {
+        "times": 4
+      }
+    },
+    {
+      "id": "eight",
+      "name": "Eight times",
+      "inputs": {
+        "times": 8
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-memory-locations",
+  "name": "Memory Locations",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Window",
+        "Memory Locations"
+      ]
+    }
+  ],
+  "onError": "stop"
+}

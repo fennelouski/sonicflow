@@ -44,7 +44,7 @@ There is no GitHub repository yet, so every round commits locally only.
 ### Next round: prioritized build list
 From the research and the PRD, highest value first. S/M/L is rough size.
 1. **Bigger Pro Tools library (L).** SoundFlow's free tier ships 1,700 Pro
-   Tools macros; ours has 20. Grow the Pro Tools starter pack with menu-driven
+   Tools macros; ours had 20. Grow the Pro Tools starter pack further (40 commands after round 1) with menu-driven
    commands (menus survive updates best): track create/duplicate/delete,
    colours, aux sends, AudioSuite render, memory locations, bounce dialog
    filling, consolidate, playlists. Add matching decks.
