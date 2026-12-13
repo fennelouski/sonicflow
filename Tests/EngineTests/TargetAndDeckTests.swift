@@ -82,4 +82,16 @@ final class TargetAndDeckTests: XCTestCase {
         let old = try? JSONDecoder().decode(Deck.self, from: Data(#"{"schemaVersion":1,"id":"X","name":"x","rows":1,"columns":1,"buttons":[]}"#.utf8))
         XCTAssertNotNil(old, "older files have no window")
     }
+
+    func testFirstFreePosition() {
+        var d = Deck(id: "D", name: "x", rows: 2, columns: 2)
+        XCTAssertEqual(d.firstFreePosition, 0)
+        d.set(DeckButton(position: 0, label: "Go", commandID: "C"))
+        d.set(DeckButton(position: 1, label: "", subDeckID: "S"))
+        d.set(DeckButton(position: 2, label: "  ", color: "#FF0000"))
+        XCTAssertEqual(d.firstFreePosition, 2, "a coloured key with no label or command is free")
+        d.assign(commandID: "C2", label: "Two", at: 2)
+        d.assign(commandID: "C3", label: "Three", at: d.firstFreePosition!)
+        XCTAssertNil(d.firstFreePosition)
+    }
 }

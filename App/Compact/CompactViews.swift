@@ -208,6 +208,9 @@ private struct PaletteContent: View {
                                 HStack {
                                     Text(c.name).font(p.ui(14, i == index ? .semibold : .regular)).foregroundStyle(p.text)
                                     Spacer()
+                                    if let key = model.library.triggers(for: c.id).lazy.compactMap({ t -> KeyChord? in if case .hotkey(let k) = t.input { return k }; return nil }).first {
+                                        Text(key.display).font(p.mono(11)).foregroundStyle(p.muted)
+                                    }
                                     Text(sourceLabel(c)).font(p.ui(12)).foregroundStyle(p.muted)
                                     if i == index { Text("Return").font(p.mono(11)).foregroundStyle(p.muted) }
                                 }

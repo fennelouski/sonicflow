@@ -19,6 +19,22 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(fresh.allTags, ["vocals"])
     }
 
+    func testTriggersForACommandAndShortcutConflicts() throws {
+        let lib = try makeLibrary()
+        let k = KeyChord("1", [.ctrl])
+        try lib.saveTriggers([
+            Trigger(id: "t1", input: .hotkey(k), commandID: "C1", scope: .app(bundleID: "com.avid.ProTools")),
+            Trigger(id: "t2", input: .osc(address: "/x"), commandID: "C1#loud"),
+            Trigger(id: "t3", input: .hotkey(k), commandID: "C2", scope: .app(bundleID: "com.apple.logic10")),
+            Trigger(id: "t4", input: .hotkey(KeyChord("2", [.ctrl])), commandID: "C10"),
+        ])
+        lib.reload()
+        XCTAssertEqual(lib.triggers(for: "C1").map(\.id), ["t1", "t2"], "presets count, C10 doesn't")
+        XCTAssertEqual(lib.hotkeyConflicts(k, scope: .app(bundleID: "com.avid.ProTools")).map(\.id), ["t1"], "another app's use doesn't clash")
+        XCTAssertEqual(lib.hotkeyConflicts(k).map(\.id), ["t1", "t3"], "everywhere clashes with any app")
+        XCTAssertTrue(lib.hotkeyConflicts(KeyChord("3", [.ctrl])).isEmpty)
+    }
+
     func testScriptSavesAsJSAndReplacesMacroFile() throws {
         let lib = try makeLibrary()
         var c = Command(id: "C1", name: "x")

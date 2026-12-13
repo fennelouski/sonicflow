@@ -230,6 +230,8 @@ struct CommandEditor: View {
     @State private var tab: EditorTab = .steps
     @State private var stepper = StepThrough()
     @State private var lastRunID: String?
+    @State private var addingShortcut = false
+    @State private var added: String?
 
     init(original: Command, layer: Layer, url: URL) {
         self.original = original; self.layer = layer; self.url = url
@@ -273,6 +275,9 @@ struct CommandEditor: View {
             case .history: CommandHistory(command: command)
             }
         }
+        .sheet(isPresented: $addingShortcut) {
+            AddShortcutSheet(command: command) { addingShortcut = false; added = $0 }.environment(\.palette, p)
+        }
         .onAppear { takePendingStepThrough(); takePendingStepFocus() }
         .onChange(of: model.pendingStepThrough) { takePendingStepThrough() }
         .onChange(of: model.pendingStepFocus?.step) { takePendingStepFocus() }
@@ -298,6 +303,10 @@ struct CommandEditor: View {
             VStack(alignment: .leading, spacing: 4) {
                 MonoLabel(layerLabel)
                 TextField("Name", text: $command.name).textFieldStyle(.plain).font(p.ui(24, .bold)).foregroundStyle(p.text).disabled(locked)
+                let keys = model.library.triggers(for: command.id).compactMap { t -> String? in if case .hotkey(let k) = t.input { return k.display }; return nil }
+                if !keys.isEmpty || added != nil {
+                    Muted(([keys.isEmpty ? nil : "Shortcut: " + keys.joined(separator: ", ")] + [added]).compactMap { $0 }.joined(separator: " · "), size: 12)
+                }
             }
             Spacer()
             if dirty {
@@ -309,6 +318,13 @@ struct CommandEditor: View {
                 Button("Step through") { runNow(step: true) }
                 Divider()
                 Button(command.favorite ? "Remove from favorites" : "Add to favorites") { command.favorite.toggle(); save() }
+                Menu("Add to deck") {
+                    ForEach(model.library.sortedDecks) { deck in
+                        Button(deck.firstFreePosition == nil ? "\(deck.name) (full)" : deck.name) { addToDeck(deck) }
+                            .disabled(deck.firstFreePosition == nil)
+                    }
+                }
+                Button("Add keyboard shortcut…") { addingShortcut = true }
                 if model.library.needsReview(command) { Button("Approve shell and AppleScript steps") { try? model.library.approve(command); model.reload() } }
             } label: { Text("Test") }.menuStyle(.borderlessButton).fixedSize()
             Button { runNow() } label: { Label("Run", systemImage: "play.fill") }.buttonStyle(.pbPrimary).keyboardShortcut("r")
@@ -336,6 +352,17 @@ struct CommandEditor: View {
                 Button("Stop") { stepper.answer(.stop) }.buttonStyle(.pb)
             }
         }
+    }
+
+    /// Puts this command on the deck's first free key.
+    func addToDeck(_ deck: Deck) {
+        guard let pos = deck.firstFreePosition else { return }
+        if dirty && !locked { save() }
+        var d = deck
+        d.assign(commandID: command.id, label: command.name, at: pos)
+        let layer = model.library.decks[d.id]?.layer ?? .personal
+        if case .pack = layer { model.save(d, layer: .personal) } else { model.save(d, layer: layer) }
+        added = "Added to \(deck.name), key \(pos + 1)."
     }
 
     func save() {
@@ -380,5 +407,44 @@ final class StepThrough: @unchecked Sendable {
         continuation?.resume(returning: d)
         continuation = nil
         pending = nil
+    }
+}
+
+/// Record a keyboard shortcut for one command, warning about one already in use.
+struct AddShortcutSheet: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let command: Command
+    let done: (String?) -> Void
+    @State private var chordText = ""
+    @State private var onlyInApp = true
+
+    var chord: KeyChord? { KeyChord(parsing: chordText) }
+    var scope: TriggerScope { onlyInApp ? command.app.map { .app(bundleID: $0) } ?? .global : .global }
+    var conflicts: [Trigger] { chord.map { model.library.hotkeyConflicts($0, scope: scope) } ?? [] }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle("Keyboard shortcut for \(command.name)")
+            KeyRecorder(value: $chordText)
+            if let app = command.app {
+                CheckRow("Only in \(AppNames.display(app))", isOn: $onlyInApp)
+            }
+            ForEach(conflicts) { t in
+                Muted("\(chord?.display ?? "") already runs \(model.library.command(t.commandID.split(separator: "#").first.map(String.init) ?? t.commandID)?.name ?? t.commandID). The most specific one wins; change one of them on Triggers.", size: 13)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { done(nil) }.buttonStyle(.pb).keyboardShortcut(.cancelAction)
+                Button("Add") {
+                    guard let chord else { return }
+                    var all = model.library.triggers
+                    all.append(Trigger(input: .hotkey(chord), commandID: command.id, scope: scope))
+                    model.saveTriggers(all)
+                    done("Shortcut \(chord.display) added.")
+                }.buttonStyle(.pbPrimary).disabled(chord == nil).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20).frame(width: 420).background(p.background)
     }
 }

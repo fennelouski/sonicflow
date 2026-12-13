@@ -258,6 +258,19 @@ public final class Library {
         return file
     }
 
+    /// Triggers that run a command, its presets included (`id#preset`).
+    public func triggers(for commandID: String) -> [Trigger] {
+        triggers.filter { $0.commandID == commandID || $0.commandID.hasPrefix(commandID + "#") }
+    }
+
+    /// Keyboard triggers already using this chord where it would apply: the same scope, or everywhere.
+    public func hotkeyConflicts(_ chord: KeyChord, scope: TriggerScope = .global) -> [Trigger] {
+        triggers.filter { t in
+            guard t.enabled, case .hotkey(let c) = t.input, c == chord else { return false }
+            return t.scope == scope || t.scope == .global || scope == .global
+        }
+    }
+
     public func saveTriggers(_ triggers: [Trigger]) throws {
         try FileManager.default.createDirectory(at: personalURL, withIntermediateDirectories: true)
         try Self.encoder.encode(triggers).write(to: triggersURL, options: .atomic)

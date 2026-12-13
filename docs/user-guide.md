@@ -23,6 +23,8 @@ Every file is plain JSON (or JavaScript for scripts), so you can read, diff and 
 
 The **UI inspector** (Run > UI Inspector, Option-Cmd-I, or the menu bar) shows what's under the pointer as you move it: role, label, window, the controls it sits inside, and how a step would find it. Hold Option to keep what it shows while you move to **Copy as step** or **Copy as script**; it also pauses over SonicFlow's own windows.
 
+To put a command on a deck or a key without leaving it, use the **Test** menu: **Add to deck** puts it on the deck's first free key, and **Add keyboard shortcut…** records keys for it, in its app or everywhere, and warns if they're already used. Its shortcuts show under its name and in the palette.
+
 Steps can retry, be optional, save their result with **Save as** for later steps (`{{name}}`), and nest inside **If**, **Repeat** and **For each** steps.
 
 **Inputs** ask for values when the command runs, such as a track name. Presets save a set of input values under a name, like "Backing vocal".

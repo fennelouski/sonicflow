@@ -53,6 +53,14 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
 
     public func button(at position: Int) -> DeckButton? { buttons.first { $0.position == position } }
 
+    /// The first key, row by row, that has no command, sub-deck or label: where Add to deck puts a command.
+    public var firstFreePosition: Int? {
+        (0..<capacity).first { pos in
+            guard let b = button(at: pos) else { return true }
+            return b.commandID == nil && b.subDeckID == nil && b.label.trimmingCharacters(in: .whitespaces).isEmpty
+        }
+    }
+
     public mutating func set(_ button: DeckButton) {
         buttons.removeAll { $0.position == button.position }
         buttons.append(button)
