@@ -230,7 +230,7 @@ function packsPage() {
     const perms = (m.permissions || []).map((p) => `<span class="t">${esc(p)}</span>`).join(' ');
     const entry = packIndex && packIndex.packs.find((e) => e.id === m.id);
     const get = entry ? `<a class="b" href="packs/${esc(entry.url)}" download>Download</a>` : '';
-    return `<div class="row"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span></div>${perms}<span class="t">${plural(count('commands'), 'command')}</span><span class="t">${plural(count('decks'), 'deck')}</span><span class="t">v${esc(m.version)}</span>${get}</div>`;
+    return `<div class="row"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span></div>${perms}<span class="t">${plural(count('commands'), 'command')}</span>${count('decks') ? `<span class="t">${plural(count('decks'), 'deck')}</span>` : ''}<span class="t">v${esc(m.version)}</span>${get}</div>`;
   }).join('\n');
   const where = config.projectURL
     ? `Share your own by opening a pull request that adds a folder to <a href="${esc(config.projectURL)}">the Packs folder</a>.`

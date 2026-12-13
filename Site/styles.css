@@ -25,7 +25,8 @@ a{color:#F2A93B}a:hover{color:#FFC466}
 .k{display:flex;flex-direction:column;gap:12px}
 .t{font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid #33373D;color:#A9AFB6;white-space:nowrap}
 .ok{color:#4FD1B5;border-color:#4FD1B5}
-.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #33373D}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #33373D}
+.row>.k{flex:1 1 240px}
 .g{flex:1 1 0;min-width:0}
 .wrap{max-width:1120px;margin:0 auto}
 .navlink{color:#F2F3F4;text-decoration:none}
@@ -44,7 +45,8 @@ a:focus-visible,.b:focus-visible{outline:2px solid #FFC466;outline-offset:2px}
 .docs nav a{display:block;padding:8px 12px;border-radius:7px;color:#A9AFB6;text-decoration:none}
 .docs nav a:hover{color:#F2F3F4}
 .docs nav a.on{background:#22252A;color:#F2F3F4}
-.prose{flex:1 1 0;min-width:0;max-width:760px;font-size:15px;line-height:1.6}
+.prose{flex:1 1 0;min-width:0;max-width:760px;font-size:15px;line-height:1.6;overflow-wrap:break-word}
+.prose p code,.prose li code{overflow-wrap:anywhere}
 .prose h1{font-size:34px;margin-bottom:16px}
 .prose h2{font-size:22px;margin:32px 0 10px}
 .prose h3{font-size:16px;margin:24px 0 8px}
@@ -55,7 +57,7 @@ a:focus-visible,.b:focus-visible{outline:2px solid #FFC466;outline-offset:2px}
 .prose table{border-collapse:collapse;width:100%;display:block;overflow:auto}
 .prose th,.prose td{text-align:left;padding:8px 10px;border-top:1px solid #33373D;vertical-align:top}
 .prose th{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#A9AFB6;font-weight:400}
-@media (max-width:760px){.docs{flex-direction:column}.docs nav{position:static;flex:none;display:flex;flex-wrap:wrap}}
+@media (max-width:760px){.docs{flex-direction:column;align-items:stretch}.docs nav{position:static;flex:none;display:flex;flex-wrap:wrap}.docs .prose{flex:none;width:100%}}
 
 /* Comparison table and FAQ (marketing page). */
 .tablewrap{overflow-x:auto;border:1px solid #33373D;border-radius:12px;background:#141517}
