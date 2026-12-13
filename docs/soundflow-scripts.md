@@ -23,11 +23,12 @@ The import picks the app from the script's first `sf.ui.proTools`, `sf.ui.logic`
 | `menuClick({ menuPath, targetValue })` | `menu.click`; Enable and Disable only click when the checkmark needs to change |
 | `getMenuItem(...path).isMenuChecked`, `.isEnabled`, `.exists`, `.elementClick()` | `menu.isChecked`, `menu.isEnabled`, `menu.click` |
 | `windows.whoseTitle.is("X").first`, `mainWindow`, `focusedWindow`, `windows.allItems` | a window; `allItems` lists open windows |
+| `.allItems` and `.count` on controls, such as `popupButtons.whoseDescription.startsWith("Insert selector").allItems` | `ui.list`; each item then targets its own match, and `title.value` reads its title |
 | `buttons`, `popupButtons`, `checkBoxes`, `textFields`, `groups`, `children`, … `.whoseTitle`, `.whoseDescription`, `.whoseLabel`, `.whoseRole` with `.is`, `.startsWith`, `.endsWith`, `.contains`, then `.first` | a control target: role, label (wildcards for startsWith, endsWith and contains) and window |
 | `elementClick()`, `mouseClickElement()` | `ui.click`, `ui.doubleClick` with `clickCount: 2`, `ui.rightClick` with `isRightClick` or `actionName: "AXShowMenu"` |
 | `elementWaitFor({ waitType, timeout })` | `wait.element`, `wait.elementGone`, `wait.window` |
 | `checkboxSet({ targetValue })` | `ui.setValue` or `ui.click` for Toggle |
-| `popupMenuSelect({ menuPath: ["Item"] })` | `ui.setValue` on the pop-up menu |
+| `popupMenuSelect({ menuPath })`, including submenus such as `["plug-in", "EQ", "EQ3 7-Band (mono)"]` | `ui.setValue` on the pop-up menu with the path; renamed-label fixes apply to each name |
 | `elementSetTextFieldWithAreaValue({ value })` | `ui.setValue` |
 | `.exists`, `.value.value`, `.value.intValue`, `.isCheckBoxChecked`, `.invalidate()` | `ui.exists`, `ui.getValue`; `invalidate` does nothing, because SonicFlow always looks controls up fresh |
 | `sf.keyboard.press({ keys, repetitions })`, `sf.keyboard.type({ text })` | `keys.press` for each key in a comma-separated list, `keys.type` |
@@ -50,8 +51,7 @@ Every action also takes `onError: "Continue"`, an error callback or an error mes
 - **`sf.app.proTools`:** this uses Avid's scripting SDK, which SonicFlow doesn't connect to yet.
 - **Other gaps:**
   - Filters by `whoseValue` or `matches`, and two text filters on one collection.
-  - `allItems` on controls.
-  - Pop-up submenus, `menuSelector`, and `sf.ui.frontmostApp`.
+  - `menuSelector`, right-click pop-ups, and `sf.ui.frontmostApp`.
   - Recursive file listing, and `sf.file` reads and writes.
 - **Nested lookups are flattened:** SonicFlow finds a control by role and label anywhere in its window, so `mainWindow.groups.first.buttons.whoseTitle.is("Solo").first` looks for any Solo button. Give the button's own title or description when a window has several.
 

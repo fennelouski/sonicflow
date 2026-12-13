@@ -72,7 +72,11 @@ class SfCollection {
   getByTitle(title) { return this.whoseTitle.is(title).first; }
   get exists() { return this.first.exists; }
   get allItems() {
-    if (!this.windows) __sfFail("allItems on controls", "Pick one control with whoseTitle or whoseDescription and .first.");
+    if (!this.windows) {
+      const base = this.first.target;
+      const found = __sync("ui.list", { app: this.owner.app, target: base }) || [];
+      return found.map((info, i) => new SfElement(this.owner.app, Object.assign({}, base, { index: i }), info));
+    }
     const titles = __sync("window.list", { app: this.owner.app }) || [];
     return titles.filter((t) => this.label === undefined || __wild(this.label, t)).map((t) => new SfWindow(this.owner.app, t));
   }
@@ -97,7 +101,7 @@ for (const [name, role] of Object.entries(__roles)) {
 }
 
 class SfElement extends SfNode {
-  constructor(app, target) { super(app, target.window); this.target = target; }
+  constructor(app, target, info) { super(app, target.window); this.target = target; this.info = info; }
   _p(extra) { return Object.assign({ app: this.app, target: this.target }, extra || {}); }
   get exists() { return __sync("ui.exists", this._p()) === true; }
   elementClick(o, second) {
@@ -128,9 +132,9 @@ class SfElement extends SfNode {
     return __act(o, second, (opts) => {
       if (opts.menuSelector) __sfFail("popupMenuSelect with menuSelector", "Pass a menuPath.");
       if (opts.isRightClick) __sfFail("popupMenuSelect with isRightClick");
-      const path = opts.menuPath || [];
-      if (path.length !== 1) __sfFail("popupMenuSelect with a submenu path", "Pick a pop-up item one level deep.");
-      __sync("ui.setValue", this._p({ value: path[0] }));
+      const path = (opts.menuPath || []).map(String);
+      if (!path.length) throw new Error("popupMenuSelect needs a menuPath.");
+      __sync("ui.setValue", this._p({ value: path.length === 1 ? path[0] : path }));
     });
   }
   elementSetTextFieldWithAreaValue(o, second) { return __act(o, second, (opts) => { __sync("ui.setValue", this._p({ value: String(opts.value) })); }); }
@@ -144,7 +148,7 @@ class SfElement extends SfNode {
       invalidate() { return this; },
     };
   }
-  get title() { const label = this.target.label; return { value: label, invalidate() { return this; } }; }
+  get title() { const t = this.info ? (this.info.title || this.info.label) : this.target.label; return { value: t, invalidate() { return this; } }; }
   get isCheckBoxChecked() { const v = __sync("ui.getValue", this._p()); return v === true || v === 1 || v === "1"; }
   get isEnabled() { __sfFail("isEnabled on controls"); }
 }

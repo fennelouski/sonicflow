@@ -61,10 +61,11 @@ public enum ActionCatalog {
         .init("ui.click", group: "UI", title: "Click", summary: "Press a button or control", params: [target], dryRunAware: true, macOnly: true),
         .init("ui.doubleClick", group: "UI", title: "Double-click", summary: "Double-click a control", params: [target], dryRunAware: true, macOnly: true),
         .init("ui.rightClick", group: "UI", title: "Right-click", summary: "Open a control's context menu", params: [target], dryRunAware: true, macOnly: true),
-        .init("ui.setValue", group: "UI", title: "Set value", summary: "Fill a field or choose from a pop-up menu", params: [target, P("value", "Value", .text, required: true)], dryRunAware: true, macOnly: true),
+        .init("ui.setValue", group: "UI", title: "Set value", summary: "Fill a field or choose from a pop-up menu. A list of names opens submenus", params: [target, P("value", "Value", .text, required: true)], dryRunAware: true, macOnly: true),
         .init("ui.getValue", group: "UI", title: "Get value", summary: "Read a control's value into a variable", params: [target, P("saveAs", "Save as", .text)], sideEffect: false, macOnly: true),
         .init("ui.select", group: "UI", title: "Select", summary: "Select a row, tab or item", params: [target, P("value", "Item", .text)], dryRunAware: true, macOnly: true),
         .init("ui.scrollTo", group: "UI", title: "Scroll to", summary: "Scroll a control into view", params: [target], dryRunAware: true, macOnly: true),
+        .init("ui.list", group: "UI", title: "List", summary: "Every control that matches, with its role, title, description and value", params: [target, P("saveAs", "Save as", .text)], sideEffect: false, macOnly: true),
         .init("ui.exists", group: "UI", title: "Exists", summary: "True if the control is on screen", params: [target], sideEffect: false, macOnly: true),
         // Window
         .init("window.focus", group: "Window", title: "Focus", summary: "Bring a window to the front", params: [P("title", "Window title", .text, required: true), P("app", "App", .app)], dryRunAware: true, macOnly: true),

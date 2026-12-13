@@ -94,7 +94,7 @@ Open a control's context menu. Default timeout 5000 ms.
 
 ### `ui.setValue` Set value (Mac app)
 
-Fill a field or choose from a pop-up menu. Default timeout 5000 ms.
+Fill a field or choose from a pop-up menu. A list of names opens submenus. Default timeout 5000 ms.
 
 | Setting | Kind | |
 |---|---|---|
@@ -126,6 +126,15 @@ Scroll a control into view. Default timeout 5000 ms.
 | Setting | Kind | |
 |---|---|---|
 | `target` | control target | Control, required |
+
+### `ui.list` List (Mac app, read-only)
+
+Every control that matches, with its role, title, description and value. Default timeout 5000 ms.
+
+| Setting | Kind | |
+|---|---|---|
+| `target` | control target | Control, required |
+| `saveAs` | text | Save as |
 
 ### `ui.exists` Exists (Mac app, read-only)
 

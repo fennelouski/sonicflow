@@ -64,6 +64,15 @@ final class LabelFixTests: XCTestCase {
         XCTAssertEqual(r.all, ["Track > Plugin > EQ", "Plugin in Plugin Settings...", "wait Plugin Settings..."])
     }
 
+    func testPopUpPathsAreFixedButTypedTextIsNot() {
+        let path = Step(action: "ui.setValue", ["target": ["label": "Insert selector A"], "value": ["Plug-in", "EQ", "EQ3"]])
+        let (fixedPath, notes) = LabelFixer.apply([plugin], to: path)
+        XCTAssertEqual(fixedPath["value"], ["Plugin", "EQ", "EQ3"])
+        XCTAssertEqual(notes.count, 1)
+        let text = Step(action: "ui.setValue", ["target": ["label": "Name"], "value": "Plug-in"])
+        XCTAssertEqual(LabelFixer.apply([plugin], to: text).0["value"], "Plug-in")
+    }
+
     func testOtherActionsUntouched() async {
         let (e, r) = engine(version: "2025.6", fixes: [plugin], steps: [Step(action: "test.record", ["value": "Plug-in"])])
         _ = await e.run(commandID: "INS")

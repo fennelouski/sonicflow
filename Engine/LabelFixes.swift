@@ -69,6 +69,10 @@ public enum LabelFixer {
             for key in ["label", "window"] { if let s = t[key]?.stringValue { t[key] = .string(fixed(s)) } }
             json["target"] = .object(t)
         }
+        // A list value is a pop-up path, such as ["plug-in", "EQ", "EQ3 7-Band"]. Plain text values are left alone.
+        if step.action == "ui.setValue" || step.action == "ui.select", let items = json["value"]?.arrayValue {
+            json["value"] = .array(items.map { $0.stringValue.map { .string(fixed($0)) } ?? $0 })
+        }
         if step.action.hasPrefix("window.") || step.action == "wait.window", let s = json["title"]?.stringValue {
             json["title"] = .string(fixed(s))
         }

@@ -111,7 +111,17 @@ function run(source, results = {}, input = {}) {
 
   // Unsupported calls fail with advice, not a TypeError.
   await assert.rejects(run('sf.ui.proTools.selectedTrackNames;'), /selectedTrackNames isn't supported in SonicFlow yet\. Pro Tools track helpers/);
-  await assert.rejects(run('sf.ui.proTools.mainWindow.buttons.allItems;'), /allItems on controls isn't supported/);
+  // allItems on controls lists matches; each item targets its own match by index. Submenu paths pass as a list.
+  r = await run(`
+    const inserts = sf.ui.proTools.mainWindow.popupButtons.whoseDescription.startsWith("Insert selector").allItems;
+    log(inserts.length, inserts[1].title.value);
+    inserts[1].elementClick();
+    inserts[0].popupMenuSelect({ menuPath: ["plug-in", "EQ", "EQ3 7-Band (mono)"] });
+  `, { 'ui.list': [{ role: 'AXPopUpButton', label: 'Insert selector A' }, { role: 'AXPopUpButton', label: 'Insert selector B' }] });
+  assert.deepStrictEqual(r.logs, ['info: 2 Insert selector B']);
+  assert.deepStrictEqual(r.calls.slice(1).map((c) => [c.action, c.target.index, c.value]), [
+    ['ui.click', 1, undefined], ['ui.setValue', 0, ['plug-in', 'EQ', 'EQ3 7-Band (mono)']]]);
+  assert.deepStrictEqual(r.calls[0].target, { role: 'popUpButton', label: 'Insert selector*' });
   await assert.rejects(run('sf.ui.proTools.mainWindow.buttons.whoseValue.is("x").first;'), /whoseValue isn't supported/);
 
   // The SonicFlow API still works alongside, and confirm works with await too.

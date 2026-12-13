@@ -194,6 +194,18 @@ public enum MacActions {
             if !ctx.dryRun { node.perform("AXScrollToVisible") }
             return .bool(true)
         }
+        r.register("ui.list") { step, ctx in
+            let t = try target(step)
+            let (app, _) = try appNode(step, ctx)
+            return .array(AXFinder.findAll(t, in: app).map { n in
+                var o: [String: JSONValue] = [:]
+                if let r = n.role { o["role"] = .string(r) }
+                if let v = n.title { o["title"] = .string(v) }
+                if let v = n.label { o["label"] = .string(v) }
+                if n.value != .null { o["value"] = n.value }
+                return .object(o)
+            })
+        }
         r.register("ui.exists") { step, ctx in
             let t = try target(step)
             let (app, _) = try appNode(step, ctx)
@@ -227,19 +239,38 @@ public enum MacActions {
         let role = node.role ?? ""
         switch role {
         case kAXPopUpButtonRole, kAXMenuButtonRole:
-            let wanted = value.stringValue ?? "\(value)"
-            if AXFinder.labelMatches(wanted, node) || node.value.stringValue?.caseInsensitiveCompare(wanted) == .orderedSame { return }
+            // A list of names walks submenus, such as ["plug-in", "EQ", "EQ3 7-Band"].
+            let path = value.arrayValue?.compactMap(\.stringValue) ?? [value.stringValue ?? "\(value)"]
+            guard let wanted = path.last else { throw AutomationError.invalidStep("Choose an item for the pop-up menu.") }
+            if path.count == 1, AXFinder.labelMatches(wanted, node) || node.value.stringValue?.caseInsensitiveCompare(wanted) == .orderedSame { return }
             guard node.perform(kAXPressAction) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
-            let item = try await ctx.poll(intervalMs: 40, timeoutMs: 2000) { () -> AXNode? in
-                let menus = node.children.filter { $0.role == kAXMenuRole }
-                return menus.flatMap(\.children).first { AXFinder.labelMatches(wanted, $0) }
-            }
-            guard let item else {
+            func close() {
                 SyntheticInput.releaseAll()
                 _ = try? SyntheticInput.press(KeyChord("escape"))
-                throw AutomationError.actionFailed("The pop-up menu has no item called \(wanted).")
             }
-            guard item.perform(kAXPressAction) else { throw AutomationError.actionFailed("Couldn't choose \(wanted).") }
+            func items(in parent: AXNode) -> [AXNode] { parent.children.filter { $0.role == kAXMenuRole }.flatMap(\.children) }
+            var parent = node
+            for (i, name) in path.enumerated() {
+                let from = parent
+                let item = try await ctx.poll(intervalMs: 40, timeoutMs: 2000) { () -> AXNode? in
+                    items(in: from).first { AXFinder.labelMatches(name, $0) }
+                }
+                guard let item else {
+                    close()
+                    let place = i == 0 ? "The pop-up menu" : path[..<i].joined(separator: " > ")
+                    throw AutomationError.actionFailed("\(place) has no item called \(name).")
+                }
+                if i == path.count - 1 {
+                    guard item.perform(kAXPressAction) else { close(); throw AutomationError.actionFailed("Couldn't choose \(name).") }
+                    break
+                }
+                // Open the submenu. Some apps build it only when it opens.
+                if items(in: item).isEmpty {
+                    _ = item.set(kAXSelectedAttribute, kCFBooleanTrue)
+                    if items(in: item).isEmpty { item.perform(kAXPressAction) }
+                }
+                parent = item
+            }
         case kAXCheckBoxRole, kAXRadioButtonRole:
             let wanted = value.boolValue ?? (value.doubleValue.map { $0 != 0 } ?? value.isTruthy)
             let current = (node.value.doubleValue ?? 0) != 0

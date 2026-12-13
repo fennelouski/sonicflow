@@ -479,14 +479,13 @@ public final class Engine: @unchecked Sendable {
     func runStep(_ step: Step, index: String, ctx: RunContext, options: RunOptions, onError: OnError) async throws {
         if Task.isCancelled { throw StepFailed(error: AutomationError.stoppedByPanic, index: index) }
         let vars = ctx.variables
-        var rendered = Step(json: Template.render(.object(step.json), vars, skipKeys: Set(Step.nestedKeys + ["condition"])))
-        if LabelFixer.covers(rendered.action) {
-            let app = rendered["app"]?.stringValue ?? ctx.command.app
-            let fixes = activeFixes(app: app, ctx: ctx)
-            let (fixedStep, notes) = LabelFixer.apply(fixes, to: rendered)
-            rendered = fixedStep
+        let rendered: Step = {
+            let r = Step(json: Template.render(.object(step.json), vars, skipKeys: Set(Step.nestedKeys + ["condition"])))
+            guard LabelFixer.covers(r.action) else { return r }
+            let (fixedStep, notes) = LabelFixer.apply(activeFixes(app: r["app"]?.stringValue ?? ctx.command.app, ctx: ctx), to: r)
             for n in notes { ctx.log("Step \(index): " + n) }
-        }
+            return fixedStep
+        }()
         let spec = ActionCatalog.spec(step.action)
         var rec = StepRecord(index: index, action: step.action, summary: StepDescriber.describe(rendered), status: .running,
                              durationMs: 0, attempts: 0, matchedTarget: nil, message: nil, suggestion: nil, screenshot: nil)

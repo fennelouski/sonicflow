@@ -203,6 +203,26 @@ public enum AXFinder {
         return nil
     }
 
+    /// Every match, in the order `find` counts them, from the first window that has any.
+    /// Item `i` is what `find` returns with `index: i`.
+    public static func findAll(_ target: Target, in app: AXNode, maxNodes: Int = 8000, limit: Int = 500) -> [AXNode] {
+        var t = target
+        t.index = nil
+        guard t.path == nil else { return find(t, in: app).map { [$0] } ?? [] }
+        for window in windows(of: app, title: t.window) {
+            var queue: [AXNode] = [window]
+            var head = 0
+            var out: [AXNode] = []
+            while head < queue.count, head < maxNodes, out.count < limit {
+                let n = queue[head]; head += 1
+                if matches(t, n) { out.append(n) }
+                queue += n.children
+            }
+            if !out.isEmpty { return out }
+        }
+        return []
+    }
+
     /// Index path from the window, saved by the inspector as a fallback for controls without labels.
     public static func path(of node: AXNode) -> (window: String?, path: [Int])? {
         var path: [Int] = []
