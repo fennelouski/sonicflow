@@ -125,6 +125,8 @@ declare function shell(command: string, options?: { cwd?: string } & StepOptions
 declare function appleScript(source: string): Promise<string>;
 declare function notify(message: string, title?: string): Promise<boolean>;
 declare function openURL(url: string): Promise<string>;
+/** Shows a deck, by ID or name, on every Stream Deck, or on the one named as in Settings. */
+declare function showDeck(deck: string, streamDeck?: string): Promise<null>;
 /** Pauses. Prefer waiting for a window or control. */
 declare function wait(ms: number): Promise<null>;
 declare function prompt(question: string, defaultValue?: string): Promise<string>;

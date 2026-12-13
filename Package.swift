@@ -22,7 +22,7 @@ var targets: [Target] = [
     // Theme model, built-in themes and WCAG contrast checks.
     .target(name: "Themes", dependencies: ["Engine"], path: "Themes", resources: [.copy("Builtin")]),
     // JavaScriptCore bindings (macOS). Type definitions ship in ScriptAPI/types.
-    .target(name: "ScriptAPI", dependencies: ["Engine", "Actions"], path: "ScriptAPI", exclude: ["types"]),
+    .target(name: "ScriptAPI", dependencies: ["Engine", "Actions"], path: "ScriptAPI", resources: [.copy("types")]),
     // Wires library, engine, themes and the surface server together. Shared by the app and the CLI.
     .target(name: "Core", dependencies: ["Engine", "Actions", "Server", "Themes", "Triggers"], path: "Core"),
     // Headless runner: run, lint and serve commands from a terminal.

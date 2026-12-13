@@ -16,6 +16,9 @@ struct ScriptEditor: View {
     var app: String? = nil
     /// This command's run going on now, or its last one, for the console.
     var run: RunRecord? = nil
+    /// The command's input keys, offered after `input.`.
+    var inputKeys: [String] = []
+    @State private var hint: ScriptCompletion?
     @State private var problem: String?
     @State private var checked = false
     @State private var countdown = 0
@@ -23,14 +26,19 @@ struct ScriptEditor: View {
     var body: some View {
         VSplitView {
             VStack(alignment: .leading, spacing: 10) {
-                TextEditor(text: $source)
-                    .font(p.mono(13))
-                    .scrollContentBackground(.hidden)
-                    .padding(12)
+                CodeEditor(text: $source, font: p.nsMono(13), textColor: NSColor(p.text), editable: !locked,
+                           complete: { ScriptTypes.completions.complete($0, inputs: inputKeys) },
+                           onHint: { hint = $0 })
+                    .padding(8)
                     .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(problem == nil ? p.border : p.error))
-                    .disabled(locked)
                     .onChange(of: source) { _, _ in checked = false }
+                if let hint {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(hint.signature).font(p.mono(12)).foregroundStyle(p.text).lineLimit(1).truncationMode(.tail)
+                        if let doc = hint.doc { Text(doc).font(p.ui(12)).foregroundStyle(p.muted).lineLimit(2) }
+                    }
+                }
                 HStack {
                     Button("Check") { problem = JSRunner.check(source); checked = true }.buttonStyle(.pb)
                     if !locked {
@@ -48,7 +56,7 @@ struct ScriptEditor: View {
                     Spacer()
                     LinkButton("Script API reference") { model.openHelp("script-api") }
                 }
-                Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName.", size: 12)
+                Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName. Type a dot or press Esc for suggestions.", size: 12)
             }
             .padding(20)
             .frame(minHeight: 240)

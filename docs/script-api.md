@@ -31,7 +31,7 @@ await keys.press("return");
 - `files.copy(path, to)`, `files.move(path, to)`, `files.rename(path, to)`, `files.exists(path)`, `files.list(path, pattern)`, `files.zip(path, to)`, `files.reveal(path)`.
 - `clipboard.get()`, `clipboard.set(text)`.
 - `shell(command)`, `appleScript(source)`, `openURL(url)`, `notify(message, title)`.
-- `showDeck(deck, device)` shows a deck, by ID or name, on every Stream Deck, or on the one you named (as Settings names it).
+- `showDeck(deck, streamDeck)` shows a deck, by ID or name, on every Stream Deck, or on the one you named (as Settings names it).
 - `midi.note(note, options)`, `midi.cc(cc, value, options)`, `osc.send(host, port, address, ...args)`.
 
 Packs that use `shell`, `appleScript` or the network are reviewed once before their first run.
@@ -56,7 +56,7 @@ Scripts written for SoundFlow's `sf` API also run. See [SoundFlow scripts](sound
 
 ## The editor
 
-**Check** looks for syntax errors without running anything. **Insert** adds common lines, such as clicking a menu item, waiting for a window or asking for text, filled in with the command's app; **Click the control under the pointer** gives you three seconds to point at a button in your DAW and adds a line that clicks it. The console under the script shows each step of the last run with its time, what `log()` wrote and the error if it failed, and **Stop** while it runs.
+As you type, suggestions come from this API's type definitions (`ScriptAPI/types/automation.d.ts`): type a dot after `keys`, `app("…")`, `.window("…")` or a control and the list shows what can follow; press Esc for suggestions anywhere else. `input.` lists the command's inputs. The line under the script shows the signature and description of what you're typing. **Check** looks for syntax errors without running anything. **Insert** adds common lines, such as clicking a menu item, waiting for a window or asking for text, filled in with the command's app; **Click the control under the pointer** gives you three seconds to point at a button in your DAW and adds a line that clicks it. The console under the script shows each step of the last run with its time, what `log()` wrote and the error if it failed, and **Stop** while it runs.
 
 ## From a macro
 

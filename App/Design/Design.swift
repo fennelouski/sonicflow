@@ -50,6 +50,14 @@ struct Palette: Equatable {
     }
 }
 
+extension Palette {
+    /// The mono font as an AppKit font, for text views.
+    func nsMono(_ size: CGFloat) -> NSFont {
+        let s = size * textScale
+        return (Fonts.available(monoFont) ? NSFont(name: monoFont, size: s) : nil) ?? .monospacedSystemFont(ofSize: s, weight: .regular)
+    }
+}
+
 enum Fonts {
     /// Registers fonts shipped in the bundle and in the brand kit, for this process only.
     static func registerBundled(extra: [URL] = []) {

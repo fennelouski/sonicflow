@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The script editor suggests what can come next as you type, from the script API's type definitions: after `keys.`, `app("…").`, `.window("…").`, a control or `input.`, or with Esc. The signature and description of what you're typing show under the script.
 - Website: an overnight-jobs card, macro-to-script on the scripting card, and the comparison lists the SoundFlow pages it was checked against and when.
 - The script editor has an Insert menu of common lines (and a line that clicks the control under the pointer), and a console showing each step of the last run, what `log()` wrote and the error, with Stop while it runs.
 - Pro Tools starter 1.5.0: Clip gain up and down (also a Stream Deck + dial, in place of Undo, which is still a key), and Reverse clip and Normalize clip through AudioSuite.
