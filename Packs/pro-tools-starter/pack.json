@@ -6,5 +6,57 @@
   "version": "1.2.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
-  "permissions": []
+  "permissions": [],
+  "shortcuts": [
+    {
+      "key": "1",
+      "commandID": "pt-open-insert-1",
+      "window": "Edit: *"
+    },
+    {
+      "key": "2",
+      "commandID": "pt-open-insert-2",
+      "window": "Edit: *"
+    },
+    {
+      "key": "3",
+      "commandID": "pt-open-insert-3",
+      "window": "Edit: *"
+    },
+    {
+      "key": "4",
+      "commandID": "pt-open-insert-4",
+      "window": "Edit: *"
+    },
+    {
+      "key": "5",
+      "commandID": "pt-open-insert-5",
+      "window": "Edit: *"
+    },
+    {
+      "key": "6",
+      "commandID": "pt-open-insert-6",
+      "window": "Edit: *"
+    },
+    {
+      "key": "7",
+      "commandID": "pt-open-insert-7",
+      "window": "Edit: *"
+    },
+    {
+      "key": "8",
+      "commandID": "pt-open-insert-8",
+      "window": "Edit: *"
+    },
+    {
+      "key": "9",
+      "commandID": "pt-open-insert-9",
+      "window": "Edit: *"
+    },
+    {
+      "key": "0",
+      "commandID": "pt-open-insert-10",
+      "window": "Edit: *"
+    }
+  ]
 }

@@ -41,6 +41,7 @@ struct TriggersScreen: View {
                     }
                 }
             }
+            shortcutSets
             table(conflicts)
             Muted("Triggers stay on this Mac. If two triggers share an input, the one scoped to the front app or window wins.", size: 13)
         }
@@ -54,6 +55,37 @@ struct TriggersScreen: View {
                     triggers.removeAll { $0.id == t.id }
                 }
                 model.saveTriggers(triggers)
+            }
+        }
+    }
+
+    /// Installed packs that suggest shortcuts. Each set is off until turned on here.
+    @ViewBuilder var shortcutSets: some View {
+        let packs = model.library.packs.values.map(\.manifest).filter { !($0.shortcuts ?? []).isEmpty }.sorted { $0.name < $1.name }
+        if !packs.isEmpty {
+            Card {
+                SectionTitle("Shortcuts from packs")
+                ForEach(packs, id: \.id) { pack in
+                    let on = ShortcutSets.isOn(pack, in: triggers)
+                    let review = ShortcutSets.review(pack, against: triggers)
+                    Row(divider: pack.id != packs.first?.id) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(pack.name).font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                            Muted(review.map { "\($0.shortcut.key): \(model.library.displayName($0.shortcut.commandID) ?? $0.shortcut.commandID)" }.joined(separator: " · "), size: 12)
+                            ForEach(Array(review.enumerated()).filter { $0.element.problem != nil || $0.element.warning != nil }, id: \.offset) { _, r in
+                                Text("\(r.shortcut.key): \(r.problem ?? r.warning ?? "")").font(p.ui(12)).foregroundStyle(r.problem != nil ? p.error : p.muted)
+                            }
+                        }
+                        Spacer()
+                        if on {
+                            Tag("On", .ok)
+                            Button("Turn off") { triggers = ShortcutSets.turnOff(pack, in: triggers); model.saveTriggers(triggers) }.buttonStyle(.pbSmall)
+                        } else {
+                            Button("Turn on") { triggers = ShortcutSets.turnOn(pack, in: triggers); model.saveTriggers(triggers) }.buttonStyle(.pb)
+                        }
+                    }
+                }
+                Muted("Turning a set on adds its shortcuts as triggers you can change or delete. Shortcuts you already use are skipped.", size: 12)
             }
         }
     }

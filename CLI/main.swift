@@ -153,12 +153,27 @@ case "lint":
         if FileManager.default.fileExists(atPath: u.path, isDirectory: &isDir), isDir.boolValue {
             let e = FileManager.default.enumerator(at: u, includingPropertiesForKeys: nil)
             while let f = e?.nextObject() as? URL {
-                if ["json", "js"].contains(f.pathExtension), f.lastPathComponent != "pack.json" { files.append(f) }
+                if ["json", "js"].contains(f.pathExtension) { files.append(f) }
             }
         } else { files.append(u) }
     }
     var problems = 0
     for f in files {
+        if f.lastPathComponent == "pack.json" {
+            // A pack's suggested shortcuts must parse and run one of the pack's own commands.
+            do {
+                let m = try JSONDecoder().decode(PackManifest.self, from: Data(contentsOf: f))
+                let dir = f.deletingLastPathComponent().appendingPathComponent("commands")
+                let ids = Set(((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).compactMap { try? CommandFile.load($0).id })
+                for (i, s) in (m.shortcuts ?? []).enumerated() {
+                    if KeyChord(parsing: s.key) == nil { print("\(m.id) pack.json: shortcut \(i + 1) (\(s.key)) isn't a shortcut."); problems += 1 }
+                    if !ids.contains(s.commandID) { print("\(m.id) pack.json: shortcut \(i + 1) runs \(s.commandID), which isn't in the pack."); problems += 1 }
+                }
+            } catch {
+                print("\(f.path): \(error.localizedDescription)"); problems += 1
+            }
+            continue
+        }
         if f.lastPathComponent == "fixes.json" {
             do {
                 for (i, fix) in try LabelFix.load(f).enumerated() {
@@ -206,7 +221,7 @@ case "lint":
             problems += 1
         }
     }
-    print(problems == 0 ? "\(files.count) files, no problems." : "\(files.count) files, \(problems) problems.")
+    print(problems == 0 ? "\(files.count) files, no problems." : "\(files.count) files, \(problems) problem\(problems == 1 ? "" : "s").")
     exit(problems == 0 ? 0 : 1)
 
 case "log":

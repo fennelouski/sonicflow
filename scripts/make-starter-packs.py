@@ -310,7 +310,9 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
 write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.2.0",
-      "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": []},
+      "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
+      # Like SoundFlow's default keys: 1-0 open inserts 1-10 on the selected track. Off until turned on in Triggers.
+      "shortcuts": [{"key": str(n % 10), "commandID": f"pt-open-insert-{n}", "window": "Edit: *"} for n in range(1, 11)]},
       pro_tools, decks)
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"]}, utilities)

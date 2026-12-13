@@ -57,7 +57,7 @@ On a Stream Deck +, a 2×4 deck also has four dials. Click a dial under the grid
 
 ## Triggers
 
-Triggers connect inputs to commands: keyboard shortcuts, MIDI notes and CCs, OSC addresses, Stream Deck keys and phone buttons. Press **Learn** and touch the key or pad. A trigger can work everywhere, in one app, or in windows whose title matches a pattern like `Mix: *`. The most specific one wins.
+Triggers connect inputs to commands: keyboard shortcuts, MIDI notes and CCs, OSC addresses, Stream Deck keys and phone buttons. Press **Learn** and touch the key or pad. Packs can suggest shortcuts too: the Pro Tools starter pack's set makes 1 to 0 open inserts 1 to 10 on the selected track in the Edit window. Turn a set on under **Shortcuts from packs**. A trigger can work everywhere, in one app, or in windows whose title matches a pattern like `Mix: *`. The most specific one wins.
 
 Triggers can also wait for something to happen instead of a key press:
 

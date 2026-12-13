@@ -28,6 +28,14 @@ my-pack/
 
 `permissions` lists what the pack's commands use: `shell`, `appleScript`, `network`. The app works these out from the commands themselves and warns when the manifest leaves one out. Commands that use them are reviewed once before their first run, and again whenever they change.
 
+`shortcuts` (optional) suggests keyboard shortcuts for the pack's commands, in the pack's app or in its windows named `window`:
+
+```json
+"shortcuts": [{ "key": "1", "commandID": "pt-open-insert-1", "window": "Edit: *" }]
+```
+
+They're off until someone turns the set on under **Triggers > Shortcuts from packs**. Turning it on adds each one as an ordinary trigger, skipping any key already used there, and turning it off removes them. `sonicflow-cli lint` checks that each shortcut parses and runs a command in the pack.
+
 ## Renamed labels
 
 Apps rename menu items and buttons between versions. Logic Pro 11's Edit > Bounce and Join submenu is called Bounce or Join from Logic Pro 12. Instead of shipping two commands, write the command for the current label and add a `fixes.json` to the pack:

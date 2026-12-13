@@ -354,12 +354,22 @@ public struct PackManifest: Codable, Identifiable, Hashable, Sendable {
     public var description: String?
     /// Every permission the pack's commands use: shell, appleScript, network.
     public var permissions: [String]
+    /// Keyboard shortcuts the pack suggests. Off until turned on from Triggers.
+    public var shortcuts: [SuggestedShortcut]?
 
     public init(id: String, name: String, app: String? = nil, version: String = "1.0.0", author: String? = nil,
                 description: String? = nil, permissions: [String] = []) {
         self.id = id; self.name = name; self.app = app; self.version = version; self.author = author
         self.description = description; self.permissions = permissions
     }
+}
+
+/// A shortcut a pack suggests for one of its commands, in the pack's app, or in its windows named `window`.
+public struct SuggestedShortcut: Codable, Hashable, Sendable {
+    public var key: String
+    public var commandID: String
+    public var window: String?
+    public init(key: String, commandID: String, window: String? = nil) { self.key = key; self.commandID = commandID; self.window = window }
 }
 
 // MARK: Brand kits
