@@ -25,6 +25,10 @@ Commands:
                              Write a pack with these decks and commands (and what they use)
   import-applescript <file> [--name NAME]
                              Convert an AppleScript into a command in the personal library
+  pack-index <pack folders or files ...> --out DIR [--name NAME]
+                             Write DIR/index.json and the pack files, for publishing a pack index
+  packs [query] --index URL  Search a pack index (or set SONICFLOW_PACK_INDEX)
+  pack-get <id> --index URL  Download a pack from an index, check it, show it and install it
   import-soundflow <file> [--name NAME]
                              Make a script command from a SoundFlow script and list calls that won't run yet
   actions [--markdown]       List every built-in action and its settings
@@ -302,6 +306,53 @@ case "import-applescript":
     print("Made \(name) (\(result.command.id)): \(result.converted) steps converted, \(result.kept) kept as AppleScript.")
     for n in result.notes { print("  \(n)") }
 
+case "pack-index":
+    guard let outDir = option("--out").map({ URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath, isDirectory: true) }) else {
+        fail("Say where to write the index with --out DIR.")
+    }
+    let indexName = option("--name")
+    guard !args.isEmpty else { fail("Name the pack folders or pack files to list.") }
+    let sources = args.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
+    let index: PackIndex = blocking { try await PackIndexClient.build(packs: sources, outDir: outDir, name: indexName, library: library) }
+    for p in index.problems() { print("Problem: \(p)") }
+    do {
+        try JSONEncoder.pretty.encode(index).write(to: outDir.appendingPathComponent("index.json"))
+    } catch { fail("Couldn't write the index: \(error)") }
+    for e in index.packs { print("\(e.id) \(e.version)  \(e.commands) commands, \(e.decks) decks  \(e.url)") }
+    print("Wrote \(outDir.appendingPathComponent("index.json").path). Publish the folder as it is; pack urls are relative to the index.")
+
+case "packs", "pack-get":
+    guard let raw = option("--index") ?? ProcessInfo.processInfo.environment["SONICFLOW_PACK_INDEX"] else {
+        fail("Give the pack index address with --index URL, or set SONICFLOW_PACK_INDEX.")
+    }
+    let indexURL = raw.contains("://") ? URL(string: raw)! : URL(fileURLWithPath: (raw as NSString).expandingTildeInPath)
+    let index: PackIndex = blocking { try await PackIndexClient.fetch(indexURL) }
+    let installed = library.packs.mapValues(\.manifest.version)
+    if verb == "packs" {
+        let hits = index.search(args.joined(separator: " "))
+        if hits.isEmpty { print("No packs match.") }
+        for e in hits {
+            let state: String
+            switch PackIndex.status(of: e, installed: installed) {
+            case .notInstalled: state = ""
+            case .installed: state = "  (installed)"
+            case .update(let from): state = "  (update from \(from))"
+            }
+            print("\(e.id)  \(e.name) \(e.version)\(e.author.map { " by \($0)" } ?? "")\(state)")
+            if let d = e.description { print("    \(d)") }
+            if !e.permissions.isEmpty { print("    Uses: \(e.permissions.joined(separator: ", "))") }
+        }
+    } else {
+        guard let id = args.first, let entry = index.packs.first(where: { $0.id == id }) else { fail("The index has no pack with that ID. List them with `packs`.") }
+        let file: URL = blocking { try await PackIndexClient.download(entry, indexURL: indexURL) }
+        let p: PackIO.Preview = blocking { try await PackIO.preview(file, library: library) }
+        print("\(p.manifest.name) \(p.manifest.version): \(p.commands.count) commands, \(p.decks.count) decks. The download matches the index.")
+        if !p.permissions.isEmpty { print("Uses: \(p.permissions.sorted().joined(separator: ", ")). Those commands ask for review before their first run.") }
+        for w in p.warnings { print("Warning: \(w)") }
+        do { try PackIO.install(p, into: library) } catch { fail("Couldn't install: \(error)") }
+        print("Installed.")
+    }
+
 case "import-soundflow":
     guard let file = args.first else { fail("Name a SoundFlow script file (.js or text).") }
     args.removeFirst()
@@ -319,3 +370,16 @@ default:
 }
 
 final class ResultBox: @unchecked Sendable { var record: RunRecord? }
+
+/// Runs async work from the top-level CLI code and fails with its message.
+final class BlockingBox<T>: @unchecked Sendable { var result: Result<T, Error>? }
+func blocking<T>(_ work: @escaping @Sendable () async throws -> T) -> T {
+    let box = BlockingBox<T>()
+    let sem = DispatchSemaphore(value: 0)
+    Task { do { box.result = .success(try await work()) } catch { box.result = .failure(error) }; sem.signal() }
+    sem.wait()
+    switch box.result! {
+    case .success(let v): return v
+    case .failure(let e): fail("\(e)")
+    }
+}

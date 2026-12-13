@@ -84,6 +84,51 @@ final class CoreTests: XCTestCase {
         }
     }
 
+    func testPackIndexBuildFetchDownloadAndVerify() async throws {
+        let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        let out = tempDir().appendingPathComponent("index", isDirectory: true)
+        let index = try await PackIndexClient.build(packs: [packs.appendingPathComponent("studio-utilities"), packs.appendingPathComponent("logic-pro-starter")],
+                                                    outDir: out, name: "Test index", library: w.library)
+        XCTAssertEqual(index.packs.map(\.id), ["logic-pro-starter", "studio-utilities"])
+        XCTAssertEqual(index.packs[1].permissions, ["shell"])
+        XCTAssertEqual(index.packs[0].commands, 28)
+        XCTAssertTrue(index.problems().isEmpty, "\(index.problems())")
+        let indexURL = out.appendingPathComponent("index.json")
+        try JSONEncoder().encode(index).write(to: indexURL)
+
+        let fetched = try await PackIndexClient.fetch(indexURL)
+        XCTAssertEqual(fetched, index)
+        XCTAssertEqual(fetched.search("logic").first?.id, "logic-pro-starter")
+        let file = try await PackIndexClient.download(fetched.packs[0], indexURL: indexURL)
+        let preview = try await PackIO.preview(file, library: w.library)
+        XCTAssertEqual(preview.manifest.id, "logic-pro-starter")
+        XCTAssertEqual(preview.fixes.count, 1)
+        try PackIO.install(preview, into: w.library)
+        let installed = w.library.packs.mapValues(\.manifest.version)
+        XCTAssertEqual(PackIndex.status(of: fetched.packs[0], installed: installed), .installed)
+        var newer = fetched.packs[0]; newer.version = "1.1.0"
+        XCTAssertEqual(PackIndex.status(of: newer, installed: installed), .update(from: "1.0.0"))
+        XCTAssertEqual(PackIndex.status(of: fetched.packs[1], installed: installed), .notInstalled)
+
+        // A changed file is refused.
+        try Data("not the pack".utf8).write(to: out.appendingPathComponent(fetched.packs[1].url))
+        do { _ = try await PackIndexClient.download(fetched.packs[1], indexURL: indexURL); XCTFail("should refuse") }
+        catch let e as PackIndexClient.IndexError { XCTAssertEqual(e, .mismatch(pack: "Studio utilities")) }
+        // Only https, local files and http to this Mac.
+        XCTAssertFalse(PackIndex.isAllowed(URL(string: "http://example.com/index.json")!))
+        XCTAssertTrue(PackIndex.isAllowed(URL(string: "http://localhost:8000/index.json")!))
+        do { _ = try await PackIndexClient.fetch(URL(string: "ftp://example.com/i.json")!); XCTFail() }
+        catch let e as PackIndexClient.IndexError { if case .notAllowed = e {} else { XCTFail("\(e)") } }
+    }
+
+    func testPackIndexProblems() {
+        let bad = PackIndex(packs: [PackIndex.Entry(id: "a b", name: "A", version: "1", url: "", sha256: "XYZ"),
+                                    PackIndex.Entry(id: "ok", name: "B", version: "1", url: "b.sonicflowpack", sha256: String(repeating: "a", count: 64)),
+                                    PackIndex.Entry(id: "ok", name: "C", version: "1", url: "c.sonicflowpack", sha256: String(repeating: "b", count: 64))])
+        XCTAssertEqual(bad.problems().count, 4, "\(bad.problems())")
+    }
+
     func testSnapshotOrdersDecksAndShowsRunningState() throws {
         let w = try Workspace(root: tempDir(), host: NullHost())
         _ = try w.library.save(Deck(id: "b", name: "Zed", rows: 1, columns: 1, buttons: []))

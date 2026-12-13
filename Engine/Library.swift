@@ -468,6 +468,8 @@ public enum AppInfo {
     public static let folderName = "SonicFlow"
     public static let bundleID = "com.nathanfennel.SonicFlow"
     public static let version = "0.1.0"
+    /// Where Library > Browse packs looks first. The website publishes this file (see scripts/build-site.mjs).
+    public static let packIndexURL = "https://sonicflow.nathanfennel.com/packs/index.json"
 }
 
 extension JSONEncoder {

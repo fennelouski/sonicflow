@@ -23,6 +23,7 @@ struct LibraryList: View {
     @State private var query = ""
     @State private var filter: LayerFilter = .all
     @State private var pastingSoundFlow = false
+    @State private var browsingPacks = false
 
     var items: [LibraryItem<Command>] {
         _ = model.libraryVersion
@@ -53,6 +54,7 @@ struct LibraryList: View {
                     Divider()
                     Button("Import AppleScript…") { importAppleScript() }
                     Button("Paste SoundFlow script…") { pastingSoundFlow = true }
+                    Button("Browse packs…") { browsingPacks = true }
                     Button("Import pack…") { importPack() }
                 } label: { Text("New") }
                 .menuStyle(.borderlessButton).fixedSize()
@@ -88,6 +90,7 @@ struct LibraryList: View {
         .padding(20)
         .background(p.background)
         .onChange(of: model.pendingAppleScriptImport) { _, v in if v { model.pendingAppleScriptImport = false; importAppleScript() } }
+        .sheet(isPresented: $browsingPacks) { PackBrowser() }
         .sheet(isPresented: $pastingSoundFlow) {
             VStack(alignment: .leading, spacing: 14) {
                 SoundFlowImportView(source: "", name: "", editable: true)

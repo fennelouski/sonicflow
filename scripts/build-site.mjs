@@ -192,20 +192,26 @@ function docsIndex() {
   });
 }
 
+// Pack files and index.json written by `sonicflow-cli pack-index Packs/* --out .build/pack-index`. Optional.
+const packIndexDir = path.join(root, '.build', 'pack-index');
+const packIndex = fs.existsSync(path.join(packIndexDir, 'index.json')) ? JSON.parse(fs.readFileSync(path.join(packIndexDir, 'index.json'), 'utf8')) : null;
+
 function packsPage() {
   const dir = path.join(root, 'Packs');
   const rows = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'pack.json'))).sort().map((d) => {
     const m = JSON.parse(fs.readFileSync(path.join(dir, d, 'pack.json'), 'utf8'));
     const count = (sub) => (fs.existsSync(path.join(dir, d, sub)) ? fs.readdirSync(path.join(dir, d, sub)).filter((f) => /\.(json|js)$/.test(f)).length : 0);
     const perms = (m.permissions || []).map((p) => `<span class="t">${esc(p)}</span>`).join(' ');
-    return `<div class="row"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span></div>${perms}<span class="t">${count('commands')} commands</span><span class="t">${count('decks')} decks</span><span class="t">v${esc(m.version)}</span></div>`;
+    const entry = packIndex && packIndex.packs.find((e) => e.id === m.id);
+    const get = entry ? `<a class="b" href="packs/${esc(entry.url)}" download>Download</a>` : '';
+    return `<div class="row"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span></div>${perms}<span class="t">${count('commands')} commands</span><span class="t">${count('decks')} decks</span><span class="t">v${esc(m.version)}</span>${get}</div>`;
   }).join('\n');
   const where = config.projectURL
     ? `Share your own by opening a pull request that adds a folder to <a href="${esc(config.projectURL)}">the Packs folder</a>.`
     : 'Share your own by adding a folder to the Packs folder in the repository.';
   return page({
     title: 'Community packs', rootPrefix: '', current: 'packs', rel: 'packs.html', description: `Commands and decks for Pro Tools and other apps, ready to install in ${appName}.`,
-    body: `<section class="k wrap" style="padding:56px 24px 72px"><div class="k" style="gap:8px;margin-bottom:12px"><div class="m">Packs</div><h1 class="big">Community packs</h1><p class="s" style="font-size:17px;max-width:640px">Packs bundle commands and decks for an app. These ship with ${esc(appName)}; install them from the Library. ${where} <a href="docs/packs.html">How to make a pack</a>.</p></div><div>${rows}</div></section>`,
+    body: `<section class="k wrap" style="padding:56px 24px 72px"><div class="k" style="gap:8px;margin-bottom:12px"><div class="m">Packs</div><h1 class="big">Community packs</h1><p class="s" style="font-size:17px;max-width:640px">Packs bundle commands and decks for an app. These ship with ${esc(appName)}; install them from the Library.${packIndex ? ` To add another source of packs, give ${esc(appName)} the address of its <code>index.json</code> in Library &gt; Browse packs. This site's index is <a href="packs/index.json">packs/index.json</a>.` : ''} ${where} <a href="docs/packs.html">How to make a pack</a>.</p></div><div>${rows}</div></section>`,
   });
 }
 
@@ -236,6 +242,7 @@ export function build() {
   for (const [f, t] of docs) fs.writeFileSync(path.join(out, 'docs', f + '.html'), docPage(f, t));
   fs.writeFileSync(path.join(out, 'docs', 'index.html'), docsIndex());
   fs.writeFileSync(path.join(out, 'packs.html'), packsPage());
+  if (packIndex) fs.cpSync(packIndexDir, path.join(out, 'packs'), { recursive: true });
   fs.writeFileSync(path.join(out, 'changelog.html'), prosePage(path.join(root, 'CHANGELOG.md'), 'Changelog', 'changelog.html', `What changed in each version of ${appName}.`));
   fs.writeFileSync(path.join(out, 'privacy.html'), prosePage(path.join(site, 'privacy.md'), 'Privacy', 'privacy.html', `${appName} has no account, no analytics and no telemetry.`));
   // Served for any missing path by most static hosts. Absolute links, since it can show at any depth.

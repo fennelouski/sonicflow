@@ -1,0 +1,110 @@
+import SwiftUI
+import Engine
+import Core
+
+/// Library > Browse packs: reads a pack index, downloads a pack, checks it against the index and opens the usual pack review.
+struct PackBrowser: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Environment(\.dismiss) var dismiss
+    @State private var address = ""
+    @State private var index: PackIndex?
+    @State private var loadedFrom: URL?
+    @State private var error: String?
+    @State private var loading = false
+    @State private var query = ""
+    @State private var downloading: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            PageTitle(eyebrow: "Packs", title: "Browse packs")
+            Muted("A pack index is one file anyone can publish. \(AppInfo.displayName) downloads the pack you pick, checks it matches the index, and shows you what's inside before anything is installed.", size: 13)
+            HStack {
+                PBTextField("Index address", text: $address, mono: true)
+                Button(loading ? "Loading…" : "Load") { load() }.buttonStyle(.pb).disabled(loading)
+            }
+            if let error { Text(error).font(p.ui(13)).foregroundStyle(p.error) }
+            if let index {
+                PBTextField("Search packs", text: $query)
+                let installed = model.library.packs.mapValues(\.manifest.version)
+                let hits = index.search(query)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(hits) { e in row(e, status: PackIndex.status(of: e, installed: installed)) }
+                        if hits.isEmpty { Muted("No packs match.", size: 13).padding(.vertical, 16) }
+                    }
+                }
+                .frame(minHeight: 220, maxHeight: 360)
+            }
+            HStack { Spacer(); Button("Close") { dismiss() }.buttonStyle(.pb) }
+        }
+        .padding(28).frame(width: 640).background(p.background)
+        .onAppear {
+            address = model.prefs.packIndexURL ?? AppInfo.packIndexURL
+            load()
+        }
+    }
+
+    func row(_ e: PackIndex.Entry, status: PackIndex.Status) -> some View {
+        Row {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(e.name).font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                if let d = e.description { Text(d).font(p.ui(13)).foregroundStyle(p.muted).lineLimit(2) }
+                HStack(spacing: 6) {
+                    Tag("v\(e.version)")
+                    if let a = e.author { Tag(a) }
+                    if let app = e.app { Tag(AppNames.display(app)) }
+                    Tag("\(e.commands) command\(e.commands == 1 ? "" : "s")")
+                    ForEach(e.permissions, id: \.self) { Tag($0, .accent) }
+                }
+            }
+            Spacer()
+            switch status {
+            case .installed: Tag("Installed", .ok)
+            case .notInstalled, .update:
+                Button(downloading == e.id ? "Downloading…" : (status == .notInstalled ? "Get" : "Update")) { get(e) }
+                    .buttonStyle(.pbPrimary).disabled(downloading != nil)
+            }
+        }
+    }
+
+    var indexURL: URL? {
+        let a = address.trimmingCharacters(in: .whitespaces)
+        if a.hasPrefix("/") || a.hasPrefix("~") { return URL(fileURLWithPath: (a as NSString).expandingTildeInPath) }
+        return URL(string: a)
+    }
+
+    func load() {
+        guard let url = indexURL else { error = "That isn't an address."; return }
+        loading = true; error = nil
+        Task {
+            do {
+                let i = try await PackIndexClient.fetch(url)
+                await MainActor.run {
+                    index = i; loadedFrom = url; loading = false
+                    model.prefs.packIndexURL = address == AppInfo.packIndexURL ? nil : address
+                }
+            } catch {
+                await MainActor.run { self.error = "\(error)"; index = nil; loading = false }
+            }
+        }
+    }
+
+    func get(_ e: PackIndex.Entry) {
+        guard let url = loadedFrom else { return }
+        downloading = e.id; error = nil
+        Task {
+            do {
+                let file = try await PackIndexClient.download(e, indexURL: url)
+                await MainActor.run {
+                    downloading = nil
+                    dismiss()
+                    // Opens the pack review once this sheet has closed.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { model.pendingOpen = file }
+                }
+            } catch {
+                await MainActor.run { self.error = "\(error)"; downloading = nil }
+            }
+        }
+    }
+}

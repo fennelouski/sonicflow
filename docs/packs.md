@@ -69,9 +69,28 @@ sonicflow-cli lint my-pack/
 
 lints every command (missing settings, unknown actions, unreadable files) and every `fixes.json` (empty labels, a label renamed to itself, a version range it can't read).
 
+## Sharing through a pack index
+
+A pack index is one `index.json` file that lists packs and where to download them. Anyone can publish one on any static host, a git repository's raw files or a shared folder. There are no accounts. SonicFlow reads it in **Library > New > Browse packs…** and checks every download against the index's SHA-256 before showing the usual pack review.
+
+Write an index for a folder of packs:
+
+```
+sonicflow-cli pack-index my-pack/ other.sonicflowpack --out public/packs --name "My packs"
+```
+
+This zips each pack folder into `public/packs`, then writes `public/packs/index.json` with each pack's version, author, permissions, command and deck counts and SHA-256. Pack addresses are relative to the index, so publish the folder as it is. To try an index from a terminal:
+
+```
+sonicflow-cli packs vocal --index https://example.com/packs/index.json
+sonicflow-cli pack-get my-pack --index https://example.com/packs/index.json
+```
+
+SonicFlow only reads indexes over HTTPS, from a file on your Mac, or over plain HTTP from your own Mac (`http://localhost`, for testing). Browse packs starts with the SonicFlow website's index, which lists the starter packs. Change the address to use another.
+
 ## Updating
 
-Ship a new version with the same `id` and a higher `version`. Installing it replaces the pack's commands; people's personal copies are untouched.
+Ship a new version with the same `id` and a higher `version`. Installing it replaces the pack's commands; people's personal copies are untouched. Browse packs shows **Update** when an index has a higher version than the one installed.
 
 ## The starter packs
 

@@ -44,10 +44,18 @@ struct Preferences: Codable, Equatable {
     var keepTriggersLocal = true
     var showFloatingStrip = false
     var stripCommands: [String] = []
+    /// The pack index Library > Browse packs reads. Nil means the website's.
+    var packIndexURL: String?
 
     static let key = "preferences.v1"
+    /// Saved values laid over the defaults, so adding a setting never resets the others.
     static func load() -> Preferences {
-        guard let d = UserDefaults.standard.data(forKey: key), let p = try? JSONDecoder().decode(Preferences.self, from: d) else { return Preferences() }
+        guard let d = UserDefaults.standard.data(forKey: key),
+              let stored = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+              let defaultsData = try? JSONEncoder().encode(Preferences()),
+              let defaults = (try? JSONSerialization.jsonObject(with: defaultsData)) as? [String: Any],
+              let merged = try? JSONSerialization.data(withJSONObject: defaults.merging(stored) { _, saved in saved }),
+              let p = try? JSONDecoder().decode(Preferences.self, from: merged) else { return Preferences() }
         return p
     }
     func save() { if let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: Self.key) } }
