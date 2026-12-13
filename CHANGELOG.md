@@ -10,6 +10,7 @@
 - Dry runs take a check that only works on a Mac, such as whether a menu item is ticked, as true instead of failing.
 - Setup asks which DAW you use before the design, installs only the starter packs for the DAWs you pick, offers to bring your SoundFlow scripts across, and makes your name optional. It warns before you continue without Accessibility, and tells you to quit Elgato's app if a Stream Deck isn't found.
 - Fixed: choosing to import AppleScripts during setup now opens the import when the library appears.
+- The SoundFlow import lists `sf.soundflow.runCommand` lines, whose SoundFlow command IDs need changing. The migration guide covers Convert to Script, templates and presets, and what doesn't come across.
 - Fixed: a dry run no longer fails steps inside a dialog that an earlier, previewed step would have opened. They show "Not checked", and the update check no longer reports them as broken.
 - Pop-up menus can take a submenu path, such as `["plug-in", "EQ", "EQ3 7-Band (mono)"]`, and label fixes apply to each name. New `ui.list` action lists every matching control; SoundFlow scripts' `allItems` and `popupMenuSelect` with submenus now work.
 - Logic Pro and Ableton Live 12 starter packs. Picking a DAW during setup picks its pack.

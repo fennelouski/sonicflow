@@ -6,6 +6,25 @@ Moving from another automation tool takes three steps: bring over your scripts, 
 
 Paste a SoundFlow script into **Library > New > Paste SoundFlow script…**, open its `.js` file in SonicFlow, or run `sonicflow-cli import-soundflow script.js`. Common `sf.ui`, `sf.keyboard`, `sf.wait` and `sf.interaction` calls run as they are, and the import lists any line that won't run yet. See [SoundFlow scripts](soundflow-scripts.md).
 
+### Macros built in SoundFlow's editor
+
+SonicFlow reads scripts, not SoundFlow's own macro files. For a macro you built from actions in SoundFlow, open it there and choose **Convert to Script**, then copy the script into SonicFlow as above.
+
+### Commands that run other commands
+
+`sf.soundflow.runCommand` names a command by its SoundFlow ID, which means nothing in SonicFlow. The import lists each of these lines; after saving, change the ID to the SonicFlow command it should run.
+
+### Templates and presets
+
+A SoundFlow template with presets becomes a SonicFlow command with **inputs** and **presets**: each template property becomes an input, and each preset fills in some of them. Build the command once, then add a preset per variation on its **Inputs** tab. See [Command format](command-format.md).
+
+### What doesn't come across
+
+- Decks, Stream Deck layouts and surfaces: rebuild them (see below).
+- Shortcuts and MIDI triggers: learn them again on **Triggers**.
+- Store packages: SonicFlow can't install SoundFlow's store packages. Look for a SonicFlow pack, or bring across scripts you wrote yourself.
+- Calls that use Avid's Pro Tools scripting SDK (`sf.app.proTools`), and the other calls listed under [Not yet](soundflow-scripts.md#not-yet).
+
 ## AppleScripts
 
 Open an AppleScript in SonicFlow (drag it onto the app, or **Library > Import AppleScript**), or run:

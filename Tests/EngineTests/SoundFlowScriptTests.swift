@@ -17,6 +17,9 @@ final class SoundFlowScriptTests: XCTestCase {
         XCTAssertTrue(r[1].hasPrefix("Line 4: sf.app.proTools"))
         XCTAssertTrue(r[2].hasPrefix("Line 5: whoseValue"))
         XCTAssertTrue(SoundFlowScript.report("sf.ui.proTools.menuClick({ menuPath: ['File', 'Save'] });").isEmpty)
+        let run = SoundFlowScript.report("sf.soundflow.runCommand({ commandId: 'user:ckxyz:abc' });")
+        XCTAssertEqual(run.count, 1)
+        XCTAssertTrue(run[0].contains("SonicFlow command"), run[0])
     }
 
     func testImportFindsTheAppAndKeepsTheSource() throws {
