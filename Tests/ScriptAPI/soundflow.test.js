@@ -141,6 +141,15 @@ function run(source, results = {}, input = {}) {
   ]);
   r = await run(`sf.ui.proTools.trackDeselectAll();`, { 'ui.list': [] });
   assert.deepStrictEqual(r.calls.map((c) => c.action), ['ui.list']);
+  // Scroll to a track through Track > Scroll to Track.
+  r = await run(`sf.ui.proTools.trackGetByName({ name: "Lead Vox" }).track.trackScrollToView();`, { 'ui.list': lists, 'ui.exists': true });
+  assert.deepStrictEqual(r.calls.filter((c) => !['ui.list', 'ui.exists'].includes(c.action)), [
+    { action: 'menu.click', app: pt, path: ['Track', 'Scroll to Track...'] },
+    { action: 'wait.time', ms: 250 },
+    { action: 'keys.type', app: pt, text: 'Lead Vox' },
+    { action: 'keys.press', app: pt, key: 'return' },
+    { action: 'wait.noDialog', app: pt, timeoutMs: 3000 },
+  ]);
   // Looking inside a titled control scopes the search; inside an untitled one stops rather than search the whole window.
   r = await run('sf.ui.proTools.mainWindow.groups.whoseTitle.is("Bass - Audio Track ").first.buttons.whoseTitle.is("Solo").first.elementClick();');
   assert.deepStrictEqual(r.calls[0].target, { role: 'button', label: 'Solo', within: 'Bass - Audio Track ' });

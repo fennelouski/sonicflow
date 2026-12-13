@@ -8,7 +8,7 @@ public enum SoundFlowScript {
         let tracks = "This Pro Tools track helper isn't supported yet. Use trackGetByName, trackSelectByName or selectedTrackNames, or a keyboard or menu step."
         let ptOther = "This Pro Tools helper isn't supported yet. Use menuClick, a window lookup or a keyboard step instead."
         var m: [String: String] = [:]
-        for n in ["selectedTracks", "trackShowByName", "trackScrollToView", "trackOpenPlugin"] { m[n] = tracks }
+        for n in ["selectedTracks", "trackShowByName", "trackOpenPlugin"] { m[n] = tracks }
         for n in ["confirmationDialog", "audioSuiteOpenPlugin", "audioSuiteRender", "audioSuiteSetOptions",
                   "memoryLocationsGoto", "memoryLocationsCreate", "selectionGet", "selectionSet", "selectionGetInSamples",
                   "mainCounterDoWithValue", "mainCounterSetValue", "colorsSelect", "editModeSet", "toolsSelect", "isPlaying",

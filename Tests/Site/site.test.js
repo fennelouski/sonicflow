@@ -52,9 +52,9 @@ try {
     const html = site.pages['check.html'];
     const js = /<script>\n([\s\S]*?)<\/script>/.exec(html)[1].split('const esc =')[0];
     const sandbox = {}; vm.createContext(sandbox); vm.runInContext(js + ';this.RULES = RULES; this.checkScript = checkScript;', sandbox);
-    const lines = sandbox.checkScript(sandbox.RULES, 'sf.ui.proTools.appActivateMainWindow();\nsf.ui.proTools.trackScrollToView(); // .trackOpenPlugin()\nsf.ui.proTools.waitForNoModals();\nsf.soundflow.runCommand({ commandId: "x" });\nsf.ui.proTools.trackDeselectAll();');
+    const lines = sandbox.checkScript(sandbox.RULES, 'sf.ui.proTools.appActivateMainWindow();\nsf.ui.proTools.trackShowByName(); // .trackOpenPlugin()\nsf.ui.proTools.waitForNoModals();\nsf.soundflow.runCommand({ commandId: "x" });\nsf.ui.proTools.trackDeselectAll();');
     assert.strictEqual(JSON.stringify(lines.map((l) => l.line)), '[2,4]', JSON.stringify(lines));
-    assert(lines[0].note.startsWith('trackScrollToView: '));
+    assert(lines[0].note.startsWith('trackShowByName: '));
     assert(html.includes('nothing you paste is sent anywhere'), 'script check says it stays in the page');
     assert(site.pages['index.html'].includes('href="check.html"'), 'home page links the script check');
   }

@@ -253,6 +253,16 @@ class SfTrack extends SfElement {
   get isSoloed() { return __ptOn(__sync("ui.getValue", this.soloButton._p())); }
   // Pressing the name opens Rename, so select with a real click near its top-left corner.
   trackSelect(o, second) { return this.titleButton.mouseClickElement(Object.assign({ relativePosition: { x: 5, y: 5 } }, o || {}), second); }
+  // Track > Scroll to Track asks for a name or number, then scrolls the Edit window to it.
+  trackScrollToView(o, second) {
+    return __act(o, second, () => {
+      __sync("menu.click", { app: this.app, path: ["Track", "Scroll to Track..."] });
+      __sync("wait.time", { ms: 250 });
+      __sync("keys.type", { app: this.app, text: this.name });
+      __sync("keys.press", { app: this.app, key: "return" });
+      __sync("wait.noDialog", { app: this.app, timeoutMs: 3000 });
+    });
+  }
 }
 
 class SfProTools extends SfApp {

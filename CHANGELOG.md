@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- SoundFlow scripts: `trackScrollToView()` works, through Track > Scroll to Track.
 - A macro's Test menu can make a script copy: a new command that runs the same steps as a script, with readable lines for common steps and every setting kept on the rest. `sonicflow-cli to-script <command ID>` prints it.
 - Pause keyboard shortcuts with Ctrl-Option-Cmd-P or Run > Pause Keyboard Shortcuts, to type in your DAW without them firing. MIDI, OSC and Stream Deck keep working.
 - The Triggers screen has a keyboard map: your shortcuts on a Mac keyboard by modifier keys, for every app or one, with keys used twice marked.

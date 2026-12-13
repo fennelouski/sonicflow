@@ -50,7 +50,7 @@ Every action also takes `onError: "Continue"`, an error callback or an error mes
 
 ## Not yet
 
-- **Some Pro Tools track helpers:** `selectedTracks`, `trackShowByName`, `trackScrollToView`, `trackOpenPlugin`. A track has to be on screen to be selected, muted or soloed. The track helpers that are supported haven't been run against Pro Tools yet; they use control titles collected from public SoundFlow scripts and may need label fixes.
+- **Some Pro Tools track helpers:** `selectedTracks`, `trackShowByName`, `trackOpenPlugin`. `trackScrollToView` uses Track > Scroll to Track, typing the track's name. A track has to be on screen to be selected, muted or soloed. The track helpers that are supported haven't been run against Pro Tools yet; they use control titles collected from public SoundFlow scripts and may need label fixes.
 - **Other Pro Tools helpers:** `confirmationDialog`, `audioSuiteOpenPlugin`, `memoryLocationsGoto`, `selectionGet`, `mainCounterDoWithValue`. Use window lookups and menu steps.
 - **`sf.app.proTools`:** this uses Avid's scripting SDK, which SonicFlow doesn't connect to yet.
 - **Other gaps:**
