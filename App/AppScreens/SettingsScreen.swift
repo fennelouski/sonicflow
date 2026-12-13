@@ -232,6 +232,7 @@ struct ShortcutSettings: View {
         Card {
             shortcut("Open the command palette", "Search and run any command from any app.", $model.prefs.paletteHotkey)
             shortcut("Panic key", "Stops every running command and releases held keys and mouse buttons.", $model.prefs.panicKey)
+            shortcut("Pause keyboard shortcuts", "Lets keys reach the front app, for typing names. Press again to turn them back on. MIDI and Stream Deck keep working.", $model.prefs.pauseShortcutsKey)
             Rectangle().fill(p.border).frame(height: 1)
             SectionTitle("Phone transport")
             Muted("Keys sent to the front app when a phone's transport buttons are pressed. A command called transport.play, transport.stop, transport.rtz or transport.record takes over that button.", size: 13)

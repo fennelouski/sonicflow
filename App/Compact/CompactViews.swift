@@ -60,6 +60,14 @@ private struct MenuBarContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if model.shortcutsPaused {
+                HStack {
+                    Image(systemName: "pause.rectangle").foregroundStyle(p.accent)
+                    Text("Keyboard shortcuts are paused").font(p.ui(13)).foregroundStyle(p.text)
+                    Spacer()
+                    Button("Turn on") { model.toggleShortcutsPaused() }.buttonStyle(.pbSmall)
+                }
+            }
             PBTextField("Search commands", text: $query)
             if query.isEmpty {
                 MonoLabel("Recent")

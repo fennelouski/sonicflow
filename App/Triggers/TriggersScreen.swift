@@ -11,12 +11,14 @@ struct TriggersScreen: View {
     @State private var triggers: [Trigger] = []
     @State private var editing: Trigger?
     @State private var filter = ""
+    @State private var showingMap = false
 
     var body: some View {
         let _ = model.libraryVersion
         let conflicts = ConflictChecker.conflicts(in: triggers)
         Page(eyebrow: "On this Mac", title: "Triggers") {
             PBTextField("Filter", text: $filter).frame(width: 200)
+            Button("Keyboard map") { showingMap = true }.buttonStyle(.pb)
             Button("Learn") { learn() }.buttonStyle(.pb).disabled(model.learning != nil)
             Button("Add trigger") { editing = Trigger(input: .hotkey(KeyChord(parsing: "ctrl+opt+1")!), commandID: model.library.sortedCommands.first?.id ?? "") }
                 .buttonStyle(.pbPrimary)
@@ -47,6 +49,13 @@ struct TriggersScreen: View {
         }
         .onAppear { triggers = model.library.triggers; pickUpLearned() }
         .onChange(of: model.libraryVersion) { triggers = model.library.triggers }
+        .sheet(isPresented: $showingMap) {
+            KeyboardMapSheet(triggers: model.workspace.router.triggers) { t in
+                showingMap = false
+                if let t, triggers.contains(where: { $0.id == t.id }) { editing = t }
+            }
+            .environment(\.palette, p)
+        }
         .sheet(item: $editing) { t in
             TriggerEditor(trigger: t, isNew: !triggers.contains { $0.id == t.id }) { saved in
                 if let saved {
@@ -341,5 +350,88 @@ struct TriggerEditor: View {
             trigger.input = input
             listening = false
         }
+    }
+}
+
+
+/// Your keyboard shortcuts drawn on a Mac keyboard, one set of modifier keys at a time, for all apps or one.
+/// Keys used twice are marked, and clicking a key opens its trigger.
+struct KeyboardMapSheet: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    var triggers: [Trigger]
+    var done: (Trigger?) -> Void
+    @State private var app: String = ""
+    @State private var mods: Set<KeyChord.Modifier> = [.ctrl]
+
+    var apps: [String] {
+        Set(triggers.compactMap { t -> String? in
+            switch t.scope { case .global: return nil; case .app(let b), .window(let b, _): return b }
+        }).sorted { AppNames.display($0) < AppNames.display($1) }
+    }
+
+    var body: some View {
+        let appID = app.isEmpty ? nil : app
+        let sets = KeyboardMap.modifierSets(triggers, app: appID)
+        let uses = KeyboardMap.uses(triggers, modifiers: mods, app: appID)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                SectionTitle("Keyboard map")
+                Spacer()
+                Picker("App", selection: $app) {
+                    Text("All apps").tag("")
+                    ForEach(apps, id: \.self) { Text(AppNames.display($0)).tag($0) }
+                }.frame(width: 220)
+            }
+            HStack(spacing: 6) {
+                ForEach(Array(Set(sets + [[.ctrl], [.ctrl, .opt], [.cmd, .ctrl]]).sorted { KeyboardMap.name($0) < KeyboardMap.name($1) }), id: \.self) { m in
+                    Button(KeyboardMap.name(m)) { mods = m }.buttonStyle(m == mods ? .pbPrimary : .pbSmall)
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(KeyboardMap.rows, id: \.self) { row in
+                    HStack(spacing: 6) { ForEach(row, id: \.self) { key in keyCap(key, uses[key] ?? []) } }
+                }
+            }
+            HStack(alignment: .top, spacing: 6) {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(KeyboardMap.keypad, id: \.self) { row in
+                        HStack(spacing: 6) { ForEach(row, id: \.self) { key in keyCap(key, uses[key] ?? []) } }
+                    }
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    let off = KeyboardMap.offMap(triggers, app: appID).filter { $0.chord.modifiers == mods }
+                    ForEach(off, id: \.trigger.id) { item in
+                        Text("\(item.chord.display): \(model.library.displayName(item.trigger.commandID) ?? item.trigger.commandID)").font(p.ui(12)).foregroundStyle(p.muted)
+                    }
+                    Muted(app.isEmpty ? "Showing shortcuts for every app, so keys used by two apps are marked." : "Showing shortcuts that work in \(AppNames.display(app)), including ones that work everywhere.", size: 12)
+                }
+            }
+            HStack { Spacer(); Button("Done") { done(nil) }.buttonStyle(.pb) }
+        }
+        .padding(20)
+        .frame(minWidth: 860)
+        .background(p.background)
+    }
+
+    func keyCap(_ key: String, _ used: [Trigger]) -> some View {
+        let wide: CGFloat = key == "space" ? 240 : ["return", "tab", "delete", "escape"].contains(key) ? 72 : 52
+        let clash = used.count > 1
+        let name = used.first.map { model.library.displayName($0.commandID) ?? $0.commandID }
+        return Button { done(used.first) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(KeyboardMap.label(key)).font(p.mono(11)).foregroundStyle(used.isEmpty ? p.muted : p.text)
+                if let name { Text(clash ? "\(used.count) uses" : name).font(p.ui(9)).foregroundStyle(clash ? p.error : p.accent).lineLimit(2) }
+                Spacer(minLength: 0)
+            }
+            .padding(4)
+            .frame(width: wide, height: 46, alignment: .topLeading)
+            .background(used.isEmpty ? p.surface.opacity(0.5) : p.surface, in: RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).stroke(clash ? p.error : used.isEmpty ? p.border : p.accent, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .disabled(used.isEmpty)
+        .help(used.map { model.library.displayName($0.commandID) ?? $0.commandID }.joined(separator: "\n"))
     }
 }

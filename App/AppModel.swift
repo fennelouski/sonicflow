@@ -37,6 +37,7 @@ struct Preferences: Codable, Equatable {
     var oscPort: Int = 8000
     var paletteHotkey = "ctrl+opt+space"
     var panicKey = "ctrl+opt+cmd+period"
+    var pauseShortcutsKey = "ctrl+opt+cmd+p"
     var roomName = ""
     var machineVariables: [String: String] = [:]
     var syncPullMinutes = 5
@@ -243,6 +244,9 @@ final class AppModel {
     private func keyPressed(_ chord: KeyChord) -> Bool {
         if chord == KeyChord(parsing: prefs.panicKey) { panic(); return true }
         if chord == KeyChord(parsing: prefs.paletteHotkey) { NotificationCenter.default.post(name: .showPalette, object: nil); return true }
+        if chord == KeyChord(parsing: prefs.pauseShortcutsKey) { toggleShortcutsPaused(); return true }
+        // While paused, keys go straight to the front app, as when typing a track name. MIDI, OSC and Stream Deck still work.
+        if shortcutsPaused && learning == nil { return false }
         if learning != nil {
             if chord == KeyChord("escape") { learning = nil; return true }
             return input(.key(chord))
@@ -263,6 +267,15 @@ final class AppModel {
             return true
         }
         return workspace.router.handle(event)
+    }
+
+    /// Keyboard shortcuts only; the panic, palette and pause keys keep working. Not saved: a restart turns them back on.
+    var shortcutsPaused = false
+
+    func toggleShortcutsPaused() {
+        shortcutsPaused.toggle()
+        let key = KeyChord(parsing: prefs.pauseShortcutsKey)?.display ?? prefs.pauseShortcutsKey
+        toast = shortcutsPaused ? "Keyboard shortcuts paused. Press \(key) to turn them back on." : "Keyboard shortcuts are on"
     }
 
     func panic() {

@@ -69,7 +69,9 @@ On a Stream Deck +, a 2×4 deck also has four dials. Click a dial under the grid
 
 ## Triggers
 
-Triggers connect inputs to commands: keyboard shortcuts, MIDI notes and CCs, OSC addresses, Stream Deck keys and phone buttons. Press **Learn** and touch the key or pad. Packs can suggest shortcuts too: the Pro Tools starter pack's set makes 1 to 0 open inserts 1 to 10 on the selected track in the Edit window. Turn a set on under **Shortcuts from packs**. A trigger can work everywhere, in one app, or in windows whose title matches a pattern like `Mix: *`. The most specific one wins.
+Triggers connect inputs to commands: keyboard shortcuts, MIDI notes and CCs, OSC addresses, Stream Deck keys and phone buttons. Press **Learn** and touch the key or pad. Packs can suggest shortcuts too: the Pro Tools starter pack's set makes 1 to 0 open inserts 1 to 10 on the selected track in the Edit window. Turn a set on under **Shortcuts from packs**. **Keyboard map** on the Triggers screen draws your shortcuts on a Mac keyboard, one set of modifier keys at a time, for every app or just one; a key used twice is outlined in red, and clicking a key opens its trigger.
+
+**Pausing shortcuts.** Press Ctrl-Option-Cmd-P (or choose Run > Pause Keyboard Shortcuts) when you need to type in your DAW, such as a track name, without your shortcuts firing. The menu bar icon changes and its menu says they're paused; press the same keys to turn them back on. MIDI, OSC and Stream Deck keep working, and so do the panic and palette keys. Change the key in Settings > Shortcuts. Quitting SonicFlow turns them back on. A trigger can work everywhere, in one app, or in windows whose title matches a pattern like `Mix: *`. The most specific one wins.
 
 Triggers can also wait for something to happen instead of a key press:
 

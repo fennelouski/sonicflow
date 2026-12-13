@@ -21,6 +21,7 @@ struct SonicFlowApp: App {
             CommandMenu("Run") {
                 Button("Command Palette") { delegate.showPalette() }.keyboardShortcut("k")
                 Button("Stop Everything") { delegate.model.panic() }.keyboardShortcut(".", modifiers: [.command, .option, .control])
+                PauseShortcutsButton(model: delegate.model)
                 Divider()
                 OpenInspectorButton()
             }
@@ -37,7 +38,7 @@ struct SonicFlowApp: App {
             MenuBarPopover()
                 .environment(delegate.model)
         } label: {
-            Image(systemName: delegate.model.running.isEmpty ? "square.grid.3x3.fill" : "play.square.fill")
+            Image(systemName: !delegate.model.running.isEmpty ? "play.square.fill" : delegate.model.shortcutsPaused ? "pause.rectangle" : "square.grid.3x3.fill")
                 .accessibilityLabel(AppInfo.displayName)
         }
         .menuBarExtraStyle(.window)
@@ -45,6 +46,14 @@ struct SonicFlowApp: App {
 }
 
 /// Run > UI Inspector. Shows what's under the pointer and how a command would find it.
+/// Run > Pause Keyboard Shortcuts. Shows the key set in Settings; the menu shortcut itself is fixed.
+struct PauseShortcutsButton: View {
+    var model: AppModel
+    var body: some View {
+        Button(model.shortcutsPaused ? "Turn Keyboard Shortcuts Back On" : "Pause Keyboard Shortcuts") { model.toggleShortcutsPaused() }
+    }
+}
+
 struct OpenInspectorButton: View {
     @Environment(\.openWindow) var openWindow
     var body: some View {
