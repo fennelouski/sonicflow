@@ -271,15 +271,41 @@ final class AppModel {
     /// Every hardware and keyboard input comes through here, so learn mode can catch it.
     @discardableResult
     func input(_ event: InputEvent) -> Bool {
+        // Just after Learn caught a CC, its next messages say what kind of control it is.
+        if var f = learnFollow, case .midi(.cc, let ch, let num, let value, let src) = event,
+           f.input.number == num, f.input.channel == nil || f.input.channel == ch, f.input.source == nil || f.input.source == src {
+            f.values.append(value); learnFollow = f
+            return true
+        }
         if let l = learning {
             if case .midi(_, _, _, let value, _) = event, value == 0 { return false }
             learning = nil
             let i = TriggerResolver.input(from: event)
             lastLearned = i
             l(i)
+            if case .midi(let m) = i, m.kind == .cc, case .midi(_, _, _, let value, _) = event {
+                learnFollow = LearnFollow(input: m, values: [value], handler: l)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.finishLearnFollow() }
+            }
             return true
         }
         return workspace.router.handle(event)
+    }
+
+    /// A CC Learn just caught, and the values it sent since.
+    struct LearnFollow { var input: MIDIInput; var values: [Int]; var handler: (TriggerInput) -> Void }
+    @ObservationIgnored private var learnFollow: LearnFollow?
+
+    /// Sets an encoder or fader mode on the learned CC when its values make it clear.
+    private func finishLearnFollow() {
+        guard let f = learnFollow else { return }
+        learnFollow = nil
+        guard let guess = MIDIInput.guessMode(values: f.values), guess.mode != .press else { return }
+        var m = f.input
+        m.mode = guess.mode; m.encoding = guess.encoding
+        lastLearned = .midi(m)
+        f.handler(.midi(m))
+        toast = guess.mode == .relative ? "That looks like an endless encoder. Its mode is set to match." : "That looks like a fader or knob. Its mode is set to Value."
     }
 
     /// Keyboard shortcuts only; the panic, palette and pause keys keep working. Not saved: a restart turns them back on.

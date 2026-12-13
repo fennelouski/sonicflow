@@ -309,6 +309,25 @@ public struct MIDIInput: Codable, Hashable, Sendable {
 
     public var effectiveMode: Mode { mode ?? .press }
 
+    /// What a control probably is, from the values a CC sent in the second after Learn caught it:
+    /// a button (one value and zero), an endless encoder (small steps around 0 or 64, repeated) or a fader or
+    /// knob (many different values). Nil when there's too little to tell, which keeps Press.
+    public static func guessMode(values: [Int]) -> (mode: Mode, encoding: Encoding?)? {
+        guard values.count >= 3 else { return nil }
+        let distinct = Set(values)
+        if distinct.subtracting([0]).count <= 1 { return (.press, nil) }
+        let repeated = distinct.count < values.count
+        let twosRight = 1...15, twosLeft = 113...127, offset = 57...71, signLeft = 65...79
+        if repeated && !distinct.contains(0) && !distinct.contains(64) {
+            if distinct.allSatisfy({ twosRight.contains($0) || twosLeft.contains($0) }) && distinct.contains(where: { twosLeft.contains($0) || $0 <= 3 }) {
+                return (.relative, .twosComplement)
+            }
+            if distinct.allSatisfy({ offset.contains($0) }) { return (.relative, .offset64) }
+            if distinct.allSatisfy({ twosRight.contains($0) || signLeft.contains($0) }) { return (.relative, .signBit) }
+        }
+        return distinct.count >= 4 ? (.value, nil) : nil
+    }
+
     /// Signed detents from one encoder message: negative is left. Zero means no turn.
     public static func decode(_ value: Int, _ encoding: Encoding) -> Int {
         let v = max(0, min(127, value))

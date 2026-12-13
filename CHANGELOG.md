@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- MIDI Learn listens to a CC for a moment longer and picks Endless encoder (with its encoding) or Value when the control's messages make that clear.
 - Setup's last screen helps you make your own first command: pick an app and a menu item that opens a window or folder, and it saves and runs a two-step macro you can then edit, give a shortcut or put on a deck.
 - Pro Tools starter 1.7.0: edit modes (Shuffle, Slip, Spot, Grid), edit tools (Smart, Selector, Grabber, Trim, Zoomer, Pencil, Scrubber), track taller and shorter, and next and previous track view, with a Tools deck. Every shortcut is from Avid's Pro Tools Shortcuts guide.
 - Phones show keys' SF Symbol and image icons, drawn on the Mac and sent with the deck (only image files inside the library), and outline a key in red for a few seconds after its command fails, as the Stream Deck does. Icons sit above the label.

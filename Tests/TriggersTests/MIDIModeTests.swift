@@ -81,4 +81,17 @@ final class MIDIModeTests: XCTestCase {
         let t = try JSONDecoder().decode(Trigger.self, from: JSONEncoder().encode(Trigger(id: "x", input: .midi(m), commandID: "c")))
         XCTAssertNil(t.leftCommandID)
     }
+
+    func testLearnGuessesTheKindOfControl() {
+        func g(_ v: [Int]) -> String { MIDIInput.guessMode(values: v).map { "\($0.mode)" + ($0.encoding.map { " \($0)" } ?? "") } ?? "nil" }
+        XCTAssertEqual(g([127, 0]), "nil", "too little to tell")
+        XCTAssertEqual(g([127, 0, 127, 0]), "press")
+        XCTAssertEqual(g([1, 1, 1, 2, 1, 1]), "relative twosComplement")
+        XCTAssertEqual(g([127, 127, 126, 127]), "relative twosComplement")
+        XCTAssertEqual(g([65, 65, 66, 65]), "relative offset64")
+        XCTAssertEqual(g([63, 63, 62, 63, 65]), "relative offset64")
+        XCTAssertEqual(g([1, 1, 65, 65, 66, 65]), "relative signBit")
+        XCTAssertEqual(g(Array(20...60)), "value", "a fader sweep")
+        XCTAssertEqual(g([10, 11, 12, 13, 14]), "value", "a slow knob turn isn't an encoder: no repeats")
+    }
 }
