@@ -165,6 +165,9 @@ final class AppModel {
         streamDeck.onKey = { [weak self] device, key in
             Task { @MainActor in self?.streamDeckPressed(device, key) }
         }
+        streamDeck.onDial = { [weak self] device, event in
+            Task { @MainActor in self?.streamDeckDial(device, event) }
+        }
         streamDeck.start()
         if prefs.surfaceServerOn { startSurfaceServer() }
         if prefs.oscOn { startOSC() }
@@ -382,6 +385,15 @@ final class AppModel {
         else { input(.streamDeck(deckID: deckID, position: key)) }
     }
 
+    private func streamDeckDial(_ device: StreamDeckManager.Device, _ event: DialEvent) {
+        guard let deckID = deckOnStreamDeck[device.id] ?? defaultDeck(for: device)?.id, let deck = library.deck(deckID),
+              let action = deck.action(for: event, dialCount: device.model.dials, stripWidth: device.model.touchStripSize?.width ?? 800) else { return }
+        let engine = self.engine
+        Task.detached {
+            _ = await engine.run(commandID: action.commandRef, options: RunOptions(inputs: action.inputs, trigger: "Stream Deck \(action.description.lowercased())"))
+        }
+    }
+
     func rescanHardware() {
         streamDeck.stop()
         streamDeck.start()
@@ -401,6 +413,10 @@ final class AppModel {
                 let jpeg = ButtonRenderer.jpeg(label: b?.label ?? "", background: b?.color ?? (b == nil ? "#000000" : nil), textColor: b?.textColor,
                                                size: device.model.imageSize, rotate180: device.model.rotate180)
                 if let jpeg { device.setImage(key: key, jpeg: jpeg) }
+            }
+            if let strip = device.model.touchStripSize,
+               let jpeg = ButtonRenderer.touchStrip(dials: (0..<device.model.dials).map { deck.dial($0) }, width: strip.width, height: strip.height) {
+                device.setTouchStrip(jpeg: jpeg)
             }
         }
     }

@@ -12,6 +12,10 @@ def click(role, label, window=None):
     if window: t["window"] = window
     return {"action": "ui.click", "target": t}
 
+def rep(step):
+    """Repeats a step once per dial click. Run from anywhere else, it runs once."""
+    return {"action": "flow.repeat", "times": "{{dialSteps ?? 1}}", "steps": [step]}
+
 def cmd(id, name, steps, app=PT, tags=(), desc=None, inputs=(), **kw):
     c = {"schemaVersion": 1, "id": id, "name": name, "app": app, "version": 1, "tags": list(tags), "steps": steps, "onError": "stop"}
     if desc: c["description"] = desc
@@ -95,6 +99,14 @@ pro_tools = [
     cmd("pt-import-session-data", "Import session data", [menu("File", "Import", "Session Data...")], tags=["mixing"]),
     cmd("pt-save", "Save session", [key("cmd+s")], tags=["delivery"]),
     cmd("pt-undo", "Undo", [key("cmd+z")], tags=["editing"]),
+    # For Stream Deck + dials: each runs once per turn event and repeats for fast turns.
+    cmd("pt-zoom-in", "Zoom in", [rep(key("cmd+]"))], tags=["editing"]),
+    cmd("pt-zoom-out", "Zoom out", [rep(key("cmd+["))], tags=["editing"]),
+    cmd("pt-nudge-later", "Nudge later", [rep(key("num+"))], tags=["editing"]),
+    cmd("pt-nudge-earlier", "Nudge earlier", [rep(key("num-"))], tags=["editing"]),
+    cmd("pt-redo", "Redo", [key("cmd+shift+z")], tags=["editing"]),
+    cmd("pt-next-edge", "Next clip edge", [rep(key("tab"))], tags=["editing"]),
+    cmd("pt-previous-edge", "Previous clip edge", [rep(key("alt+tab"))], tags=["editing"]),
 ]
 
 def deck(id, name, labels, rows=3, columns=4, parent=None):
@@ -111,6 +123,11 @@ def deck(id, name, labels, rows=3, columns=4, parent=None):
     if parent: d["parentID"] = parent
     return d
 
+def dials(d, specs):
+    d["dials"] = [{"index": i, "label": label, **({"left": left} if left else {}), **({"right": right} if right else {}), **({"press": press} if press else {})}
+                  for i, (label, left, right, press) in enumerate(specs)]
+    return d
+
 decks = [
     ("1-tracking", deck("pt-tracking", "Tracking", ["New vocal track", "New stereo aux", "Record arm selected", "Quick punch",
                                                      "New playlist", "Loop on", "Click off", "Marker",
@@ -121,6 +138,10 @@ decks = [
     ("3-mixing", deck("pt-mixing", "Mixing", ["Print mix", "Print stems", "Alt versions", "Route to bus",
                                                "Color tracks", "Add send", "Loop on", "Click off",
                                                "Marker", "Send to RX", "Save copy", "Stop all"])),
+    ("5-stream-deck-plus", dials(deck("pt-plus", "Stream Deck +", ["Stop all", "Record arm selected", "Loop on", "Marker",
+                                                                 "Separate clip", "Undo", "Save session", "Mix or Edit window"], rows=2, columns=4),
+        [("Zoom", "pt-zoom-out", "pt-zoom-in", None), ("Nudge", "pt-nudge-earlier", "pt-nudge-later", None),
+         ("Undo", "pt-undo", "pt-redo", None), ("Clip edges", "pt-previous-edge", "pt-next-edge", None)])),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
                                                      None, None, None, "Stop all"])),

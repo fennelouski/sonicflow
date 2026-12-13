@@ -3,6 +3,9 @@
 ## Unreleased
 
 - The product is now called SonicFlow.
+- Stream Deck + dials and touch strip: each dial on a deck runs a command for turning left, right, pressing or tapping, and the strip shows their labels. The Pro Tools starter pack has a Stream Deck + deck.
+- `{{name ?? fallback}}` in step settings.
+- Fixed: two saves of a command in the same millisecond could keep the older one as the newest history version.
 - Presets: one command with saved answers, each usable on its own deck key, trigger, OSC address or `flow.runCommand` step as `commandID#preset`.
 - Event triggers: run a command when an app opens, quits or comes forward, when a window opens or closes, when a file lands in a folder, or at a set time.
 

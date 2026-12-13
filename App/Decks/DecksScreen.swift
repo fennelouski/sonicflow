@@ -9,6 +9,7 @@ struct DecksScreen: View {
     @Environment(\.palette) var p
     @State private var draft: Deck?
     @State private var selectedPosition: Int?
+    @State private var selectedDial: Int?
     @State private var dirty = false
 
     var decks: [Deck] { model.library.sortedDecks }
@@ -93,6 +94,7 @@ struct DecksScreen: View {
                     settings(binding)
                     grid(binding.wrappedValue)
                     Muted("Click a button to edit it. Drag one onto another to swap them. Right-click for more.", size: 13)
+                    dials(binding)
                 }
                 .padding(.horizontal, 36).padding(.vertical, 28)
             }
@@ -100,6 +102,8 @@ struct DecksScreen: View {
             Group {
                 if let pos = selectedPosition {
                     ButtonInspector(deck: binding, position: pos)
+                } else if let dial = selectedDial {
+                    DialInspector(deck: binding, index: dial)
                 } else {
                     VStack { Muted("Select a button to change its label, command, color and state rules.") }.padding(20)
                         .frame(maxHeight: .infinity, alignment: .top)
@@ -174,7 +178,7 @@ struct DecksScreen: View {
             ForEach(0..<deck.capacity, id: \.self) { pos in
                 DeckKey(button: deck.button(at: pos)?.resolved(with: state), selected: selectedPosition == pos,
                         commandName: deck.button(at: pos)?.commandID.flatMap { model.library.displayName($0) })
-                    .onTapGesture { selectedPosition = pos }
+                    .onTapGesture { selectedPosition = pos; selectedDial = nil }
                     .onDrag { NSItemProvider(object: "\(pos)" as NSString) }
                     .onDrop(of: [.text], isTargeted: nil) { providers in
                         providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
@@ -194,10 +198,45 @@ struct DecksScreen: View {
         .frame(maxWidth: CGFloat(deck.columns) * 130)
     }
 
+    // MARK: Dials
+
+    /// Stream Deck + knobs. Shown on 2×4 decks, or any deck that already has dials.
+    @ViewBuilder func dials(_ deck: Binding<Deck>) -> some View {
+        let d = deck.wrappedValue
+        if d.dials != nil || (d.rows == 2 && d.columns == 4) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    FieldLabel("Dials")
+                    Muted("Stream Deck +: turn left, turn right, press, or tap the strip above.", size: 12)
+                }
+                HStack(spacing: 10) {
+                    ForEach(0..<4, id: \.self) { i in
+                        let dial = d.dial(i)
+                        let on = selectedDial == i
+                        VStack(spacing: 6) {
+                            Text(dial?.label.isEmpty == false ? dial!.label : "Dial \(i + 1)")
+                                .font(p.ui(13, .semibold)).foregroundStyle(dial == nil ? p.muted : p.text).lineLimit(1)
+                            Circle().strokeBorder(on ? p.accent : p.border, lineWidth: on ? 2 : 1)
+                                .background(Circle().fill(p.surface)).frame(width: 44, height: 44)
+                            Text([dial?.left, dial?.right, dial?.press].compactMap { $0 }.isEmpty ? "Not set" : "\([dial?.left, dial?.right, dial?.press].compactMap { $0 }.count) of 3 set")
+                                .font(p.mono(10)).foregroundStyle(p.muted)
+                        }
+                        .frame(maxWidth: 120).padding(.vertical, 10)
+                        .background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
+                        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(on ? p.accent : p.border))
+                        .contentShape(Rectangle())
+                        .onTapGesture { selectedDial = i; selectedPosition = nil }
+                    }
+                }
+                .frame(maxWidth: 4 * 130, alignment: .leading)
+            }
+        }
+    }
+
     // MARK: Actions
 
     func select(_ d: Deck?) {
-        draft = d; dirty = false; selectedPosition = nil
+        draft = d; dirty = false; selectedPosition = nil; selectedDial = nil
         model.selectedDeckID = d?.id
     }
 
@@ -452,6 +491,48 @@ struct CommandPicker: View {
                 return Choice(id: hit.id, title: hit.title, detail: hit.subtitle, isPreset: false, short: CommandRef(hit.id).presetKey.flatMap { model.library.command(hit.id)?.preset($0)?.name } ?? hit.title)
             default: return nil
             }
+        }
+    }
+}
+
+/// Edits one Stream Deck + dial: its touch strip label and a command for each way it moves.
+struct DialInspector: View {
+    @Environment(\.palette) var p
+    @Binding var deck: Deck
+    let index: Int
+
+    var dial: Binding<DeckDial> {
+        Binding(get: { deck.dial(index) ?? DeckDial(index: index) },
+                set: { d in
+                    if d.isEmpty { deck.dials?.removeAll { $0.index == index }; if deck.dials?.isEmpty == true { deck.dials = nil } }
+                    else { deck.set(d) }
+                })
+    }
+
+    func ref(_ key: WritableKeyPath<DeckDial, String?>) -> Binding<String?> {
+        Binding(get: { dial.wrappedValue[keyPath: key] }, set: { var d = dial.wrappedValue; d[keyPath: key] = $0; dial.wrappedValue = d })
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                MonoLabel("Dial \(index + 1)")
+                FieldLabel("Label on the strip")
+                PBTextField("Vocal level", text: Binding(get: { dial.wrappedValue.label }, set: { var d = dial.wrappedValue; d.label = $0; dial.wrappedValue = d }))
+                FieldLabel("Turn left")
+                CommandPicker(commandID: ref(\.left)) { title in if dial.wrappedValue.label.isEmpty, let title { var d = dial.wrappedValue; d.label = title; dial.wrappedValue = d } }
+                FieldLabel("Turn right")
+                CommandPicker(commandID: ref(\.right))
+                FieldLabel("Press")
+                CommandPicker(commandID: ref(\.press))
+                FieldLabel("Tap the strip")
+                CommandPicker(commandID: ref(\.touch))
+                Muted("Turning passes {{dialSteps}}, how many clicks the knob moved, and {{dialDelta}}, negative to the left. Use them with Repeat to move a fader by the right amount. Tapping the strip runs Press when it has no command of its own.", size: 12)
+                if deck.dial(index) != nil {
+                    Button("Clear dial", role: .destructive) { deck.dials?.removeAll { $0.index == index }; if deck.dials?.isEmpty == true { deck.dials = nil } }.buttonStyle(.pbSmall)
+                }
+            }
+            .padding(20)
         }
     }
 }

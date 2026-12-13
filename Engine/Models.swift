@@ -14,6 +14,8 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
     public var buttons: [DeckButton]
     /// Set on sub-decks: the deck that opens this one. A back button is added automatically on hardware.
     public var parentID: String?
+    /// Knobs on a Stream Deck +, left to right. Missing in older files.
+    public var dials: [DeckDial]?
 
     public init(id: String = IDGenerator.make(), name: String, rows: Int = 3, columns: Int = 5, app: String? = nil,
                 buttons: [DeckButton] = [], parentID: String? = nil) {
@@ -21,6 +23,15 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
     }
 
     public var capacity: Int { rows * columns }
+
+    public func dial(_ index: Int) -> DeckDial? { dials?.first { $0.index == index } }
+
+    public mutating func set(_ dial: DeckDial) {
+        var list = dials ?? []
+        list.removeAll { $0.index == dial.index }
+        list.append(dial)
+        dials = list.sorted { $0.index < $1.index }
+    }
 
     public func button(at position: Int) -> DeckButton? { buttons.first { $0.position == position } }
 

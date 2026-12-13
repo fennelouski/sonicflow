@@ -52,6 +52,15 @@ final class LibraryTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: lib.personalURL.appendingPathComponent("commands/P.json").path))
     }
 
+    func testSameMillisecondSnapshotsSortNewestLast() throws {
+        let dir = tempDir()
+        for name in ["20261213T094700.123_01.json", "20261213T094700.123.json", "20261213T094700.124.json", "20261213T094700.123_02.json"] {
+            try Data("{}".utf8).write(to: dir.appendingPathComponent(name))
+        }
+        XCTAssertEqual(Library.files(in: dir, ext: ["json"]).map(\.lastPathComponent),
+                       ["20261213T094700.123.json", "20261213T094700.123_01.json", "20261213T094700.123_02.json", "20261213T094700.124.json"])
+    }
+
     func testHistoryKeepsLast20AndRestores() throws {
         let lib = try makeLibrary()
         for i in 0..<25 { try lib.save(Command(id: "H", name: "v\(i)")) }

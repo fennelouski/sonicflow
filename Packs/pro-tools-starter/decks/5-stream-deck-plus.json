@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-plus",
+  "name": "Stream Deck +",
+  "rows": 2,
+  "columns": 4,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-plus-0",
+      "position": 0,
+      "label": "Stop all",
+      "stateRules": [
+        {
+          "key": "command.pt-stop-all.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-stop-all"
+    },
+    {
+      "id": "pt-plus-1",
+      "position": 1,
+      "label": "Record arm selected",
+      "stateRules": [
+        {
+          "key": "command.pt-record-arm.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-record-arm"
+    },
+    {
+      "id": "pt-plus-2",
+      "position": 2,
+      "label": "Loop on",
+      "stateRules": [
+        {
+          "key": "command.pt-loop.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-loop"
+    },
+    {
+      "id": "pt-plus-3",
+      "position": 3,
+      "label": "Marker",
+      "stateRules": [
+        {
+          "key": "command.pt-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-marker"
+    },
+    {
+      "id": "pt-plus-4",
+      "position": 4,
+      "label": "Separate clip",
+      "stateRules": [
+        {
+          "key": "command.pt-separate.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-separate"
+    },
+    {
+      "id": "pt-plus-5",
+      "position": 5,
+      "label": "Undo",
+      "stateRules": [
+        {
+          "key": "command.pt-undo.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-undo"
+    },
+    {
+      "id": "pt-plus-6",
+      "position": 6,
+      "label": "Save session",
+      "stateRules": [
+        {
+          "key": "command.pt-save.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-save"
+    },
+    {
+      "id": "pt-plus-7",
+      "position": 7,
+      "label": "Mix or Edit window",
+      "stateRules": [
+        {
+          "key": "command.pt-mix-edit.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-mix-edit"
+    }
+  ],
+  "dials": [
+    {
+      "index": 0,
+      "label": "Zoom",
+      "left": "pt-zoom-out",
+      "right": "pt-zoom-in"
+    },
+    {
+      "index": 1,
+      "label": "Nudge",
+      "left": "pt-nudge-earlier",
+      "right": "pt-nudge-later"
+    },
+    {
+      "index": 2,
+      "label": "Undo",
+      "left": "pt-undo",
+      "right": "pt-redo"
+    },
+    {
+      "index": 3,
+      "label": "Clip edges",
+      "left": "pt-previous-edge",
+      "right": "pt-next-edge"
+    }
+  ]
+}

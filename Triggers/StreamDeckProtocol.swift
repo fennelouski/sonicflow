@@ -65,6 +65,38 @@ public struct StreamDeckModel: Hashable, Sendable {
         return reports
     }
 
+    /// The touch strip above the dials on a Stream Deck +, in pixels.
+    public var touchStripSize: (width: Int, height: Int)? { dials > 0 ? (800, 100) : nil }
+
+    static let stripHeaderLength = 16
+
+    /// Splits a JPEG for the touch strip into output reports: 0x02 0x0C, then x, y, width and height (each 16-bit
+    /// little-endian), a last-page flag, the page number and the payload length (16-bit LE), one padding byte,
+    /// then the payload, padded to 1024 bytes.
+    public func touchStripReports(jpeg: Data, x: Int = 0, y: Int = 0, width: Int, height: Int) -> [Data] {
+        let payloadMax = Self.imageReportLength - Self.stripHeaderLength
+        let bytes = [UInt8](jpeg)
+        var reports: [Data] = []
+        var page = 0, offset = 0
+        func le(_ v: Int) -> [UInt8] { [UInt8(v & 0xFF), UInt8((v >> 8) & 0xFF)] }
+        repeat {
+            let chunk = min(payloadMax, bytes.count - offset)
+            let isLast = offset + chunk >= bytes.count
+            var r = [UInt8](repeating: 0, count: Self.imageReportLength)
+            var header: [UInt8] = [0x02, 0x0C]
+            header += le(x); header += le(y); header += le(width); header += le(height)
+            header.append(isLast ? 1 : 0)
+            header += le(page); header += le(chunk)
+            header.append(0)
+            r.replaceSubrange(0..<Self.stripHeaderLength, with: header)
+            if chunk > 0 { r.replaceSubrange(Self.stripHeaderLength..<(Self.stripHeaderLength + chunk), with: bytes[offset..<(offset + chunk)]) }
+            reports.append(Data(r))
+            offset += chunk
+            page += 1
+        } while offset < bytes.count
+        return reports
+    }
+
     /// Feature report that sets brightness, 0–100.
     public func brightnessReport(_ percent: Int) -> Data {
         let p = UInt8(max(0, min(100, percent)))

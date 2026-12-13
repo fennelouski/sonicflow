@@ -161,6 +161,7 @@ public final class StreamDeckManager: @unchecked Sendable {
         public let model: StreamDeckModel
         let device: IOHIDDevice
         var tracker = StreamDeckKeyTracker()
+        var dialTracker = StreamDeckKeyTracker()
         var reportBuffer: UnsafeMutablePointer<UInt8>
         init(device: IOHIDDevice, model: StreamDeckModel, serial: String) {
             self.device = device; self.model = model; self.id = serial
@@ -180,6 +181,16 @@ public final class StreamDeckManager: @unchecked Sendable {
             }
         }
 
+        /// Sends a JPEG for the touch strip of a Stream Deck +, sized to the whole strip.
+        public func setTouchStrip(jpeg: Data) {
+            guard let size = model.touchStripSize else { return }
+            for r in model.touchStripReports(jpeg: jpeg, width: size.width, height: size.height) {
+                r.withUnsafeBytes { buf in
+                    _ = IOHIDDeviceSetReport(device, kIOHIDReportTypeOutput, CFIndex(buf[0]), buf.bindMemory(to: UInt8.self).baseAddress!, buf.count)
+                }
+            }
+        }
+
         func send(feature: Data) {
             feature.withUnsafeBytes { buf in
                 _ = IOHIDDeviceSetReport(device, kIOHIDReportTypeFeature, CFIndex(buf[0]), buf.bindMemory(to: UInt8.self).baseAddress!, buf.count)
@@ -191,7 +202,8 @@ public final class StreamDeckManager: @unchecked Sendable {
     public private(set) var devices: [Device] = []
     /// Device serial and key index, zero-based, on press.
     public var onKey: (Device, Int) -> Void = { _, _ in }
-    public var onDial: (Device, Int, Int) -> Void = { _, _, _ in }
+    /// Device and dial event: turns, presses (on press down only) and touch strip taps.
+    public var onDial: (Device, DialEvent) -> Void = { _, _ in }
     public var onChange: ([Device]) -> Void = { _ in }
 
     public init() {}
@@ -243,9 +255,11 @@ public final class StreamDeckManager: @unchecked Sendable {
         case .keys(let states):
             for k in d.tracker.pressed(states) { onKey(d, k) }
         case .dialTurn(let dial, let delta):
-            onDial(d, dial, delta)
-        case .dialPress, .touch:
-            break
+            onDial(d, .turn(dial: dial, delta: delta))
+        case .dialPress(let states):
+            for i in d.dialTracker.pressed(states) { onDial(d, .press(dial: i)) }
+        case .touch(let x, _):
+            onDial(d, .touch(x: x))
         }
     }
 }
@@ -275,6 +289,31 @@ public enum ButtonRenderer {
         let text = NSAttributedString(string: label, attributes: attrs)
         let bounds = text.boundingRect(with: CGSize(width: s * 0.9, height: s), options: [.usesLineFragmentOrigin])
         text.draw(with: CGRect(x: s * 0.05, y: (s - bounds.height) / 2, width: s * 0.9, height: bounds.height), options: [.usesLineFragmentOrigin])
+        NSGraphicsContext.restoreGraphicsState()
+        guard let image = ctx.makeImage() else { return nil }
+        return NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.9])
+    }
+
+    /// Draws the touch strip of a Stream Deck +: one panel per dial with its label, divided by thin lines.
+    public static func touchStrip(dials: [DeckDial?], width: Int, height: Int) -> Data? {
+        guard !dials.isEmpty, let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        let w = CGFloat(width) / CGFloat(dials.count), h = CGFloat(height)
+        ctx.setFillColor(color("#141517"))
+        ctx.fill(CGRect(x: 0, y: 0, width: CGFloat(width), height: h))
+        let ns = NSGraphicsContext(cgContext: ctx, flipped: false)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = ns
+        for (i, dial) in dials.enumerated() {
+            let rect = CGRect(x: CGFloat(i) * w, y: 0, width: w, height: h)
+            if let c = dial?.color { ctx.setFillColor(color(c)); ctx.fill(rect.insetBy(dx: 4, dy: 4)) }
+            if i > 0 { ctx.setFillColor(color("#33373D")); ctx.fill(CGRect(x: rect.minX, y: 10, width: 1, height: h - 20)) }
+            let para = NSMutableParagraphStyle(); para.alignment = .center
+            let text = NSAttributedString(string: dial?.label ?? "", attributes: [
+                .font: NSFont.systemFont(ofSize: 20, weight: .semibold), .foregroundColor: NSColor.white, .paragraphStyle: para])
+            let tb = text.boundingRect(with: CGSize(width: w - 16, height: h), options: [.usesLineFragmentOrigin])
+            text.draw(with: CGRect(x: rect.minX + 8, y: (h - tb.height) / 2, width: w - 16, height: tb.height), options: [.usesLineFragmentOrigin])
+        }
         NSGraphicsContext.restoreGraphicsState()
         guard let image = ctx.makeImage() else { return nil }
         return NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.9])

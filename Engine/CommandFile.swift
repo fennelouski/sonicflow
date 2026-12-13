@@ -92,7 +92,19 @@ public enum Template {
         return out + rest
     }
 
+    /// `{{name}}`, `{{track.name}}`, or with a fallback for when the variable isn't set: `{{dialSteps ?? 1}}`.
+    /// A fallback that reads as a number or true/false keeps that type; anything else is text.
     public static func lookup(_ key: String, _ vars: [String: JSONValue]) -> JSONValue? {
+        if let q = key.range(of: "??") {
+            let name = key[..<q.lowerBound].trimmingCharacters(in: .whitespaces)
+            if let v = lookup(name, vars) { return v }
+            let fallback = key[q.upperBound...].trimmingCharacters(in: .whitespaces)
+            if let n = Double(fallback) { return .number(n) }
+            if fallback == "true" || fallback == "false" { return .bool(fallback == "true") }
+            var text = fallback
+            if text.count >= 2, let f = text.first, f == text.last, f == "\"" || f == "'" { text = String(text.dropFirst().dropLast()) }
+            return .string(text)
+        }
         let parts = key.split(separator: ".").map(String.init)
         guard let first = parts.first, var v = vars[first] else { return nil }
         for p in parts.dropFirst() {

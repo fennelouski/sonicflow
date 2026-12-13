@@ -45,6 +45,10 @@ A macro is one JSON file in `commands/`. A script is one `.js` file that starts 
 
 Unknown fields are kept when the app saves the file.
 
+## Variables
+
+`{{name}}` in any step setting is replaced with a variable: an input, a step's `saveAs` result, a value passed by a trigger (`{{triggerFile}}`, `{{dialSteps}}`) or a machine value such as `{{room}}`. `{{track.name}}` reads inside an object. `{{name ?? 1}}` uses `1` when the variable isn't set. A setting that is exactly one placeholder keeps the variable's type, so `"times": "{{dialSteps ?? 1}}"` is a number.
+
 ## Presets
 
 A preset runs the command with saved answers, so one "New vocal track" command can be "Backing vocal" on one key and "Talkback" on another:

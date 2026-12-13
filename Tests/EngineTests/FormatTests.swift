@@ -102,6 +102,9 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(Template.render("Track {{name}} x{{ n }}", vars), "Track Lead Vox x3")
         XCTAssertEqual(Template.render("{{track.label}} {{list.1}}", vars), "Kick b")
         XCTAssertEqual(Template.render("{{missing}}!", vars), "!")
+        XCTAssertEqual(Template.render("{{missing ?? 2}} {{name ?? x}} {{gone ?? \"Mix A\"}}", vars), "2 Lead Vox Mix A")
+        XCTAssertEqual(Template.render(JSONValue.string("{{dialSteps ?? 1}}"), vars), .number(1), "a lone fallback keeps its type")
+        XCTAssertEqual(Template.render(JSONValue.string("{{n ?? 1}}"), vars), vars["n"])
         XCTAssertEqual(Template.render(JSONValue.string("{{n}}"), vars), 3, "a lone placeholder keeps its type")
         XCTAssertEqual(Template.render("no braces {", vars), "no braces {")
     }

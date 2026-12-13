@@ -53,6 +53,8 @@ A deck is a grid of buttons for a Stream Deck, the menu bar, the floating strip 
 
 Give a deck an app and it shows up on your Stream Deck when that app comes to the front.
 
+On a Stream Deck +, a 2×4 deck also has four dials. Click a dial under the grid to give it a label for the touch strip and a command for turning left, turning right, pressing and tapping the strip. Turning passes `{{dialSteps}}`, how many clicks the knob moved, so a command can repeat with `"times": "{{dialSteps ?? 1}}"`. The Pro Tools starter pack has a Stream Deck + deck with zoom, nudge, undo and clip-edge dials.
+
 ## Triggers
 
 Triggers connect inputs to commands: keyboard shortcuts, MIDI notes and CCs, OSC addresses, Stream Deck keys and phone buttons. Press **Learn** and touch the key or pad. A trigger can work everywhere, in one app, or in windows whose title matches a pattern like `Mix: *`. The most specific one wins.

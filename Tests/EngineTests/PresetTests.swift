@@ -102,3 +102,18 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(hit?.title, "New vocal track: Talkback")
     }
 }
+
+final class DialRunTests: XCTestCase {
+    func testDialStepsRepeatAndDefaultToOnce() async {
+        let c = Command(id: "Z", name: "Zoom in", steps: [Step(action: "flow.repeat", ["times": "{{dialSteps ?? 1}}",
+                                                                                         "steps": [["action": "test.record", "value": "zoom"]]])])
+        var deck = Deck(id: "D", name: "Plus", rows: 2, columns: 4)
+        deck.set(DeckDial(index: 0, label: "Zoom", right: "Z"))
+        let (engine, r, _) = makeEngine([c])
+        let action = deck.action(for: .turn(dial: 0, delta: 3), dialCount: 4)!
+        _ = await engine.run(commandID: action.commandRef, options: RunOptions(inputs: action.inputs))
+        XCTAssertEqual(r.all, ["zoom", "zoom", "zoom"])
+        _ = await engine.run(commandID: "Z")
+        XCTAssertEqual(r.all.count, 4, "run without a dial, it repeats once")
+    }
+}

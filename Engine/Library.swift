@@ -318,7 +318,10 @@ public final class Library {
         let stamp = Self.stampFormatter.string(from: Date())
         var dest = dir.appendingPathComponent("\(stamp).\(file.pathExtension)")
         var n = 1
-        while FileManager.default.fileExists(atPath: dest.path) { dest = dir.appendingPathComponent("\(stamp)-\(n).\(file.pathExtension)"); n += 1 }
+        // Two saves in the same millisecond: "_01" sorts after "." so the newer one still sorts last.
+        while FileManager.default.fileExists(atPath: dest.path) {
+            dest = dir.appendingPathComponent("\(stamp)_\(String(format: "%02d", n)).\(file.pathExtension)"); n += 1
+        }
         try FileManager.default.copyItem(at: file, to: dest)
         let versions = Self.files(in: dir, ext: [file.pathExtension])
         for old in versions.dropLast(Self.historyLimit) { try? FileManager.default.removeItem(at: old) }
