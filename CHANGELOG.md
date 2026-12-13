@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The product is now called SonicFlow.
+- Event triggers: run a command when an app opens, quits or comes forward, when a window opens or closes, when a file lands in a folder, or at a set time.
+
 ## 0.1.0
 
 The first version, with the V1 feature set:

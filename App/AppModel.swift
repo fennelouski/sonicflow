@@ -98,6 +98,7 @@ final class AppModel {
     // Services
     private var hotkeys: HotkeyTap?
     private var midi: MIDIInputMonitor?
+    private var appEvents: AppEventMonitor?
     private let streamDeck = StreamDeckManager()
     private var watcher: FolderWatcher?
     private var syncTimer: Timer?
@@ -191,6 +192,15 @@ final class AppModel {
             m.onDevicesChanged = { [weak self] names in Task { @MainActor in self?.midiDevices = names } }
             _ = m.start()
             midi = m
+        }
+        if appEvents == nil {
+            let monitor = AppEventMonitor(router: workspace.router)
+            monitor.start()
+            appEvents = monitor
+            workspace.events.onSkipped = { [weak self] trigger in
+                Task { @MainActor in self?.toast = "Skipped \(trigger.input.displayName): this Mac was asleep or SonicFlow was closed." }
+            }
+            workspace.events.start()
         }
     }
 

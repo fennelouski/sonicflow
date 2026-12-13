@@ -53,6 +53,14 @@ Give a deck an app and it shows up on your Stream Deck when that app comes to th
 
 Triggers connect inputs to commands: keyboard shortcuts, MIDI notes and CCs, OSC addresses, Stream Deck keys and phone buttons. Press **Learn** and touch the key or pad. A trigger can work everywhere, in one app, or in windows whose title matches a pattern like `Mix: *`. The most specific one wins.
 
+Triggers can also wait for something to happen instead of a key press:
+
+- **An app or window.** Run a command when an app opens, quits or comes forward, or when it opens or closes a window whose title matches, such as `Bounce*`. Window events need Accessibility permission.
+- **A new file.** Run a command when a file matching a pattern such as `*.wav` lands in a folder and stops growing, so a finished bounce can be renamed, zipped or uploaded. The command gets the file's path as `{{triggerFile}}`.
+- **A time.** Type `every day 02:00`, `weekdays 9:30`, `mon,thu 21:00` or `2026-12-24 03:00`. Schedules run while SonicFlow is open. A time missed by more than 15 minutes, say while the Mac slept, is skipped and you're told, so an overnight bounce never starts at lunchtime.
+
+App and window events also hand the command `{{triggerApp}}` and `{{triggerWindow}}`. Every event trigger that matches runs; scopes don't apply to them.
+
 Triggers stay on each Mac, because hardware differs by room. The screen warns when a shortcut is already used by macOS or by your DAW.
 
 ## Phones and tablets

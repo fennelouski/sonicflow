@@ -8,6 +8,11 @@ public enum InputEvent: Hashable, Sendable {
     case osc(OSCMessage)
     case streamDeck(deckID: String, position: Int)
     case surface(deckID: String, position: Int)
+    case app(kind: AppEventInput.Kind, bundleID: String, windowTitle: String?)
+    /// A file that finished arriving: its full path.
+    case file(path: String)
+    /// A schedule came due. Schedules name their trigger, since two can share a time.
+    case schedule(triggerID: String)
 }
 
 /// Where the user is right now. Triggers can be scoped to an app or a window title pattern.
@@ -21,8 +26,20 @@ public enum TriggerResolver {
     /// The trigger to fire for an input. The most specific scope wins when two triggers share an input.
     public static func resolve(_ event: InputEvent, context: InputContext, triggers: [Trigger]) -> Trigger? {
         triggers
-            .filter { $0.enabled && matches($0.input, event) && $0.scope.matches(bundleID: context.bundleID, windowTitle: context.windowTitle) }
+            .filter { $0.enabled && !$0.input.isEvent && matches($0.input, event) && $0.scope.matches(bundleID: context.bundleID, windowTitle: context.windowTitle) }
             .max { $0.scope.specificity < $1.scope.specificity }
+    }
+
+    /// Every event trigger an app, file or schedule event fires. Scope doesn't apply: the event says where.
+    public static func resolveEvents(_ event: InputEvent, triggers: [Trigger]) -> [Trigger] {
+        if case .schedule(let id) = event {
+            return triggers.filter { $0.enabled && $0.id == id && { if case .schedule = $0.input { return true }; return false }($0) }
+        }
+        return triggers.filter { $0.enabled && $0.input.isEvent && matches($0.input, event) }
+    }
+
+    public static func isEvent(_ event: InputEvent) -> Bool {
+        switch event { case .app, .file, .schedule: return true; default: return false }
     }
 
     public static func matches(_ input: TriggerInput, _ event: InputEvent) -> Bool {
@@ -36,6 +53,8 @@ public enum TriggerResolver {
         case (.osc(let address), .osc(let msg)): return Wildcard.matches(address, msg.address)
         case (.streamDeck(let d, let p), .streamDeck(let d2, let p2)): return d == d2 && p == p2
         case (.surface(let d, let p), .surface(let d2, let p2)): return d == d2 && p == p2
+        case (.appEvent(let a), .app(let kind, let b, let title)): return a.matches(kind: kind, bundleID: b, windowTitle: title)
+        case (.fileAdded(let f), .file(let path)): return f.matches(path: path)
         default: return false
         }
     }
@@ -48,6 +67,9 @@ public enum TriggerResolver {
         case .osc(let m): return .osc(address: m.address)
         case .streamDeck(let d, let p): return .streamDeck(deckID: d, position: p)
         case .surface(let d, let p): return .surface(deckID: d, position: p)
+        case .app(let kind, let b, let title): return .appEvent(AppEventInput(kind: kind, bundleID: b, titlePattern: kind.isWindow ? title : nil))
+        case .file(let path): return .fileAdded(FileArrivalInput(folder: URL(fileURLWithPath: path).deletingLastPathComponent().path))
+        case .schedule: return .schedule(Schedule())
         }
     }
 }

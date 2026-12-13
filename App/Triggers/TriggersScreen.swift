@@ -123,18 +123,61 @@ struct TriggerEditor: View {
     let isNew: Bool
     var done: (Trigger?) -> Void
 
-    enum Kind: String, CaseIterable { case keys = "Keyboard", midi = "MIDI", osc = "OSC" }
+    enum When: String, CaseIterable { case input = "A key, pad or button", app = "An app or window", file = "A new file", schedule = "A time" }
     enum ScopeKind: String, CaseIterable { case global = "All apps", app = "One app", window = "One window" }
 
     @State private var oscAddress = "/sonicflow/1"
     @State private var scopeApp = ""
     @State private var windowPattern = ""
     @State private var listening = false
+    @State private var scheduleText = "every day 02:00"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PageTitle(eyebrow: "Trigger", title: isNew ? "New trigger" : "Edit trigger")
-            FieldLabel("Input")
+            FieldLabel("When")
+            ChoiceRow(options: When.allCases, selection: Binding(get: { when }, set: { setWhen($0) })) { $0.rawValue }
+            switch when {
+            case .input: inputSection
+            case .app: appEventSection
+            case .file: fileSection
+            case .schedule: scheduleSection
+            }
+            FieldLabel("Runs")
+            CommandPicker(commandID: Binding(get: { trigger.commandID.isEmpty ? nil : trigger.commandID }, set: { trigger.commandID = $0 ?? "" }))
+            if !trigger.input.isEvent {
+            FieldLabel("Where")
+            ChoiceRow(options: ScopeKind.allCases, selection: Binding(get: { scopeKind }, set: { setScope($0) })) { $0.rawValue }
+            if scopeKind != .global {
+                AppField(value: Binding(get: { scopeApp }, set: { scopeApp = $0; setScope(scopeKind) }), placeholder: "com.avid.ProTools")
+            }
+            if scopeKind == .window {
+                PBTextField("Window title, * matches anything: Mix: *", text: Binding(get: { windowPattern }, set: { windowPattern = $0; setScope(.window) }))
+            }
+            }
+            let warnings = ConflictChecker.conflicts(in: model.library.triggers.filter { $0.id != trigger.id } + [trigger]).filter { $0.triggerID == trigger.id }
+            ForEach(warnings) { w in Text(w.message).font(p.ui(13)).foregroundStyle(p.accent) }
+            HStack {
+                if !isNew { Button("Delete", role: .destructive) { done(nil); dismiss() }.buttonStyle(.pb) }
+                Spacer()
+                Button("Cancel") { model.learning = nil; dismiss() }.buttonStyle(.pb)
+                Button("Save") { done(trigger); dismiss() }.buttonStyle(.pbPrimary).disabled(trigger.commandID.isEmpty)
+            }
+        }
+        .padding(28).frame(width: 560).background(p.background)
+        .onAppear {
+            if case .osc(let a) = trigger.input { oscAddress = a }
+            if case .schedule(let sch) = trigger.input { scheduleText = sch.text }
+            switch trigger.scope {
+            case .global: break
+            case .app(let b): scopeApp = b
+            case .window(let b, let pat): scopeApp = b; windowPattern = pat
+            }
+        }
+    }
+
+    var inputSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Tag(trigger.input.kindName)
                 Text(trigger.input.displayName).font(p.mono(14)).foregroundStyle(p.text)
@@ -152,34 +195,82 @@ struct TriggerEditor: View {
                 Button("Use") { trigger.input = .osc(address: oscAddress) }.buttonStyle(.pbSmall)
             }
             if let m = midiInput { midiOptions(m) }
-            FieldLabel("Runs")
-            CommandPicker(commandID: Binding(get: { trigger.commandID.isEmpty ? nil : trigger.commandID }, set: { trigger.commandID = $0 ?? "" }))
-            FieldLabel("Where")
-            ChoiceRow(options: ScopeKind.allCases, selection: Binding(get: { scopeKind }, set: { setScope($0) })) { $0.rawValue }
-            if scopeKind != .global {
-                AppField(value: Binding(get: { scopeApp }, set: { scopeApp = $0; setScope(scopeKind) }), placeholder: "com.avid.ProTools")
+        }
+    }
+
+    var appEvent: AppEventInput {
+        if case .appEvent(let e) = trigger.input { return e }
+        return AppEventInput(kind: .launched, bundleID: "")
+    }
+
+    var appEventSection: some View {
+        let e = appEvent
+        return VStack(alignment: .leading, spacing: 10) {
+            AppField(value: Binding(get: { e.bundleID }, set: { var n = e; n.bundleID = $0; trigger.input = .appEvent(n) }), placeholder: "com.avid.ProTools")
+            ChoiceRow(options: AppEventInput.Kind.allCases, selection: Binding(get: { e.kind }, set: { var n = e; n.kind = $0; trigger.input = .appEvent(n) })) { $0.display.prefix(1).uppercased() + $0.display.dropFirst() }
+            if e.kind.isWindow {
+                PBTextField("Window title, * matches anything: Bounce*", text: Binding(get: { e.titlePattern ?? "" }, set: { var n = e; n.titlePattern = $0.isEmpty ? nil : $0; trigger.input = .appEvent(n) }))
+                Muted("Window events need Accessibility permission. SonicFlow checks the app's windows once a second.", size: 12)
             }
-            if scopeKind == .window {
-                PBTextField("Window title, * matches anything: Mix: *", text: Binding(get: { windowPattern }, set: { windowPattern = $0; setScope(.window) }))
-            }
-            let warnings = ConflictChecker.conflicts(in: model.library.triggers.filter { $0.id != trigger.id } + [trigger]).filter { $0.triggerID == trigger.id }
-            ForEach(warnings) { w in Text(w.message).font(p.ui(13)).foregroundStyle(p.accent) }
+        }
+    }
+
+    var fileInput: FileArrivalInput {
+        if case .fileAdded(let f) = trigger.input { return f }
+        return FileArrivalInput(folder: "~/Music/Bounces", pattern: "*.wav")
+    }
+
+    var fileSection: some View {
+        let f = fileInput
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                if !isNew { Button("Delete", role: .destructive) { done(nil); dismiss() }.buttonStyle(.pb) }
-                Spacer()
-                Button("Cancel") { model.learning = nil; dismiss() }.buttonStyle(.pb)
-                Button("Save") { done(trigger); dismiss() }.buttonStyle(.pbPrimary).disabled(trigger.commandID.isEmpty)
+                PBTextField("~/Music/Bounces", text: Binding(get: { f.folder }, set: { var n = f; n.folder = $0; trigger.input = .fileAdded(n) }), mono: true)
+                Button("Choose…") {
+                    let panel = NSOpenPanel(); panel.canChooseFiles = false; panel.canChooseDirectories = true
+                    if panel.runModal() == .OK, let url = panel.url { var n = f; n.folder = url.path; trigger.input = .fileAdded(n) }
+                }.buttonStyle(.pbSmall)
             }
-        }
-        .padding(28).frame(width: 560).background(p.background)
-        .onAppear {
-            if case .osc(let a) = trigger.input { oscAddress = a }
-            switch trigger.scope {
-            case .global: break
-            case .app(let b): scopeApp = b
-            case .window(let b, let pat): scopeApp = b; windowPattern = pat
+            HStack {
+                Text("Files named").font(p.ui(13)).foregroundStyle(p.muted)
+                PBTextField("*.wav", text: Binding(get: { f.pattern }, set: { var n = f; n.pattern = $0.isEmpty ? "*" : $0; trigger.input = .fileAdded(n) }), mono: true).frame(width: 160)
             }
+            Muted("Runs once the file stops growing, so a bounce in progress doesn't count. The command gets the file's path as {{triggerFile}}.", size: 12)
         }
+    }
+
+    var scheduleSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            PBTextField("every day 02:00", text: Binding(get: { scheduleText }, set: { t in
+                scheduleText = t
+                if let sch = Schedule(parsing: t) { trigger.input = .schedule(sch) }
+            }), mono: true)
+            if let sch = Schedule(parsing: scheduleText) {
+                Text(sch.display).font(p.ui(13)).foregroundStyle(p.ok)
+            } else {
+                Text("Try \"every day 02:00\", \"weekdays 9:30\", \"mon,thu 21:00\" or \"2026-12-24 03:00\".").font(p.ui(13)).foregroundStyle(p.error)
+            }
+            Muted("Runs while SonicFlow is open. A time missed by more than 15 minutes, say while the Mac slept, is skipped and you're told.", size: 12)
+        }
+    }
+
+    var when: When {
+        switch trigger.input {
+        case .appEvent: return .app
+        case .fileAdded: return .file
+        case .schedule: return .schedule
+        default: return .input
+        }
+    }
+
+    func setWhen(_ w: When) {
+        guard w != when else { return }
+        switch w {
+        case .input: trigger.input = .hotkey(KeyChord(parsing: "ctrl+opt+1")!)
+        case .app: trigger.input = .appEvent(AppEventInput(kind: .launched, bundleID: model.prefs.daws.first.flatMap(AppNames.bundleID(forName:)) ?? ""))
+        case .file: trigger.input = .fileAdded(fileInput)
+        case .schedule: trigger.input = .schedule(Schedule(parsing: scheduleText) ?? Schedule())
+        }
+        if trigger.input.isEvent { trigger.scope = .global }
     }
 
     var midiInput: MIDIInput? {

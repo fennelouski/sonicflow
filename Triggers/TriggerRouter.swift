@@ -40,6 +40,13 @@ public final class TriggerRouter: @unchecked Sendable {
     /// Handles one input. Returns true when it was used, so a keyboard tap can swallow the key.
     @discardableResult
     public func handle(_ event: InputEvent, now: Date = Date()) -> Bool {
+        // App, file and schedule events never feed learn mode, and fire every trigger that matches.
+        if TriggerResolver.isEvent(event) {
+            guard !paused else { return false }
+            let hits = TriggerResolver.resolveEvents(event, triggers: triggers)
+            for t in hits { fire(t, event) }
+            return !hits.isEmpty
+        }
         lock.lock()
         if let l = learner {
             // Releases and zero values are not presses, so they don't count when learning either.

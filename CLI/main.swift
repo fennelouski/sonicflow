@@ -198,6 +198,7 @@ case "serve":
             let code = workspace.pairing.startPairing()
             print("Pairing code: \(code)  (open http://<this-mac>:\(bound)/#pair=\(code))")
         }
+        workspace.events.start()
         // Reload when files change, so edits show on surfaces.
         let watcher = DispatchSource.makeTimerSource()
         watcher.schedule(deadline: .now() + 2, repeating: 2)

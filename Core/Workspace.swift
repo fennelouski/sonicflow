@@ -19,6 +19,8 @@ public final class Workspace: @unchecked Sendable {
     /// Every input source feeds this. Its triggers come from the library's triggers.json.
     public private(set) var router: TriggerRouter!
     private var osc: OSCListener?
+    /// Schedules and file arrivals. Started by the app and by `sonicflow-cli serve`.
+    public private(set) var events: EventSources!
 
     /// Theme shown on phone and tablet surfaces.
     public var surfaceThemeID: String = ThemeStore.defaultTheme.id
@@ -47,9 +49,10 @@ public final class Workspace: @unchecked Sendable {
         engine.logStore = runLog
         engine.needsReview = { cmd in libLock.lock(); defer { libLock.unlock() }; return lib.needsReview(cmd) }
         router = TriggerRouter(fire: { [weak self] trigger, event in
-            self?.run(commandID: trigger.commandID, trigger: Self.describe(event))
+            self?.run(commandID: trigger.commandID, trigger: Self.describe(event), inputs: Self.variables(for: event))
         })
         router.triggers = library.triggers
+        events = EventSources(router: router)
         let previous = engine.onEvent
         engine.onEvent = { [weak self] event in
             previous?(event)
@@ -70,9 +73,21 @@ public final class Workspace: @unchecked Sendable {
     // MARK: Running
 
     @discardableResult
-    public func run(commandID: String, trigger: String, dryRun: Bool = false) -> Task<RunRecord, Never> {
+    public func run(commandID: String, trigger: String, dryRun: Bool = false, inputs: [String: JSONValue] = [:]) -> Task<RunRecord, Never> {
         let engine = self.engine
-        return Task { await engine.run(commandID: commandID, options: RunOptions(dryRun: dryRun, trigger: trigger)) }
+        return Task { await engine.run(commandID: commandID, options: RunOptions(dryRun: dryRun, inputs: inputs, trigger: trigger)) }
+    }
+
+    /// Variables an event hands to the command it runs: {{triggerFile}}, {{triggerApp}}, {{triggerWindow}}.
+    static func variables(for event: InputEvent) -> [String: JSONValue] {
+        switch event {
+        case .file(let path): return ["triggerFile": .string(path)]
+        case .app(_, let b, let title):
+            var v: [String: JSONValue] = ["triggerApp": .string(b)]
+            if let title { v["triggerWindow"] = .string(title) }
+            return v
+        default: return [:]
+        }
     }
 
     private func handle(_ event: EngineEvent) {
@@ -102,6 +117,10 @@ public final class Workspace: @unchecked Sendable {
         case .osc(let m): return "OSC \(m.address)"
         case .streamDeck(_, let p): return "Stream Deck key \(p + 1)"
         case .surface(_, let p): return "Surface button \(p + 1)"
+        case .app(let kind, let b, let title):
+            return "\(AppNames.display(b)) \(kind.display)" + (kind.isWindow ? title.map { " \"\($0)\"" } ?? "" : "")
+        case .file(let path): return "New file \(URL(fileURLWithPath: path).lastPathComponent)"
+        case .schedule: return "Schedule"
         }
     }
 

@@ -115,6 +115,12 @@ public enum TriggerInput: Codable, Hashable, Sendable {
     case osc(address: String)
     case streamDeck(deckID: String, position: Int)
     case surface(deckID: String, position: Int)
+    /// An app launches, quits, comes forward, or opens or closes a window.
+    case appEvent(AppEventInput)
+    /// A file lands in a folder and stops growing, such as a finished bounce.
+    case fileAdded(FileArrivalInput)
+    /// A time of day, on chosen weekdays or once on a date.
+    case schedule(Schedule)
 
     public var kindName: String {
         switch self {
@@ -123,7 +129,15 @@ public enum TriggerInput: Codable, Hashable, Sendable {
         case .osc: return "OSC"
         case .streamDeck: return "Stream Deck"
         case .surface: return "Surface"
+        case .appEvent: return "App"
+        case .fileAdded: return "File"
+        case .schedule: return "Schedule"
         }
+    }
+
+    /// Events fire every trigger that matches them, wherever the user is. Inputs fire one, by scope.
+    public var isEvent: Bool {
+        switch self { case .appEvent, .fileAdded, .schedule: return true; default: return false }
     }
 
     public var displayName: String {
@@ -133,6 +147,9 @@ public enum TriggerInput: Codable, Hashable, Sendable {
         case .osc(let a): return a
         case .streamDeck(let d, let p): return "Deck \(d) key \(p + 1)"
         case .surface(let d, let p): return "Surface \(d) button \(p + 1)"
+        case .appEvent(let e): return e.display
+        case .fileAdded(let f): return f.display
+        case .schedule(let s): return s.display
         }
     }
 }
