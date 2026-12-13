@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-inserts",
+  "name": "Inserts",
+  "rows": 2,
+  "columns": 5,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-inserts-0",
+      "position": 0,
+      "label": "Open insert 1",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-1.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-open-insert-1"
+    },
+    {
+      "id": "pt-inserts-1",
+      "position": 1,
+      "label": "Open insert 2",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-2.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-open-insert-2"
+    },
+    {
+      "id": "pt-inserts-2",
+      "position": 2,
+      "label": "Open insert 3",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-3.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-open-insert-3"
+    },
+    {
+      "id": "pt-inserts-3",
+      "position": 3,
+      "label": "Open insert 4",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-4.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-open-insert-4"
+    },
+    {
+      "id": "pt-inserts-4",
+      "position": 4,
+      "label": "Open insert 5",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-5.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-open-insert-5"
+    },
+    {
+      "id": "pt-inserts-5",
+      "position": 5,
+      "label": "Open insert 6",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-6.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-open-insert-6"
+    },
+    {
+      "id": "pt-inserts-6",
+      "position": 6,
+      "label": "Open insert 7",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-7.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-open-insert-7"
+    },
+    {
+      "id": "pt-inserts-7",
+      "position": 7,
+      "label": "Open insert 8",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-8.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-open-insert-8"
+    },
+    {
+      "id": "pt-inserts-8",
+      "position": 8,
+      "label": "Open insert 9",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-9.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-open-insert-9"
+    },
+    {
+      "id": "pt-inserts-9",
+      "position": 9,
+      "label": "Open insert 10",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-10.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-open-insert-10"
+    }
+  ]
+}

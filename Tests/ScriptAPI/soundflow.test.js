@@ -138,6 +138,11 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(r.calls[0].target, { role: 'button', label: 'Solo', within: 'Bass - Audio Track ' });
   await assert.rejects(run('sf.ui.proTools.mainWindow.groups.first.buttons.whoseTitle.is("Solo").first.elementClick();'), /found without a title isn't supported/);
   await assert.rejects(run('sf.ui.proTools.mainWindow.groups.whoseTitle.endsWith("Track ").allItems[1].buttons.first.elementClick();', { 'ui.list': [{}, {}] }), /second or later item/);
+  // The Pro Tools pack's insert commands use these helpers.
+  const insert3 = fs.readFileSync(path.join(__dirname, '../../Packs/pro-tools-starter/commands/pt-open-insert-3.js'), 'utf8').replace(/^\/\* @command[\s\S]*?\*\/\n/, '');
+  r = await run(insert3, { 'ui.list': lists });
+  assert.deepStrictEqual(r.calls.pop().target, { role: 'button', label: 'Insert Assignment C', window: edit, within: 'Lead Vox - * Track' });
+  await assert.rejects(run(insert3, { 'ui.list': [] }), /Select a track first/);
   r = await run('log(sf.ui.proTools.trackGetByName({ name: "Gone" }).track);', { 'ui.exists': false });
   assert.deepStrictEqual(r.logs, ['info: null']);
   // allItems on controls lists matches; each item targets its own match by index. Submenu paths pass as a list.

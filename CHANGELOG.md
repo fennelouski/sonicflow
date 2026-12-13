@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pro Tools starter 1.2.0: Open insert 1 to 10 opens a plug-in on the selected track, like SoundFlow's default 1–0 keys, with an Inserts deck. Pack commands can be scripts.
 - Pro Tools track helpers in SoundFlow scripts: `visibleTrackNames`, `selectedTrackNames`, `selectedTrack`, `trackGetByName`, `trackSelectByName`, `trackSetMuteByName`, `trackSetSoloByName`, and on a track `trackSelect`, `muteButton`, `soloButton`, `isMuted` and `isSoloed`. Not yet tried in Pro Tools.
 - Targets can say `within`: only look inside a control whose label matches, such as one track's header. In SoundFlow scripts, a control's own collections now search inside it; looking inside a control found without a title stops with advice instead of searching the whole window, and the import lists those lines.
 - `ui.click` can click with the pointer while holding keys (`modifiers`), and at a point measured from the control's top-left corner. `mouseClickElement` in SoundFlow scripts uses this.

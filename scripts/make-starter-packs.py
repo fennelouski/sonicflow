@@ -139,6 +139,17 @@ pro_tools = [
     cmd("pt-previous-edge", "Previous clip edge", [rep(key("alt+tab"))], tags=["editing"]),
 ]
 
+# Open insert 1-10 on the selected track, like SoundFlow's default 1-0 keys. A script, because it needs the
+# selected track's name: the Track List row says which, and the insert is found inside that track's header.
+for n, slot in enumerate("ABCDEFGHIJ", start=1):
+    pro_tools.append(cmd(f"pt-open-insert-{n}", f"Open insert {n}", [], tags=["mixing"],
+        desc=f"Opens the plug-in in insert {slot} of the selected track. The track must be on screen with Inserts {'A-E' if n <= 5 else 'F-J'} shown in the Edit window.",
+        script=f"""
+const track = sf.ui.proTools.selectedTrack;
+if (!track) throw new Error("Select a track first.");
+track.buttons.whoseTitle.is("Insert Assignment {slot}").first.elementClick();
+"""))
+
 def deck(id, name, labels, rows=3, columns=4, parent=None, commands=None, app=PT):
     lookup = {c["name"]: c["id"] for c in (commands or pro_tools)}
     buttons = []
@@ -172,6 +183,7 @@ decks = [
                                                                  "Separate clip", "Undo", "Save session", "Mix or Edit window"], rows=2, columns=4),
         [("Zoom", "pt-zoom-out", "pt-zoom-in", None), ("Nudge", "pt-nudge-earlier", "pt-nudge-later", None),
          ("Undo", "pt-undo", "pt-redo", None), ("Clip edges", "pt-previous-edge", "pt-next-edge", None)])),
+    ("6-inserts", deck("pt-inserts", "Inserts", [f"Open insert {n}" for n in range(1, 11)], rows=2, columns=5)),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
                                                      None, None, None, "Play or stop"])),
@@ -284,6 +296,11 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
     os.makedirs(os.path.join(base, "commands"))
     with open(os.path.join(base, "pack.json"), "w") as f: json.dump(manifest, f, indent=2); f.write("\n")
     for c in commands:
+        if "script" in c:
+            header = {k: v for k, v in c.items() if k not in ("script", "steps", "onError")}
+            with open(os.path.join(base, "commands", c["id"] + ".js"), "w") as f:
+                f.write("/* @command\n" + json.dumps(header, indent=2, sort_keys=True) + "\n*/\n" + c["script"].strip() + "\n")
+            continue
         with open(os.path.join(base, "commands", c["id"] + ".json"), "w") as f: json.dump(c, f, indent=2); f.write("\n")
     if decks:
         os.makedirs(os.path.join(base, "decks"))
@@ -292,7 +309,7 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.1.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.2.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": []},
       pro_tools, decks)
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
