@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New trigger, **Wake or device**: run a command when this Mac wakes, or when a Stream Deck, MIDI device or phone connects or disconnects, optionally only one whose name matches. The command gets `{{triggerDevice}}`.
 - Packs can have tags (`"tags": ["mixing", "post"]` in pack.json). Pack indexes carry them, Browse packs shows them as filters and search matches them, and lint checks them. The starter packs are tagged.
 - `sonicflow-cli lint` checks script commands' calls against the script API: a misspelt method (with a suggestion), an `action("…")` name that isn't an action, and `input.x` that's a near miss of one of the command's inputs. **Check** in the script editor does the same after the syntax check.
 - Check my DAW reminds you to turn on Pro Tools' tool tips, and warns when "Displays have separate Spaces" is on with more than one display. Known issues covers both, automatic date and time, and Stream Deck power, hubs and KVMs.

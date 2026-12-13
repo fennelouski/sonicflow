@@ -79,13 +79,19 @@ public final class Workspace: @unchecked Sendable {
         return Task { await engine.run(commandID: commandID, options: RunOptions(dryRun: dryRun, inputs: inputs, trigger: trigger)) }
     }
 
-    /// Variables an event hands to the command it runs: {{triggerFile}}, {{triggerApp}}, {{triggerWindow}}.
+    /// Variables an event hands to the command it runs: {{triggerFile}}, {{triggerApp}}, {{triggerWindow}},
+    /// {{triggerDevice}} and {{triggerDeviceKind}}.
     static func variables(for event: InputEvent) -> [String: JSONValue] {
         switch event {
         case .file(let path): return ["triggerFile": .string(path)]
         case .app(_, let b, let title):
             var v: [String: JSONValue] = ["triggerApp": .string(b)]
             if let title { v["triggerWindow"] = .string(title) }
+            return v
+        case .system(_, let device, let name):
+            var v: [String: JSONValue] = [:]
+            if let name { v["triggerDevice"] = .string(name) }
+            if let device { v["triggerDeviceKind"] = .string(device.rawValue) }
             return v
         default: return [:]
         }
@@ -122,6 +128,9 @@ public final class Workspace: @unchecked Sendable {
             return "\(AppNames.display(b)) \(kind.display)" + (kind.isWindow ? title.map { " \"\($0)\"" } ?? "" : "")
         case .file(let path): return "New file \(URL(fileURLWithPath: path).lastPathComponent)"
         case .schedule: return "Schedule"
+        case .system(let kind, let device, let name):
+            guard kind.isDevice else { return "This Mac woke" }
+            return "\(name ?? device?.display ?? "A device") \(kind == .deviceConnected ? "connected" : "disconnected")"
         }
     }
 
@@ -145,6 +154,17 @@ public final class Workspace: @unchecked Sendable {
 
     public func stopOSC() { osc?.stop(); osc = nil }
 
+    // MARK: Devices
+
+    /// Connect and disconnect events for device triggers.
+    public let deviceChanges = DeviceChangeTracker()
+
+    /// Hands the current list of one kind of device to device triggers. The first list of each kind is taken as
+    /// what was already there.
+    public func devicesChanged(_ kind: SystemEventInput.Device, names: [String]) {
+        for e in deviceChanges.update(kind, names: names) { router.handle(e) }
+    }
+
     // MARK: Surface server
 
     /// Starts the phone and tablet server. Port 0 picks a free port.
@@ -152,6 +172,8 @@ public final class Workspace: @unchecked Sendable {
         let server = SurfaceServer(pairing: pairing, webRoot: webRoot)
         server.backend = self
         server.allowNonLocalPeers = allowNonLocal
+        devicesChanged(.phone, names: [])
+        server.onConnectedDevicesChanged = { [weak self] names in self?.devicesChanged(.phone, names: names) }
         let listener = SocketListener(port: port) { stream in server.handle(stream) }
         try listener.start(bindAddress: bindAddress)
         self.server = server
@@ -178,6 +200,8 @@ public final class Workspace: @unchecked Sendable {
                                                            hostName: ProcessInfo.processInfo.hostName)
         let server = SurfaceServer(pairing: pairing, webRoot: webRoot)
         server.backend = self
+        devicesChanged(.phone, names: [])
+        server.onConnectedDevicesChanged = { [weak self] names in self?.devicesChanged(.phone, names: names) }
         let l = TLSListener(identity: identity) { stream in server.handle(stream) }
         try l.start(port: port)
         self.server = server

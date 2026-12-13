@@ -114,6 +114,38 @@ final class EventTriggerTests: XCTestCase {
         XCTAssertEqual(fired.value.count, 4)
     }
 
+    // MARK: Wake and devices
+
+    func testDeviceTrackerReportsChangesAfterTheFirstList() {
+        let t = DeviceChangeTracker()
+        XCTAssertEqual(t.update(.midi, names: ["nanoKONTROL2"]), [], "what's there at launch doesn't count")
+        XCTAssertEqual(t.update(.midi, names: ["nanoKONTROL2", "Faderport"]), [.system(kind: .deviceConnected, device: .midi, name: "Faderport")])
+        XCTAssertEqual(t.update(.midi, names: ["Faderport"]), [.system(kind: .deviceDisconnected, device: .midi, name: "nanoKONTROL2")])
+        XCTAssertEqual(t.update(.streamDeck, names: []), [])
+        XCTAssertEqual(t.update(.streamDeck, names: ["Stream Deck XL", "Stream Deck XL"]).count, 2, "two of one model count twice")
+        XCTAssertEqual(t.update(.streamDeck, names: ["Stream Deck XL"]), [.system(kind: .deviceDisconnected, device: .streamDeck, name: "Stream Deck XL")])
+    }
+
+    func testSystemTriggersMatchKindDeviceAndName() {
+        let wake = Trigger(id: "w", input: .system(SystemEventInput(kind: .wake)), commandID: "wake")
+        let anyDeck = Trigger(id: "d", input: .system(SystemEventInput(kind: .deviceConnected, device: .streamDeck)), commandID: "deck")
+        let xl = Trigger(id: "x", input: .system(SystemEventInput(kind: .deviceConnected, device: .any, namePattern: "*XL")), commandID: "xl")
+        let gone = Trigger(id: "g", input: .system(SystemEventInput(kind: .deviceDisconnected, device: .phone)), commandID: "gone")
+        let fired = Locked<[String]>([])
+        let router = TriggerRouter(fire: { t, _ in fired.mutate { $0.append(t.commandID) } })
+        router.triggers = [wake, anyDeck, xl, gone]
+        XCTAssertTrue(router.handle(.system(kind: .wake, device: nil, name: nil)))
+        XCTAssertTrue(router.handle(.system(kind: .deviceConnected, device: .streamDeck, name: "Stream Deck XL")))
+        XCTAssertTrue(router.handle(.system(kind: .deviceConnected, device: .streamDeck, name: "Stream Deck Mini")))
+        XCTAssertFalse(router.handle(.system(kind: .deviceConnected, device: .phone, name: "iPad")))
+        XCTAssertTrue(router.handle(.system(kind: .deviceDisconnected, device: .phone, name: "iPad")))
+        XCTAssertEqual(fired.value, ["wake", "deck", "xl", "deck", "gone"])
+        XCTAssertEqual(SystemEventInput(kind: .wake).display, "This Mac wakes")
+        XCTAssertEqual(SystemEventInput(kind: .deviceConnected, device: .streamDeck).display, "Stream Deck connects")
+        XCTAssertEqual(SystemEventInput(kind: .deviceDisconnected, device: .midi, namePattern: "nano*").display, "MIDI \"nano*\" disconnects")
+        XCTAssertTrue(TriggerInput.system(SystemEventInput(kind: .wake)).isEvent)
+    }
+
     func testEventsDontFeedLearnModeOrMatchInputs() {
         let key = Trigger(input: .hotkey(KeyChord(parsing: "ctrl+1")!), commandID: "k")
         let router = TriggerRouter(fire: { _, _ in })

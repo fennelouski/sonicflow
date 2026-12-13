@@ -164,7 +164,7 @@ struct TriggerEditor: View {
     let isNew: Bool
     var done: (Trigger?) -> Void
 
-    enum When: String, CaseIterable { case input = "A key, pad or button", app = "An app or window", file = "A new file", schedule = "A time" }
+    enum When: String, CaseIterable { case input = "Key, pad or button", app = "App or window", device = "Wake or device", file = "New file", schedule = "Time" }
     enum ScopeKind: String, CaseIterable { case global = "All apps", app = "One app", window = "One window" }
 
     @State private var oscAddress = "/sonicflow/1"
@@ -181,6 +181,7 @@ struct TriggerEditor: View {
             switch when {
             case .input: inputSection
             case .app: appEventSection
+            case .device: systemSection
             case .file: fileSection
             case .schedule: scheduleSection
             }
@@ -256,6 +257,47 @@ struct TriggerEditor: View {
         }
     }
 
+    var systemEvent: SystemEventInput {
+        if case .system(let e) = trigger.input { return e }
+        return SystemEventInput(kind: .deviceConnected, device: .streamDeck)
+    }
+
+    /// Names connected right now, by kind, to pick a name pattern from.
+    func connectedNames(_ device: SystemEventInput.Device) -> [String] {
+        let decks = model.streamDecks.map(\.model.name), midi = model.midiDevices
+        let phones = (model.workspace.server?.connectedDevices ?? []).map(\.name)
+        switch device {
+        case .streamDeck: return Array(Set(decks)).sorted()
+        case .midi: return midi
+        case .phone: return phones
+        case .any: return Array(Set(decks + midi + phones)).sorted()
+        }
+    }
+
+    var systemSection: some View {
+        let e = systemEvent
+        let set: (SystemEventInput) -> Void = { trigger.input = .system($0) }
+        return VStack(alignment: .leading, spacing: 10) {
+            ChoiceRow(options: SystemEventInput.Kind.allCases, selection: Binding(get: { e.kind }, set: { var n = e; n.kind = $0; set(n) })) { $0.display }
+            if e.kind.isDevice {
+                ChoiceRow(options: SystemEventInput.Device.allCases, selection: Binding(get: { e.device }, set: { var n = e; n.device = $0; set(n) })) { $0.display }
+                PBTextField("Name, * matches anything: Stream Deck XL*", text: Binding(get: { e.namePattern ?? "" }, set: { var n = e; n.namePattern = $0.isEmpty ? nil : $0; set(n) }))
+                let names = connectedNames(e.device)
+                if !names.isEmpty {
+                    HStack(spacing: 6) {
+                        Text("Connected now").font(p.ui(12)).foregroundStyle(p.muted)
+                        ForEach(names.prefix(6), id: \.self) { n in
+                            Button { var x = e; x.namePattern = n; set(x) } label: { Tag(n, e.namePattern == n ? .accent : .plain) }.buttonStyle(.plain)
+                        }
+                    }
+                }
+                Muted("Stream Decks go by model name, MIDI devices by the name macOS gives them, phones and tablets by the name they were paired with. The command gets the name as {{triggerDevice}}. Devices already connected when SonicFlow opens don't count as connecting.", size: 12)
+            } else {
+                Muted("Runs each time this Mac wakes from sleep, such as to put your decks back or reopen a session. Schedules missed while it slept are handled on their own.", size: 12)
+            }
+        }
+    }
+
     var fileInput: FileArrivalInput {
         if case .fileAdded(let f) = trigger.input { return f }
         return FileArrivalInput(folder: "~/Music/Bounces", pattern: "*.wav")
@@ -297,6 +339,7 @@ struct TriggerEditor: View {
     var when: When {
         switch trigger.input {
         case .appEvent: return .app
+        case .system: return .device
         case .fileAdded: return .file
         case .schedule: return .schedule
         default: return .input
@@ -308,6 +351,7 @@ struct TriggerEditor: View {
         switch w {
         case .input: trigger.input = .hotkey(KeyChord(parsing: "ctrl+opt+1")!)
         case .app: trigger.input = .appEvent(AppEventInput(kind: .launched, bundleID: model.prefs.daws.first.flatMap(AppNames.bundleID(forName:)) ?? ""))
+        case .device: trigger.input = .system(systemEvent)
         case .file: trigger.input = .fileAdded(fileInput)
         case .schedule: trigger.input = .schedule(Schedule(parsing: scheduleText) ?? Schedule())
         }

@@ -107,6 +107,8 @@ final class ServerTests: XCTestCase {
         let server = SurfaceServer(pairing: pairing, webRoot: web)
         let backend = FakeBackend()
         server.backend = backend
+        let seen = Locked<[[String]]>([])
+        server.onConnectedDevicesChanged = { names in seen.mutate { $0.append(names) } }
         let listener = SocketListener(port: 0) { server.handle($0) }
         try listener.start(bindAddress: "127.0.0.1")
         defer { listener.stop() }
@@ -127,6 +129,7 @@ final class ServerTests: XCTestCase {
         let welcome = try XCTUnwrap(ws.readFrame())
         XCTAssertEqual(welcome["type"], "welcome")
         XCTAssertEqual(welcome["snapshot"]?["decks"]?.arrayValue?.first?["name"], "Mixing")
+        XCTAssertEqual(seen.value, [["Test phone"]], "connecting a paired phone is reported for device triggers")
 
         ws.sendFrame(#"{"type":"press","deckID":"MIX","position":0}"#)
         ws.sendFrame(#"{"type":"search","query":"bounce"}"#)
@@ -217,4 +220,11 @@ enum Darwinless {
         return Darwin.send(fd, p, n, 0)
         #endif
     }
+}
+final class Locked<T>: @unchecked Sendable {
+    private var v: T
+    private let lock = NSLock()
+    init(_ v: T) { self.v = v }
+    var value: T { lock.lock(); defer { lock.unlock() }; return v }
+    func mutate(_ f: (inout T) -> Void) { lock.lock(); f(&v); lock.unlock() }
 }

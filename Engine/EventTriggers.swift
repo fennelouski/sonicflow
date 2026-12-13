@@ -42,6 +42,55 @@ public struct AppEventInput: Codable, Hashable, Sendable {
     }
 }
 
+// MARK: This Mac and its devices
+
+/// This Mac waking, or a Stream Deck, MIDI device or paired phone connecting or going away.
+public struct SystemEventInput: Codable, Hashable, Sendable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+        case wake, deviceConnected, deviceDisconnected
+
+        public var display: String {
+            switch self {
+            case .wake: return "This Mac wakes"
+            case .deviceConnected: return "A device connects"
+            case .deviceDisconnected: return "A device disconnects"
+            }
+        }
+        public var isDevice: Bool { self != .wake }
+    }
+
+    public enum Device: String, Codable, CaseIterable, Sendable {
+        case any, streamDeck, midi, phone
+        public var display: String {
+            switch self { case .any: return "Any device"; case .streamDeck: return "Stream Deck"; case .midi: return "MIDI"; case .phone: return "Phone or tablet" }
+        }
+    }
+
+    public var kind: Kind
+    public var device: Device
+    /// Device name pattern, such as "Stream Deck XL*". `*` matches anything; nil matches every device.
+    public var namePattern: String?
+
+    public init(kind: Kind, device: Device = .any, namePattern: String? = nil) {
+        self.kind = kind; self.device = device; self.namePattern = namePattern
+    }
+
+    public var display: String {
+        guard kind.isDevice else { return kind.display }
+        let what = namePattern.flatMap { $0.isEmpty || $0 == "*" ? nil : "\"\($0)\"" } ?? (device == .any ? "A device" : device.display)
+        let typed = namePattern != nil && device != .any ? "\(device.display) \(what)" : what
+        return "\(typed) \(kind == .deviceConnected ? "connects" : "disconnects")"
+    }
+
+    public func matches(kind k: Kind, device d: Device?, name: String?) -> Bool {
+        guard k == kind else { return false }
+        guard kind.isDevice else { return true }
+        if device != .any, device != d { return false }
+        guard let pattern = namePattern, !pattern.isEmpty, pattern != "*" else { return true }
+        return name.map { Wildcard.matches(pattern, $0) } ?? false
+    }
+}
+
 // MARK: Files
 
 /// A file arriving in a folder. It counts once its size stops changing, so a bounce that is still

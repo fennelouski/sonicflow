@@ -34,6 +34,33 @@ public final class ScheduleClock: @unchecked Sendable {
     }
 }
 
+// MARK: Devices
+
+/// Turns lists of connected devices into connect and disconnect events. The first list for each kind
+/// of device is what was there at launch, so it doesn't count as connecting.
+public final class DeviceChangeTracker: @unchecked Sendable {
+    private var known: [SystemEventInput.Device: [String: Int]] = [:]
+    private let lock = NSLock()
+
+    public init() {}
+
+    /// Events for what changed since the last list of this kind. Two devices with one name count separately.
+    public func update(_ device: SystemEventInput.Device, names: [String]) -> [InputEvent] {
+        lock.lock(); defer { lock.unlock() }
+        var now: [String: Int] = [:]
+        for n in names { now[n, default: 0] += 1 }
+        guard let before = known[device] else { known[device] = now; return [] }
+        known[device] = now
+        var out: [InputEvent] = []
+        for name in Set(before.keys).union(now.keys).sorted() {
+            let diff = (now[name] ?? 0) - (before[name] ?? 0)
+            let kind: SystemEventInput.Kind = diff > 0 ? .deviceConnected : .deviceDisconnected
+            for _ in 0..<abs(diff) { out.append(.system(kind: kind, device: device, name: name)) }
+        }
+        return out
+    }
+}
+
 // MARK: Files
 
 /// Polls the folders that file triggers watch and reports files that arrived and stopped growing.

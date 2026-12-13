@@ -196,6 +196,8 @@ public enum TriggerInput: Codable, Hashable, Sendable {
     case fileAdded(FileArrivalInput)
     /// A time of day, on chosen weekdays or once on a date.
     case schedule(Schedule)
+    /// This Mac wakes, or a Stream Deck, MIDI device or phone connects or disconnects.
+    case system(SystemEventInput)
 
     public var kindName: String {
         switch self {
@@ -207,12 +209,13 @@ public enum TriggerInput: Codable, Hashable, Sendable {
         case .appEvent: return "App"
         case .fileAdded: return "File"
         case .schedule: return "Schedule"
+        case .system(let e): return e.kind.isDevice ? "Device" : "Mac"
         }
     }
 
     /// Events fire every trigger that matches them, wherever the user is. Inputs fire one, by scope.
     public var isEvent: Bool {
-        switch self { case .appEvent, .fileAdded, .schedule: return true; default: return false }
+        switch self { case .appEvent, .fileAdded, .schedule, .system: return true; default: return false }
     }
 
     public var displayName: String {
@@ -225,6 +228,7 @@ public enum TriggerInput: Codable, Hashable, Sendable {
         case .appEvent(let e): return e.display
         case .fileAdded(let f): return f.display
         case .schedule(let s): return s.display
+        case .system(let e): return e.display
         }
     }
 }

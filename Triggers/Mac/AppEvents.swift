@@ -29,6 +29,9 @@ public final class AppEventMonitor: @unchecked Sendable {
                 self.router.handle(.app(kind: kind, bundleID: id, windowTitle: nil))
             })
         }
+        observers.append(center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.router.handle(.system(kind: .wake, device: nil, name: nil))
+        })
         timer = Timer.scheduledTimer(withTimeInterval: windowPollInterval, repeats: true) { [weak self] _ in self?.pollWindows() }
     }
 

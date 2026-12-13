@@ -103,6 +103,10 @@ public final class SurfaceServer: @unchecked Sendable {
     }
 
     public var connectedDevices: [PairedDevice] { lock.lock(); defer { lock.unlock() }; return sockets.values.map(\.device) }
+    /// Called with the names of connected phones and tablets whenever one connects or goes away.
+    public var onConnectedDevicesChanged: (@Sendable ([String]) -> Void)?
+
+    private func devicesChanged() { onConnectedDevicesChanged?(connectedDevices.map(\.name)) }
 
     /// Runs one connection to completion. Call on its own thread.
     public func handle(_ stream: ByteStream) {
@@ -189,7 +193,10 @@ public final class SurfaceServer: @unchecked Sendable {
         var buffer = leftover
         var device: PairedDevice?
         let key = ObjectIdentifier(stream)
-        defer { lock.lock(); sockets[key] = nil; lock.unlock() }
+        defer {
+            lock.lock(); let was = sockets.removeValue(forKey: key) != nil; lock.unlock()
+            if was { devicesChanged() }
+        }
         let deadline = Date().addingTimeInterval(10)
         while true {
             do {
@@ -211,6 +218,7 @@ public final class SurfaceServer: @unchecked Sendable {
                             }
                             device = d
                             lock.lock(); sockets[key] = (stream, d); lock.unlock()
+                            devicesChanged()
                             var welcome: [String: JSONValue] = ["type": "welcome", "device": .string(d.name)]
                             if let snap = backend?.snapshot(), let j = try? JSONBridge.toJSON(snap) { welcome["snapshot"] = j }
                             send(stream, .object(welcome))
@@ -301,5 +309,6 @@ public final class SurfaceServer: @unchecked Sendable {
         for k in victims.keys { sockets[k] = nil }
         lock.unlock()
         victims.values.forEach { $0.stream.close() }
+        if !victims.isEmpty { devicesChanged() }
     }
 }

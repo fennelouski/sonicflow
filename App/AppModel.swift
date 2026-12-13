@@ -190,6 +190,8 @@ final class AppModel {
             Task { @MainActor in
                 guard let self else { return }
                 self.streamDecks = devices
+                // By model name, which stays the same when a Stream Deck is renamed in Settings.
+                self.workspace.devicesChanged(.streamDeck, names: devices.map(\.model.name))
                 for d in devices { d.setBrightness(StreamDeckSetup.brightness(self.prefs.streamDeckBrightness[d.id])) }
                 self.refreshStreamDecks()
             }
@@ -228,7 +230,12 @@ final class AppModel {
             let m = MIDIInputMonitor { [weak self] event in
                 Task { @MainActor in _ = self?.input(event) }
             }
-            m.onDevicesChanged = { [weak self] names in Task { @MainActor in self?.midiDevices = names } }
+            m.onDevicesChanged = { [weak self] names in
+                Task { @MainActor in
+                    self?.midiDevices = names
+                    self?.workspace.devicesChanged(.midi, names: names)
+                }
+            }
             _ = m.start()
             midi = m
         }
