@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Website: the phone section shows a real screenshot of the phone page (the Pro Tools pack's Mixing deck), taken by the end-to-end test, in place of a drawing.
 - SoundFlow scripts: `trackScrollToView()` works, through Track > Scroll to Track.
 - A macro's Test menu can make a script copy: a new command that runs the same steps as a script, with readable lines for common steps and every setting kept on the rest. `sonicflow-cli to-script <command ID>` prints it.
 - Pause keyboard shortcuts with Ctrl-Option-Cmd-P or Run > Pause Keyboard Shortcuts, to type in your DAW without them firing. MIDI, OSC and Stream Deck keep working.

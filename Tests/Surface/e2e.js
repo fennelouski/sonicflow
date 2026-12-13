@@ -1,6 +1,6 @@
 // End-to-end check of the phone surface against the real server.
 // Run from the repo root after `swift build` and `npm run build` in Surfaces:
-//   node Tests/Surface/e2e.js            (SCREENSHOTS=dir to save screenshots)
+//   node Tests/Surface/e2e.js            (SCREENSHOTS=dir to save screenshots, SCALE=2 for sharp ones)
 // Needs Playwright (preinstalled in CI images, or `npm i -g playwright`).
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
@@ -35,7 +35,7 @@ function serve() {
   const browser = await chromium.launch();
   const shot = async (page, name) => shots && page.screenshot({ path: path.join(shots, name + '.png') });
   try {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: Number(process.env.SCALE || 1) });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
