@@ -219,3 +219,144 @@ No domain bought, DNS changed, page published, email sent or money spent.
   - The Ableton bundle ID `com.ableton.live`.
   - Logic's exact menu titles, including trailing "…".
   - Every Pro Tools shortcut.
+
+## Round 3 — Sunday 13 December 2026
+
+Started 11:41 UTC. A usage limit paused the round around 12:30 UTC; it resumed
+after the limit reset. No GitHub repository showed up in repo access, so
+everything is committed locally.
+
+### Done
+- **Pop-up submenu paths and `ui.list` (build list item 1, part):**
+  - `ui.setValue` on a pop-up takes a list of names and walks submenus, so
+    Pro Tools send, output and plug-in menus can be reached.
+  - `ui.list` returns every matching control.
+  - In SoundFlow scripts, `allItems` on controls and `popupMenuSelect` with
+    a multi-level `menuPath` now work.
+  - Label fixes apply to each name in a pop-up path, but never to typed text.
+- **Community pack indexes (item 5):**
+  - Library > New > Browse packs reads an `index.json` from any HTTPS
+    address (or a local file), searches it, downloads a pack, checks its
+    SHA-256 and opens the usual pack review. Get becomes Update for newer
+    versions.
+  - `sonicflow-cli pack-index` writes an index and the pack files;
+    `packs` and `pack-get` search and install from the command line.
+  - CI builds the index of the starter packs into the website at
+    `/packs/index.json`, and the packs page links each download.
+  - Fixed: adding a preference field no longer reset everyone's saved
+    preferences (saved JSON is now merged over the defaults).
+- **Evaluation and design iteration.** A reviewer subagent compared the build
+  with the PRD, the Screens design and SoundFlow. Its top findings were fixed
+  this round:
+  - **The website's claims now match the build.**
+    - Pre-release pages say "pre-release" and link progress rather than
+      a build guide.
+    - No "open source" claim appears until a repository and license exist;
+      a test checks every page for it.
+    - The comparison table gained Release and Pro Tools SDK rows, and
+      corrected the SoundFlow offline, Stream Deck and library-size rows.
+      Those rows were checked against soundflow.org by a fetch agent.
+    - Pack counts come from the packs.
+    - Doc summaries skip tables.
+    - The privacy page mentions Browse packs.
+  - **Dry runs are truthful.** A dry run doesn't click, so a dialog a step
+    would open never opens. Waits after a previewed change are skipped and
+    "not on screen" failures become **Not checked**, with the reason shown
+    in the editor and the CLI. The library update check no longer reports 11
+    Pro Tools commands as broken for this reason. Mac-only conditions that
+    can't be checked on the machine are taken as true in a dry run.
+  - **Pro Tools starter 1.1.0: commands do what their names say.**
+    - Loop on and Click off read the menu tick first.
+    - New vocal track names the track in the dialog.
+    - Print stems bounces each stem bus and waits for each bounce.
+    - Alt versions walks you through each version.
+    - Route to bus and Add send use the bus submenu, and say they act on the
+      first track shown.
+    - Send to RX explains that the menu path depends on the RX version.
+    - "Stop all" (it pressed Space) is now Play or stop, and "Color tracks"
+      (it clicked a button that doesn't exist) is now Color palette.
+  - **Setup screens.**
+    - The DAW question comes before the design question.
+    - No pack is preselected except studio utilities.
+    - A DAW note covers English menus and untested commands.
+    - The Batch bounce chip, which only installed the Pro Tools pack, became
+      "Bring my SoundFlow scripts".
+    - The name is optional.
+    - A warning appears before continuing without Accessibility.
+    - An Elgato-app hint appears when no Stream Deck is found.
+    - Fixed: the AppleScript import picked during setup never opened.
+  - **Migration guide** for SoundFlow users: Convert to Script, runCommand
+    IDs (the import now flags them), templates to presets, and what doesn't
+    come across.
+- **Marketing page:**
+  - The honesty pass above.
+  - Five docs pages were 536–784px wide on a 390px phone; fixed.
+  - Pack rows wrap.
+  - A new Playwright layout test in CI checks that all 16 pages fit 390px.
+- **Research:** a subagent collected how Pro Tools' Edit window looks to the
+  Accessibility API from public SoundFlow forum scripts and docs. This covers
+  track headers, the track list, the mute/solo/record buttons, inserts, the
+  2024.10 renames ("Plug-in" became "Plugin") and the 2024.10 selection
+  break. Notes are in `docs/research/pro-tools-ax.md`. Nothing in them is
+  checked against a running Pro Tools yet.
+- **Checks at the end of the round:**
+  - `swift build` ok; `swift test` 141 tests, 0 failures.
+  - 110 pack files lint clean.
+  - Node: the script prelude and SoundFlow compatibility tests pass.
+  - The site, site layout (16 pages at 390px) and surface e2e tests pass.
+  - The CLI dry runs of Print stems and Loop on read as expected.
+  - `pack-index`/`packs`/`pack-get` were run end to end.
+  - Every changed App, ScriptAPI and Mac file passes `swiftc -parse`.
+
+### Next round: prioritized build list
+1. **Pro Tools track helpers (M).**
+   - Use `docs/research/pro-tools-ax.md`.
+   - Add a `within` target field (search inside the group whose title
+     matches), so steps can act on a named track's header.
+   - Add a mouse-click option for ui.click (Pro Tools ignores modifiers on
+     AXPress, and AXPress on the name opens Rename).
+   - Read track names and selection from the Track List rows.
+   - Then back the SoundFlow calls `selectedTrackNames`, `trackNames`,
+     `trackSelectByName` and `trackGetByName`.
+   - Then make Route to bus and Add send act on the selected track rather
+     than the first one shown.
+2. **Pro Tools 2024.10 label fixes (S).** Add a fixes.json to the Pro Tools
+   pack for the Plug-in/Plugin rename and the input monitor title, once a
+   command uses them. Inserts need item 1.
+3. **Notarized download (M, needs money and a Mac).** See going live.
+4. **Live DAW state on keys (L).** Loop, click and record lit from the menu
+   tick, polled while a deck is showing.
+5. **Real app screenshots for the site and docs (S, needs a Mac).** Also
+   add a known-issues page.
+6. **Bigger Pro Tools library (L).** Memory locations, playlists,
+   AudioSuite, and Bounce dialog presets.
+7. **iZotope RX 11 pack (M).** Needs the RX 11 manual read first.
+8. **Pro Tools PTSL design (L).** Back `sf.app.proTools`.
+9. **Surface designer and macro recorder (L).** The recorder needs a Mac.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`. CI already builds the site and the pack index into it;
+  publishing `Site/dist` as it is also serves `/packs/index.json`, the
+  default address in Browse packs.
+- A public GitHub repository; then set `projectURL` in `Site/site.json`.
+  The site then switches to the "Build it for your Mac" stage.
+- Choose the license and add `LICENSE`; set `license`. Only then does the
+  site say "open source".
+- An Apple Developer ID ($99/year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`. The site then shows Download for Mac.
+- Build and test the Mac app on a real Mac first. Everything under `App/`,
+  `*/Mac/` and `ScriptAPI/JSRunner.swift` has only been syntax-checked.
+- Before publishing, re-check the SoundFlow comparison rows on
+  soundflow.org by eye. Per-plan checkmarks (Stream Deck, own macros and
+  scripts) couldn't be confirmed from page text.
+
+### Unverified
+- The new Pro Tools labels and dialog fields have not been tried in Pro Tools:
+  - the Bounce Source pop-up and File Name field;
+  - New Tracks' name as the second text field;
+  - `bus` as a submenu name.
+- Submenu walking, `ui.list` and Browse packs have only been syntax-checked
+  for macOS.
+- As before: the Ableton bundle ID, Logic's exact menu titles, and every
+  Pro Tools shortcut.
