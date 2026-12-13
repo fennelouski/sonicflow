@@ -556,12 +556,12 @@ Store a value for later steps. Default timeout 5000 ms.
 
 ### `deck.show` Show deck
 
-Show a deck on your Stream Decks, or on one of them. Default timeout 5000 ms.
+Show a deck on your Stream Decks and phones, or on one of them. Default timeout 5000 ms.
 
 | Setting | Kind | |
 |---|---|---|
 | `deck` | deck ID or name | Deck, required |
-| `device` | Stream Deck name | Stream Deck, e.g. `Every Stream Deck` |
+| `device` | Stream Deck name | Stream Deck or phone, e.g. `Every Stream Deck and phone` |
 
 ### `state.set` Set button state (read-only)
 

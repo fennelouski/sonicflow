@@ -381,9 +381,9 @@ struct ParamField: View {
                 ForEach(decks, id: \.id) { d in Text(d.parentID == nil ? d.name : "  \(d.name)").tag(d.id) }
             }.labelsHidden()
         case .streamDeck:
-            Picker("Stream Deck", selection: Binding(get: { step[param.key]?.stringValue ?? "" }, set: { step[param.key] = $0.isEmpty ? nil : .string($0) })) {
-                Text("Every Stream Deck").tag("")
-                let names = model.streamDecks.map { model.name(of: $0) }
+            Picker("Stream Deck or phone", selection: Binding(get: { step[param.key]?.stringValue ?? "" }, set: { step[param.key] = $0.isEmpty ? nil : .string($0) })) {
+                Text("Every Stream Deck and phone").tag("")
+                let names = Array(Set(model.streamDecks.map { model.name(of: $0) } + (model.workspace.server?.connectedDevices.map(\.name) ?? []))).sorted()
                 if let cur = step[param.key]?.stringValue, !cur.isEmpty, !names.contains(cur) { Text("\(cur) (not connected)").tag(cur) }
                 ForEach(names, id: \.self) { Text($0).tag($0) }
             }.labelsHidden()

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show deck also switches connected phones and tablets, every one or the one you name.
 - Right-click a macro step and choose Copy as script to get the script line that does the same thing.
 - Pro Tools starter 1.6.0: Bypass insert (1 to 10 on the selected track, with a preset for each), Go to memory location (presets for 1 to 9, or any number), and Invert clip polarity through AudioSuite.
 - The script editor suggests what can come next as you type, from the script API's type definitions: after `keys.`, `app("…").`, `.window("…").`, a control or `input.`, or with Esc. The signature and description of what you're typing show under the script.

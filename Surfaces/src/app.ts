@@ -120,6 +120,10 @@ function onMessage(m: Record<string, any>): void {
       if (m.status === 'failed') toast(`${m.name}: ${m.message ?? 'stopped'}`, 'er');
       if (m.deckID !== undefined && m.position !== undefined) flash(`${m.deckID}:${m.position}`, m.status === 'failed' ? 'flash-er' : 'flash-ok');
       break;
+    case 'showDeck':
+      // A Show deck step on the Mac. Only decks this surface knows about.
+      if (state.snapshot?.decks.some((d) => d.id === m.deckID)) { state.view = 'deck'; selectDeck(m.deckID); }
+      break;
     case 'searchResults':
       if (m.query === state.query) { state.results = m.results; renderResults(); }
       break;

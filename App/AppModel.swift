@@ -491,17 +491,21 @@ final class AppModel {
         }
     }
 
-    /// For the Show deck step: shows a deck now (not each time it connects) on every Stream Deck, or the one named.
+    /// For the Show deck step: shows a deck now (not each time it connects) on every Stream Deck and phone,
+    /// or the one named as in Settings and Connections.
     func showDeck(_ ref: String, on device: String?) throws -> String {
         guard let deck = library.findDeck(ref) else { throw AutomationError.invalidStep("There's no deck called \"\(ref)\".") }
-        let names = Dictionary(uniqueKeysWithValues: streamDecks.map { ($0.id, name(of: $0)) })
-        if names.isEmpty { return "No Stream Deck is connected, so \(deck.name) wasn't shown." }
+        var names = Dictionary(uniqueKeysWithValues: streamDecks.map { ($0.id, name(of: $0)) })
+        for phone in workspace.server?.connectedDevices ?? [] { names["phone:" + phone.id] = phone.name }
+        if names.isEmpty { return "No Stream Deck or phone is connected, so \(deck.name) wasn't shown." }
         let ids: [String]
         do { ids = try StreamDeckSetup.devices(named: device, in: names) }
-        catch let e as StreamDeckChoiceError { throw AutomationError.invalidStep(e.description) }
-        for id in ids { deckOnStreamDeck[id] = deck.id }
+        catch let e as StreamDeckChoiceError { throw AutomationError.invalidStep(e.description.replacingOccurrences(of: "No Stream Deck called", with: "No Stream Deck or phone called")) }
+        let phones = Set(ids.filter { $0.hasPrefix("phone:") }.map { String($0.dropFirst(6)) })
+        for id in ids where !id.hasPrefix("phone:") { deckOnStreamDeck[id] = deck.id }
         refreshStreamDecks()
-        return "Showed \(deck.name) on " + ids.compactMap { names[$0] }.joined(separator: ", ")
+        if !phones.isEmpty { workspace.server?.send(event: ["type": "showDeck", "deckID": .string(deck.id)], toDeviceIDs: phones) }
+        return "Showed \(deck.name) on " + Set(ids.compactMap { names[$0] }).sorted().joined(separator: ", ")
     }
 
     /// Shows a deck on a Stream Deck now and each time it connects.

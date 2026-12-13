@@ -286,6 +286,14 @@ public final class SurfaceServer: @unchecked Sendable {
         targets.forEach { $0.write(frame) }
     }
 
+    /// Sends an event to some paired devices only, such as a Show deck step naming one phone.
+    public func send(event: JSONValue, toDeviceIDs ids: Set<String>) {
+        guard let s = try? JSONValue.encodeString(event, pretty: false) else { return }
+        lock.lock(); let targets = sockets.values.filter { ids.contains($0.device.id) }.map(\.stream); lock.unlock()
+        let frame = WebSocket.text(s)
+        targets.forEach { $0.write(frame) }
+    }
+
     /// Drops the sockets of a revoked device right away.
     public func disconnect(deviceID: String) {
         lock.lock()
