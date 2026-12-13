@@ -1,7 +1,9 @@
 {
   "appName": "SonicFlow",
+  "siteURL": "https://sonicflow.nathanfennel.com",
   "projectURL": "",
   "downloadURL": "",
   "license": "",
-  "comment": "Fill in projectURL (the public repository), downloadURL (the release .dmg or .zip) and license (MIT or GPL) at release time. Empty values hide or reword the parts of the site that need them."
+  "notarized": false,
+  "comment": "siteURL is where the site will live (used for canonical links, the sitemap and social cards). Fill in projectURL (the public repository), downloadURL (the release .dmg or .zip), license (MIT or GPL) and notarized (true once the release is signed and notarized) at release time. Empty values hide or reword the parts of the site that need them."
 }

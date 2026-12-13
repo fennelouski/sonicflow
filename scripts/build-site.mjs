@@ -13,6 +13,24 @@ const config = JSON.parse(fs.readFileSync(path.join(site, 'site.json'), 'utf8'))
 const appName = config.appName || 'SonicFlow';
 const libSwift = fs.readFileSync(path.join(root, 'Engine/Library.swift'), 'utf8');
 const version = (libSwift.match(/static let version = "([^"]+)"/) || [])[1] || '0.0.0';
+const siteURL = (config.siteURL || '').replace(/\/$/, '');
+const pages = [];
+
+/// Canonical link, Open Graph and Twitter tags for a page at `rel` (such as "docs/packs.html").
+function meta(rel, title, description) {
+  if (!siteURL || !rel) return '';
+  const url = `${siteURL}/${rel === 'index.html' ? '' : rel}`;
+  pages.push(url);
+  const d = description ? esc(description) : '';
+  return `<link rel="canonical" href="${url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(appName)}">
+<meta property="og:url" content="${url}">
+<meta property="og:title" content="${esc(title)}">
+${d ? `<meta property="og:description" content="${d}">\n` : ''}<meta property="og:image" content="${siteURL}/social.png">
+<meta name="twitter:card" content="summary_large_image">
+`;
+}
 
 export const docs = [
   ['user-guide', 'User guide'], ['migration', 'Migration guide'], ['command-format', 'Command format'],
@@ -103,7 +121,7 @@ function header(rootPrefix, current) {
     `<a class="navlink" href="${href}"${current === key ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<header style="border-bottom:1px solid #33373D"><div class="f wrap" style="padding:14px 24px;flex-wrap:wrap">
 <a href="${rootPrefix}index.html" class="g navlink" style="font-size:17px;font-weight:700;min-width:140px">${esc(appName)}</a>
-<nav class="w" aria-label="Site" style="gap:20px;align-items:center">${link(rootPrefix + 'index.html#features', 'Features')}${link(rootPrefix + 'index.html#teams', 'Teams')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${current === 'home' ? '#download' : (config.downloadURL || rootPrefix + download.href)}">Download</a></nav>
+<nav class="w" aria-label="Site" style="gap:20px;align-items:center">${link(rootPrefix + 'index.html#features', 'Features')}${link(rootPrefix + 'index.html#switch', 'Switching')}${link(rootPrefix + 'index.html#faq', 'FAQ')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${current === 'home' ? '#download' : (config.downloadURL || rootPrefix + download.href)}">Download</a></nav>
 </div></header>`;
 }
 
@@ -125,15 +143,14 @@ function fill(template, vars) {
   return s;
 }
 
-function page({ title, body, rootPrefix, current, description }) {
+function page({ title, body, rootPrefix, current, description, rel }) {
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · ${esc(appName)}</title>
-${description ? `<meta name="description" content="${esc(description)}">\n` : ''}<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+${description ? `<meta name="description" content="${esc(description)}">\n` : ''}${meta(rel, `${title} · ${appName}`, description)}<link rel="icon" href="${rootPrefix}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${rootPrefix}styles.css">
 </head>
 <body>
@@ -155,8 +172,9 @@ const subst = (s) => s.split('{{APP_NAME}}').join(appName);
 function docPage(file, title) {
   const src = subst(fs.readFileSync(path.join(root, 'docs', file + '.md'), 'utf8'));
   const nav = docs.map(([f, t]) => `<a href="${f}.html"${f === file ? ' class="on" aria-current="page"' : ''}>${t}</a>`).join('');
+  const intro = src.split('\n\n').map((p) => p.trim()).find((p) => p && !p.startsWith('#')) || '';
   return page({
-    title, rootPrefix: '../', current: 'docs',
+    title, rootPrefix: '../', current: 'docs', rel: `docs/${file}.html`, description: intro.replace(/[`*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').split(/(?<=\.)\s/)[0],
     body: `<div class="docs wrap"><nav aria-label="Docs">${nav}</nav><article class="prose">${markdown(src)}</article></div>`,
   });
 }
@@ -169,7 +187,7 @@ function docsIndex() {
     return `<a class="c k" href="${f}.html" style="flex:1 1 300px;padding:22px;gap:8px;text-decoration:none;color:#F2F3F4"><h2>${t}</h2><p class="s">${inline(subst(summary))}</p></a>`;
   }).join('\n');
   return page({
-    title: 'Docs', rootPrefix: '../', current: 'docs',
+    title: 'Docs', rootPrefix: '../', current: 'docs', rel: 'docs/index.html', description: `How to use ${appName}: macros, scripts, decks, triggers, packs and themes.`,
     body: `<section class="k wrap" style="padding:56px 24px 72px"><div class="k" style="gap:8px;margin-bottom:12px"><div class="m">Documentation</div><h1 class="big">Docs</h1></div><div class="w" style="gap:16px">${cards}</div></section>`,
   });
 }
@@ -186,19 +204,21 @@ function packsPage() {
     ? `Share your own by opening a pull request that adds a folder to <a href="${esc(config.projectURL)}">the Packs folder</a>.`
     : 'Share your own by adding a folder to the Packs folder in the repository.';
   return page({
-    title: 'Community packs', rootPrefix: '', current: 'packs',
+    title: 'Community packs', rootPrefix: '', current: 'packs', rel: 'packs.html', description: `Commands and decks for Pro Tools and other apps, ready to install in ${appName}.`,
     body: `<section class="k wrap" style="padding:56px 24px 72px"><div class="k" style="gap:8px;margin-bottom:12px"><div class="m">Packs</div><h1 class="big">Community packs</h1><p class="s" style="font-size:17px;max-width:640px">Packs bundle commands and decks for an app. These ship with ${esc(appName)}; install them from the Library. ${where} <a href="docs/packs.html">How to make a pack</a>.</p></div><div>${rows}</div></section>`,
   });
 }
 
-function prosePage(file, title, rootPrefix = '') {
-  return page({ title, rootPrefix, body: `<div class="wrap" style="padding:56px 24px 72px"><article class="prose">${markdown(subst(fs.readFileSync(file, 'utf8')))}</article></div>` });
+function prosePage(file, title, rel, description) {
+  const rootPrefix = '';
+  return page({ title, rootPrefix, rel, description, body: `<div class="wrap" style="padding:56px 24px 72px"><article class="prose">${markdown(subst(fs.readFileSync(file, 'utf8')))}</article></div>` });
 }
 
 // MARK: Write
 
 export function build() {
   fs.rmSync(out, { recursive: true, force: true });
+  pages.length = 0;
   fs.mkdirSync(path.join(out, 'docs'), { recursive: true });
   const index = fill(fs.readFileSync(path.join(site, 'index.html'), 'utf8'), {
     APP_NAME: esc(appName), VERSION: esc(version), ROOT: '', PROJECT_URL: esc(config.projectURL || ''),
@@ -207,14 +227,24 @@ export function build() {
       ? 'Download it, install a starter pack and run your first command in five minutes.'
       : 'Build it, install a starter pack and run your first command in five minutes.',
     HEADER: header('', 'home'), FOOTER: footer(''),
+    META: meta('index.html', `${appName}: studio automation you own`, 'Macros, decks and control surfaces for your DAW and every other Mac app. Free and open source.'),
+    DOWNLOAD_DETAILS: esc([`Version ${version}`, 'macOS 14 or later', 'Apple silicon and Intel', config.notarized ? 'Signed and notarized by Apple' : ''].filter(Boolean).join(' · ')),
   });
   fs.writeFileSync(path.join(out, 'index.html'), index);
-  fs.copyFileSync(path.join(site, 'styles.css'), path.join(out, 'styles.css'));
+  for (const f of ['styles.css', 'icon.svg', 'social.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));
+  fs.cpSync(path.join(site, 'fonts'), path.join(out, 'fonts'), { recursive: true });
   for (const [f, t] of docs) fs.writeFileSync(path.join(out, 'docs', f + '.html'), docPage(f, t));
   fs.writeFileSync(path.join(out, 'docs', 'index.html'), docsIndex());
   fs.writeFileSync(path.join(out, 'packs.html'), packsPage());
-  fs.writeFileSync(path.join(out, 'changelog.html'), prosePage(path.join(root, 'CHANGELOG.md'), 'Changelog'));
-  fs.writeFileSync(path.join(out, 'privacy.html'), prosePage(path.join(site, 'privacy.md'), 'Privacy'));
+  fs.writeFileSync(path.join(out, 'changelog.html'), prosePage(path.join(root, 'CHANGELOG.md'), 'Changelog', 'changelog.html', `What changed in each version of ${appName}.`));
+  fs.writeFileSync(path.join(out, 'privacy.html'), prosePage(path.join(site, 'privacy.md'), 'Privacy', 'privacy.html', `${appName} has no account, no analytics and no telemetry.`));
+  // Served for any missing path by most static hosts. Absolute links, since it can show at any depth.
+  const notFound = page({ title: 'Page not found', rootPrefix: '/', body: `<section class="k wrap" style="padding:72px 24px;gap:12px"><div class="m">404</div><h1 class="big">That page isn't here</h1><p class="s" style="font-size:17px">It may have moved. Try <a href="/docs/index.html">the docs</a> or <a href="/index.html">the home page</a>.</p></section>` });
+  fs.writeFileSync(path.join(out, '404.html'), notFound);
+  if (siteURL) {
+    fs.writeFileSync(path.join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((u) => `<url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+    fs.writeFileSync(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteURL}/sitemap.xml\n`);
+  }
   return out;
 }
 

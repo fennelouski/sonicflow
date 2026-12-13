@@ -46,14 +46,35 @@ try {
   for (const name of ['user-guide', 'script-api', 'actions', 'building']) assert(site.pages[`docs/${name}.html`], `docs/${name}.html built`);
   assert(site.pages['packs.html'].includes('Pro Tools starter'), 'packs page lists the starter packs');
   assert(site.pages['docs/actions.html'].includes('<code>app.launch</code>'), 'action reference rendered');
+  // Everything is served from the site itself: no fonts, scripts or images from elsewhere.
+  for (const [rel, html] of Object.entries(site.pages)) {
+    assert(!/(src|href)="https?:\/\/(?!soundflow\.org|example\.org|sonicflow\.nathanfennel\.com)[^"]*"[^>]*>/.test(html.replace(/<a [^>]*>/g, '')), `${rel} loads something from another site`);
+    assert(!html.includes('googleapis'), `${rel} uses Google Fonts`);
+  }
+  assert(fs.existsSync(path.join(site.out, 'fonts/ibm-plex-sans-latin-400-normal.woff2')), 'fonts copied');
+  assert(fs.existsSync(path.join(site.out, 'social.png')) && fs.existsSync(path.join(site.out, 'icon.svg')), 'social card and icon copied');
+  assert(site.pages['404.html'].includes('That page isn'), '404 page built');
+  // Canonical links and the sitemap follow siteURL.
+  assert(index.includes('<link rel="canonical" href="https://sonicflow.nathanfennel.com/">'), 'home canonical');
+  assert(site.pages['docs/packs.html'].includes('href="https://sonicflow.nathanfennel.com/docs/packs.html"'), 'doc canonical');
+  assert(!site.pages['404.html'].includes('rel="canonical"'), 'no canonical on the 404 page');
+  const sitemap = fs.readFileSync(path.join(site.out, 'sitemap.xml'), 'utf8');
+  assert(sitemap.includes('<loc>https://sonicflow.nathanfennel.com/</loc>') && sitemap.includes('/docs/user-guide.html') && !sitemap.includes('404'), 'sitemap');
+  assert(fs.readFileSync(path.join(site.out, 'robots.txt'), 'utf8').includes('Sitemap: https://sonicflow.nathanfennel.com/sitemap.xml'));
+  assert(index.includes('id="switch"') && index.includes('id="faq"'), 'switching and FAQ sections');
+  assert(!index.includes('notarized by Apple'), 'no notarization claim before it happens');
+  // Without a siteURL, no canonical links or sitemap.
+  site = build({ siteURL: '' });
+  assert(!site.pages['index.html'].includes('rel="canonical"') && !fs.existsSync(path.join(site.out, 'sitemap.xml')), 'no siteURL, no canonical');
 
   // At release.
-  site = build({ projectURL: 'https://example.org/sonicflow', downloadURL: 'https://example.org/SonicFlow.dmg', license: 'MIT' });
+  site = build({ projectURL: 'https://example.org/sonicflow', downloadURL: 'https://example.org/SonicFlow.dmg', license: 'MIT', notarized: true });
   checkLinks(site);
   assert(site.pages['index.html'].includes('View on GitHub'));
   assert(site.pages['index.html'].includes('href="https://example.org/SonicFlow.dmg"'));
   assert(site.pages['index.html'].includes('Download for Mac'));
   assert(site.pages['index.html'].includes('open source under the MIT license'));
+  assert(site.pages['index.html'].includes('Signed and notarized by Apple'));
 
   // The renderer escapes HTML and refuses script links.
   import(path.join(root, 'scripts/build-site.mjs')).then(({ markdown }) => {

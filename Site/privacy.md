@@ -14,4 +14,4 @@ Commands, decks, triggers, run logs and failure screenshots are files in your li
 
 ## This website
 
-This site is static pages. It loads the IBM Plex fonts from Google Fonts and uses no cookies, analytics or trackers.
+This site is static pages, fonts included. It loads nothing from other sites and uses no cookies, analytics or trackers.

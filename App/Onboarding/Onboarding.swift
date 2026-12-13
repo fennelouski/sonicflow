@@ -128,14 +128,15 @@ struct PermissionsStep: View {
                     PermissionRow(title: "Accessibility", detail: "Lets commands click buttons, open menus and read controls in your DAW.",
                                   permission: .accessibility, first: true, tick: tick)
                     PermissionRow(title: "Automation", detail: "Asked once per app, the first time a command targets it.", permission: .automation, tick: tick)
-                    PermissionRow(title: "Screen Recording", detail: "Optional. Used to find controls by how they look in plugins that expose nothing else.",
+                    PermissionRow(title: "Input Monitoring", detail: "Optional. Lets keyboard shortcuts run commands from any app.",
+                                  permission: .inputMonitoring, tick: tick)
+                    PermissionRow(title: "Screen Recording", detail: "Optional. Saves a screenshot when a step fails, and finds controls by how they look in plugins that expose nothing else.",
                                   permission: .screenRecording, tick: tick)
-                    PermissionRow(title: "Microphone", detail: "Optional. Used for voice commands, recognized on this Mac.", permission: .microphone, tick: tick)
                     PermissionRow(title: "Local network", detail: "Optional. Lets phones, tablets and other Macs on your Wi-Fi connect.", permission: nil, tick: tick)
                 }
                 .padding(.horizontal, 12)
             }
-            Muted("\(AppInfo.displayName) collects no data and makes no network calls unless you turn on sync, uploads or a hosted AI key.", size: 13)
+            Muted("\(AppInfo.displayName) collects no data and makes no network calls unless you turn on sync or a command of yours does.", size: 13)
             HStack {
                 Button("Back", action: back).buttonStyle(.pb)
                 Spacer()

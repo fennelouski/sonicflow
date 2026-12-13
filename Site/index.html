@@ -5,10 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{APP_NAME}}: studio automation you own</title>
 <meta name="description" content="Macros, decks and control surfaces for Pro Tools, Logic Pro and every other Mac app. Free and open source. No subscription, no account, works offline.">
-<meta property="og:title" content="{{APP_NAME}}: studio automation you own">
-<meta property="og:description" content="Macros, decks and control surfaces for your DAW and every other Mac app. Free and open source.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+{{META}}<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{{ROOT}}styles.css">
 </head>
 <body>
@@ -22,7 +19,7 @@
 <h1 style="font-size:60px;line-height:1.02;letter-spacing:-.02em">Studio automation you own.</h1>
 <p class="s" style="font-size:19px;max-width:500px">Macros, decks and control surfaces for Pro Tools, Logic Pro and every other Mac app. No subscription. No account. Works offline.</p>
 <div class="w" id="download"><a class="b p" href="{{DOWNLOAD_HREF}}" style="min-height:52px;font-size:16px">{{DOWNLOAD_LABEL}}</a><!--if:project--><a class="b" href="{{PROJECT_URL}}" style="min-height:52px;font-size:16px">View on GitHub</a><!--/if--></div>
-<p class="m">Version {{VERSION}} · macOS 14 or later</p>
+<p class="m">{{DOWNLOAD_DETAILS}}</p>
 </div>
 <div aria-hidden="true" style="flex:1 1 420px;background:#1B1D20;border:1px solid #33373D;border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
 <div class="key" style="background:#F2A93B;border-color:#F2A93B;color:#141517;font-weight:600">Print mix</div>
@@ -42,7 +39,7 @@
 
 <section style="border-top:1px solid #33373D;border-bottom:1px solid #33373D;background:#1B1D20" aria-label="Promises">
 <ul class="w wrap" style="padding:22px 24px;gap:32px;justify-content:space-between;list-style:none;margin:0 auto">
-<li class="m" style="color:#F2F3F4">$0 forever</li><li class="m" style="color:#F2F3F4">No login</li><li class="m" style="color:#F2F3F4">No telemetry</li><li class="m" style="color:#F2F3F4">Your files on your disk</li><li class="m" style="color:#F2F3F4">Open source</li>
+<li class="m" style="color:#F2F3F4">Free, no subscription</li><li class="m" style="color:#F2F3F4">No account</li><li class="m" style="color:#F2F3F4">Works offline</li><li class="m" style="color:#F2F3F4">No telemetry</li><li class="m" style="color:#F2F3F4">Your files on your disk</li>
 </ul>
 </section>
 
@@ -51,10 +48,10 @@
 <div class="w" style="gap:16px">
 <div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Build macros without code</h3><p class="s">Drag actions into a list, and point at the button or menu you want on screen.</p></div>
 <div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Control any Mac app</h3><p class="s">Click buttons, open menus and set values in your DAW, your plugins and everything around them.</p></div>
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Trigger from anything</h3><p class="s">Keyboard, Stream Deck, MIDI, OSC, phone or tablet.</p></div>
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Trigger from anything</h3><p class="s">Keyboard, Stream Deck, MIDI, OSC, a phone, a finished bounce landing in a folder, or a time of night.</p></div>
 <div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Decks that follow you</h3><p class="s">Buttons change with the app you're in and show real on and off state.</p></div>
 <div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Script when you want to</h3><p class="s">Full JavaScript, plus your existing AppleScripts running as they are.</p></div>
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Know why it failed</h3><p class="s">Every run is logged step by step, with a plain message when something breaks.</p></div>
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Know why it failed</h3><p class="s">Every run is logged step by step, with a plain message and a screenshot when something breaks. After a DAW update, one check dry-runs every command.</p></div>
 </div>
 </section>
 
@@ -68,12 +65,47 @@
 </div>
 </section>
 
+<section id="switch" style="background:#1B1D20;border-top:1px solid #33373D;border-bottom:1px solid #33373D">
+<div class="k wrap" style="padding:72px 24px;gap:28px">
+<div class="k" style="gap:8px"><div class="m">Coming from SoundFlow?</div><h2 class="big">Bring your scripts, keep your Stream Deck</h2><p class="s" style="font-size:17px;max-width:680px">Your AppleScripts import as they are, with common lines turned into steps you can dry-run. Decks rebuild on the same grid as your Stream Deck, and Learn picks up the shortcuts and pads you already use. <a href="docs/migration.html">Read the migration guide</a>.</p></div>
+<div class="tablewrap"><table class="compare">
+<caption class="s">How the two compare, from SoundFlow's own pricing and docs as of December 2026. Plans change, so <a href="https://soundflow.org/pricing/personal">check theirs</a> for current details.</caption>
+<thead><tr><th scope="col"></th><th scope="col">SoundFlow</th><th scope="col">{{APP_NAME}}</th></tr></thead>
+<tbody>
+<tr><th scope="row">Account</th><td>Required</td><td>None</td></tr>
+<tr><th scope="row">Internet</th><td>Online when it starts; offline mode is limited</td><td>Not needed</td></tr>
+<tr><th scope="row">Price</th><td>Free plan; Pro from $12 a month</td><td>Free</td></tr>
+<tr><th scope="row">Stream Deck and phones</th><td>Paid plans</td><td>Included</td></tr>
+<tr><th scope="row">Your own macros and scripts</th><td>Paid plans</td><td>Included</td></tr>
+<tr><th scope="row">Team sharing</th><td>Business plan</td><td>Included, through a shared folder or git</td></tr>
+<tr><th scope="row">Ready-made Pro Tools commands</th><td>1,700+</td><td>Starter packs, growing</td></tr>
+<tr><th scope="row">Runs inside Pro Tools</th><td>Yes, Pro Tools 2025.10 and later</td><td>No, it drives Pro Tools from outside</td></tr>
+<tr><th scope="row">AI assistant</th><td>On AI plans</td><td>No</td></tr>
+<tr><th scope="row">Source code</th><td>Closed</td><td>Open</td></tr>
+</tbody></table></div>
+<p class="s" style="font-size:12px">SoundFlow is a trademark of its owner. {{APP_NAME}} is an independent project, not affiliated with or endorsed by SoundFlow or Avid.</p>
+</div>
+</section>
+
 <section id="teams" class="k wrap" style="padding:72px 24px">
 <div class="k" style="gap:8px;margin-bottom:12px"><div class="m">For studios and teams</div><h2 class="big">Same setup in every room</h2></div>
 <div class="w" style="gap:16px">
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Shared libraries</h3><p class="s">Sync commands and decks through a shared folder or git, with reviews and conflicts you settle by choosing.</p></div>
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Shared libraries, no accounts</h3><p class="s">Sync commands and decks through a folder you already share (Dropbox, iCloud Drive, a server) or a git repository, with reviews and conflicts you settle by choosing.</p></div>
 <div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Your brand on it</h3><p class="s">Add your name, logo, colors and default decks with a brand kit. No rebuild.</p></div>
 <div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Four designs, any theme</h3><p class="s">Console, Studio, Minimal and Touch. Restyle every color, font and button.</p></div>
+</div>
+</section>
+
+<section id="faq" class="k wrap" style="padding:0 24px 72px;gap:16px">
+<div class="k" style="gap:8px;margin-bottom:4px"><div class="m">Questions</div><h2 class="big">Before you install</h2></div>
+<div class="faq">
+<details><summary>Does it work with Pro Tools?</summary><p class="s">Yes. It drives Pro Tools the way you do, through its menus, buttons and keys, so it works with any version that runs on your Mac. It doesn't run inside Pro Tools. When an update moves a button, the update check dry-runs every command and shows the step that broke.</p></details>
+<details><summary>What permissions does it ask for, and why?</summary><p class="s">Accessibility, to click buttons and read menus in other apps. Automation, asked once per app the first time a command talks to it. Input Monitoring, only if you use keyboard shortcuts. Screen Recording, only if you want a screenshot when a step fails. Local Network, only if you pair a phone or tablet. Setup explains each one and opens the right page in System Settings.</p></details>
+<details><summary>Which Stream Decks work?</summary><p class="s">The original, MK.2, XL, Mini and Stream Deck +. {{APP_NAME}} talks to the device directly, so quit Elgato's Stream Deck app first: only one app can drive it at a time.</p></details>
+<details><summary>Can I bring my SoundFlow commands?</summary><p class="s">AppleScripts import directly. SoundFlow's JavaScript uses its own API, so those scripts need rewriting as macros or {{APP_NAME}} scripts; the <a href="docs/migration.html">migration guide</a> shows how.</p></details>
+<details><summary>How do teams share without accounts?</summary><p class="s">Point every Mac at the same shared folder, such as Dropbox, iCloud Drive or a file server, or at a git repository. Changes sync as files, with your name on them, and editors review changes before they reach everyone.</p></details>
+<details><summary>Does it send anything anywhere?</summary><p class="s">No. There is no account, analytics or telemetry, and no server of ours to send to. Read the <a href="privacy.html">privacy page</a> for what your own team sync and phones do.</p></details>
+<details><summary>Is it really free?</summary><p class="s">Yes. There's no trial, no paid plan and no account to make. The source is open, so you can build it yourself.</p></details>
 </div>
 </section>
 
