@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "live-locator",
+  "name": "Add locator",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Create",
+        "Add Locator"
+      ]
+    }
+  ],
+  "onError": "stop"
+}

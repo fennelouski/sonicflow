@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-record-enable",
+  "name": "Record enable track",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+r"
+    }
+  ],
+  "onError": "stop"
+}

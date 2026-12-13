@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "live-bounce",
+  "name": "Bounce to new track",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+b"
+    }
+  ],
+  "onError": "stop"
+}

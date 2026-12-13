@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-duplicate-track",
+  "name": "Duplicate track",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "tracking",
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+d"
+    }
+  ],
+  "onError": "stop",
+  "description": "New track with the same settings."
+}

@@ -158,6 +158,16 @@ public enum VersionRequirement {
         return true
     }
 
+    /// True when every clause is an optional operator followed by a dotted version, such as ">=2024.10, <2026".
+    public static func isValid(_ constraint: String) -> Bool {
+        let clauses = constraint.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard !clauses.isEmpty else { return false }
+        return clauses.allSatisfy { c in
+            let rhs = c.drop(while: { "<>=".contains($0) }).trimmingCharacters(in: .whitespaces)
+            return !rhs.isEmpty && rhs.allSatisfy { $0.isNumber || $0 == "." } && rhs.first!.isNumber
+        }
+    }
+
     /// Negative if a < b, zero if equal, positive if a > b. Missing parts count as zero.
     public static func compare(_ a: String, _ b: String) -> Int {
         func parts(_ s: String) -> [Int] {

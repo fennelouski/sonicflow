@@ -53,6 +53,37 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Set(again.updates), ["main", "helper", "cleanup"])
     }
 
+    func testPacksCarryLabelFixes() async throws {
+        let a = try Workspace(root: tempDir(), host: NullHost())
+        var c = Command(id: "join", name: "Join", steps: [Step(action: "menu.click", ["path": ["Edit", "Bounce or Join", "Join"]])])
+        c.app = "com.apple.logic10"
+        _ = try a.library.save(c)
+        try #"[{"app":"com.apple.logic10","versions":"<12","from":"Bounce or Join","to":"Bounce and Join"},{"app":"com.avid.ProTools","from":"x","to":"y"}]"#
+            .write(to: a.library.personalURL.appendingPathComponent("fixes.json"), atomically: true, encoding: .utf8)
+        a.library.reload()
+
+        let file = tempDir().appendingPathComponent("logic.\(PackIO.fileExtension)")
+        try await PackIO.export(manifest: PackManifest(id: "logic", name: "Logic"), commandIDs: ["join"], deckIDs: [], from: a.library, to: file)
+        let b = try Workspace(root: tempDir(), host: NullHost())
+        let preview = try await PackIO.preview(file, library: b.library)
+        XCTAssertEqual(preview.fixes.map(\.to), ["Bounce and Join"], "only fixes for the exported commands' apps")
+        try PackIO.install(preview, into: b.library)
+        XCTAssertEqual(b.engine.labelFixes().map(\.from), ["Bounce or Join"])
+    }
+
+    func testBundledPacksLoadAndLint() async throws {
+        let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        for id in ["pro-tools-starter", "studio-utilities", "logic-pro-starter", "ableton-live-starter"] {
+            let preview = try await PackIO.preview(packs.appendingPathComponent(id), library: w.library)
+            XCTAssertTrue(preview.warnings.isEmpty, "\(id): \(preview.warnings)")
+            XCTAssertFalse(preview.commands.isEmpty, id)
+            let ids = Set(preview.commands.map(\.id))
+            for d in preview.decks { for b in d.buttons { if let c = b.commandID { XCTAssertTrue(ids.contains(c), "\(id): \(d.id) uses \(c)") } } }
+            for f in preview.fixes { XCTAssertTrue(VersionRequirement.isValid(f.versions ?? "0"), "\(id): \(f)") }
+        }
+    }
+
     func testSnapshotOrdersDecksAndShowsRunningState() throws {
         let w = try Workspace(root: tempDir(), host: NullHost())
         _ = try w.library.save(Deck(id: "b", name: "Zed", rows: 1, columns: 1, buttons: []))

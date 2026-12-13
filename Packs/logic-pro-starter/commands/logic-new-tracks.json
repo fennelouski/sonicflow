@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-new-tracks",
+  "name": "New tracks",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "opt+cmd+n"
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens the New Tracks dialog."
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-count-in",
+  "name": "Count-in on or off",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+k"
+    }
+  ],
+  "onError": "stop"
+}

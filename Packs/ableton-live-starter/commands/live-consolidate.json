@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "live-consolidate",
+  "name": "Consolidate",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+j"
+    }
+  ],
+  "onError": "stop"
+}

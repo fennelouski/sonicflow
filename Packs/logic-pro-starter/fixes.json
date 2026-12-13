@@ -1,0 +1,9 @@
+[
+  {
+    "app": "com.apple.logic10",
+    "versions": "<12",
+    "from": "Bounce or Join",
+    "to": "Bounce and Join",
+    "note": "Logic Pro 11 calls this submenu Bounce and Join"
+  }
+]

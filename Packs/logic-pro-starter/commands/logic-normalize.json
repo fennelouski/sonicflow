@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-normalize",
+  "name": "Normalize region gain",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+opt+g"
+    }
+  ],
+  "onError": "stop"
+}

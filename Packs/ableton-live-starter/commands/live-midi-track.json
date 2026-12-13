@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "live-midi-track",
+  "name": "Insert MIDI track",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+shift+t"
+    }
+  ],
+  "onError": "stop"
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-track-stack",
+  "name": "Create track stack",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+cmd+d"
+    }
+  ],
+  "onError": "stop"
+}

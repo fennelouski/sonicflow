@@ -17,6 +17,8 @@ public enum PackIO {
         public var updates: [String]
         /// Plain warnings, such as a manifest that leaves out a permission.
         public var warnings: [String]
+        /// Renamed labels the pack ships in fixes.json.
+        public var fixes: [LabelFix] = []
         /// The unzipped folder. Pass to `install`.
         public var folder: URL
     }
@@ -66,6 +68,9 @@ public enum PackIO {
         for d in decks {
             try JSONEncoder.pretty.encode(d).write(to: staging.appendingPathComponent("decks/\(d.id).json"))
         }
+        let apps = Set(ids.compactMap { library.command($0)?.app })
+        let fixes = library.fixes.filter { apps.contains($0.app) }
+        if !fixes.isEmpty { try JSONEncoder.pretty.encode(fixes).write(to: staging.appendingPathComponent("fixes.json")) }
         var m = manifest
         m.permissions = permissions.sorted()
         try JSONEncoder.pretty.encode(m).write(to: staging.appendingPathComponent("pack.json"))
@@ -101,12 +106,17 @@ public enum PackIO {
         for f in Library.files(in: root.appendingPathComponent("decks"), ext: ["json"]) {
             do { decks.append(try JSONDecoder().decode(Deck.self, from: Data(contentsOf: f))) } catch { warnings.append("\(f.lastPathComponent) can't be read and will be skipped.") }
         }
+        var fixes: [LabelFix] = []
+        let fixesURL = root.appendingPathComponent("fixes.json")
+        if FileManager.default.fileExists(atPath: fixesURL.path) {
+            do { fixes = try LabelFix.load(fixesURL) } catch { warnings.append("fixes.json can't be read and will be skipped.") }
+        }
         let used = commands.reduce(into: Set<String>()) { $0.formUnion($1.sensitivePermissions) }
         let undeclared = used.subtracting(manifest.permissions)
         if !undeclared.isEmpty { warnings.append("The pack doesn't list all the permissions it uses: \(undeclared.sorted().joined(separator: ", ")).") }
         let installed = library.commands.filter { if case .pack(let p) = $0.value.layer { return p == manifest.id }; return false }
         let updates = commands.map(\.id).filter { installed[$0] != nil }
-        return Preview(manifest: manifest, commands: commands, decks: decks, permissions: used, updates: updates, warnings: warnings, folder: root)
+        return Preview(manifest: manifest, commands: commands, decks: decks, permissions: used, updates: updates, warnings: warnings, fixes: fixes, folder: root)
     }
 
     /// Copies a previewed pack into the library. Replaces an older copy of the same pack.

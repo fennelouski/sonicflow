@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "live-collect",
+  "name": "Collect all and save",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "File",
+        "Collect All and Save"
+      ]
+    }
+  ],
+  "onError": "stop"
+}

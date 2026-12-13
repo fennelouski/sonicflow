@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "live-mixer",
+  "name": "Show mixer",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+opt+m"
+    }
+  ],
+  "onError": "stop"
+}

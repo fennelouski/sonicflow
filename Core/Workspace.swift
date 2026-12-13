@@ -48,6 +48,7 @@ public final class Workspace: @unchecked Sendable {
         engine = Engine(registry: registry, host: host, resolve: { id in libLock.lock(); defer { libLock.unlock() }; return lib.command(id) })
         engine.logStore = runLog
         engine.needsReview = { cmd in libLock.lock(); defer { libLock.unlock() }; return lib.needsReview(cmd) }
+        engine.labelFixes = { libLock.lock(); defer { libLock.unlock() }; return lib.fixes }
         router = TriggerRouter(fire: { [weak self] trigger, event in
             self?.run(commandID: trigger.commandID, trigger: Self.describe(event), inputs: Self.variables(for: event))
         })

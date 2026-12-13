@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "live-metronome",
+  "name": "Metronome on or off",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "o"
+    }
+  ],
+  "onError": "stop"
+}

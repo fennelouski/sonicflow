@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-join",
+  "name": "Join regions",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Edit",
+        "Bounce or Join",
+        "Join"
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Logic 11 calls the submenu Bounce and Join. The pack's fixes.json handles that."
+}

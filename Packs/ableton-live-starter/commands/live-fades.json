@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "live-fades",
+  "name": "Create fades",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+opt+f"
+    }
+  ],
+  "onError": "stop"
+}

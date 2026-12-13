@@ -8,7 +8,7 @@ Commands and decks live in a library folder: `~/Library/Application Support/Soni
 
 - **Personal**: yours. Anything you make goes here first.
 - **Team**: shared with a studio through a shared folder or a git repository. See Team and Sync below.
-- **Packs**: installed from a pack file. Read-only; duplicate a command to change it.
+- **Packs**: installed from a pack file. Read-only; duplicate a command to change it. SonicFlow comes with starter packs for Pro Tools, Logic Pro and Ableton Live, plus studio utilities.
 
 When a personal command has the same ID as a team command, yours wins on your Mac. The library list marks it "Overrides team".
 
@@ -37,7 +37,7 @@ One command can have several saved sets of answers. On the command's **Inputs** 
 
 The run log keeps every run. A failed run says where it stopped and why, in plain words: "Stopped at step 4 of 6. It was looking for the Create button in the New Tracks window and didn't find it after 3 seconds." It lists likely causes and, if Screen Recording is allowed, keeps a screenshot.
 
-The **Troubleshooting** screen also has health checks for permissions, hardware, the phone server and sync, and an **update check** that dry-runs every command after you update your DAW.
+The **Troubleshooting** screen also has health checks for permissions, hardware, the phone server and sync, and an **update check** that dry-runs every command after you update your DAW. When an update renames a menu item or button, a pack can carry the new name in its `fixes.json`, and SonicFlow uses whichever name fits the version you have. The run log says when it did. See [Making packs](packs.md#renamed-labels).
 
 The **panic key** (Ctrl-Opt-Cmd-period by default) stops everything and releases any held keys and mouse buttons.
 

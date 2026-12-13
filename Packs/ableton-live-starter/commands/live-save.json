@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "live-save",
+  "name": "Save Live Set",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+s"
+    }
+  ],
+  "onError": "stop"
+}

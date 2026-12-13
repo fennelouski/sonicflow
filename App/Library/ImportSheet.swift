@@ -90,6 +90,11 @@ struct PackReview: View {
                 }
             }
             ForEach(preview.warnings, id: \.self) { w in Text(w).font(p.ui(13)).foregroundStyle(p.error) }
+            if !preview.fixes.isEmpty {
+                Muted("Keeps working after app updates that renamed: " + preview.fixes.map { f in
+                    "\u{201C}\(f.from)\u{201D} \u{2192} \u{201C}\(f.to)\u{201D}" + (f.versions.map { " (\(AppNames.display(f.app)) \($0))" } ?? "")
+                }.joined(separator: ", ") + ".", size: 13)
+            }
             if !preview.updates.isEmpty { Muted("Updates \(preview.updates.count) command\(preview.updates.count == 1 ? "" : "s") you already have from this pack. Your personal copies stay as they are.", size: 13) }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {

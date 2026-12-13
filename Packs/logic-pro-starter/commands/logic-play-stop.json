@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-play-stop",
+  "name": "Play or stop",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "space"
+    }
+  ],
+  "onError": "stop"
+}

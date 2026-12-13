@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-new-instrument-track",
+  "name": "New instrument track",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "opt+cmd+s"
+    }
+  ],
+  "onError": "stop"
+}

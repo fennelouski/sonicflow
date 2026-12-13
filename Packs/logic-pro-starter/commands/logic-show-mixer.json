@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-show-mixer",
+  "name": "Show mixer",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "x"
+    }
+  ],
+  "onError": "stop"
+}

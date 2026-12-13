@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "live-toggle-view",
+  "name": "Session or Arrangement",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "tab"
+    }
+  ],
+  "onError": "stop"
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-new-audio-track",
+  "name": "New audio track",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "opt+cmd+a"
+    }
+  ],
+  "onError": "stop"
+}

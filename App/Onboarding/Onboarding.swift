@@ -226,14 +226,19 @@ struct SetupStep: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionTitle("What do you work in?")
                 FlowChips(items: daws, selected: Set(model.prefs.daws)) { name in
-                    if model.prefs.daws.contains(name) { model.prefs.daws.removeAll { $0 == name } } else { model.prefs.daws.append(name) }
+                    if model.prefs.daws.contains(name) {
+                        model.prefs.daws.removeAll { $0 == name }
+                        if let id = Self.dawPacks[name] { packs.remove(id) }
+                    } else {
+                        model.prefs.daws.append(name)
+                        if let id = Self.dawPacks[name] { packs.insert(id) }
+                    }
                 }
                 Muted("Pick as many as you use. You can add more later.", size: 13)
             }
             VStack(alignment: .leading, spacing: 10) {
                 SectionTitle("Starter packs")
-                FlowChips(items: ["Pro Tools essentials", "Session setup and templates", "Batch bounce", "Import my AppleScripts"],
-                          selected: Set(chipNames)) { toggle($0) }
+                FlowChips(items: Self.packChips.map(\.chip), selected: Set(chipNames)) { toggle($0) }
             }
             Card {
                 SectionTitle("Devices found")
@@ -258,18 +263,19 @@ struct SetupStep: View {
         }
     }
 
-    var chipNames: [String] {
-        var out: [String] = []
-        if packs.contains("pro-tools-starter") { out.append("Pro Tools essentials") }
-        if packs.contains("studio-utilities") { out.append("Session setup and templates") }
-        if packs.contains("batch") { out.append("Batch bounce") }
-        if packs.contains("applescript") { out.append("Import my AppleScripts") }
-        return out
-    }
+    static let packChips: [(chip: String, id: String)] = [
+        ("Pro Tools essentials", "pro-tools-starter"), ("Logic Pro essentials", "logic-pro-starter"),
+        ("Ableton Live essentials", "ableton-live-starter"), ("Session setup and templates", "studio-utilities"),
+        ("Batch bounce", "batch"), ("Import my AppleScripts", "applescript"),
+    ]
+    /// Picking a DAW picks its starter pack too.
+    static let dawPacks = ["Pro Tools": "pro-tools-starter", "Logic Pro": "logic-pro-starter", "Ableton Live": "ableton-live-starter"]
+    static let bundled: Set<String> = ["pro-tools-starter", "logic-pro-starter", "ableton-live-starter", "studio-utilities"]
+
+    var chipNames: [String] { Self.packChips.filter { packs.contains($0.id) }.map(\.chip) }
 
     func toggle(_ chip: String) {
-        let id = ["Pro Tools essentials": "pro-tools-starter", "Session setup and templates": "studio-utilities",
-                  "Batch bounce": "batch", "Import my AppleScripts": "applescript"][chip] ?? chip
+        guard let id = Self.packChips.first(where: { $0.chip == chip })?.id else { return }
         if packs.contains(id) { packs.remove(id) } else { packs.insert(id) }
     }
 
@@ -283,7 +289,7 @@ struct SetupStep: View {
     }
 
     func finish() {
-        for id in packs where ["pro-tools-starter", "studio-utilities"].contains(id) { model.installBundledPack(id) }
+        for id in packs where Self.bundled.contains(id) { model.installBundledPack(id) }
         if packs.contains("batch") { model.installBundledPack("pro-tools-starter") }
         if packs.contains("applescript") { model.pendingAppleScriptImport = true }
         next()

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-mixer-window",
+  "name": "Open mixer window",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Window",
+        "Open Mixer"
+      ]
+    }
+  ],
+  "onError": "stop"
+}

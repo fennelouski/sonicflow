@@ -4,6 +4,8 @@ import json, os, shutil
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "Packs")
 PT = "com.avid.ProTools"
+LOGIC = "com.apple.logic10"
+LIVE = "com.ableton.live"
 
 def menu(*path): return {"action": "menu.click", "path": list(path)}
 def key(k): return {"action": "keys.press", "key": k}
@@ -109,8 +111,8 @@ pro_tools = [
     cmd("pt-previous-edge", "Previous clip edge", [rep(key("alt+tab"))], tags=["editing"]),
 ]
 
-def deck(id, name, labels, rows=3, columns=4, parent=None):
-    lookup = {c["name"]: c["id"] for c in pro_tools}
+def deck(id, name, labels, rows=3, columns=4, parent=None, commands=None, app=PT):
+    lookup = {c["name"]: c["id"] for c in (commands or pro_tools)}
     buttons = []
     for i, l in enumerate(labels):
         if l is None: continue
@@ -119,7 +121,7 @@ def deck(id, name, labels, rows=3, columns=4, parent=None):
             b["commandID"] = lookup[l]
             b["stateRules"] = [{"key": f"command.{lookup[l]}.running", "equals": True, "color": "#1F3B35", "textColor": "#4FD1B5"}]
         buttons.append(b)
-    d = {"schemaVersion": 1, "id": id, "name": name, "rows": rows, "columns": columns, "app": PT, "buttons": buttons}
+    d = {"schemaVersion": 1, "id": id, "name": name, "rows": rows, "columns": columns, "app": app, "buttons": buttons}
     if parent: d["parentID"] = parent
     return d
 
@@ -168,7 +170,87 @@ utilities = [
         desc="Clicks Go > Home in Finder, the same way commands click menus in your DAW. A safe first run that checks Accessibility permission."),
 ]
 
-def write(pack_id, manifest, commands, decks=()):
+# Logic Pro: default key commands (U.S. preset) and menu items from Apple's Logic Pro User Guide, checked
+# against both 11.2 and 13.0. Key commands only work while the Tracks area has focus.
+def lk(id, name, k, tags, desc=None): return cmd(id, name, [key(k)], app=LOGIC, tags=tags, desc=desc)
+logic = [
+    lk("logic-new-tracks", "New tracks", "opt+cmd+n", ["tracking"], "Opens the New Tracks dialog."),
+    lk("logic-new-audio-track", "New audio track", "opt+cmd+a", ["tracking"]),
+    lk("logic-new-instrument-track", "New instrument track", "opt+cmd+s", ["tracking"]),
+    lk("logic-duplicate-track", "Duplicate track", "cmd+d", ["tracking", "mixing"], "New track with the same settings."),
+    lk("logic-record", "Record", "r", ["tracking", "transport"]),
+    lk("logic-play-stop", "Play or stop", "space", ["transport"]),
+    lk("logic-cycle", "Cycle on or off", "c", ["tracking", "editing"]),
+    lk("logic-metronome", "Click on or off", "k", ["tracking"]),
+    lk("logic-count-in", "Count-in on or off", "shift+k", ["tracking"]),
+    lk("logic-record-enable", "Record enable track", "ctrl+r", ["tracking"]),
+    lk("logic-solo", "Solo selected track", "s", ["tracking", "mixing"]),
+    lk("logic-mute", "Mute selected track", "m", ["tracking", "mixing"]),
+    lk("logic-marker", "Marker", "opt+'", ["editing"]),
+    lk("logic-split", "Split at playhead", "cmd+t", ["editing"]),
+    cmd("logic-join", "Join regions", [menu("Edit", "Bounce or Join", "Join")], app=LOGIC, tags=["editing"],
+        desc="Logic 11 calls the submenu Bounce and Join. The pack's fixes.json handles that."),
+    lk("logic-quantize", "Quantize", "q", ["editing"]),
+    lk("logic-normalize", "Normalize region gain", "ctrl+opt+g", ["editing"]),
+    lk("logic-track-stack", "Create track stack", "shift+cmd+d", ["mixing"]),
+    lk("logic-bounce-regions", "Bounce regions in place", "ctrl+b", ["editing", "mixing"]),
+    lk("logic-bounce-track", "Bounce track in place", "ctrl+cmd+b", ["mixing"]),
+    lk("logic-bounce", "Bounce project", "cmd+b", ["delivery"], "Opens the Bounce dialog for the project or cycle area."),
+    lk("logic-export-tracks", "Export all tracks", "shift+cmd+e", ["delivery"], "Exports every track as an audio file."),
+    lk("logic-show-mixer", "Show mixer", "x", ["mixing"]),
+    cmd("logic-mixer-window", "Open mixer window", [menu("Window", "Open Mixer")], app=LOGIC, tags=["mixing"]),
+    lk("logic-show-editors", "Show editors", "e", ["editing"]),
+    lk("logic-import-audio", "Import audio", "shift+cmd+i", ["tracking", "editing"]),
+    lk("logic-save", "Save project", "cmd+s", ["delivery"]),
+    lk("logic-undo", "Undo", "cmd+z", ["editing"]),
+]
+logic_fixes = [{"app": LOGIC, "versions": "<12", "from": "Bounce or Join", "to": "Bounce and Join",
+                "note": "Logic Pro 11 calls this submenu Bounce and Join"}]
+logic_decks = [
+    ("1-tracking", deck("logic-tracking", "Tracking", ["New audio track", "New instrument track", "Record enable track", "Record",
+                                                       "Cycle on or off", "Click on or off", "Count-in on or off", "Marker",
+                                                       "Solo selected track", "Mute selected track", "Duplicate track", "Play or stop"],
+                        commands=logic, app=LOGIC)),
+    ("2-editing", deck("logic-editing", "Editing and mixing", ["Split at playhead", "Join regions", "Quantize", "Normalize region gain",
+                                                               "Bounce regions in place", "Bounce track in place", "Create track stack", "Show mixer",
+                                                               "Show editors", "Bounce project", "Save project", "Undo"],
+                       commands=logic, app=LOGIC)),
+]
+
+# Ableton Live 12: Mac shortcuts and menu items from the Live 12 Reference Manual.
+def ak(id, name, k, tags, desc=None): return cmd(id, name, [key(k)], app=LIVE, tags=tags, desc=desc)
+live = [
+    ak("live-audio-track", "Insert audio track", "cmd+t", ["tracking"]),
+    ak("live-midi-track", "Insert MIDI track", "cmd+shift+t", ["tracking"]),
+    ak("live-return-track", "Insert return track", "cmd+opt+t", ["mixing"]),
+    ak("live-duplicate", "Duplicate", "cmd+d", ["editing"]),
+    ak("live-group", "Group tracks", "cmd+g", ["mixing"]),
+    ak("live-consolidate", "Consolidate", "cmd+j", ["editing"]),
+    ak("live-split", "Split clip", "cmd+e", ["editing"]),
+    ak("live-record", "Arrangement record", "f9", ["tracking", "transport"]),
+    ak("live-toggle-view", "Session or Arrangement", "tab", ["editing"]),
+    ak("live-metronome", "Metronome on or off", "o", ["tracking"]),
+    ak("live-loop-selection", "Loop selection", "cmd+l", ["editing"]),
+    ak("live-freeze", "Freeze track", "cmd+opt+shift+f", ["mixing"]),
+    ak("live-bounce", "Bounce to new track", "cmd+b", ["mixing"]),
+    ak("live-fades", "Create fades", "cmd+opt+f", ["editing"]),
+    ak("live-quantize", "Quantize", "cmd+u", ["editing"]),
+    ak("live-insert-silence", "Insert silence", "cmd+i", ["editing"], "In Arrangement View. In Session View the same key inserts a scene."),
+    ak("live-mixer", "Show mixer", "cmd+opt+m", ["mixing"]),
+    cmd("live-locator", "Add locator", [menu("Create", "Add Locator")], app=LIVE, tags=["editing"]),
+    ak("live-export", "Export audio", "cmd+shift+r", ["delivery"], "Opens the Export Audio/Video dialog."),
+    cmd("live-collect", "Collect all and save", [menu("File", "Collect All and Save")], app=LIVE, tags=["delivery"]),
+    ak("live-save", "Save Live Set", "cmd+s", ["delivery"]),
+    ak("live-undo", "Undo", "cmd+z", ["editing"]),
+]
+live_decks = [
+    ("1-arrange", deck("live-arrange", "Arrange", ["Insert audio track", "Insert MIDI track", "Arrangement record", "Metronome on or off",
+                                                   "Split clip", "Consolidate", "Duplicate", "Loop selection",
+                                                   "Add locator", "Session or Arrangement", "Save Live Set", "Undo"],
+                       commands=live, app=LIVE)),
+]
+
+def write(pack_id, manifest, commands, decks=(), fixes=()):
     base = os.path.join(ROOT, pack_id)
     shutil.rmtree(base, ignore_errors=True)
     os.makedirs(os.path.join(base, "commands"))
@@ -179,10 +261,18 @@ def write(pack_id, manifest, commands, decks=()):
         os.makedirs(os.path.join(base, "decks"))
         for fname, d in decks:
             with open(os.path.join(base, "decks", fname + ".json"), "w") as f: json.dump(d, f, indent=2); f.write("\n")
+    if fixes:
+        with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
 write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.0.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": []},
       pro_tools, decks)
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"]}, utilities)
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.0.0",
+      "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
+      "permissions": []}, logic, logic_decks, logic_fixes)
+write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.0.0",
+      "author": "SonicFlow", "description": "Arrangement, editing and export commands for Ableton Live 12, using its default shortcuts.",
+      "permissions": []}, live, live_decks)
 print("ok")

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - The product is now called SonicFlow.
+- Logic Pro and Ableton Live 12 starter packs. Picking a DAW during setup picks its pack.
+- Renamed labels: a pack's `fixes.json` swaps menu items, control labels and window titles that an app renamed in a given version range, and the run log notes each swap. `sonicflow-cli lint` checks these files, and pack review lists them.
 - Stream Deck + dials and touch strip: each dial on a deck runs a command for turning left, right, pressing or tapping, and the strip shows their labels. The Pro Tools starter pack has a Stream Deck + deck.
 - `{{name ?? fallback}}` in step settings.
 - Fixed: two saves of a command in the same millisecond could keep the older one as the newest history version.

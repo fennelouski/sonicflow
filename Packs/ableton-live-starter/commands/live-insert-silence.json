@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "live-insert-silence",
+  "name": "Insert silence",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+i"
+    }
+  ],
+  "onError": "stop",
+  "description": "In Arrangement View. In Session View the same key inserts a scene."
+}

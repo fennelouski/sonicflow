@@ -75,6 +75,8 @@ public final class Library {
     public private(set) var decks: [String: LibraryItem<Deck>] = [:]
     public private(set) var surfaces: [String: LibraryItem<Surface>] = [:]
     public private(set) var packs: [String: (manifest: PackManifest, url: URL)] = [:]
+    /// Renamed labels from fixes.json in the personal folder, each pack and each team.
+    public private(set) var fixes: [LabelFix] = []
     public private(set) var teams: [TeamConfig] = []
     public private(set) var triggers: [Trigger] = []
     /// Files that failed to load, with the reason. Shown in Troubleshooting.
@@ -124,7 +126,7 @@ public final class Library {
     }
 
     public func reload() {
-        commands = [:]; decks = [:]; surfaces = [:]; packs = [:]; loadErrors = []
+        commands = [:]; decks = [:]; surfaces = [:]; packs = [:]; fixes = []; loadErrors = []
         teams = (try? JSONDecoder().decode([TeamConfig].self, from: Data(contentsOf: teamsConfigURL))) ?? []
 
         var layers: [Layer] = [.personal]
@@ -140,6 +142,10 @@ public final class Library {
 
         for layer in layers {
             let base = url(for: layer)
+            let fixesURL = base.appendingPathComponent("fixes.json")
+            if FileManager.default.fileExists(atPath: fixesURL.path) {
+                do { fixes += try LabelFix.load(fixesURL) } catch { loadErrors.append((fixesURL, error.localizedDescription)) }
+            }
             for file in Self.files(in: base.appendingPathComponent("commands"), ext: ["json", "js"]) {
                 do { insert(try CommandFile.load(file), layer, file, into: &commands) }
                 catch { loadErrors.append((file, error.localizedDescription)) }

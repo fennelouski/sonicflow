@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "live-loop-selection",
+  "name": "Loop selection",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+l"
+    }
+  ],
+  "onError": "stop"
+}

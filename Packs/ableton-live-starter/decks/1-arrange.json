@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "id": "live-arrange",
+  "name": "Arrange",
+  "rows": 3,
+  "columns": 4,
+  "app": "com.ableton.live",
+  "buttons": [
+    {
+      "id": "live-arrange-0",
+      "position": 0,
+      "label": "Insert audio track",
+      "stateRules": [
+        {
+          "key": "command.live-audio-track.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-audio-track"
+    },
+    {
+      "id": "live-arrange-1",
+      "position": 1,
+      "label": "Insert MIDI track",
+      "stateRules": [
+        {
+          "key": "command.live-midi-track.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-midi-track"
+    },
+    {
+      "id": "live-arrange-2",
+      "position": 2,
+      "label": "Arrangement record",
+      "stateRules": [
+        {
+          "key": "command.live-record.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-record"
+    },
+    {
+      "id": "live-arrange-3",
+      "position": 3,
+      "label": "Metronome on or off",
+      "stateRules": [
+        {
+          "key": "command.live-metronome.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-metronome"
+    },
+    {
+      "id": "live-arrange-4",
+      "position": 4,
+      "label": "Split clip",
+      "stateRules": [
+        {
+          "key": "command.live-split.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-split"
+    },
+    {
+      "id": "live-arrange-5",
+      "position": 5,
+      "label": "Consolidate",
+      "stateRules": [
+        {
+          "key": "command.live-consolidate.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-consolidate"
+    },
+    {
+      "id": "live-arrange-6",
+      "position": 6,
+      "label": "Duplicate",
+      "stateRules": [
+        {
+          "key": "command.live-duplicate.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-duplicate"
+    },
+    {
+      "id": "live-arrange-7",
+      "position": 7,
+      "label": "Loop selection",
+      "stateRules": [
+        {
+          "key": "command.live-loop-selection.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-loop-selection"
+    },
+    {
+      "id": "live-arrange-8",
+      "position": 8,
+      "label": "Add locator",
+      "stateRules": [
+        {
+          "key": "command.live-locator.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-locator"
+    },
+    {
+      "id": "live-arrange-9",
+      "position": 9,
+      "label": "Session or Arrangement",
+      "stateRules": [
+        {
+          "key": "command.live-toggle-view.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-toggle-view"
+    },
+    {
+      "id": "live-arrange-10",
+      "position": 10,
+      "label": "Save Live Set",
+      "stateRules": [
+        {
+          "key": "command.live-save.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-save"
+    },
+    {
+      "id": "live-arrange-11",
+      "position": 11,
+      "label": "Undo",
+      "stateRules": [
+        {
+          "key": "command.live-undo.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-undo"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "ableton-live-starter",
+  "name": "Ableton Live starter",
+  "app": "com.ableton.live",
+  "version": "1.0.0",
+  "author": "SonicFlow",
+  "description": "Arrangement, editing and export commands for Ableton Live 12, using its default shortcuts.",
+  "permissions": []
+}

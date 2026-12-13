@@ -153,6 +153,24 @@ case "lint":
     }
     var problems = 0
     for f in files {
+        if f.lastPathComponent == "fixes.json" {
+            do {
+                for (i, fix) in try LabelFix.load(f).enumerated() {
+                    let where_ = "\(f.lastPathComponent): fix \(i + 1)"
+                    if fix.app.isEmpty || fix.from.trimmingCharacters(in: .whitespaces).isEmpty || fix.to.trimmingCharacters(in: .whitespaces).isEmpty {
+                        print("\(where_) needs an app, a from label and a to label."); problems += 1
+                    } else if fix.from == fix.to {
+                        print("\(where_) renames \"\(fix.from)\" to itself."); problems += 1
+                    }
+                    if let v = fix.versions, !v.isEmpty, !VersionRequirement.isValid(v) {
+                        print("\(where_) has a version range SonicFlow can't read: \(v). Use one like >=2024.10."); problems += 1
+                    }
+                }
+            } catch {
+                print("\(f.lastPathComponent): \(error.localizedDescription)"); problems += 1
+            }
+            continue
+        }
         do {
             let c = try CommandFile.load(f)
             var seenPresets = Set<String>()

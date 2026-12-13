@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "live-undo",
+  "name": "Undo",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+z"
+    }
+  ],
+  "onError": "stop"
+}

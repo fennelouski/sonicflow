@@ -173,6 +173,11 @@ public final class RunContext: @unchecked Sendable {
     public var deadline: Date { Date().addingTimeInterval(Double(timeoutMs) / 1000) }
 
     var options = RunOptions()
+    private var _fixCache: [String: [LabelFix]] = [:]
+    var fixCache: [String: [LabelFix]] {
+        get { lock.lock(); defer { lock.unlock() }; return _fixCache }
+        set { lock.lock(); _fixCache = newValue; lock.unlock() }
+    }
     private var scriptSteps = 0
     func nextScriptStep() -> Int { lock.lock(); defer { lock.unlock() }; scriptSteps += 1; return scriptSteps }
 
@@ -210,6 +215,8 @@ public final class Engine: @unchecked Sendable {
     public let host: AutomationHost
     public var resolve: @Sendable (String) -> Command?
     public var needsReview: @Sendable (Command) -> Bool = { _ in false }
+    /// Renamed labels from the library and installed packs, applied to menu, UI and window steps.
+    public var labelFixes: @Sendable () -> [LabelFix] = { [] }
     public var scriptRunner: ScriptRunner?
     public var logStore: RunLogStore?
     public var onEvent: (@Sendable (EngineEvent) -> Void)?
@@ -444,6 +451,17 @@ public final class Engine: @unchecked Sendable {
         return (inner as? AutomationError)?.userMessage ?? inner.localizedDescription
     }
 
+    /// Fixes for this app at its installed version, looked up once per run and app.
+    func activeFixes(app: String?, ctx: RunContext) -> [LabelFix] {
+        guard let app else { return [] }
+        if let cached = ctx.fixCache[app] { return cached }
+        let all = labelFixes().filter { $0.app.caseInsensitiveCompare(app) == .orderedSame }
+        let version = all.isEmpty ? nil : host.appVersion(app)
+        let active = all.filter { $0.applies(app: app, version: version) }
+        ctx.fixCache[app] = active
+        return active
+    }
+
     func runSteps(_ steps: [Step], prefix: String, ctx: RunContext, options: RunOptions, onError: OnError) async throws {
         var n = 0
         for step in steps where !step.disabled {
@@ -461,7 +479,14 @@ public final class Engine: @unchecked Sendable {
     func runStep(_ step: Step, index: String, ctx: RunContext, options: RunOptions, onError: OnError) async throws {
         if Task.isCancelled { throw StepFailed(error: AutomationError.stoppedByPanic, index: index) }
         let vars = ctx.variables
-        let rendered = Step(json: Template.render(.object(step.json), vars, skipKeys: Set(Step.nestedKeys + ["condition"])))
+        var rendered = Step(json: Template.render(.object(step.json), vars, skipKeys: Set(Step.nestedKeys + ["condition"])))
+        if LabelFixer.covers(rendered.action) {
+            let app = rendered["app"]?.stringValue ?? ctx.command.app
+            let fixes = activeFixes(app: app, ctx: ctx)
+            let (fixedStep, notes) = LabelFixer.apply(fixes, to: rendered)
+            rendered = fixedStep
+            for n in notes { ctx.log("Step \(index): " + n) }
+        }
         let spec = ActionCatalog.spec(step.action)
         var rec = StepRecord(index: index, action: step.action, summary: StepDescriber.describe(rendered), status: .running,
                              durationMs: 0, attempts: 0, matchedTarget: nil, message: nil, suggestion: nil, screenshot: nil)

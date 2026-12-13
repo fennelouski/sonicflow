@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "live-record",
+  "name": "Arrangement record",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "tracking",
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "f9"
+    }
+  ],
+  "onError": "stop"
+}

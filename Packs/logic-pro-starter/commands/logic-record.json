@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-record",
+  "name": "Record",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "tracking",
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "r"
+    }
+  ],
+  "onError": "stop"
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-bounce-track",
+  "name": "Bounce track in place",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+cmd+b"
+    }
+  ],
+  "onError": "stop"
+}

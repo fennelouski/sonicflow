@@ -10,7 +10,7 @@ const assert = require('assert');
 const repo = path.resolve(__dirname, '../..');
 const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'sonicflow-e2e-'));
 fs.mkdirSync(path.join(lib, 'personal/packs'), { recursive: true });
-for (const p of fs.readdirSync(path.join(repo, 'Packs'))) fs.cpSync(path.join(repo, 'Packs', p), path.join(lib, 'personal/packs', p), { recursive: true });
+for (const p of ['pro-tools-starter', 'studio-utilities']) fs.cpSync(path.join(repo, 'Packs', p), path.join(lib, 'personal/packs', p), { recursive: true });
 
 const cli = path.join(repo, '.build/debug/sonicflow-cli');
 const shots = process.env.SCREENSHOTS;

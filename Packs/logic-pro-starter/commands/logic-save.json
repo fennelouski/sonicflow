@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-save",
+  "name": "Save project",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+s"
+    }
+  ],
+  "onError": "stop"
+}

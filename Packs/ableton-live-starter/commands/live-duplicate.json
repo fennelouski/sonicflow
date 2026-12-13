@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "live-duplicate",
+  "name": "Duplicate",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+d"
+    }
+  ],
+  "onError": "stop"
+}

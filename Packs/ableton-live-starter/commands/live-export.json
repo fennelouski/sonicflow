@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "live-export",
+  "name": "Export audio",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+shift+r"
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens the Export Audio/Video dialog."
+}
