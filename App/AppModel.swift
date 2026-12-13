@@ -338,6 +338,11 @@ final class AppModel {
         do { _ = try library.save(deck, to: layer); reload(); afterTeamSave(layer) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
     }
 
+    /// Your own presets on a pack or team command, kept beside it so updates don't wipe them.
+    func saveMyPresets(_ presets: [CommandPreset], for commandID: String) {
+        do { try library.saveMyPresets(presets, for: commandID); reload() } catch { toast = "Couldn't save presets: \(error.localizedDescription)" }
+    }
+
     func saveTriggers(_ triggers: [Trigger]) {
         do { try library.saveTriggers(triggers); reload() } catch { toast = "Couldn't save triggers: \(error.localizedDescription)" }
     }

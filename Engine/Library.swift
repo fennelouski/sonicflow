@@ -160,6 +160,28 @@ public final class Library {
             }
         }
         triggers = (try? JSONDecoder().decode([Trigger].self, from: Data(contentsOf: triggersURL))) ?? []
+        // Your own presets on commands you can't edit, from a pack or a team, join the command's own.
+        myPresets = (try? JSONValue.decode(Data(contentsOf: myPresetsURL)))?.objectValue?
+            .mapValues { $0.arrayValue?.compactMap(CommandPreset.init(json:)) ?? [] }.filter { !$0.value.isEmpty } ?? [:]
+        for (id, mine) in myPresets {
+            guard var item = commands[id], item.layer != .personal else { continue }
+            let taken = Set(item.value.presets.map(\.key))
+            item.value.presets += mine.filter { !taken.contains($0.key) }
+            commands[id] = item
+        }
+    }
+
+    /// Presets you added to pack and team commands, by command ID. Kept in your personal folder, so they
+    /// survive pack updates and team syncs.
+    public private(set) var myPresets: [String: [CommandPreset]] = [:]
+    public var myPresetsURL: URL { personalURL.appendingPathComponent("my-presets.json") }
+
+    public func saveMyPresets(_ presets: [CommandPreset], for commandID: String) throws {
+        var all = myPresets
+        all[commandID] = presets.isEmpty ? nil : presets
+        let json = JSONValue.object(all.mapValues { .array($0.map { $0.toJSON() }) })
+        try JSONValue.encodeString(json, pretty: true).data(using: .utf8)!.write(to: myPresetsURL, options: .atomic)
+        reload()
     }
 
     private func insert<T: Identifiable>(_ value: T, _ layer: Layer, _ url: URL, into dict: inout [String: LibraryItem<T>]) where T.ID == String {

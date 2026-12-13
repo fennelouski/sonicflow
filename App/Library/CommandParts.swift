@@ -90,12 +90,78 @@ extension InputsEditor {
             Divider().padding(.vertical, 6)
             FieldLabel("Presets")
             Muted("A preset runs this command with saved answers, such as \"Backing vocal\" or \"Talkback\". Put each one on its own key or trigger. Leave a value empty to ask each time.", size: 13)
+            PresetCards(inputs: inputs, presets: $presets, commandID: commandID)
+        }
+    }
+
+    /// A short ID made from the name, kept when the preset is renamed so keys and triggers keep working.
+    static func newPresetID(_ name: String, existing: [CommandPreset]) -> String {
+        PresetCards.newPresetID(name, existing: existing)
+    }
+}
+
+/// The inputs of a pack or team command you can't change: its own presets to read, and your own to add.
+/// Yours are kept in your personal folder, so a pack update or team sync leaves them alone.
+struct LockedInputsView: View {
+    @Environment(\.palette) var p
+    @Environment(AppModel.self) var model
+    var command: Command
+    @State private var mine: [CommandPreset] = []
+    @State private var saved: [CommandPreset] = []
+
+    var theirs: [CommandPreset] {
+        let myKeys = Set(saved.map(\.key))
+        return command.presets.filter { !myKeys.contains($0.key) }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if command.inputs.isEmpty {
+                    Muted("This command doesn't ask for anything, so it has no presets.", size: 13)
+                } else {
+                    Muted("Asks for: " + command.inputs.map(\.prompt).joined(separator: ", "), size: 13)
+                    if !theirs.isEmpty {
+                        FieldLabel("Presets in this command")
+                        PresetCards(inputs: command.inputs, presets: .constant(theirs), commandID: command.id, readOnly: true)
+                        Divider().padding(.vertical, 6)
+                    }
+                    HStack {
+                        FieldLabel("My presets")
+                        Spacer()
+                        if mine != saved {
+                            Button("Revert") { mine = saved }.buttonStyle(.pbSmall)
+                            Button("Save my presets") { model.saveMyPresets(mine, for: command.id); saved = mine }.buttonStyle(.pbPrimary)
+                        }
+                    }
+                    Muted("Add your own answers to this command, such as your usual track names. They stay on this Mac when the pack updates, and other people don't get them.", size: 13)
+                    PresetCards(inputs: command.inputs, presets: $mine, commandID: command.id, taken: theirs)
+                }
+            }
+            .padding(20)
+        }
+        .onAppear { saved = model.library.myPresets[command.id] ?? []; mine = saved }
+    }
+}
+
+/// Cards for a list of presets, each with its values for the command's inputs.
+struct PresetCards: View {
+    @Environment(\.palette) var p
+    var inputs: [CommandInput]
+    @Binding var presets: [CommandPreset]
+    var commandID: String
+    var readOnly = false
+    /// Presets the command already has, so new IDs don't clash with them.
+    var taken: [CommandPreset] = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
             ForEach(Array(presets.enumerated()), id: \.offset) { i, preset in
                 Card {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             FieldLabel("Name")
-                            PBTextField("Backing vocal", text: Binding(get: { presets[i].name }, set: { presets[i].name = $0 }))
+                            PBTextField("Backing vocal", text: Binding(get: { presets[i].name }, set: { presets[i].name = $0 })).disabled(readOnly)
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             FieldLabel("Reference")
@@ -114,19 +180,24 @@ extension InputsEditor {
                             PBTextField(input.defaultValue?.stringValue.map { "Ask (default \($0))" } ?? "Ask each time",
                                         text: Binding(get: { presets[i].inputs[input.key]?.stringValue ?? presets[i].inputs[input.key].map { "\($0)" } ?? "" },
                                                       set: { presets[i].inputs[input.key] = $0.isEmpty ? nil : (input.type == .number ? Double($0).map(JSONValue.number) ?? .string($0) : .string($0)) }))
+                                .disabled(readOnly)
                         }
                     }
-                    HStack {
-                        Spacer()
-                        Button("Duplicate") { var copy = presets[i]; copy.name += " copy"; copy.presetID = Self.newPresetID(copy.name, existing: presets); presets.insert(copy, at: i + 1) }.buttonStyle(.pbSmall)
-                        Button("Remove", role: .destructive) { presets.remove(at: i) }.buttonStyle(.pbSmall)
+                    if !readOnly {
+                        HStack {
+                            Spacer()
+                            Button("Duplicate") { var copy = presets[i]; copy.name += " copy"; copy.presetID = Self.newPresetID(copy.name, existing: presets + taken); presets.insert(copy, at: i + 1) }.buttonStyle(.pbSmall)
+                            Button("Remove", role: .destructive) { presets.remove(at: i) }.buttonStyle(.pbSmall)
+                        }
                     }
                 }
             }
-            Button {
-                let name = "Preset \(presets.count + 1)"
-                presets.append(CommandPreset(id: Self.newPresetID(name, existing: presets), name: name))
-            } label: { Label("Add preset", systemImage: "plus") }.buttonStyle(.pb)
+            if !readOnly {
+                Button {
+                    let name = "Preset \(presets.count + taken.count + 1)"
+                    presets.append(CommandPreset(id: Self.newPresetID(name, existing: presets + taken), name: name))
+                } label: { Label("Add preset", systemImage: "plus") }.buttonStyle(.pb)
+            }
         }
     }
 

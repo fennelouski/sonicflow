@@ -33,6 +33,8 @@ Steps can retry, be optional, save their result with **Save as** for later steps
 
 One command can have several saved sets of answers. On the command's **Inputs** tab, add a preset, name it ("Backing vocal") and fill in the values it should use; leave a value empty to ask each time. Presets show up in search, the palette and every command picker, so each can have its own deck key or trigger.
 
+Pack and team commands can't be changed, but you can still add your own presets to them. Their **Inputs** tab shows the command's presets, then **My presets**: add yours and click **Save my presets**. They're kept in `personal/my-presets.json`, so a pack update or team sync leaves them alone, and they aren't shared with anyone. If a pack later adds a preset with the same name or ID, the pack's wins.
+
 ## Step through
 
 **Step through** runs a command one step at a time. Before each step you choose Run, Skip or Stop. Use it to find which step fails, or to watch a new command the first time.

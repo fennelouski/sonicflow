@@ -145,6 +145,37 @@ final class LibraryTests: XCTestCase {
         XCTAssertFalse(lib.needsReview(Command(id: "S2", name: "personal")))
     }
 
+    func testMyPresetsJoinAPackCommandAndSurviveAnUpdate() throws {
+        let lib = try makeLibrary()
+        let packDir = lib.personalURL.appendingPathComponent("packs/demo")
+        try FileManager.default.createDirectory(at: packDir.appendingPathComponent("commands"), withIntermediateDirectories: true)
+        try JSONEncoder().encode(PackManifest(id: "demo", name: "Demo")).write(to: packDir.appendingPathComponent("pack.json"))
+        var c = Command(id: "VOX", name: "New vocal track", inputs: [CommandInput(key: "n", prompt: "Name")])
+        c.presets = [CommandPreset(id: "bv", name: "Backing vocal", inputs: ["n": "BV"])]
+        try CommandFile.serialize(c).write(to: packDir.appendingPathComponent("commands/VOX.json"), atomically: true, encoding: .utf8)
+        lib.reload()
+
+        try lib.saveMyPresets([CommandPreset(name: "Choir", inputs: ["n": "CH"]), CommandPreset(id: "bv", name: "Clash", inputs: [:])], for: "VOX")
+        XCTAssertEqual(lib.command("VOX")?.presets.map(\.name), ["Backing vocal", "Choir"], "the pack's own preset wins a clash")
+        XCTAssertEqual(lib.displayName("VOX#Choir"), "New vocal track: Choir")
+        XCTAssertEqual(lib.myPresets["VOX"]?.count, 2)
+
+        // A pack update rewrites the command file; your presets are kept apart and still join.
+        c.name = "New vocal track (v2)"
+        try CommandFile.serialize(c).write(to: packDir.appendingPathComponent("commands/VOX.json"), atomically: true, encoding: .utf8)
+        let fresh = Library(root: lib.root); fresh.reload()
+        XCTAssertEqual(fresh.command("VOX")?.presets.map(\.name), ["Backing vocal", "Choir"])
+
+        // Your own commands keep presets in the command; the side file doesn't touch them.
+        try lib.save(Command(id: "MINE", name: "Mine"))
+        try lib.saveMyPresets([CommandPreset(name: "X", inputs: [:])], for: "MINE")
+        XCTAssertTrue(lib.command("MINE")?.presets.isEmpty ?? false)
+
+        try lib.saveMyPresets([], for: "VOX")
+        XCTAssertNil(lib.myPresets["VOX"])
+        XCTAssertEqual(lib.command("VOX")?.presets.map(\.name), ["Backing vocal"])
+    }
+
     func testRunLogStoreRotatesAndReadsNewestFirst() throws {
         let dir = tempDir()
         let store = RunLogStore(directory: dir, maxBytes: 1000)
