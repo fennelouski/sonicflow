@@ -630,3 +630,162 @@ committed locally.
 - The `tccutil` fix and the stale-permission diagnosis are standard macOS
   behaviour, not tried with this app.
 - As before: every Pro Tools, Logic and Live title and shortcut.
+
+## Round 6 — Sunday 13 December 2026
+
+### Done
+- **UI inspector (round 5 item 1):**
+  - Opens from Run > UI Inspector (Option-Cmd-I), the menu bar, Library >
+    New and a failed run.
+  - Lists the controls around the one under the pointer. Holding Option
+    freezes it; pointing at SonicFlow pauses it.
+  - Copies a step or a script line from a tested snippet generator
+    (`Engine/InspectorSnippet.swift`).
+  - Pick on screen and the inspector scope a control in a Pro Tools track
+    header to that track, and save Edit and Mix windows as `Edit: *` and
+    `Mix: *`.
+  - Troubleshooting's **Open the step** opens the command with the failed
+    step selected.
+- **Check my DAW (round 5 item 2):** setup's last step checks:
+  - whether the DAW is open, and its version;
+  - whether its menus are English;
+  - a dry run of its commands, summed up as found, partly checked and
+    missing.
+  - The logic is in a tested `Engine/SetupCheck.swift`. Nothing is clicked.
+- **Add to deck and shortcuts from the library (round 5 item 3):**
+  - A command's Test menu puts it on a deck's first free key, or gives it
+    a shortcut, warning about clashes.
+  - Shortcuts show under the name and in the palette.
+- **Copy report (round 5 item 4):** a run as Markdown for a bug report, the
+  command's steps only if chosen. `sonicflow-cli report` prints the last
+  failed run.
+- **Compatibility table (round 5 item 6):** generated from the packs into
+  Help and the site. `sonicflow-cli compatibility` prints it, and CI checks
+  it's current.
+- **Stream Deck (comparison items 1 and 2):**
+  - Sub-decks get a **Back** key: one you labelled Back, else the first
+    free key, else the last key.
+  - Key icons (SF Symbols, emoji, images) are drawn on the hardware.
+- **Your own presets on pack and team commands (comparison item 3):**
+  - Kept in `personal/my-presets.json`, merged on load, so pack updates
+    and team syncs leave them alone.
+  - Locked commands' Inputs tab shows the command's presets read-only and
+    **My presets** to edit.
+- **Show deck (comparison item 6, partly):**
+  - A `deck.show` step and `showDeck()` in scripts put a deck on every
+    Stream Deck or the one named.
+  - The step editor picks decks and connected Stream Decks from lists.
+  - Not done: phones, a chooser of options on the Stream Deck, and
+    SoundFlow's `sf.decks…show`.
+- **Keyboard map and Pause shortcuts (comparison item 7):**
+  - Triggers > **Keyboard map** draws shortcuts on a Mac keyboard by
+    modifier set, for every app or one. Keys used twice are outlined in
+    red; clicking a key opens its trigger. The logic is in a tested
+    `Engine/KeyboardMap.swift`.
+  - Ctrl-Option-Cmd-P (or Run > Pause Keyboard Shortcuts) lets keys reach
+    the DAW. MIDI, OSC, Stream Deck, panic and palette keep working. The
+    menu bar icon and menu show it; quitting turns shortcuts back on.
+- **Macro to script (comparison item 8):** **Make a script copy** in a
+  macro's Test menu, and `sonicflow-cli to-script`. Common steps become
+  readable lines; others become `action("name", {...})` with every setting
+  kept.
+- **Script editor (round 5 item 5, partly):** an **Insert** menu of common
+  lines and a line that clicks the control under the pointer; a console
+  with the last run's steps, `log()` lines and error; **Stop** while it
+  runs. Not done: autocomplete.
+- **Pro Tools starter 1.4.0 and 1.5.0 (round 5 items 7 and 8, comparison
+  item 5, partly):**
+  - Insert EQ3 and Insert Dyn3 put the plug-in on the first free insert,
+    A to E, mono then stereo.
+  - A `fixes.json` spells the plug-in menus "plug-in" before 2024.10.
+  - Clip gain up and down, also a Stream Deck + dial in place of Undo.
+  - Reverse clip and Normalize clip through AudioSuite.
+  - Pop-up paths work on plain buttons that open a menu.
+- **SoundFlow layer:** `trackScrollToView` uses Track > Scroll to Track
+  and types the track's name.
+- **Site (comparison site fixes 1–10, 12, 13):**
+  - The hero shows the Pro Tools pack's real Mixing deck with a caption,
+    and a second button to check a SoundFlow script.
+  - Packs is in the header nav, and a Pro Tools pack strip says what's in
+    it.
+  - The phone section uses a real screenshot from the e2e test
+    (`SCALE=2 SCREENSHOTS=dir node Tests/Surface/e2e.js`).
+  - There's an overnight-jobs card.
+  - The comparison has presets and touch-surface rows, and names the
+    SoundFlow pages it was checked against.
+- **Evaluation and comparison:** a comparison subagent re-read SoundFlow's
+  pages and produced an 8-item build list and 13 site fixes. Its build
+  items 1–4 and 6–8 are done or partly done above.
+- **Fixed:**
+  - Two duplicate cases in the step describer.
+  - An unused-result warning in a test.
+
+### Checks at the end of the round
+- `swift build` ok, no warnings.
+- `swift test`: 169 tests, 0 failures.
+- 132 pack files lint clean.
+- `docs/actions.md` and `docs/compatibility.md` match.
+- Node: the prelude, SoundFlow compatibility, site, layout (19 pages at
+  390px) and phone surface e2e tests all pass.
+- Every file under App, Actions/Mac, Triggers/Mac and ScriptAPI passes
+  `swiftc -parse`.
+
+### Next round: prioritized build list
+1. **Script autocomplete (M).** A tested completion index from
+   `ScriptAPI/types/automation.d.ts`, offered as you type, plus the
+   command's inputs.
+2. **Pro Tools pack, rest of comparison item 5 (L):**
+   - Memory locations 1–9 as one command with presets.
+   - Insert bypass by number. Fold the 10 open-insert scripts into one
+     command with an `insert` input, keeping the old IDs as presets.
+   - Commit and Freeze.
+   - Colour selected tracks by palette index.
+   - More AudioSuite presets.
+3. **Show deck on phones, and choices on the Stream Deck (M).** `deck.show`
+   on surfaces. `input.choose` can show its options on a Stream Deck with
+   paging. Map SoundFlow's `sf.decks…show`.
+4. **Copy a step as script (S)** from the step list, using
+   `MacroToScript`.
+5. **Keyboard map: mark pack-set keys (S),** and say which trigger wins
+   when an app trigger overrides a global one.
+6. **Run an AppleScript-free "first command" walkthrough in the tour (S).**
+   Build and run a two-step macro during setup.
+7. **Universal build (S, needs a Mac)**, then the Apple silicon and Intel
+   claim.
+8. **More Stream Deck models (S, needs hardware)**, live DAW state on keys,
+   surface designer, macro recorder.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`, including `/packs/index.json` and `phone-deck.png`.
+- A public GitHub repository, then set `projectURL`.
+- Choose a license, add `LICENSE` and set `license`. Only then does the
+  site say "open source".
+- An Apple Developer ID ($99 a year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`.
+- Build and test on a real Mac first, including a universal build.
+  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
+  been syntax-checked.
+- Before publishing, re-check the SoundFlow comparison rows by eye. The
+  table now lists the pages and date it was checked against. Which plan
+  includes Stream Deck is still unconfirmed, and the table says to see
+  their plans.
+
+### Unverified
+- The inspector's Option-freeze, and pausing on SonicFlow's own windows by
+  process ID.
+- The DAW check's English menu titles (Pro Tools: Track, Clip, Event;
+  Logic: Track, Navigate, Mix; Live: Create, Options).
+- Pro Tools plug-in menu paths and names ("plugin" / "plug-in", "EQ3
+  7-Band (mono)"), and the mono-then-stereo fallback.
+- Setting a value through a plain button that opens a menu.
+- Ctrl-Shift-Up and Down for clip gain; the AudioSuite menu categories
+  ("Other" for Reverse and Normalize) and the **Render** button label.
+- Track > Scroll to Track accepting a typed name, and the 250 ms wait
+  before typing.
+- Icon drawing on Stream Deck keys, and Back key placement on hardware.
+- That Elgato's app bundle ID is `com.elgato.StreamDeck`.
+- That the keyboard tap sees Ctrl-Option-Cmd-P while shortcuts are paused,
+  and passes other keys through.
+- Show deck from a command while the same Stream Deck is mid-press.
+- As before: every Pro Tools, Logic and Live title and shortcut.
