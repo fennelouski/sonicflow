@@ -42,7 +42,7 @@ try {
   assert(index.includes('Version 0.1.0'), 'version comes from the source');
   assert(!index.includes('View on GitHub'), 'no GitHub button without a repository');
   // Pre-release: the page says so, points at progress, and makes no open-source or download claim.
-  assert(index.includes('Follow progress') && index.includes('href="changelog.html"'), 'progress link before release');
+  assert(index.includes('Read the changelog') && index.includes('href="changelog.html"'), 'progress link before release');
   assert(index.includes('Free for macOS · pre-release') && !index.includes('Download for Mac'), 'pre-release wording');
   assert(!index.includes('open source under'), 'no open-source claim without a repository');
   assert(site.pages['packs.html'].includes('<title>Packs ·'), 'packs page title');

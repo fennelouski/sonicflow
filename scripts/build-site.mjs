@@ -118,7 +118,7 @@ const openSource = Boolean(config.projectURL && config.license);
 const download = {
   released: { href: config.downloadURL, label: 'Download for Mac', nav: 'Download' },
   source: { href: 'docs/building.html', label: 'Build it for your Mac', nav: 'Get it' },
-  prerelease: { href: 'changelog.html', label: 'Follow progress', nav: 'Get it' },
+  prerelease: { href: 'changelog.html', label: 'Read the changelog', nav: 'Changelog' },
 }[stage];
 
 function header(rootPrefix, current) {
