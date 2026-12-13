@@ -789,3 +789,144 @@ committed locally.
   and passes other keys through.
 - Show deck from a command while the same Stream Deck is mid-press.
 - As before: every Pro Tools, Logic and Live title and shortcut.
+
+## Round 7 — Sunday 13 December 2026
+
+### Done
+- **Script autocomplete (round 6 item 1):** a tested completion index read
+  from `ScriptAPI/types/automation.d.ts` (`Engine/ScriptCompletion.swift`).
+  The editor (an NSTextView wrapper) suggests after a dot or on Esc, lists
+  the command's inputs after `input.`, and shows the signature and
+  description under the script.
+- **Script call check (comparison item 7):** `Engine/ScriptCheck.swift`
+  finds methods the API doesn't have (with "Did you mean"), unknown
+  `action("…")` names, and near misses of the command's inputs. Other
+  `input` names are left alone, since per-Mac variables live there too.
+  `sonicflow-cli lint` and the editor's **Check** run it.
+- **Pro Tools starter 1.6.0 and 1.7.0 (round 6 item 2 partly, comparison
+  item 8):**
+  - Bypass insert 1–10 and Go to memory location, each one command with
+    presets; Invert through AudioSuite.
+  - Edit modes, edit tools, track taller and shorter, and next and
+    previous track view, with a Tools deck. Every shortcut is from Avid's
+    Pro Tools Shortcuts guide 2025.10, with page numbers in
+    `docs/research/daw-shortcuts.md`. The guide has no shortcut for
+    automation modes or showing only the selected tracks, so those weren't
+    built.
+- **Show deck on phones and choices on the Stream Deck (round 6 item 3):**
+  `deck.show` also switches connected phones. `choose(…, { onStreamDeck:
+  true })` and the Choose step's option put choices on a Stream Deck's
+  keys, with page keys and Cancel (`Engine/HardwareChooser.swift`); with
+  no Stream Deck it asks on screen.
+- **Copy as script (round 6 item 4)** from a step's context menu.
+- **Keyboard map (round 6 item 5):** marks keys from pack shortcut sets,
+  and outlines an app or window shortcut that takes over a wider one
+  differently from a real clash.
+- **Pack tags (comparison item 3):** `tags` in pack.json and indexes, tag
+  filters and tag search in Browse packs, lint checks, and tags on the
+  site's packs page. The starter packs are tagged.
+- **Wake and device triggers (comparison item 6):** a **Wake or device**
+  trigger for this Mac waking, or a Stream Deck, MIDI device or phone
+  connecting or disconnecting, by name pattern. It passes
+  `{{triggerDevice}}`. Devices already there at launch don't count.
+- **MIDI modes (comparison item 2):** Press, Release (for hold-to-talk),
+  Value (`{{midiValue}}`, `{{midiValue01}}`) and Endless encoder, which
+  decodes three encodings into `{{dialSteps}}`/`{{dialDelta}}` and can
+  run a separate command for left turns. Within the debounce window, fader
+  moves and encoder turns are combined (last value, summed turns) instead
+  of dropped. Not done: Learn guessing the encoder mode from a burst.
+- **Pack update preview (comparison item 1):** `Engine/PackDiff.swift`
+  compares the installed pack with the new one: commands and decks added,
+  changed, renamed and removed; new permissions and label fixes; the
+  pack's `changes` notes since your version. It also lists your triggers,
+  deck keys, dials and presets that point at a removed command. The pack
+  review shows it, Browse packs shows the new version's notes next to
+  Update, the site shows them, and `sonicflow-cli pack-diff` prints it.
+  Lint wants a `changes` entry for the current version once a pack has
+  any.
+- **Phone keys (comparison item 5):** SF Symbol icons (drawn on the Mac
+  and used as a mask in the key's text colour) and image icons from inside
+  the library are sent with the snapshot as data URLs. Paths outside the
+  library are refused. A failed command's key gets a red outline. Icons
+  sit above the label. The e2e test covers an image icon, the symbol
+  fallback glyph, refused paths and the failed outline.
+- **Check my DAW:** reminds you to turn on Pro Tools' tool tips and warns
+  when "Displays have separate Spaces" is on with more than one display.
+  Known issues covers these, plus automatic time and Stream Deck power,
+  hubs and KVMs.
+- **Site:** "button decks" wording, a how-it-works strip, a DAW settings
+  FAQ, and "shortcuts and MIDI stay on each Mac". The comparison table
+  gains a Triggers row, plus SoundFlow's paid store and Pro-only tablet
+  app. Pro Tools pack copy and the Triggers row are updated for this
+  round.
+- **Fixed:**
+  - Lint treated deck files as commands, so it never checked them. It now
+    reads each deck and checks that keys fit the grid and don't share a
+    position.
+  - Hand-written decks that left out `stateRules` failed to load and were
+    dropped without a message; now they load.
+- **Evaluation and comparison:** a comparison subagent re-read SoundFlow's
+  pages and produced an 8-item build list and site fixes. Every build item
+  and site fix is done above, except the automation-mode and
+  show-selected parts of item 8.
+
+### Checks at the end of the round
+- `swift build` ok, no warnings.
+- `swift test`: 199 tests, 0 failures.
+- 151 pack files lint clean.
+- `docs/actions.md` and `docs/compatibility.md` match.
+- Node: the prelude, SoundFlow compatibility, site, layout (19 pages at
+  390px) and phone surface e2e tests all pass; Surfaces type-checks.
+- Every file under App, Actions/Mac, Triggers/Mac and
+  ScriptAPI/JSRunner.swift passes `swiftc -parse`.
+- No GitHub repository in repo access yet, so nothing was pushed.
+
+### Next round: prioritized build list
+1. **A first-command walkthrough in the tour (S).** Build and run a
+   two-step macro during setup.
+2. **Pro Tools pack, the rest (M):**
+   - Fold the 10 open-insert scripts into one command with an `insert`
+     input. The new update preview will list affected triggers and keys;
+     keep the old IDs as presets if commands can be aliased.
+   - Commit and Freeze; colour selected tracks by palette index.
+   - Automation mode and show-only-selected, through the Edit window's
+     controls. Check them on a Mac first.
+3. **MIDI Learn picks the mode (S):** guess Endless encoder from 1/127 or
+   63/65 bursts and Value from a sweep; show the incoming values while
+   learning.
+4. **Stream Deck triggers by serial (S)** as well as model name, so two
+   identical decks can be told apart.
+5. **Run a fresh SoundFlow comparison (subagent)** against this round's
+   features, and re-check the comparison rows.
+6. **Universal build and real-Mac pass (needs a Mac):** the NSTextView
+   completion, the Stream Deck chooser, symbol PNGs, wake notifications.
+7. **More Stream Deck models (needs hardware)**, live DAW state on keys,
+   surface designer, macro recorder.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`, including `/packs/index.json` and `phone-deck.png`.
+- A public GitHub repository, then set `projectURL`.
+- Choose a license, add `LICENSE` and set `license`. Only then does the
+  site say "open source".
+- An Apple Developer ID ($99 a year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`.
+- Build and test on a real Mac first, including a universal build.
+  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
+  been syntax-checked.
+- Before publishing, re-check the SoundFlow comparison rows by eye (store,
+  tablet app, triggers and Stream Deck plan rows especially).
+
+### Unverified
+- Pro Tools: insert bypass by Cmd-clicking "Insert Assignment X"; the
+  memory-location keypad sequence; AudioSuite Invert under "Other"; the
+  Option+number and Command+number keys from Avid's guide working through
+  synthetic key events; Control-Up/Down after Mission Control's keys are
+  turned off.
+- The NSTextView completion popup and hint line.
+- The Stream Deck chooser and wake and device events on real hardware.
+- Show deck on phones from a real Mac.
+- SF Symbol PNGs drawn by `ButtonRenderer.symbolPNG` and the CSS mask on
+  iOS Safari.
+- The meaning of the `com.apple.spaces` `spans-displays` default.
+- Every round 6 item still listed as unverified.
