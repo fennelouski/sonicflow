@@ -33,6 +33,12 @@ There is no GitHub repository yet, so every round commits locally only.
 - **Onboarding:** permissions list now matches the app (Input Monitoring
   added; the microphone row for voice, which isn't built, removed). The tour's
   first run clicks Finder's Go > Home menu instead of only writing to the log.
+- **Pro Tools starter pack:** 20 more commands (solo/mute/input monitor
+  selected, duplicate track, make inactive, split into mono, separate, heal,
+  duplicate, repeat and group with presets, rename clip, import audio and
+  session data, save, undo and more); the decks' empty keys are filled. 40
+  commands in all. Shortcuts and menu names are from Pro Tools' standard set
+  but haven't been run against a real Pro Tools yet.
 - **Research:** two subagents compared SonicFlow with SoundFlow on product,
   utility, onboarding and marketing site. Notes in
   `docs/research/soundflow-comparison.md`.
