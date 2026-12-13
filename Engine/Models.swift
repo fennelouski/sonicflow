@@ -451,6 +451,16 @@ public struct PackManifest: Codable, Identifiable, Hashable, Sendable {
     public var shortcuts: [SuggestedShortcut]?
     /// Short lowercase words for finding the pack, such as "mixing" or "post".
     public var tags: [String]?
+    /// What changed in each version, newest first. Shown before someone updates.
+    public var changes: [Change]?
+
+    public struct Change: Codable, Hashable, Sendable {
+        public var version: String
+        /// ISO date, such as 2026-12-13.
+        public var date: String?
+        public var notes: [String]
+        public init(version: String, date: String? = nil, notes: [String]) { self.version = version; self.date = date; self.notes = notes }
+    }
 
     public init(id: String, name: String, app: String? = nil, version: String = "1.0.0", author: String? = nil,
                 description: String? = nil, permissions: [String] = []) {

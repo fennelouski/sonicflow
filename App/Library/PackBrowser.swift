@@ -65,6 +65,9 @@ struct PackBrowser: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(e.name).font(p.ui(14, .semibold)).foregroundStyle(p.text)
                 if let d = e.description { Text(d).font(p.ui(13)).foregroundStyle(p.muted).lineLimit(2) }
+                if case .update(let from) = status, let n = e.whatsNew {
+                    Text("New in \(n.version) (you have \(from)): " + n.notes.joined(separator: " ")).font(p.ui(12)).foregroundStyle(p.text).lineLimit(3)
+                }
                 HStack(spacing: 6) {
                     Tag("v\(e.version)")
                     if let a = e.author { Tag(a) }

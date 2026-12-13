@@ -73,7 +73,8 @@ public enum PackIndexClient {
             let data = try Data(contentsOf: dest)
             entries.append(PackIndex.Entry(id: m.id, name: m.name, app: m.app, version: m.version, author: m.author, description: m.description,
                                            url: fileName, sha256: SHA256.hex(data), permissions: preview.permissions.sorted(),
-                                           commands: preview.commands.count, decks: preview.decks.count, tags: m.tags))
+                                           commands: preview.commands.count, decks: preview.decks.count, tags: m.tags,
+                                           whatsNew: m.changes?.first { $0.version == m.version }))
         }
         let day = ISO8601DateFormatter.string(from: Date(), timeZone: TimeZone(identifier: "UTC")!, formatOptions: [.withFullDate])
         return PackIndex(name: name, updated: day, packs: entries.sorted { $0.id < $1.id })

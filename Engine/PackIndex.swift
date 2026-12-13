@@ -25,13 +25,15 @@ public struct PackIndex: Codable, Hashable, Sendable {
         public var homepage: String?
         /// The pack's tags, from its pack.json.
         public var tags: [String]?
+        /// The pack's notes for this version, so Browse packs can say what an update brings.
+        public var whatsNew: PackManifest.Change?
 
         public init(id: String, name: String, app: String? = nil, version: String, author: String? = nil, description: String? = nil,
                     url: String, sha256: String, permissions: [String] = [], commands: Int = 0, decks: Int = 0, homepage: String? = nil,
-                    tags: [String]? = nil) {
+                    tags: [String]? = nil, whatsNew: PackManifest.Change? = nil) {
             self.id = id; self.name = name; self.app = app; self.version = version; self.author = author; self.description = description
             self.url = url; self.sha256 = sha256; self.permissions = permissions; self.commands = commands; self.decks = decks; self.homepage = homepage
-            self.tags = tags
+            self.tags = tags; self.whatsNew = whatsNew
         }
     }
 

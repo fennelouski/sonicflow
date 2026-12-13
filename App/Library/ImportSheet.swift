@@ -60,6 +60,50 @@ struct ImportSheet: View {
 
 // MARK: Packs
 
+/// What an update changes, before Update: the pack's notes, commands and decks in and out, and your
+/// triggers, decks and presets that point at commands it removes.
+struct PackDiffCard: View {
+    @Environment(\.palette) var p
+    let diff: PackDiff
+
+    var body: some View {
+        Card(highlight: diff.brokenReferences.isEmpty ? nil : p.error) {
+            HStack {
+                SectionTitle("What changes")
+                Spacer()
+                Tag("\(diff.fromVersion) \u{2192} \(diff.toVersion)", diff.isDowngrade ? .error : .plain)
+            }
+            ForEach(diff.notes, id: \.version) { n in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("New in \(n.version)" + (n.date.map { ", \($0)" } ?? "")).font(p.ui(13, .semibold)).foregroundStyle(p.text)
+                    ForEach(n.notes, id: \.self) { Text("• " + $0).font(p.ui(13)).foregroundStyle(p.text) }
+                }
+            }
+            line("New", diff.added.map(\.name), .ok)
+            line("Changed", diff.changed.map(\.name), .plain)
+            line("Renamed", diff.renamed.map { "\($0.from) \u{2192} \($0.to)" }, .plain)
+            line("Removed", diff.removed.map(\.name), .error)
+            line("Decks", diff.decksAdded.map { "+ " + $0.name } + diff.decksChanged.map(\.name) + diff.decksRemoved.map { "\u{2212} " + $0.name }, .plain)
+            if !diff.newPermissions.isEmpty { line("Newly uses", diff.newPermissions, .accent) }
+            if !diff.hasChanges { Muted("No commands or decks change.", size: 13) }
+            if !diff.brokenReferences.isEmpty {
+                Text("Yours that will need a new command").font(p.ui(13, .semibold)).foregroundStyle(p.error)
+                ForEach(diff.brokenReferences, id: \.self) { Text("• " + $0).font(p.ui(13)).foregroundStyle(p.text) }
+            }
+            Muted("Your personal copies of pack commands stay as they are.", size: 12)
+        }
+    }
+
+    @ViewBuilder func line(_ title: String, _ items: [String], _ kind: TagKind) -> some View {
+        if !items.isEmpty {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Tag("\(title) \(items.count)", kind)
+                Text(items.prefix(8).joined(separator: ", ") + (items.count > 8 ? ", \u{2026}" : "")).font(p.ui(13)).foregroundStyle(p.muted).lineLimit(3)
+            }
+        }
+    }
+}
+
 struct PackReview: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
@@ -102,7 +146,11 @@ struct PackReview: View {
                     "\u{201C}\(f.from)\u{201D} \u{2192} \u{201C}\(f.to)\u{201D}" + (f.versions.map { " (\(AppNames.display(f.app)) \($0))" } ?? "")
                 }.joined(separator: ", ") + ".", size: 13)
             }
-            if !preview.updates.isEmpty { Muted("Updates \(preview.updates.count) command\(preview.updates.count == 1 ? "" : "s") you already have from this pack. Your personal copies stay as they are.", size: 13) }
+            if let diff = preview.diff {
+                PackDiffCard(diff: diff)
+            } else if !preview.updates.isEmpty {
+                Muted("Updates \(preview.updates.count) command\(preview.updates.count == 1 ? "" : "s") you already have from this pack. Your personal copies stay as they are.", size: 13)
+            }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(preview.commands, id: \.id) { c in
@@ -117,7 +165,7 @@ struct PackReview: View {
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(.pb)
-                Button(preview.updates.isEmpty ? "Install" : "Update") { install(preview) }.buttonStyle(.pbPrimary)
+                Button(preview.diff == nil && preview.updates.isEmpty ? "Install" : preview.diff?.isDowngrade == true ? "Replace with older version" : "Update") { install(preview) }.buttonStyle(.pbPrimary)
                     .disabled(!preview.permissions.isEmpty && !confirmed)
             }
         } else if let error {

@@ -21,6 +21,8 @@ public enum PackIO {
         public var fixes: [LabelFix] = []
         /// The unzipped folder. Pass to `install`.
         public var folder: URL
+        /// What changes against the copy already installed, if there is one.
+        public var diff: PackDiff?
     }
 
     public enum PackError: Error, Equatable, CustomStringConvertible {
@@ -116,7 +118,27 @@ public enum PackIO {
         if !undeclared.isEmpty { warnings.append("The pack doesn't list all the permissions it uses: \(undeclared.sorted().joined(separator: ", ")).") }
         let installed = library.commands.filter { if case .pack(let p) = $0.value.layer { return p == manifest.id }; return false }
         let updates = commands.map(\.id).filter { installed[$0] != nil }
-        return Preview(manifest: manifest, commands: commands, decks: decks, permissions: used, updates: updates, warnings: warnings, fixes: fixes, folder: root)
+        var preview = Preview(manifest: manifest, commands: commands, decks: decks, permissions: used, updates: updates, warnings: warnings, fixes: fixes, folder: root)
+        preview.diff = diff(preview, library: library)
+        return preview
+    }
+
+    /// Compares a previewed pack with the installed copy of the same pack, if any.
+    public static func diff(_ preview: Preview, library: Library) -> PackDiff? {
+        let id = preview.manifest.id
+        guard let have = library.packs[id] else { return nil }
+        let inPack: (Layer) -> Bool = { if case .pack(let p) = $0 { return p == id }; return false }
+        let fixesURL = have.url.appendingPathComponent("fixes.json")
+        // From the installed folder, since a personal copy of a pack command hides the pack's own in the library.
+        let old = PackDiff.Side(manifest: have.manifest,
+                                commands: Library.files(in: have.url.appendingPathComponent("commands"), ext: ["json", "js"]).compactMap { try? CommandFile.load($0) },
+                                decks: Library.files(in: have.url.appendingPathComponent("decks"), ext: ["json"]).compactMap { try? JSONDecoder().decode(Deck.self, from: Data(contentsOf: $0)) },
+                                fixes: (try? LabelFix.load(fixesURL)) ?? [])
+        let new = PackDiff.Side(manifest: preview.manifest, commands: preview.commands, decks: preview.decks, fixes: preview.fixes)
+        let refs = PackDiff.References(triggers: library.triggers,
+                                       decks: library.decks.values.filter { !inPack($0.layer) }.map(\.value),
+                                       myPresetCommands: Array(library.myPresets.keys))
+        return PackDiff.compare(installed: old, update: new, references: refs)
     }
 
     /// Copies a previewed pack into the library. Replaces an older copy of the same pack.

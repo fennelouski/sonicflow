@@ -71,6 +71,34 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(b.engine.labelFixes().map(\.from), ["Bounce or Join"])
     }
 
+    func testUpdatePreviewShowsWhatChanges() async throws {
+        let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        let first = try await PackIO.preview(packs.appendingPathComponent("logic-pro-starter"), library: w.library)
+        XCTAssertNil(first.diff, "nothing installed yet, so nothing to compare")
+        try PackIO.install(first, into: w.library)
+
+        // A new version without one command, and a trigger of the user's that runs it.
+        let next = try tempDir().appendingPathComponent("logic-pro-starter")
+        try FileManager.default.copyItem(at: packs.appendingPathComponent("logic-pro-starter"), to: next)
+        let gone = try XCTUnwrap(Library.files(in: next.appendingPathComponent("commands"), ext: ["json", "js"]).first)
+        let goneCommand = try CommandFile.load(gone)
+        try FileManager.default.removeItem(at: gone)
+        var m = first.manifest
+        m.version = "9.0.0"
+        m.changes = [PackManifest.Change(version: "9.0.0", notes: ["Removed one."])] + (m.changes ?? [])
+        try JSONEncoder().encode(m).write(to: next.appendingPathComponent("pack.json"))
+        try w.library.saveTriggers([Trigger(input: .hotkey(KeyChord("f9")), commandID: goneCommand.id)])
+
+        let update = try await PackIO.preview(next, library: w.library)
+        let d = try XCTUnwrap(update.diff)
+        XCTAssertEqual(d.fromVersion, first.manifest.version)
+        XCTAssertEqual(d.removed.map(\.id), [goneCommand.id])
+        XCTAssertTrue(d.added.isEmpty && d.changed.isEmpty, "\(d.lines)")
+        XCTAssertEqual(d.notes.map(\.version), ["9.0.0"])
+        XCTAssertEqual(d.brokenReferences, ["Trigger F9 runs \(goneCommand.name), which this update removes."])
+    }
+
     func testBundledPacksLoadAndLint() async throws {
         let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
         let w = try Workspace(root: tempDir(), host: NullHost())

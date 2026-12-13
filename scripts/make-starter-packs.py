@@ -389,16 +389,31 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
 write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.6.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
+      "changes": [
+        {"version": "1.6.0", "date": "2026-12-13", "notes": [
+          "Bypass insert 1 to 10 on the selected track, with a preset for each.",
+          "Go to memory location: presets for 1 to 9, or type any number.",
+          "Invert clip polarity through AudioSuite."]},
+        {"version": "1.5.0", "date": "2026-12-13", "notes": [
+          "Clip gain up and down, also on a Stream Deck + dial in place of Undo (still a key).",
+          "Reverse clip and Normalize clip through AudioSuite."]},
+        {"version": "1.4.0", "date": "2026-12-13", "notes": [
+          "Insert EQ3 and Insert Dyn3 compressor put the plug-in on the first free insert of the selected track.",
+          "Plug-in menus spelled \"plug-in\" work in Pro Tools before 2024.10."]},
+        {"version": "1.3.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Pro Tools shows when it comes forward."]}],
       # Like SoundFlow's default keys: 1-0 open inserts 1-10 on the selected track. Off until turned on in Triggers.
       "shortcuts": [{"key": str(n % 10), "commandID": f"pt-open-insert-{n}", "window": "Edit: *"} for n in range(1, 11)]},
       pro_tools, decks, pt_fixes)
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
-      "tags": ["files", "archiving", "any-daw"]}, utilities)
+      "tags": ["files", "archiving", "any-daw"],
+      "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
 write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.1.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
-      "permissions": [], "tags": ["tracking", "editing", "bounce"]}, logic, logic_decks, logic_fixes)
+      "permissions": [], "tags": ["tracking", "editing", "bounce"],
+      "changes": [{"version": "1.1.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Logic Pro shows when it comes forward."]}]}, logic, logic_decks, logic_fixes)
 write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.1.0",
       "author": "SonicFlow", "description": "Arrangement, editing and export commands for Ableton Live 12, using its default shortcuts.",
-      "permissions": [], "tags": ["arrangement", "editing", "export"]}, live, live_decks)
+      "permissions": [], "tags": ["arrangement", "editing", "export"],
+      "changes": [{"version": "1.1.0", "date": "2026-12-13", "notes": ["The Arrange deck is what Live shows when it comes forward."]}]}, live, live_decks)
 print("ok")

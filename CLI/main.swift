@@ -24,6 +24,8 @@ Commands:
                              --osc-port also listens for OSC triggers.
   themes                     List themes and contrast warnings
   pack-import <file>         Install a pack. Shows what it contains and the permissions it uses.
+  pack-diff <file or folder> Show what installing this pack would change against the copy installed,
+                             including your triggers, decks and presets that use commands it removes
   pack-export <file> --id ID --name NAME [--deck ID ...] [--command ID ...]
                              Write a pack with these decks and commands (and what they use)
   import-applescript <file> [--name NAME]
@@ -175,6 +177,12 @@ case "lint":
                     if !ids.contains(s.commandID) { print("\(m.id) pack.json: shortcut \(i + 1) runs \(s.commandID), which isn't in the pack."); problems += 1 }
                 }
                 for t in PackIndex.tagProblems(m.tags) { print("\(m.id) pack.json: \(t)"); problems += 1 }
+                if let changes = m.changes, !changes.contains(where: { $0.version == m.version }) {
+                    print("\(m.id) pack.json: version is \(m.version) but changes has no entry for it. Say what's new, so people see it before they update."); problems += 1
+                }
+                for (i, c) in (m.changes ?? []).enumerated() where c.notes.isEmpty || c.notes.contains(where: { $0.trimmingCharacters(in: .whitespaces).isEmpty }) {
+                    print("\(m.id) pack.json: changes entry \(i + 1) (\(c.version)) has an empty note."); problems += 1
+                }
             } catch {
                 print("\(f.path): \(error.localizedDescription)"); problems += 1
             }
@@ -310,6 +318,13 @@ case "themes":
         for w in warnings { print("    \(w.message)") }
     }
 
+case "pack-diff":
+    guard let file = args.first else { fail("Name a pack file or folder.") }
+    let p: PackIO.Preview = blocking { try await PackIO.preview(URL(fileURLWithPath: file), library: library) }
+    guard let d = p.diff else { print("\(p.manifest.name) isn't installed, so everything in it is new: \(p.commands.count) commands, \(p.decks.count) decks."); exit(0) }
+    print(p.manifest.name)
+    d.lines.forEach { print($0) }
+
 case "pack-import":
     guard let file = args.first else { fail("Name a pack file.") }
     let sem = DispatchSemaphore(value: 0)
@@ -325,7 +340,7 @@ case "pack-import":
     print("\(p.manifest.name) \(p.manifest.version): \(p.commands.count) commands, \(p.decks.count) decks")
     if !p.permissions.isEmpty { print("Uses: \(p.permissions.sorted().joined(separator: ", ")). Those commands ask for review before their first run.") }
     for w in p.warnings { print("Warning: \(w)") }
-    if !p.updates.isEmpty { print("Updates \(p.updates.count) installed commands.") }
+    if let d = p.diff { d.lines.forEach { print($0) } } else if !p.updates.isEmpty { print("Updates \(p.updates.count) installed commands.") }
     do { try PackIO.install(p, into: library) } catch { fail("Couldn't install: \(error)") }
     print("Installed.")
 
@@ -402,6 +417,7 @@ case "packs", "pack-get":
         print("\(p.manifest.name) \(p.manifest.version): \(p.commands.count) commands, \(p.decks.count) decks. The download matches the index.")
         if !p.permissions.isEmpty { print("Uses: \(p.permissions.sorted().joined(separator: ", ")). Those commands ask for review before their first run.") }
         for w in p.warnings { print("Warning: \(w)") }
+        p.diff?.lines.forEach { print($0) }
         do { try PackIO.install(p, into: library) } catch { fail("Couldn't install: \(error)") }
         print("Installed.")
     }

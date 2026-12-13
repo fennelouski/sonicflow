@@ -23,13 +23,18 @@ my-pack/
   "author": "Your name",
   "description": "What it's for.",
   "permissions": ["shell"],
-  "tags": ["mixing", "stream-deck"]
+  "tags": ["mixing", "stream-deck"],
+  "changes": [
+    { "version": "1.0.0", "date": "2026-12-13", "notes": ["First version."] }
+  ]
 }
 ```
 
 `permissions` lists what the pack's commands use: `shell`, `appleScript`, `network`. The app works these out from the commands themselves and warns when the manifest leaves one out. Commands that use them are reviewed once before their first run, and again whenever they change.
 
 `tags` (optional) are up to 8 lowercase words, such as `mixing`, `post` or `any-daw`. Browse packs shows the index's tags as filters, and searching matches them too. `sonicflow-cli lint` checks their form.
+
+`changes` (optional) says what's new in each version, newest first. Once a pack has it, `sonicflow-cli lint` expects an entry for the current `version`, so an update always says what it brings. The pack index carries the current version's notes, and the website's packs page shows them.
 
 `shortcuts` (optional) suggests keyboard shortcuts for the pack's commands, in the pack's app or in its windows named `window`:
 
@@ -100,6 +105,8 @@ sonicflow-cli pack-get my-pack --index https://example.com/packs/index.json
 SonicFlow only reads indexes over HTTPS, from a file on your Mac, or over plain HTTP from your own Mac (`http://localhost`, for testing). Browse packs starts with the SonicFlow website's index, which lists the starter packs. Change the address to use another.
 
 ## Updating
+
+Before anything is installed, the pack review compares the new version with the installed one: the pack's notes since your version, commands added, changed, renamed and removed, decks, permissions it newly uses and new renamed labels. It also lists your own things that would point at a command the update removes, such as a trigger, a key on one of your decks or your presets for it, so you can move them first. From a terminal, `sonicflow-cli pack-diff <file or folder>` prints the same.
 
 Ship a new version with the same `id` and a higher `version`. Installing it replaces the pack's commands; people's personal copies are untouched. Browse packs shows **Update** when an index has a higher version than the one installed.
 
