@@ -349,7 +349,7 @@ export function build() {
     FREE_ANSWER: openSource ? 'The source is open, so you can read it and build it yourself.'
       : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),
-    META: meta('index.html', `${appName}: studio automation you own`, `Macros, decks and control surfaces for your DAW and every other Mac app. ${openSource ? 'Free and open source.' : 'Free.'}`),
+    META: meta('index.html', `${appName}: studio automation you own`, `Macros and button decks, on Stream Deck and phones, for your DAW and every other Mac app. ${openSource ? 'Free and open source.' : 'Free.'}`),
     DOWNLOAD_DETAILS: esc([`Version ${version}`, 'macOS 14 or later', config.notarized ? 'Signed and notarized by Apple' : ''].filter(Boolean).join(' · ')),
   });
   fs.writeFileSync(path.join(out, 'index.html'), index);
