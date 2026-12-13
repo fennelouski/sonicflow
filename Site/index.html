@@ -19,23 +19,26 @@
 <h1 style="font-size:60px;line-height:1.02;letter-spacing:-.02em">Studio automation you own.</h1>
 <p class="s" style="font-size:19px;max-width:500px">Macros, decks and control surfaces for Pro Tools, Logic Pro, Ableton Live and other Mac apps. No subscription. No account. Works offline.</p>
 {{STATUS}}
-<div class="w" id="download"><a class="b p" href="{{DOWNLOAD_HREF}}" style="min-height:52px;font-size:16px">{{DOWNLOAD_LABEL}}</a><!--if:project--><a class="b" href="{{PROJECT_URL}}" style="min-height:52px;font-size:16px">View on GitHub</a><!--/if--></div>
+<div class="w" id="download"><a class="b p" href="{{DOWNLOAD_HREF}}" style="min-height:52px;font-size:16px">{{DOWNLOAD_LABEL}}</a><a class="b" href="check.html" style="min-height:52px;font-size:16px">Check a SoundFlow script</a><!--if:project--><a class="b" href="{{PROJECT_URL}}" style="min-height:52px;font-size:16px">View on GitHub</a><!--/if--></div>
 <p class="m">{{DOWNLOAD_DETAILS}}</p>
 </div>
-<div aria-hidden="true" style="flex:1 1 420px;background:#1B1D20;border:1px solid #33373D;border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+<figure style="flex:1 1 420px;margin:0;display:flex;flex-direction:column;gap:8px">
+<div aria-hidden="true" style="background:#1B1D20;border:1px solid #33373D;border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
 <div class="key" style="background:#F2A93B;border-color:#F2A93B;color:#141517;font-weight:600">Print mix</div>
-<div class="key">Stems</div>
-<div class="key">New track</div>
-<div class="key">Route</div>
-<div class="key">Color</div>
+<div class="key">Print stems</div>
+<div class="key">Alt versions</div>
+<div class="key">Route to bus</div>
+<div class="key">Color palette</div>
+<div class="key">Add send</div>
 <div class="key" style="border-color:#4FD1B5;color:#4FD1B5">Loop on</div>
-<div class="key">Send to RX</div>
+<div class="key">Click off</div>
 <div class="key">Marker</div>
+<div class="key">Send to RX</div>
 <div class="key">Save copy</div>
-<div class="key">Upload</div>
-<div class="key">Session</div>
-<div class="key" style="border-color:#FF9B8C;color:#FF9B8C">Play / stop</div>
+<div class="key">Play or stop</div>
 </div>
+<figcaption class="s" style="font-size:13px">The Mixing deck from the Pro Tools starter pack. <a href="packs.html">See every command</a>.</figcaption>
+</figure>
 </section>
 
 <section style="border-top:1px solid #33373D;border-bottom:1px solid #33373D;background:#1B1D20" aria-label="Promises">
@@ -45,15 +48,16 @@
 </section>
 
 <section id="features" class="k wrap" style="padding:72px 24px">
-<div class="k" style="gap:8px;margin-bottom:12px"><div class="m">What it does</div><h2 class="big">One button for the boring parts</h2></div>
+<div class="k" style="gap:8px;margin-bottom:12px"><div class="m">What it does</div><h2 class="big">One key for the jobs you repeat</h2></div>
 <div class="w" style="gap:16px">
 <div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Build macros without code</h3><p class="s">Drag actions into a list, and point at the button or menu you want on screen.</p></div>
 <div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Control any Mac app</h3><p class="s">Clicks menus, buttons and fields in your DAW and other Mac apps through macOS Accessibility. Plug-ins that draw their own controls can only be reached by screen position, which is less reliable.</p></div>
 <div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Trigger from anything</h3><p class="s">Keyboard, Stream Deck, MIDI, OSC, a phone, a finished bounce landing in a folder, or a time of night.</p></div>
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Decks that follow you</h3><p class="s">Decks change with the app in front. A key lights while its command runs, or when a script sets a state.</p></div>
+<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Decks that follow you</h3><p class="s">Decks change with the app and window in front. Keys show an icon or emoji, open sub-decks with a Back key, light while their command runs, and turn red when it fails.</p></div>
 <div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Script when you want to</h3><p class="s">Full JavaScript, plus your AppleScripts, imported as steps or kept whole.</p></div>
 <div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Know why it failed</h3><p class="s">Every run is logged step by step, with a plain message when something breaks, and a screenshot if you allow Screen Recording. After a DAW update, one check looks for every menu item and control your commands use, without clicking anything, and lists the ones it can't find.</p></div>
 </div>
+<div class="c k" style="padding:22px;gap:8px;margin-top:16px;border-left:3px solid #F2A93B"><h3 style="font-size:16px;font-weight:600">In the Pro Tools starter pack</h3><p class="s">{{PT_COUNT}}: print the mix and stems, alt versions, new tracks and auxes, sends and routing, open inserts 1 to 10 on the selected track, mute, solo and record on selected tracks, clip edits, markers, loop and click, zoom and nudge. Decks for tracking, editing, mixing, delivery, inserts and the Stream Deck&nbsp;+. Not yet run against a real Pro Tools. <a href="packs.html">See every command</a>.</p></div>
 </section>
 
 <section style="background:#1B1D20;border-top:1px solid #33373D;border-bottom:1px solid #33373D">
@@ -78,6 +82,8 @@
 <tr><th scope="row">Internet</th><td>Must be online when you open it; offline mode is read-only. Their Facility edition works offline</td><td>Not needed</td></tr>
 <tr><th scope="row">Price</th><td>Free plan, which in Pro Tools 2025.10 and later runs its 1,700+ Pro Tools commands from your own keys, MIDI and OSC. Paid plans $10 to $20 a month plus VAT, with a 30-day free trial</td><td>Free</td></tr>
 <tr><th scope="row">Stream Deck and phones</th><td>iOS and Android app; see SoundFlow's plans for which tier</td><td>Included; phones use a browser page on your Wi-Fi</td></tr>
+<tr><th scope="row">One command, many presets</th><td>Command templates with presets; triggers go on presets</td><td>Presets on any macro or script; triggers on the command or any preset</td></tr>
+<tr><th scope="row">Touch surface designer</th><td>Free-layout designer for iOS and Android; needs Pro</td><td>Your decks on a browser page; no free-layout designer yet</td></tr>
 <tr><th scope="row">Your own macros and scripts</th><td>See SoundFlow's plans for which tier</td><td>Included</td></tr>
 <tr><th scope="row">Team sharing</th><td>Business plan</td><td>Included, through a shared folder or git</td></tr>
 <tr><th scope="row">Ready-made commands</th><td>1,700+ Pro Tools macros, 1,400+ Logic Pro and 900+ Sibelius commands, plus a store</td><td>{{PACK_COUNTS}}; not yet run against real DAWs</td></tr>

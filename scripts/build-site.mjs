@@ -126,7 +126,7 @@ function header(rootPrefix, current) {
     `<a class="navlink" href="${href}"${current === key ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<header style="border-bottom:1px solid #33373D"><div class="f wrap" style="padding:14px 24px;flex-wrap:wrap">
 <a href="${rootPrefix}index.html" class="g navlink" style="font-size:17px;font-weight:700;min-width:140px">${esc(appName)}</a>
-<nav class="w" aria-label="Site" style="gap:20px;align-items:center">${link(rootPrefix + 'index.html#features', 'Features')}${link(rootPrefix + 'index.html#switch', 'Switching')}${link(rootPrefix + 'index.html#faq', 'FAQ')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${current === 'home' ? '#download' : (stage === 'released' ? download.href : rootPrefix + download.href)}">${download.nav}</a></nav>
+<nav class="w" aria-label="Site" style="gap:20px;align-items:center">${link(rootPrefix + 'index.html#features', 'Features')}${link(rootPrefix + 'packs.html', 'Packs', 'packs')}${link(rootPrefix + 'index.html#switch', 'Switching')}${link(rootPrefix + 'index.html#faq', 'FAQ')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${current === 'home' ? '#download' : (stage === 'released' ? download.href : rootPrefix + download.href)}">${download.nav}</a></nav>
 </div></header>`;
 }
 
@@ -208,6 +208,11 @@ const packIndex = fs.existsSync(path.join(packIndexDir, 'index.json')) ? JSON.pa
 
 /// "About 100: 47 Pro Tools, 28 Logic Pro, 22 Ableton Live", counted from the starter packs.
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function commandCount(packID) {
+  const dir = path.join(root, 'Packs', packID, 'commands');
+  return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(json|js)$/.test(f)).length : 0;
+}
 
 function packCounts() {
   const dir = path.join(root, 'Packs');
@@ -331,10 +336,11 @@ export function build() {
     CTA_TEXT: {
       released: 'Download it, pick your DAW, and run your first command in a few minutes.',
       source: 'Build it from source with Xcode, pick your DAW, and run your first command.',
-      prerelease: "It isn't released yet. The changelog shows what's built so far.",
+      prerelease: 'It hasn\'t run on a Mac yet. Read <a href="changelog.html">what\'s built</a>, browse <a href="packs.html">the packs</a>, or <a href="check.html">check a SoundFlow script</a> now.',
     }[stage],
     PACK_COUNTS: packCounts(),
-    CTA_TITLE: stage === 'released' ? 'Get your evenings back' : 'Coming soon',
+    PT_COUNT: `${commandCount('pro-tools-starter')} commands`,
+    CTA_TITLE: stage === 'released' ? 'Get your evenings back' : 'Not released yet',
     SOURCE_ROW: openSource ? `Open, ${esc(config.license)} license` : 'To be published at release; license not chosen yet',
     FREE_SHORT: openSource ? 'Free and open source.' : 'Free.',
     EYEBROW: openSource ? 'Free and open source for macOS' : (stage === 'released' ? 'Free for macOS' : 'Free for macOS · pre-release'),
