@@ -13,7 +13,7 @@ function run(source, results = {}, input = {}) {
     return { ok: true, value: r === undefined ? true : r };
   };
   const sandbox = {
-    __native: (action, params) => Promise.resolve(JSON.stringify(answer(action, JSON.parse(params)).value)),
+    __native: (action, params) => { const p = JSON.parse(params); calls.push({ action, ...p }); return Promise.resolve(JSON.stringify(answer(action, p).value)); },
     __nativeSync: (action, params) => { const p = JSON.parse(params); calls.push({ action, ...p }); return JSON.stringify(answer(action, p)); },
     __log: (level, m) => logs.push(`${level}: ${m}`),
     __getVar: () => '', __setVar: () => {},
@@ -160,6 +160,15 @@ function run(source, results = {}, input = {}) {
   r = await run(insert3, { 'ui.list': lists });
   assert.deepStrictEqual(r.calls.pop().target, { role: 'button', label: 'Insert Assignment C', window: edit, within: 'Lead Vox - * Track' });
   await assert.rejects(run(insert3, { 'ui.list': [] }), /Select a track first/);
+  // Bypass insert Command-clicks the slot; memory locations type period, the digits and period on the keypad.
+  const packScript = (id) => fs.readFileSync(path.join(__dirname, `../../Packs/pro-tools-starter/commands/${id}.js`), 'utf8').replace(/^\/\* @command[\s\S]*?\*\/\n/, '');
+  r = await run(packScript('pt-bypass-insert'), { 'ui.list': lists }, { insert: 7 });
+  assert.deepStrictEqual(r.calls.pop(), { action: 'ui.click', app: pt, target: { role: 'button', label: 'Insert Assignment G', window: edit, within: 'Lead Vox - * Track' }, mouse: true, modifiers: 'cmd' });
+  await assert.rejects(run(packScript('pt-bypass-insert'), { 'ui.list': lists }, { insert: 11 }), /from 1 to 10/);
+  r = await run(packScript('pt-memory-location'), {}, { location: 12 });
+  assert.deepStrictEqual(r.calls.map((c) => c.key), ['num.', 'num1', 'num2', 'num.']);
+  assert(r.calls.every((c) => c.action === 'keys.press' && c.app === pt));
+  await assert.rejects(run(packScript('pt-memory-location'), {}, { location: 'intro' }), /is a number/);
   // Insert EQ3 finds the first unassigned slot, tries the mono plug-in, then the stereo one.
   const eq3 = fs.readFileSync(path.join(__dirname, '../../Packs/pro-tools-starter/commands/pt-insert-eq3.js'), 'utf8').replace(/^\/\* @command[\s\S]*?\*\/\n/, '');
   r = await run(eq3, {

@@ -156,6 +156,7 @@ def audiosuite(id, name, category, plugin, desc):
 pro_tools += [
     audiosuite("pt-as-reverse", "Reverse clip", "Other", "Reverse", "Reverses the selected audio with AudioSuite Reverse."),
     audiosuite("pt-as-normalize", "Normalize clip", "Other", "Normalize", "Normalizes the selected audio with AudioSuite Normalize, using its last settings."),
+    audiosuite("pt-as-invert", "Invert clip polarity", "Other", "Invert", "Flips the polarity of the selected audio with AudioSuite Invert."),
 ]
 
 # Open insert 1-10 on the selected track, like SoundFlow's default 1-0 keys. A script, because it needs the
@@ -191,6 +192,34 @@ for pid, name, category, plugin in [("pt-insert-eq3", "Insert EQ3", "EQ", "EQ3 7
     pro_tools.append(cmd(pid, name, [], tags=["mixing"],
         desc=f"Puts {plugin} on the first free insert, A to E, of the selected track. The track must be on screen with Inserts A-E shown in the Edit window.",
         script=insert_script(category, plugin)))
+
+# Bypass insert 1-10 on the selected track: Command-click on an insert toggles its bypass.
+pro_tools.append(cmd("pt-bypass-insert", "Bypass insert", [], tags=["mixing"],
+    desc="Turns bypass on or off for an insert, 1 to 10, on the selected track. The track must be on screen with that insert's row (A-E or F-J) shown in the Edit window.",
+    inputs=[{"key": "insert", "type": "number", "prompt": "Insert (1 to 10)", "default": 1}],
+    presets=[{"id": str(n), "name": f"Insert {n}", "inputs": {"insert": n}} for n in range(1, 11)],
+    script="""
+const n = Number(input.insert);
+if (!(n >= 1 && n <= 10)) throw new Error("Choose an insert from 1 to 10.");
+const slot = "ABCDEFGHIJ"[n - 1];
+const track = sf.ui.proTools.selectedTrack;
+if (!track) throw new Error("Select a track first.");
+track.buttons.whoseTitle.is("Insert Assignment " + slot).first.mouseClickElement({ isCommand: true });
+"""))
+
+# Memory locations: period, the number and period on the numeric keypad recall one.
+pro_tools.append(cmd("pt-memory-location", "Go to memory location", [], tags=["editing", "mixing"],
+    desc="Recalls a memory location by number, as typing period, the number and period on the numeric keypad does.",
+    inputs=[{"key": "location", "type": "number", "prompt": "Memory location number", "default": 1}],
+    presets=[{"id": str(n), "name": f"Location {n}", "inputs": {"location": n}} for n in range(1, 10)],
+    script="""
+const n = String(input.location).trim();
+if (!/^[0-9]{1,5}$/.test(n)) throw new Error("A memory location is a number, such as 3.");
+const pt = app("com.avid.ProTools");
+await pt.press("num.");
+for (const digit of n) await pt.press("num" + digit);
+await pt.press("num.");
+"""))
 
 pt_fixes = [{"app": PT, "versions": "<2024.10", "from": f"{w}plugin", "to": f"{w}plug-in",
              "note": "Pro Tools before 2024.10 spells it plug-in"} for w in ["", "multichannel ", "multi-mono "]]
@@ -357,7 +386,7 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.5.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.6.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       # Like SoundFlow's default keys: 1-0 open inserts 1-10 on the selected track. Off until turned on in Triggers.
       "shortcuts": [{"key": str(n % 10), "commandID": f"pt-open-insert-{n}", "window": "Edit: *"} for n in range(1, 11)]},

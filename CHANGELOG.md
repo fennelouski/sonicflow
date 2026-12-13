@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pro Tools starter 1.6.0: Bypass insert (1 to 10 on the selected track, with a preset for each), Go to memory location (presets for 1 to 9, or any number), and Invert clip polarity through AudioSuite.
 - The script editor suggests what can come next as you type, from the script API's type definitions: after `keys.`, `app("…").`, `.window("…").`, a control or `input.`, or with Esc. The signature and description of what you're typing show under the script.
 - Website: an overnight-jobs card, macro-to-script on the scripting card, and the comparison lists the SoundFlow pages it was checked against and when.
 - The script editor has an Insert menu of common lines (and a line that clicks the control under the pointer), and a console showing each step of the last run, what `log()` wrote and the error, with Stop while it runs.
