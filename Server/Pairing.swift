@@ -8,6 +8,10 @@ public struct PairedDevice: Codable, Hashable, Sendable, Identifiable {
     public var tokenHash: String
     public var pairedAt: Date
     public var lastSeen: Date?
+
+    public init(id: String, name: String, tokenHash: String, pairedAt: Date, lastSeen: Date? = nil) {
+        self.id = id; self.name = name; self.tokenHash = tokenHash; self.pairedAt = pairedAt; self.lastSeen = lastSeen
+    }
 }
 
 /// A new device scans a QR code and gets a token. Unpaired devices get nothing.

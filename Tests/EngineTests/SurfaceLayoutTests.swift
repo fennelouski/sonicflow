@@ -1,0 +1,121 @@
+import XCTest
+@testable import Engine
+
+final class SurfaceLayoutTests: XCTestCase {
+    func testOldSurfaceFilesStillRead() throws {
+        let json = #"{"id":"s1","name":"Old","deckIDs":["d1"],"showTransport":false,"showMixer":true}"#
+        let s = try JSONDecoder().decode(Surface.self, from: Data(json.utf8))
+        XCTAssertEqual(s.device, .phone)
+        XCTAssertTrue(s.items.isEmpty)
+        XCTAssertFalse(s.hasLayout)
+        XCTAssertFalse(s.showTransport)
+        let bare = try JSONDecoder().decode(Surface.self, from: Data(#"{"id":"s2","name":"Bare"}"#.utf8))
+        XCTAssertEqual(bare.deckIDs, [])
+    }
+
+    func testAddingPlacesItemsWithoutOverlap() {
+        var s = Surface(name: "Mix")
+        let a = s.add(.button, label: "Play", commandID: "play")
+        let b = s.add(.button, label: "Stop", commandID: "stop")
+        let f = s.add(.fader, label: "Volume", commandID: "vol")
+        let items = [a, b, f].compactMap { s.item($0) }
+        XCTAssertEqual(items.count, 3)
+        for (i, x) in items.enumerated() { for y in items[(i + 1)...] { XCTAssertFalse(x.overlaps(y), "\(x.label) overlaps \(y.label)") } }
+        for it in items { XCTAssertEqual(it.x % Surface.grid, 0); XCTAssertEqual(it.y % Surface.grid, 0) }
+        XCTAssertTrue(s.problems(commandExists: { _ in true }).isEmpty, "\(s.problems(commandExists: { _ in true }))")
+    }
+
+    func testMovingSnapsAndStaysOnScreen() {
+        var s = Surface(name: "T")
+        let id = s.add(.button, label: "A", commandID: "a")
+        s.move(id, x: 101, y: 13)
+        XCTAssertEqual(s.item(id)?.x, 104)
+        XCTAssertEqual(s.item(id)?.y, 16)
+        s.move(id, x: 5000, y: -40)
+        XCTAssertEqual(s.item(id)?.maxX, s.size.width)
+        XCTAssertEqual(s.item(id)?.y, 0)
+    }
+
+    func testMovingAGroupBringsWhatsInside() {
+        var s = Surface(name: "T")
+        s.items = [
+            SurfaceItem(id: "g", kind: .group, x: 16, y: 16, width: 200, height: 200, label: "Transport"),
+            SurfaceItem(id: "in", kind: .button, x: 32, y: 48, width: 64, height: 64, label: "Play", commandID: "p"),
+            SurfaceItem(id: "out", kind: .button, x: 300, y: 48, width: 64, height: 64, label: "Stop", commandID: "s"),
+        ]
+        s.move("g", x: 16, y: 256)
+        XCTAssertEqual(s.item("g")?.y, 256)
+        XCTAssertEqual(s.item("in")?.y, 288)
+        XCTAssertEqual(s.item("out")?.y, 48)
+        XCTAssertEqual(s.drawOrder.first?.id, "g")
+    }
+
+    func testResizeKeepsATouchTarget() {
+        var s = Surface(name: "T")
+        let id = s.add(.fader, label: "F", commandID: "f")
+        s.resize(id, width: 10, height: 20)
+        XCTAssertEqual(s.item(id)?.width, 48)
+        XCTAssertEqual(s.item(id)?.height, 96)
+        s.resize(id, width: 9000, height: 9000)
+        XCTAssertEqual(s.item(id)?.maxX, s.size.width)
+        XCTAssertEqual(s.item(id)?.maxY, s.size.height)
+    }
+
+    func testChangingDeviceScalesTheLayoutOnScreen() {
+        var s = Surface(name: "T", device: .phone)
+        s.items = [SurfaceItem(id: "b", kind: .button, x: 296, y: 624, width: 88, height: 88, label: "Corner", commandID: "c")]
+        s.changeDevice(to: .phoneLandscape)
+        let b = s.item("b")!
+        XCTAssertLessThanOrEqual(b.maxX, s.size.width)
+        XCTAssertLessThanOrEqual(b.maxY, s.size.height)
+        XCTAssertGreaterThanOrEqual(b.width, 48)
+        XCTAssertTrue(s.problems(commandExists: { _ in true }).isEmpty)
+    }
+
+    func testProblemsNameWhatIsWrong() {
+        var s = Surface(name: "T")
+        s.items = [
+            SurfaceItem(id: "a", kind: .button, x: 0, y: 0, width: 88, height: 88, label: "Rec", commandID: "missing"),
+            SurfaceItem(id: "b", kind: .button, x: 40, y: 40, width: 40, height: 40, label: "Tiny"),
+            SurfaceItem(id: "c", kind: .label, x: 380, y: 0, width: 100, height: 40, label: "Off"),
+        ]
+        let p = s.problems(commandExists: { $0 == "known" })
+        XCTAssertTrue(p.contains { $0.contains("\"Rec\" runs missing, which isn't in the library") }, "\(p)")
+        XCTAssertTrue(p.contains { $0.contains("\"Tiny\" doesn't run a command") })
+        XCTAssertTrue(p.contains { $0.contains("\"Tiny\" is smaller than 44 points") })
+        XCTAssertTrue(p.contains { $0.contains("\"Off\" is partly off the phone screen") })
+        XCTAssertTrue(p.contains { $0.contains("\"Rec\" overlaps \"Tiny\"") })
+    }
+
+    func testADeckBecomesAStartingLayout() {
+        let deck = Deck(id: "d", name: "Edit", rows: 2, columns: 3, buttons: [
+            DeckButton(position: 0, label: "Cut", commandID: "cut", color: "#333333"),
+            DeckButton(position: 4, label: "Paste", commandID: "paste"),
+        ])
+        let s = Surface.fromDeck(deck)
+        XCTAssertEqual(s.items.filter { $0.kind == .button }.map(\.label), ["Cut", "Paste"])
+        XCTAssertEqual(s.items.first?.kind, .label)
+        XCTAssertTrue(s.problems(commandExists: { _ in true }).isEmpty, "\(s.problems(commandExists: { _ in true }))")
+        let cut = s.item(s.items[1].id)!, paste = s.item(s.items[2].id)!
+        XCTAssertEqual(paste.y > cut.y, true)
+        XCTAssertEqual(paste.x > cut.x, true)
+    }
+
+    func testFaderInputs() {
+        XCTAssertEqual(SurfaceItem.faderInputs(0.5)["surfaceValue127"], .number(64))
+        XCTAssertEqual(SurfaceItem.faderInputs(2)["surfaceValue"], .number(1))
+        XCTAssertEqual(SurfaceItem.faderInputs(0.12345)["surfaceValue"], .number(0.123))
+    }
+
+    func testLatestValueGateRunsTheFirstAndTheLast() {
+        let gate = LatestValueGate<Double>(window: 0.1)
+        let t0 = Date()
+        XCTAssertEqual(gate.submit("f", 0.1, now: t0), .runNow)
+        guard case .wait = gate.submit("f", 0.2, now: t0.addingTimeInterval(0.01)) else { return XCTFail("should wait") }
+        XCTAssertEqual(gate.submit("f", 0.3, now: t0.addingTimeInterval(0.02)), .merged)
+        XCTAssertEqual(gate.flush("f", now: t0.addingTimeInterval(0.1)), 0.3)
+        XCTAssertNil(gate.flush("f"))
+        XCTAssertEqual(gate.submit("other", 1, now: t0), .runNow)
+        XCTAssertEqual(gate.submit("f", 0.4, now: t0.addingTimeInterval(0.5)), .runNow)
+    }
+}

@@ -320,6 +320,17 @@ public final class Library {
         reload()
     }
 
+    public func deleteSurface(_ id: String) throws {
+        guard let item = surfaces[id] else { return }
+        try snapshot(item.url, layer: item.layer)
+        try FileManager.default.removeItem(at: item.url)
+        logChange(file: item.url.lastPathComponent, layer: item.layer, action: "delete")
+        reload()
+    }
+
+    /// Surfaces by name, for the designer's list.
+    public var sortedSurfaces: [Surface] { surfaces.values.map(\.value).sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending } }
+
     public func deleteDeck(_ id: String) throws {
         guard let item = decks[id] else { return }
         try snapshot(item.url, layer: item.layer)

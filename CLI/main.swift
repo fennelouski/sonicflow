@@ -227,6 +227,20 @@ case "lint":
             }
             continue
         }
+        if f.deletingLastPathComponent().lastPathComponent == "surfaces" {
+            do {
+                let s = try JSONDecoder().decode(Surface.self, from: Data(contentsOf: f))
+                // Commands in the same pack or library folder, or anywhere in the library.
+                let dir = f.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("commands")
+                let local = Set(((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).compactMap { try? CommandFile.load($0).id })
+                for p in s.problems(commandExists: { local.contains($0) || library.command($0) != nil }) {
+                    print("\(f.lastPathComponent): \(p)"); problems += 1
+                }
+            } catch {
+                print("\(f.lastPathComponent): this surface can't be read: \(error.localizedDescription)"); problems += 1
+            }
+            continue
+        }
         do {
             let c = try CommandFile.load(f)
             var seenPresets = Set<String>()

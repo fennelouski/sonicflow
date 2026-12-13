@@ -466,12 +466,34 @@ public struct Surface: Codable, Identifiable, Hashable, Sendable {
     public var schemaVersion: Int = 1
     public var id: String
     public var name: String
+    /// Decks shown as tabs when the surface has no free layout.
     public var deckIDs: [String]
     public var showTransport: Bool
     public var showMixer: Bool
+    /// The screen the layout is drawn for. Phones scale it to fit, so a phone layout also works on a bigger phone.
+    public var device: SurfaceDevice
+    /// Buttons, faders, labels and groups, placed freely in points of the device's screen. See SurfaceLayout.swift.
+    public var items: [SurfaceItem]
 
-    public init(id: String = IDGenerator.make(), name: String, deckIDs: [String], showTransport: Bool = true, showMixer: Bool = true) {
+    public init(id: String = IDGenerator.make(), name: String, deckIDs: [String] = [], showTransport: Bool = true, showMixer: Bool = true,
+                device: SurfaceDevice = .phone, items: [SurfaceItem] = []) {
         self.id = id; self.name = name; self.deckIDs = deckIDs; self.showTransport = showTransport; self.showMixer = showMixer
+        self.device = device; self.items = items
+    }
+
+    enum CodingKeys: String, CodingKey { case schemaVersion, id, name, deckIDs, showTransport, showMixer, device, items }
+
+    /// Lenient, so a hand-written surface file needs only an id and a name.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        deckIDs = try c.decodeIfPresent([String].self, forKey: .deckIDs) ?? []
+        showTransport = try c.decodeIfPresent(Bool.self, forKey: .showTransport) ?? true
+        showMixer = try c.decodeIfPresent(Bool.self, forKey: .showMixer) ?? true
+        device = try c.decodeIfPresent(SurfaceDevice.self, forKey: .device) ?? .phone
+        items = try c.decodeIfPresent([SurfaceItem].self, forKey: .items) ?? []
     }
 }
 

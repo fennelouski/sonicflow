@@ -92,6 +92,14 @@ Triggers stay on each Mac, because hardware differs by room. The screen warns wh
 
 On **Connections**, press **Pair**. Scan the QR code with the phone's camera, or open the address shown on the same Wi-Fi and enter the code. The phone shows your decks, a search box and transport buttons. Pairing is per device and can be revoked at any time. The connection is encrypted with this Mac's own certificate; the browser warns about it the first time, and the Connections screen shows its fingerprint so you can check.
 
+### Designing a surface
+
+**Surfaces** lays out a page of your own for a phone or tablet. Choose a screen size (phone or tablet, upright or on its side), then add **Buttons**, **Faders**, **Labels** and **Groups**, or drag a command from the list onto the canvas to make a button for it. Drag an item to move it and its corner to resize it; everything snaps to an 8-point grid, arrow keys nudge, and moving a group moves what's inside it. Start blank, or **From a deck** to get its keys as buttons in the same grid.
+
+Buttons work like deck keys, state rules included. A fader runs its command as it moves, about 15 times a second, with `{{surfaceValue}}` (0 to 1) and `{{surfaceValue127}}` (0 to 127); the Mac remembers where it was left, so every phone shows the same position. Under the canvas the designer lists anything that needs fixing: a button with no command or a missing one, an item smaller than 44 points (too small for a finger), items that overlap or run off the screen. `sonicflow-cli lint` checks surface files the same way.
+
+Phones show each surface as a tab beside your decks and scale it to fit their screen. **Open on a device** shows a QR code that opens the surface directly, and pairs the phone too while a pairing code is showing.
+
 Other apps can run commands with OSC: send `/sonicflow/run <command id>` to the port set on Connections.
 
 ## Team and Sync

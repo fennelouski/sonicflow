@@ -101,6 +101,40 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(keys.first { $0.position == 1 }?.failed)
     }
 
+    func testDesignedSurfacesReachPhonesAndFadersRunTheirCommand() async throws {
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        _ = try w.library.save(Command(id: "level", name: "Level", steps: [Step(action: "state.set", ["key": "level", "value": "{{surfaceValue127}}"])]))
+        _ = try w.library.save(Command(id: "rec", name: "Rec", steps: [Step(action: "state.set", ["key": "pressed", "value": "yes"])]))
+        var s = Surface(id: "s", name: "Mix")
+        s.items = [
+            SurfaceItem(id: "g", kind: .group, x: 8, y: 8, width: 200, height: 300, label: "Strip"),
+            SurfaceItem(id: "f", kind: .fader, x: 16, y: 40, width: 72, height: 256, label: "Vol", commandID: "level"),
+            SurfaceItem(id: "b", kind: .button, x: 104, y: 40, width: 88, height: 88, label: "Rec", commandID: "rec",
+                        stateRules: [StateRule(key: "armed", equals: true, color: "#FF0000")]),
+        ]
+        _ = try w.library.save(s)
+        _ = try w.library.save(Surface(id: "tabs", name: "Tabs only", deckIDs: []))
+        w.reload()
+        w.engine.setState("armed", true)
+        var snap = w.snapshot()
+        XCTAssertEqual(snap.surfaces?.map(\.id), ["s"], "a surface without a layout stays as deck tabs")
+        let view = try XCTUnwrap(snap.surfaces?.first)
+        XCTAssertEqual(view.items.map(\.id), ["g", "f", "b"], "groups first, so they're drawn behind")
+        XCTAssertEqual(view.items.first { $0.id == "b" }?.color, "#FF0000")
+        XCTAssertEqual(view.items.first { $0.id == "b" }?.active, true)
+        XCTAssertEqual(view.width, SurfaceDevice.phone.size.width)
+
+        let phone = PairedDevice(id: "p", name: "iPhone", tokenHash: "", pairedAt: Date())
+        w.moveFader(surfaceID: "s", itemID: "f", value: 0.5, device: phone)
+        w.pressItem(surfaceID: "s", itemID: "b", device: phone)
+        w.moveFader(surfaceID: "s", itemID: "nope", value: 1, device: phone)
+        for _ in 0..<100 where w.engine.state["level"] == nil || w.engine.state["pressed"] == nil { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertEqual(w.engine.state["level"]?.doubleValue ?? w.engine.state["level"].flatMap { Double($0.stringValue ?? "") }, 64)
+        XCTAssertEqual(w.engine.state["pressed"]?.stringValue, "yes")
+        snap = w.snapshot()
+        XCTAssertEqual(snap.surfaces?.first?.items.first { $0.id == "f" }?.value, 0.5, "every phone sees the fader where it was left")
+    }
+
     func testUpdatePreviewShowsWhatChanges() async throws {
         let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
         let w = try Workspace(root: tempDir(), host: NullHost())

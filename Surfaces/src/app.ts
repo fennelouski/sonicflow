@@ -11,7 +11,14 @@ interface Snapshot {
   running: Running[]; transport: boolean; mixer: Channel[]; theme: Record<string, string>;
   /** data: URLs for icons the phone can't draw itself: SF Symbols and image files on the Mac. */
   icons?: Record<string, string>;
+  surfaces?: SurfaceView[];
 }
+interface LayoutItem {
+  id: string; kind: 'button' | 'fader' | 'label' | 'group'; x: number; y: number; width: number; height: number; label: string;
+  color?: string; textColor?: string; icon?: string; active?: boolean; failed?: boolean; value?: number;
+}
+/** A surface laid out in the Mac's surface designer, in points of the screen it was drawn for. */
+interface SurfaceView { id: string; name: string; width: number; height: number; items: LayoutItem[] }
 interface SearchHit { id: string; title: string; subtitle: string }
 type View = 'deck' | 'mixer' | 'search' | 'macs';
 
@@ -34,6 +41,10 @@ const state = {
   roomMenu: false,
   scanning: false,
   flashes: new Map<string, string>(),
+  /** A fader being dragged: snapshots wait until it's let go, so the drag isn't redrawn away. */
+  dragging: false,
+  heldSnapshot: null as Snapshot | null,
+  faders: new Map<string, number>(),
   settings: {
     awake: localStorage.getItem(KEYS.awake) !== 'false',
     haptic: localStorage.getItem(KEYS.haptic) !== 'false',
@@ -121,6 +132,7 @@ function onMessage(m: Record<string, any>): void {
     case 'runFinished':
       if (m.status === 'failed') toast(`${m.name}: ${m.message ?? 'stopped'}`, 'er');
       if (m.deckID !== undefined && m.position !== undefined) flash(`${m.deckID}:${m.position}`, m.status === 'failed' ? 'flash-er' : 'flash-ok');
+      if (m.surfaceID !== undefined && m.itemID !== undefined) flash(`${SURFACE}${m.surfaceID}:${m.itemID}`, m.status === 'failed' ? 'flash-er' : 'flash-ok');
       break;
     case 'showDeck':
       // A Show deck step on the Mac. Only decks this surface knows about.
@@ -138,10 +150,12 @@ function onMessage(m: Record<string, any>): void {
 
 function setSnapshot(s: Snapshot | undefined): void {
   if (!s) return;
+  if (state.dragging) { state.heldSnapshot = s; return; }
   state.snapshot = s;
   applyTheme(s.theme);
   const decks = s.decks;
-  if (!state.deckID || !decks.some((d) => d.id === state.deckID)) state.deckID = s.activeDeckID ?? decks.find((d) => !d.parentID)?.id ?? null;
+  const known = decks.some((d) => d.id === state.deckID) || (s.surfaces ?? []).some((v) => SURFACE + v.id === state.deckID);
+  if (!state.deckID || !known) state.deckID = s.activeDeckID ?? decks.find((d) => !d.parentID)?.id ?? (s.surfaces?.[0] ? SURFACE + s.surfaces[0].id : null);
   render();
 }
 
@@ -252,24 +266,24 @@ function statusTag(): HTMLElement {
   return state.connected ? h('span', { class: 't ok' }, 'Connected') : h('span', { class: 't er' }, 'Offline');
 }
 
+const SURFACE = 'surface:';
+
 function deckView(): HTMLElement[] {
   const s = state.snapshot!;
   const topDecks = s.decks.filter((d) => !d.parentID);
-  const deck = s.decks.find((d) => d.id === state.deckID) ?? topDecks[0];
+  const surfaces = s.surfaces ?? [];
+  const layout = surfaces.find((v) => SURFACE + v.id === state.deckID);
+  const deck = layout ? undefined : s.decks.find((d) => d.id === state.deckID) ?? topDecks[0];
   const out: HTMLElement[] = [roomHeader(statusTag())];
+  if (layout) {
+    out.push(tabBar(topDecks, surfaces, undefined, layout), layoutView(layout));
+    return out;
+  }
   if (!deck) {
     out.push(h('div', { class: 'k empty-state' }, h('h2', {}, 'No decks yet'), h('p', { class: 's' }, 'Make a deck on the Mac and it shows up here.')));
     return out;
   }
-  const tabs = h('div', { class: 'f tabs', role: 'tablist', 'aria-label': 'Decks' });
-  if (deck.parentID) {
-    tabs.append(h('button', { class: 'b', type: 'button', onclick: () => selectDeck(deck.parentID!) }, 'Back'));
-  }
-  for (const d of deck.parentID ? [deck] : topDecks) {
-    const on = d.id === deck.id;
-    tabs.append(h('button', { class: `b${on ? ' sel' : ''}`, type: 'button', role: 'tab', 'aria-selected': String(on), onclick: () => selectDeck(d.id) }, d.name));
-  }
-  out.push(tabs);
+  out.push(tabBar(topDecks, surfaces, deck, undefined));
 
   const grid = h('main', { class: 'grid', style: { gridTemplateColumns: `repeat(${deck.columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${deck.rows}, minmax(0, 1fr))` } });
   const running = new Set(s.running.map((r) => r.name));
@@ -281,7 +295,7 @@ function deckView(): HTMLElement[] {
     const btn = h('button', {
       class: `b ${flashCls}${isRunning ? ' running' : ''}${b.failed ? ' failed' : ''}`, type: 'button', 'aria-pressed': b.active ? 'true' : undefined,
       'aria-description': b.failed ? 'Failed just now' : undefined,
-      style: { background: b.color ?? '', borderColor: b.failed ? 'var(--error)' : b.active ? 'var(--ok)' : (b.color ?? ''), color: b.textColor ?? (b.active ? 'var(--ok)' : '') },
+      style: { background: b.color ?? '', borderColor: b.failed ? 'var(--error)' : b.active ? 'var(--ok)' : (b.color ?? ''), color: b.textColor ?? (b.active && !b.color ? 'var(--ok)' : '') },
       onclick: () => {
         tap();
         if (b.opensDeck) { selectDeck(b.opensDeck); return; }
@@ -300,6 +314,120 @@ function deckView(): HTMLElement[] {
       t('record', ICONS.record, 'Record', { style: { color: 'var(--error)', borderColor: 'var(--error)' } })));
   }
   return out;
+}
+
+function tabBar(topDecks: DeckView[], surfaces: SurfaceView[], deck: DeckView | undefined, layout: SurfaceView | undefined): HTMLElement {
+  const tabs = h('div', { class: 'f tabs', role: 'tablist', 'aria-label': 'Decks and surfaces' });
+  if (deck?.parentID) {
+    tabs.append(h('button', { class: 'b', type: 'button', onclick: () => selectDeck(deck.parentID!) }, 'Back'));
+  }
+  const tab = (id: string, name: string, on: boolean, cls = '') =>
+    tabs.append(h('button', { class: `b${on ? ' sel' : ''}${cls}`, type: 'button', role: 'tab', 'aria-selected': String(on), onclick: () => selectDeck(id) }, name));
+  for (const d of deck?.parentID ? [deck] : topDecks) tab(d.id, d.name, d.id === deck?.id);
+  if (!deck?.parentID) for (const v of surfaces) tab(SURFACE + v.id, v.name, v.id === layout?.id, ' layout-tab');
+  return tabs;
+}
+
+/** A designed surface: items placed in points of the designer's screen, scaled to fit this one. */
+function layoutView(v: SurfaceView): HTMLElement {
+  const canvas = h('div', { class: 'canvas', style: { width: `${v.width}px`, height: `${v.height}px` } });
+  for (const it of v.items) canvas.append(layoutItem(v, it));
+  const main = h('main', { class: 'layout', 'aria-label': v.name }, canvas);
+  requestAnimationFrame(() => fitLayout(main));
+  return main;
+}
+
+function fitLayout(main: HTMLElement | null = document.querySelector('main.layout')): void {
+  const canvas = main?.firstElementChild as HTMLElement | null;
+  if (!main || !canvas) return;
+  const w = parseFloat(canvas.style.width), hgt = parseFloat(canvas.style.height);
+  const k = Math.min(main.clientWidth / w, main.clientHeight / hgt);
+  canvas.style.transform = `scale(${k > 0 && isFinite(k) ? k : 1})`;
+  canvas.style.left = `${Math.max(0, (main.clientWidth - w * k) / 2)}px`;
+}
+
+function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
+  const place = { left: `${it.x}px`, top: `${it.y}px`, width: `${it.width}px`, height: `${it.height}px` };
+  switch (it.kind) {
+    case 'group':
+      return h('section', { class: 'li group', 'aria-label': it.label || 'Group', style: { ...place, borderColor: it.color ?? '' } },
+        it.label ? h('div', { class: 'm', style: { color: it.textColor ?? '' } }, it.label) : null);
+    case 'label':
+      return h('div', { class: 'li label', style: { ...place, color: it.textColor ?? '', background: it.color ?? '' } }, it.label);
+    case 'fader':
+      return faderView(v, it, place);
+    default: {
+      const flashCls = state.flashes.get(`${SURFACE}${v.id}:${it.id}`) ?? '';
+      return h('button', {
+        id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}`, type: 'button', 'aria-pressed': it.active ? 'true' : undefined,
+        'aria-description': it.failed ? 'Failed just now' : undefined,
+        style: { ...place, background: it.color ?? '', borderColor: it.failed ? 'var(--error)' : it.active ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (it.active && !it.color ? 'var(--ok)' : '') },
+        onclick: () => { tap(); send({ type: 'pressItem', surfaceID: v.id, itemID: it.id }); },
+      }, iconFor(it.icon), it.label);
+    }
+  }
+}
+
+let faderSent = 0;
+let faderTimer = 0;
+
+function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>): HTMLElement {
+  const key = `${v.id}:${it.id}`;
+  const vertical = it.height >= it.width;
+  const value = state.faders.get(key) ?? it.value ?? 0;
+  const pct = () => `${Math.round((state.faders.get(key) ?? value) * 100)}%`;
+  const fill = h('div', { class: 'fill' });
+  const thumb = h('div', { class: 'thumb' });
+  const readout = h('span', { class: 'm val' }, pct());
+  const track = h('div', { class: 'track' }, fill, thumb);
+  const el = h('div', {
+    id: `fader-${key}`, class: `li fader${vertical ? '' : ' horizontal'}`, role: 'slider', tabindex: '0', 'aria-label': it.label || 'Fader',
+    'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(value * 100)), 'aria-orientation': vertical ? 'vertical' : 'horizontal',
+    style: { ...place, color: it.textColor ?? '' },
+  }, h('span', { class: 'name' }, it.label), track, readout);
+  const show = (x: number) => {
+    // The thumb travels inside the track, so it never covers the name or the readout.
+    const at = `calc(${x} * (100% - 22px))`, filled = `calc(${x} * (100% - 22px) + 11px)`;
+    if (vertical) { fill.style.height = filled; thumb.style.bottom = at; } else { fill.style.width = filled; thumb.style.left = at; }
+    el.setAttribute('aria-valuenow', String(Math.round(x * 100)));
+    readout.textContent = `${Math.round(x * 100)}%`;
+  };
+  if (it.color) fill.style.background = it.color;
+  show(value);
+  const set = (x: number) => {
+    x = Math.min(1, Math.max(0, x));
+    state.faders.set(key, x); show(x);
+    // About 30 messages a second at most; the last value always goes.
+    const now = Date.now(), wait = 33 - (now - faderSent);
+    clearTimeout(faderTimer);
+    const go = () => { faderSent = Date.now(); send({ type: 'fader', surfaceID: v.id, itemID: it.id, value: Math.round(x * 1000) / 1000 }); };
+    if (wait <= 0) go(); else faderTimer = window.setTimeout(go, wait);
+  };
+  const fromPointer = (e: PointerEvent) => {
+    const r = track.getBoundingClientRect();
+    // Match the thumb's travel: 11 points of track at each end are past 0% and 100%. The rect is already scaled.
+    const k = r.height / track.offsetHeight || 1, pad = 11 * k;
+    set(vertical ? (r.bottom - pad - e.clientY) / (r.height - 2 * pad) : (e.clientX - r.left - pad) / (r.width - 2 * pad));
+  };
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); state.dragging = true; tap(); fromPointer(e); });
+  el.addEventListener('pointermove', (e) => { if (state.dragging && el.hasPointerCapture(e.pointerId)) fromPointer(e); });
+  const end = () => {
+    if (!state.dragging) return;
+    state.dragging = false;
+    const held = state.heldSnapshot; state.heldSnapshot = null;
+    // The Mac now has the value; drop the local copy so other phones' moves show here.
+    window.setTimeout(() => state.faders.delete(key), 400);
+    if (held) setSnapshot(held);
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 0.1 : 0.02;
+    const cur = state.faders.get(key) ?? value;
+    const map: Record<string, number> = { ArrowUp: cur + step, ArrowRight: cur + step, ArrowDown: cur - step, ArrowLeft: cur - step, Home: 0, End: 1 };
+    if (e.key in map) { e.preventDefault(); set(map[e.key]); }
+  });
+  return el;
 }
 
 // Text stand-ins for common SF Symbols, for when the Mac couldn't draw one.
@@ -471,11 +599,15 @@ function bottomNav(): HTMLElement {
 
 function start(): void {
   const m = /pair=(\d{6})/.exec(location.hash);
+  // A link from the Mac's surface designer opens that surface (#surface=ID, after pairing if the link pairs too).
+  const want = /surface=([^&]+)/.exec(location.hash);
+  if (want) { state.deckID = SURFACE + decodeURIComponent(want[1]); localStorage.setItem(KEYS.deck, state.deckID); state.view = 'deck'; }
   if (m && !state.token) void pair(m[1]);
   if (!state.token) state.view = 'macs';
   render();
   connect();
   void updateWakeLock();
+  window.addEventListener('resize', () => fitLayout());
   document.addEventListener('visibilitychange', () => { wakeLock = null; void updateWakeLock(); if (document.visibilityState === 'visible' && state.token && !state.connected) connect(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => undefined);
 }

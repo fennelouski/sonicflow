@@ -60,7 +60,7 @@ swift run sonicflow-cli actions --markdown > docs/actions.md
 
 ## Status
 
-Version 0.1.0. The V1 feature set from the product requirements is in place: library and editors, run log and troubleshooting, triggers, Stream Deck, phone surfaces, teams and sync, themes and brand kits, packs and AppleScript import. Voice commands, the assistant, direct delivery integrations, local-network sync and the free-layout surface designer are later versions and are marked that way in the app.
+Version 0.1.0. The V1 feature set from the product requirements is in place: library and editors, run log and troubleshooting, triggers, Stream Deck, phone surfaces and the surface designer, teams and sync, themes and brand kits, packs and AppleScript import. Voice commands, the assistant, direct delivery integrations, and local-network sync are later versions and are marked that way in the app.
 
 ## License
 

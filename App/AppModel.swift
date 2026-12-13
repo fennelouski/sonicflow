@@ -11,7 +11,7 @@ import Triggers
 import ScriptAPI
 
 enum Screen: String, CaseIterable, Identifiable, Hashable {
-    case library, decks, triggers, team, branding, sync, connections, settings, troubleshooting, help
+    case library, decks, surfaces, triggers, team, branding, sync, connections, settings, troubleshooting, help
     var id: String { rawValue }
     var title: String { rawValue == "troubleshooting" ? "Troubleshooting" : rawValue.capitalized }
 }
@@ -464,6 +464,17 @@ final class AppModel {
     func startPairing() {
         if !prefs.surfaceServerOn { prefs.surfaceServerOn = true }
         pairingCode = workspace.pairing.startPairing()
+    }
+
+    /// A link that opens one designed surface on a phone, pairing it first while a pairing code is showing.
+    func surfaceLink(_ surfaceID: String) -> String? {
+        guard let base = surfaceURL else { return nil }
+        let id = surfaceID.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? surfaceID
+        return pairingCode.map { "\(base)/#pair=\($0)&surface=\(id)" } ?? "\(base)/#surface=\(id)"
+    }
+
+    func save(_ surface: Surface, layer: Layer = .personal) {
+        do { _ = try library.save(surface, to: layer); reload(); afterTeamSave(layer) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
     }
 
     var pairingURL: String? {

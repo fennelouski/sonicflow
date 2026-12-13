@@ -49,6 +49,40 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         }
     }
 
+    /// One item of a free-layout surface. `kind` is button, fader, label or group.
+    public struct LayoutItem: Codable, Hashable, Sendable {
+        public var id: String
+        public var kind: String
+        public var x: Int
+        public var y: Int
+        public var width: Int
+        public var height: Int
+        public var label: String
+        public var color: String?
+        public var textColor: String?
+        public var icon: String?
+        public var active: Bool?
+        public var failed: Bool?
+        /// Faders: 0 to 1.
+        public var value: Double?
+        public init(id: String, kind: String, x: Int, y: Int, width: Int, height: Int, label: String, color: String? = nil, textColor: String? = nil,
+                    icon: String? = nil, active: Bool? = nil, failed: Bool? = nil, value: Double? = nil) {
+            self.id = id; self.kind = kind; self.x = x; self.y = y; self.width = width; self.height = height; self.label = label
+            self.color = color; self.textColor = textColor; self.icon = icon; self.active = active; self.failed = failed; self.value = value
+        }
+    }
+    /// A surface laid out in the designer, drawn at `width` × `height` points and scaled to fit.
+    public struct SurfaceView: Codable, Hashable, Sendable {
+        public var id: String
+        public var name: String
+        public var width: Int
+        public var height: Int
+        public var items: [LayoutItem]
+        public init(id: String, name: String, width: Int, height: Int, items: [LayoutItem]) {
+            self.id = id; self.name = name; self.width = width; self.height = height; self.items = items
+        }
+    }
+
     public var macName: String
     public var room: String?
     public var appName: String
@@ -63,11 +97,15 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
     /// Pictures for keys' icons, by icon name: `data:` URLs of SF Symbols drawn on the Mac and of image
     /// files in the library. Phones can't draw SF Symbols or read the Mac's files themselves.
     public var icons: [String: String]?
+    /// Surfaces made in the designer. Phones show each as a tab beside the decks.
+    public var surfaces: [SurfaceView]?
 
     public init(macName: String, room: String? = nil, appName: String = AppInfo.displayName, decks: [DeckView] = [], activeDeckID: String? = nil,
-                running: [Running] = [], transport: Bool = true, mixer: [Channel] = [], theme: [String: String] = [:], icons: [String: String]? = nil) {
+                running: [Running] = [], transport: Bool = true, mixer: [Channel] = [], theme: [String: String] = [:], icons: [String: String]? = nil,
+                surfaces: [SurfaceView]? = nil) {
         self.macName = macName; self.room = room; self.appName = appName; self.decks = decks; self.activeDeckID = activeDeckID
         self.running = running; self.transport = transport; self.mixer = mixer; self.theme = theme; self.icons = icons
+        self.surfaces = surfaces
     }
 }
 
@@ -78,6 +116,13 @@ public protocol SurfaceBackend: AnyObject, Sendable {
     func run(commandID: String, device: PairedDevice)
     func transport(_ action: String, device: PairedDevice)
     func search(_ query: String) -> [SearchResult]
+    func pressItem(surfaceID: String, itemID: String, device: PairedDevice)
+    func moveFader(surfaceID: String, itemID: String, value: Double, device: PairedDevice)
+}
+
+extension SurfaceBackend {
+    public func pressItem(surfaceID: String, itemID: String, device: PairedDevice) {}
+    public func moveFader(surfaceID: String, itemID: String, value: Double, device: PairedDevice) {}
 }
 
 /// A connection's bytes, whichever transport carries them.
@@ -255,6 +300,12 @@ public final class SurfaceServer: @unchecked Sendable {
         switch msg["type"]?.stringValue {
         case "press":
             if let deck = msg["deckID"]?.stringValue, let pos = msg["position"]?.intValue { backend.press(deckID: deck, position: pos, device: device) }
+        case "pressItem":
+            if let sid = msg["surfaceID"]?.stringValue, let iid = msg["itemID"]?.stringValue { backend.pressItem(surfaceID: sid, itemID: iid, device: device) }
+        case "fader":
+            if let sid = msg["surfaceID"]?.stringValue, let iid = msg["itemID"]?.stringValue, let v = msg["value"]?.doubleValue {
+                backend.moveFader(surfaceID: sid, itemID: iid, value: v, device: device)
+            }
         case "run":
             if let id = msg["commandID"]?.stringValue { backend.run(commandID: id, device: device) }
         case "transport":

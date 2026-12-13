@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New **Surfaces** screen: design a phone or tablet page with buttons, faders, labels and groups on a grid, for phone or tablet sizes, upright or landscape, blank or from a deck. Phones show it as a tab and scale it to fit. Faders pass `{{surfaceValue}}` and `{{surfaceValue127}}` and keep their position across phones. **Open on a device** shows a QR code that opens the surface. `sonicflow-cli lint` checks surface files.
+- Phones: a key's own colour no longer gets green text while it's active; the green outline shows it instead.
 - A Wake or device trigger can name a Stream Deck by serial number, to tell two of the same model apart.
 - MIDI Learn listens to a CC for a moment longer and picks Endless encoder (with its encoding) or Value when the control's messages make that clear.
 - Setup's last screen helps you make your own first command: pick an app and a menu item that opens a window or folder, and it saves and runs a two-step macro you can then edit, give a shortcut or put on a deck.

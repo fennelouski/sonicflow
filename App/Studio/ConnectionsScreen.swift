@@ -243,11 +243,12 @@ struct PhonesSection: View {
 
 struct QRCode: View {
     let text: String
+    var label = "QR code for pairing"
     var body: some View {
         if let img = Self.image(text) {
             Image(nsImage: img).interpolation(.none).resizable().scaledToFit()
                 .padding(8).background(.white, in: RoundedRectangle(cornerRadius: 8))
-                .accessibilityLabel("QR code for pairing")
+                .accessibilityLabel(label)
         }
     }
 

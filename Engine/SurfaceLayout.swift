@@ -1,0 +1,287 @@
+import Foundation
+
+// MARK: Surface designer model
+//
+// A surface is a page for a phone or tablet. With no items it shows its decks as tabs, as before.
+// With items it shows a free layout: buttons, faders, labels and groups placed in points of the
+// device's screen, on an 8-point grid. Phones scale the layout to fit their own screen.
+
+/// The screen sizes the designer offers. Sizes are CSS points of the usable area, without the system bars.
+public enum SurfaceDevice: String, Codable, CaseIterable, Sendable {
+    case phone, phoneLandscape, tablet, tabletLandscape
+
+    public var size: (width: Int, height: Int) {
+        switch self {
+        case .phone: return (392, 720)
+        case .phoneLandscape: return (800, 360)
+        case .tablet: return (816, 1104)
+        case .tabletLandscape: return (1176, 760)
+        }
+    }
+
+    public var display: String {
+        switch self {
+        case .phone: return "Phone"
+        case .phoneLandscape: return "Phone, landscape"
+        case .tablet: return "Tablet"
+        case .tabletLandscape: return "Tablet, landscape"
+        }
+    }
+}
+
+public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+        /// Runs a command when pressed. Takes state rules, like a deck key.
+        case button
+        /// Runs a command as it moves, with {{surfaceValue}} from 0 to 1 and {{surfaceValue127}} from 0 to 127.
+        case fader
+        /// Text only.
+        case label
+        /// A titled frame. Moving a group moves what's inside it.
+        case group
+
+        public var display: String { rawValue.capitalized }
+        /// The size a new item starts at.
+        public var defaultSize: (width: Int, height: Int) {
+            switch self {
+            case .button: return (88, 88)
+            case .fader: return (72, 256)
+            case .label: return (176, 40)
+            case .group: return (296, 208)
+            }
+        }
+        /// The smallest size the designer allows. Buttons and faders keep a 44-point touch target.
+        public var minimumSize: (width: Int, height: Int) {
+            switch self {
+            case .button: return (48, 48)
+            case .fader: return (48, 96)
+            case .label: return (48, 24)
+            case .group: return (96, 64)
+            }
+        }
+        public var runsCommand: Bool { self == .button || self == .fader }
+    }
+
+    public var id: String
+    public var kind: Kind
+    public var x: Int
+    public var y: Int
+    public var width: Int
+    public var height: Int
+    public var label: String
+    public var commandID: String?
+    public var icon: String?
+    public var color: String?
+    public var textColor: String?
+    /// Buttons only: looks that follow live state, as on deck keys.
+    public var stateRules: [StateRule]?
+
+    public init(id: String = IDGenerator.make(), kind: Kind, x: Int = 0, y: Int = 0, width: Int? = nil, height: Int? = nil,
+                label: String = "", commandID: String? = nil, icon: String? = nil, color: String? = nil, textColor: String? = nil,
+                stateRules: [StateRule]? = nil) {
+        self.id = id; self.kind = kind; self.x = x; self.y = y
+        self.width = width ?? kind.defaultSize.width; self.height = height ?? kind.defaultSize.height
+        self.label = label; self.commandID = commandID; self.icon = icon; self.color = color; self.textColor = textColor; self.stateRules = stateRules
+    }
+
+    public var maxX: Int { x + width }
+    public var maxY: Int { y + height }
+    public var isVertical: Bool { height >= width }
+
+    public func contains(_ other: SurfaceItem) -> Bool {
+        other.id != id && other.x >= x && other.y >= y && other.maxX <= maxX && other.maxY <= maxY
+    }
+
+    public func overlaps(_ other: SurfaceItem) -> Bool {
+        other.id != id && x < other.maxX && other.x < maxX && y < other.maxY && other.y < maxY
+    }
+
+    /// A button drawn as a deck key, so state rules and the failed look work the same way on both.
+    public var asDeckButton: DeckButton {
+        DeckButton(id: id, position: 0, label: label, commandID: commandID, icon: icon, color: color, textColor: textColor, stateRules: stateRules ?? [])
+    }
+
+    /// The state key that remembers a fader's position, so every phone shows the same value.
+    public static func faderStateKey(surfaceID: String, itemID: String) -> String { "surface.\(surfaceID).\(itemID)" }
+
+    /// What a fader hands its command.
+    public static func faderInputs(_ value: Double) -> [String: JSONValue] {
+        let v = min(1, max(0, value))
+        return ["surfaceValue": .number((v * 1000).rounded() / 1000), "surfaceValue127": .number((v * 127).rounded())]
+    }
+}
+
+extension Surface {
+    public static let grid = 8
+
+    public var size: (width: Int, height: Int) { device.size }
+    public var hasLayout: Bool { !items.isEmpty }
+
+    public func item(_ id: String) -> SurfaceItem? { items.first { $0.id == id } }
+
+    static func snap(_ v: Int) -> Int { Int((Double(v) / Double(grid)).rounded()) * grid }
+
+    /// Adds an item of this kind at the first free spot, scanning rows from the top left, and returns its id.
+    @discardableResult
+    public mutating func add(_ kind: SurfaceItem.Kind, label: String? = nil, commandID: String? = nil) -> String {
+        var item = SurfaceItem(kind: kind, label: label ?? (kind == .label ? "Label" : kind == .group ? "Group" : ""), commandID: commandID)
+        let (w, h) = size
+        let step = Self.grid * 2
+        var placed = false
+        // A new key may sit inside a group; a new group must not cover anything.
+        let blocking = items.filter { kind == .group || $0.kind != .group }
+        search: for y in stride(from: Self.grid * 2, through: max(Self.grid * 2, h - item.height), by: step) {
+            for x in stride(from: Self.grid * 2, through: max(Self.grid * 2, w - item.width), by: step) {
+                item.x = x; item.y = y
+                if !blocking.contains(where: { $0.overlaps(item) }) {
+                    placed = true; break search
+                }
+            }
+        }
+        if !placed { item.x = Self.grid * 2; item.y = Self.grid * 2 }
+        items.append(item)
+        return item.id
+    }
+
+    /// Moves an item to a point, snapped to the grid and kept on screen. A group brings what's inside it.
+    public mutating func move(_ id: String, x: Int, y: Int) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        let old = items[i]
+        let (w, h) = size
+        let nx = min(max(0, Self.snap(x)), max(0, w - old.width))
+        let ny = min(max(0, Self.snap(y)), max(0, h - old.height))
+        let dx = nx - old.x, dy = ny - old.y
+        let inside = old.kind == .group ? Set(items.filter { old.contains($0) }.map(\.id)) : []
+        for j in items.indices where items[j].id == id || inside.contains(items[j].id) {
+            items[j].x += dx; items[j].y += dy
+        }
+    }
+
+    /// Resizes an item from its top left corner, snapped, no smaller than its kind allows and kept on screen.
+    public mutating func resize(_ id: String, width: Int, height: Int) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        let it = items[i]
+        let (w, h) = size
+        let minSize = it.kind.minimumSize
+        items[i].width = min(max(minSize.width, Self.snap(width)), w - it.x)
+        items[i].height = min(max(minSize.height, Self.snap(height)), h - it.y)
+    }
+
+    public mutating func remove(_ id: String) { items.removeAll { $0.id == id } }
+
+    /// A copy of an item, placed just below and right of it.
+    @discardableResult
+    public mutating func duplicate(_ id: String) -> String? {
+        guard var copy = item(id) else { return nil }
+        copy.id = IDGenerator.make()
+        items.append(copy)
+        move(copy.id, x: copy.x + Self.grid * 2, y: copy.y + Self.grid * 2)
+        return copy.id
+    }
+
+    /// Moves an item to the front or the back. Groups are drawn behind everything else anyway.
+    public mutating func bringToFront(_ id: String) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        items.append(items.remove(at: i))
+    }
+
+    /// Changes the screen size and scales the layout to it, so nothing ends up off screen.
+    public mutating func changeDevice(to new: SurfaceDevice) {
+        guard new != device else { return }
+        let (ow, oh) = device.size, (nw, nh) = new.size
+        let sx = Double(nw) / Double(ow), sy = Double(nh) / Double(oh)
+        device = new
+        for i in items.indices {
+            let it = items[i], m = it.kind.minimumSize
+            items[i].x = Self.snap(Int(Double(it.x) * sx))
+            items[i].y = Self.snap(Int(Double(it.y) * sy))
+            items[i].width = max(m.width, Self.snap(Int(Double(it.width) * sx)))
+            items[i].height = max(m.height, Self.snap(Int(Double(it.height) * sy)))
+            items[i].width = min(items[i].width, nw); items[i].height = min(items[i].height, nh)
+            items[i].x = min(items[i].x, nw - items[i].width); items[i].y = min(items[i].y, nh - items[i].height)
+        }
+    }
+
+    /// Items in drawing order: groups behind, then the rest in file order.
+    public var drawOrder: [SurfaceItem] { items.filter { $0.kind == .group } + items.filter { $0.kind != .group } }
+
+    /// A layout made from a deck: its keys as buttons in the same grid, with a title label above.
+    public static func fromDeck(_ deck: Deck, device: SurfaceDevice = .phone) -> Surface {
+        var s = Surface(name: deck.name, deckIDs: [deck.id], device: device)
+        let (w, h) = device.size
+        let g = grid * 2
+        let cols = max(1, deck.columns), rows = max(1, deck.rows)
+        let top = g + 40 + grid
+        let cell = min((w - g * 2 + grid) / cols, (h - top - g + grid) / rows)
+        let keySize = max(48, (cell - grid) / grid * grid)
+        s.items.append(SurfaceItem(kind: .label, x: g, y: g, width: w - g * 2, height: 40, label: deck.name))
+        for b in deck.buttons where b.subDeckID == nil {
+            let r = b.position / cols, c = b.position % cols
+            guard r < rows else { continue }
+            s.items.append(SurfaceItem(kind: .button, x: g + c * (keySize + grid), y: top + r * (keySize + grid), width: keySize, height: keySize,
+                                       label: b.label, commandID: b.commandID, icon: b.icon, color: b.color, textColor: b.textColor,
+                                       stateRules: b.stateRules.isEmpty ? nil : b.stateRules))
+        }
+        return s
+    }
+
+    /// Problems the designer shows and lint reports. `commandExists` says whether a command ID is in the library.
+    public func problems(commandExists: (String) -> Bool) -> [String] {
+        var out: [String] = []
+        let (w, h) = size
+        var seen = Set<String>()
+        for it in items {
+            let name = it.label.isEmpty ? "A \(it.kind.rawValue)" : "\"\(it.label)\""
+            if !seen.insert(it.id).inserted { out.append("\(name) has the same id as another item (\(it.id)).") }
+            if it.x < 0 || it.y < 0 || it.maxX > w || it.maxY > h { out.append("\(name) is partly off the \(device.display.lowercased()) screen.") }
+            if it.kind.runsCommand {
+                if let c = it.commandID, !c.isEmpty {
+                    if !commandExists(String(c.split(separator: "#").first ?? "")) { out.append("\(name) runs \(c), which isn't in the library.") }
+                } else {
+                    out.append("\(name) doesn't run a command yet.")
+                }
+                if min(it.width, it.height) < 44 { out.append("\(name) is smaller than 44 points, which is hard to hit with a finger.") }
+            }
+        }
+        let solid = items.filter { $0.kind != .group }
+        for (i, a) in solid.enumerated() {
+            for b in solid[(i + 1)...] where a.overlaps(b) {
+                out.append("\(a.label.isEmpty ? "A \(a.kind.rawValue)" : "\"\(a.label)\"") overlaps \(b.label.isEmpty ? "a \(b.kind.rawValue)" : "\"\(b.label)\"").")
+            }
+        }
+        return out
+    }
+}
+
+/// Phones send fader moves many times a second. The first value runs at once; the rest of each window are
+/// replaced by the latest, which runs when the window ends. The same rule as MIDI faders on triggers.
+public final class LatestValueGate<Value: Sendable>: @unchecked Sendable {
+    public let window: TimeInterval
+    private let lock = NSLock()
+    private var lastRun: [String: Date] = [:]
+    private var pending: [String: Value] = [:]
+
+    public init(window: TimeInterval = 0.06) { self.window = window }
+
+    public enum Decision: Equatable { case runNow, wait(TimeInterval), merged }
+
+    /// What to do with a new value: run it now, schedule `flush` after the wait, or nothing (a flush is already due).
+    public func submit(_ key: String, _ value: Value, now: Date = Date()) -> Decision {
+        lock.lock(); defer { lock.unlock() }
+        if pending[key] != nil { pending[key] = value; return .merged }
+        if let last = lastRun[key], now.timeIntervalSince(last) < window {
+            pending[key] = value
+            return .wait(window - now.timeIntervalSince(last))
+        }
+        lastRun[key] = now
+        return .runNow
+    }
+
+    /// The latest value held back for this key, if any. Call when a wait ends.
+    public func flush(_ key: String, now: Date = Date()) -> Value? {
+        lock.lock(); defer { lock.unlock() }
+        guard let v = pending.removeValue(forKey: key) else { return nil }
+        lastRun[key] = now
+        return v
+    }
+}

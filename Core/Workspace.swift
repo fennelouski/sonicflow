@@ -30,7 +30,8 @@ public final class Workspace: @unchecked Sendable {
     public var transportKeys: [String: String] = ["play": "space", "stop": "space", "rtz": "return", "record": "cmd+space"]
 
     private let lock = NSLock()
-    private var recentRuns: [String: (deckID: String, position: Int)] = [:]
+    /// Where a surface run came from, merged into its runFinished event so the phone can flash that key.
+    private var recentRuns: [String: [String: JSONValue]] = [:]
 
     public init(root: URL, host: AutomationHost, registerPlatformActions: (ActionRegistry) -> Void = { _ in }) throws {
         library = Library(root: root)
@@ -113,7 +114,7 @@ public final class Workspace: @unchecked Sendable {
             var e: [String: JSONValue] = ["type": "runFinished", "runID": .string(r.id), "name": .string(r.commandName),
                                           "status": .string(r.status == .failed ? "failed" : "passed")]
             if let f = r.failure { e["message"] = .string(f.message) }
-            if let o = origin { e["deckID"] = .string(o.deckID); e["position"] = .number(Double(o.position)) }
+            for (k, v) in origin ?? [:] { e[k] = v }
             server?.broadcast(event: .object(e))
             server?.broadcastSnapshot()
         case .stateChanged:
@@ -167,6 +168,7 @@ public final class Workspace: @unchecked Sendable {
     /// Draws an SF Symbol (`sf:mic.fill`) as a PNG with the symbol in its alpha. Set by the Mac app; nil elsewhere.
     public var renderSymbol: (@Sendable (String) -> Data?)?
     var iconCache: [String: String] = [:]
+    let faderGate = LatestValueGate<Double>()
 
     /// Hands the current list of one kind of device to device triggers. The first list of each kind is taken as
     /// what was already there.
@@ -263,8 +265,13 @@ extension Workspace: SurfaceBackend {
                                                       opensDeck: b.subDeckID, active: running || shown.color != raw.color, failed: failed ? true : nil)
                                      })
         }
+        lock.lock()
+        let layouts = library.surfaces.values.sorted { $0.url.lastPathComponent < $1.url.lastPathComponent }.map(\.value).filter(\.hasLayout)
+        lock.unlock()
+        let surfaceViews = layouts.map { Self.surfaceView($0, state: state) }
         var icons: [String: String] = [:]
-        for name in Set(views.flatMap { $0.buttons.compactMap(\.icon) }) { if let d = iconDataURL(name) { icons[name] = d } }
+        let iconNames = views.flatMap { $0.buttons.compactMap(\.icon) } + surfaceViews.flatMap { $0.items.compactMap(\.icon) }
+        for name in Set(iconNames) { if let d = iconDataURL(name) { icons[name] = d } }
         let running = engine.runningRecords.map { r in
             SurfaceSnapshot.Running(runID: r.id, name: r.commandName,
                                     detail: r.status == .queued ? "Waiting" : "Step \(r.steps.filter { $0.status != .pending }.count) of \(r.totalSteps)")
@@ -277,7 +284,33 @@ extension Workspace: SurfaceBackend {
             "radius": "\(Int(min(theme.effectiveCornerRadius, 24)))px",
         ]
         return SurfaceSnapshot(macName: library.macName, room: roomName, decks: views, activeDeckID: views.first { $0.parentID == nil }?.id,
-                               running: running, transport: true, mixer: [], theme: colors, icons: icons.isEmpty ? nil : icons)
+                               running: running, transport: true, mixer: [], theme: colors, icons: icons.isEmpty ? nil : icons,
+                               surfaces: surfaceViews.isEmpty ? nil : surfaceViews)
+    }
+
+    /// A free-layout surface as phones draw it: buttons with their state rules applied, faders with their last value.
+    static func surfaceView(_ surface: Surface, state: [String: JSONValue]) -> SurfaceSnapshot.SurfaceView {
+        let items = surface.drawOrder.map { it -> SurfaceSnapshot.LayoutItem in
+            var view = SurfaceSnapshot.LayoutItem(id: it.id, kind: it.kind.rawValue, x: it.x, y: it.y, width: it.width, height: it.height,
+                                                  label: it.label, color: it.color, textColor: it.textColor, icon: it.icon)
+            switch it.kind {
+            case .button:
+                let raw = it.asDeckButton
+                let commandID = it.commandID.flatMap { $0.split(separator: "#").first.map(String.init) }
+                let failed = commandID.map { state["command.\($0).failed"]?.isTruthy ?? false } ?? false
+                let running = commandID.map { state["command.\($0).running"]?.isTruthy ?? false } ?? false
+                let shown = raw.resolvedIgnoringFailure(with: state)
+                view.label = shown.label; view.color = shown.color; view.textColor = shown.textColor; view.icon = shown.icon
+                view.active = running || shown.color != raw.color ? true : nil
+                view.failed = failed ? true : nil
+            case .fader:
+                view.value = state[SurfaceItem.faderStateKey(surfaceID: surface.id, itemID: it.id)]?.doubleValue ?? 0
+            case .label, .group: break
+            }
+            return view
+        }
+        let (w, h) = surface.size
+        return .init(id: surface.id, name: surface.name, width: w, height: h, items: items)
     }
 
     // MARK: Icons for phones
@@ -312,12 +345,40 @@ extension Workspace: SurfaceBackend {
     public func press(deckID: String, position: Int, device: PairedDevice) {
         lock.lock(); let button = library.deck(deckID)?.button(at: position); lock.unlock()
         guard let id = button?.commandID else { return }
-        lock.lock(); recentRuns["pending:" + id] = (deckID, position); lock.unlock()
+        lock.lock(); recentRuns["pending:" + id] = ["deckID": .string(deckID), "position": .number(Double(position))]; lock.unlock()
         run(commandID: id, trigger: "Surface: \(device.name)")
     }
 
     public func run(commandID: String, device: PairedDevice) {
         run(commandID: commandID, trigger: "Surface: \(device.name)")
+    }
+
+    public func pressItem(surfaceID: String, itemID: String, device: PairedDevice) {
+        lock.lock(); let item = library.surfaces[surfaceID]?.value.item(itemID); lock.unlock()
+        guard let item, item.kind == .button, let id = item.commandID else { return }
+        lock.lock(); recentRuns["pending:" + id] = ["surfaceID": .string(surfaceID), "itemID": .string(itemID)]; lock.unlock()
+        run(commandID: id, trigger: "Surface: \(device.name)")
+    }
+
+    /// A fader moved on a phone. Remembers the value for every phone at once, then runs the fader's command
+    /// with it, at most once per gate window.
+    public func moveFader(surfaceID: String, itemID: String, value: Double, device: PairedDevice) {
+        lock.lock(); let item = library.surfaces[surfaceID]?.value.item(itemID); lock.unlock()
+        guard let item, item.kind == .fader, value.isFinite else { return }
+        let v = min(1, max(0, value))
+        engine.setState(SurfaceItem.faderStateKey(surfaceID: surfaceID, itemID: itemID), .number((v * 1000).rounded() / 1000))
+        guard let id = item.commandID else { return }
+        let key = surfaceID + "/" + itemID
+        let trigger = "Surface: \(device.name)"
+        switch faderGate.submit(key, v) {
+        case .runNow: run(commandID: id, trigger: trigger, inputs: SurfaceItem.faderInputs(v))
+        case .merged: break
+        case .wait(let t):
+            DispatchQueue.global().asyncAfter(deadline: .now() + t) { [weak self] in
+                guard let self, let latest = self.faderGate.flush(key) else { return }
+                self.run(commandID: id, trigger: trigger, inputs: SurfaceItem.faderInputs(latest))
+            }
+        }
     }
 
     public func transport(_ action: String, device: PairedDevice) {

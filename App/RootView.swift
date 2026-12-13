@@ -39,7 +39,7 @@ struct Sidebar: View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 2) {
             Text(AppInfo.displayName).font(p.ui(14, .bold)).foregroundStyle(p.text).padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 12)
-            item(.library); item(.decks); item(.triggers)
+            item(.library); item(.decks); item(.surfaces); item(.triggers)
             MonoLabel("Studio").padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 6)
             item(.team); item(.branding); item(.sync); item(.connections)
             MonoLabel("App").padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 6)
@@ -86,6 +86,7 @@ struct Sidebar: View {
         switch s {
         case .library: return "list.bullet.rectangle"
         case .decks: return "square.grid.3x3"
+        case .surfaces: return "iphone.gen3"
         case .triggers: return "bolt"
         case .team: return "person.2"
         case .branding: return "paintpalette"
@@ -136,6 +137,7 @@ struct ScreenView: View {
         switch screen {
         case .library: LibraryScreen()
         case .decks: DecksScreen()
+        case .surfaces: SurfaceDesignerScreen()
         case .triggers: TriggersScreen()
         case .team: TeamScreen()
         case .branding: BrandingScreen()

@@ -27,6 +27,23 @@ fs.writeFileSync(path.join(lib, 'personal/decks/zz-icons.json'), JSON.stringify(
     { id: 'i3', position: 3, label: 'Up', icon: '../../../etc/hosts.png' },
   ] }));
 
+// A surface made in the designer: a group, a label, a fader and two buttons whose looks follow state the others set.
+fs.mkdirSync(path.join(lib, 'personal/commands'), { recursive: true });
+fs.mkdirSync(path.join(lib, 'personal/surfaces'), { recursive: true });
+const cmd = (id, name, steps) => fs.writeFileSync(path.join(lib, `personal/commands/${id}.json`), JSON.stringify({ schemaVersion: 1, id, name, steps }));
+cmd('e2e-level', 'Set level', [{ action: 'state.set', key: 'e2e.level', value: '{{surfaceValue127}}' }, { action: 'state.set', key: 'e2e.faded', value: 'yes' }]);
+cmd('e2e-arm', 'Arm', [{ action: 'state.set', key: 'e2e.armed', value: 'yes' }]);
+fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify({
+  schemaVersion: 1, id: 'vocal', name: 'Vocal booth', device: 'phone', items: [
+    { id: 'g', kind: 'group', x: 16, y: 72, width: 360, height: 320, label: 'Vocal' },
+    { id: 't', kind: 'label', x: 16, y: 16, width: 360, height: 40, label: 'Vocal booth' },
+    { id: 'f', kind: 'fader', x: 32, y: 104, width: 72, height: 272, label: 'Level', commandID: 'e2e-level' },
+    { id: 'arm', kind: 'button', x: 120, y: 104, width: 120, height: 120, label: 'Arm', commandID: 'e2e-arm',
+      stateRules: [{ key: 'e2e.armed', equals: 'yes', color: '#B3261E', label: 'Armed' }] },
+    { id: 'seen', kind: 'button', x: 256, y: 104, width: 104, height: 120, label: 'Not moved', commandID: 'util-hello',
+      stateRules: [{ key: 'e2e.faded', equals: 'yes', label: 'Fader ran' }] },
+  ] }));
+
 const cli = path.join(repo, '.build/debug/sonicflow-cli');
 const shots = process.env.SCREENSHOTS;
 
@@ -64,7 +81,7 @@ function serve() {
     await page.fill('#pc', code);
     await page.click('button[type=submit]:has-text("Pair")');
     await page.waitForSelector('.grid button');
-    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Icons']);
+    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Icons', 'Vocal booth']);
     assert.match(await page.textContent('header.top'), /Room A.*Connected/);
 
     await page.click('.tabs button:has-text("Mixing")');
@@ -86,6 +103,40 @@ function serve() {
     assert.ok(await page.$('.grid button.failed:has-text("Logo")'), 'a key on another deck that runs the failed command is outlined too');
     await shot(page, 'icons');
 
+    // The designed surface: items where the designer put them, scaled to this screen.
+    await page.click('.tabs button:has-text("Vocal booth")');
+    await page.waitForSelector('main.layout .fader');
+    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 5);
+    const box = await (await page.$('main.layout .canvas')).boundingBox();
+    const main = await (await page.$('main.layout')).boundingBox();
+    assert.ok(box.width <= main.width + 1 && box.height <= main.height + 1, 'the layout fits the screen');
+    await page.click('main.layout button:has-text("Arm")');
+    await page.waitForSelector('main.layout button[aria-pressed=true]:has-text("Armed")');
+    // Drag the fader to the top: the Mac remembers the value and runs the fader's command.
+    const track = await (await page.$('main.layout .fader .track')).boundingBox();
+    await page.mouse.move(track.x + track.width / 2, track.y + track.height - 2);
+    await page.mouse.down();
+    await page.mouse.move(track.x + track.width / 2, track.y + track.height / 2, { steps: 5 });
+    await page.mouse.move(track.x + track.width / 2, track.y - 20, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForSelector('main.layout button:has-text("Fader ran")');
+    assert.strictEqual(await page.getAttribute('main.layout .fader', 'aria-valuenow'), '100');
+    await page.focus('main.layout .fader');
+    await page.keyboard.press('Home');
+    assert.strictEqual(await page.getAttribute('main.layout .fader', 'aria-valuenow'), '0');
+    await shot(page, 'designed-surface');
+    await page.keyboard.press('End');
+    await page.waitForTimeout(300);
+    await page.reload();
+    await page.waitForSelector('main.layout .fader');
+    assert.strictEqual(await page.getAttribute('main.layout .fader', 'aria-valuenow'), '100', 'the Mac keeps the fader where it was left');
+    // The designer's QR link opens straight to the surface.
+    await page.click('.tabs button:has-text("Tracking")');
+    await page.waitForSelector('.grid button');
+    await page.goto(base + '#surface=vocal');
+    await page.reload();
+    await page.waitForSelector('main.layout .fader');
+
     await page.click('nav.bottom button:has-text("Search")');
     await page.fill('#q', 'hello');
     await page.waitForSelector('.results .row');
@@ -97,7 +148,7 @@ function serve() {
     await shot(page, 'mixer');
 
     await page.reload();
-    await page.waitForSelector('.grid button');
+    await page.waitForSelector('main.layout .fader'); // the tab chosen last time stays chosen
 
     // Revoked or unknown tokens go back to pairing.
     await page.evaluate(() => localStorage.setItem('sf.token', 'bogus'));

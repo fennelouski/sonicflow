@@ -1,0 +1,525 @@
+import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+import Engine
+
+/// Surface designer: lay out a phone or tablet page with buttons, faders, labels and groups, then open it on a device.
+/// The layout model and its rules (grid, touch targets, groups moving their contents) are in Engine/SurfaceLayout.swift.
+struct SurfaceDesignerScreen: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var draft: Surface?
+    @State private var selectedID: String?
+    @State private var dirty = false
+    @State private var showLink = false
+    /// The item being dragged and where it started, in surface points.
+    @State private var dragStart: (id: String, x: Int, y: Int, width: Int, height: Int)?
+
+    var surfaces: [Surface] { model.library.sortedSurfaces }
+
+    var body: some View {
+        let _ = model.libraryVersion
+        HStack(spacing: 0) {
+            list.frame(width: 250)
+            Rectangle().fill(p.border).frame(width: 1)
+            if draft != nil {
+                editor.frame(maxWidth: .infinity)
+            } else {
+                VStack(spacing: 12) {
+                    Muted("Lay out buttons, faders and labels for a phone or tablet. Start blank or from one of your decks.")
+                    HStack {
+                        Button("New surface") { newSurface(nil) }.buttonStyle(.pbPrimary)
+                        newMenu
+                    }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(p.background)
+        .onAppear { if draft == nil { select(surfaces.first) } }
+    }
+
+    // MARK: List
+
+    var newMenu: some View {
+        Menu("From a deck") {
+            ForEach(model.library.sortedDecks.filter { $0.parentID == nil }) { d in
+                Button(d.name) { newSurface(d) }
+            }
+        }.menuStyle(.borderlessButton).fixedSize()
+    }
+
+    var list: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                PageTitle(eyebrow: nil, title: "Surfaces")
+                Spacer()
+                Menu {
+                    Button("Blank surface") { newSurface(nil) }
+                    Divider()
+                    ForEach(model.library.sortedDecks.filter { $0.parentID == nil }) { d in
+                        Button("From \(d.name)") { newSurface(d) }
+                    }
+                } label: { Image(systemName: "plus") }
+                .menuStyle(.borderlessButton).fixedSize().accessibilityLabel("New surface")
+            }.padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 12)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(surfaces) { s in row(s) }
+                }.padding(.horizontal, 12)
+            }
+            Muted("Phones show each surface as a tab beside your decks.", size: 12).padding(20)
+        }
+        .background(p.sidebar)
+    }
+
+    func row(_ s: Surface) -> some View {
+        let on = draft?.id == s.id
+        return Button { confirmLeave { select(s) } } label: {
+            HStack {
+                Text(s.name).font(p.ui(14, on ? .semibold : .regular)).foregroundStyle(on ? p.text : p.muted)
+                Spacer()
+                Text(s.hasLayout ? s.device.display : "Deck tabs").font(p.mono(10)).foregroundStyle(p.muted).lineLimit(1)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 8)
+            .background(on ? p.surface : .clear, in: RoundedRectangle(cornerRadius: 7))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .contextMenu {
+            Button("Duplicate") { duplicate(s) }
+            Button("Delete", role: .destructive) { delete(s) }
+        }
+    }
+
+    // MARK: Editor
+
+    var binding: Binding<Surface> {
+        Binding(get: { draft ?? Surface(name: "") }, set: { draft = $0; dirty = true })
+    }
+
+    var editor: some View {
+        let s = binding
+        return HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .bottom, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        MonoLabel(layerName)
+                        TextField("Surface name", text: s.name).textFieldStyle(.plain).font(p.ui(26, .bold)).foregroundStyle(p.text)
+                    }
+                    Spacer()
+                    Menu(s.wrappedValue.device.display) {
+                        ForEach(SurfaceDevice.allCases, id: \.self) { d in
+                            Button("\(d.display) (\(d.size.width) × \(d.size.height))") { s.wrappedValue.changeDevice(to: d) }
+                        }
+                    }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Screen size")
+                    Button("Open on a device") { showLink = true }.buttonStyle(.pb)
+                        .popover(isPresented: $showLink) { linkPopover }
+                    if dirty {
+                        Button("Revert") { select(model.library.surfaces[s.wrappedValue.id]?.value) }.buttonStyle(.pb)
+                        Button("Save") { save() }.buttonStyle(.pbPrimary).keyboardShortcut("s", modifiers: .command)
+                    }
+                }
+                palette
+                canvas
+                problems
+            }
+            .padding(.horizontal, 36).padding(.vertical, 28)
+            Rectangle().fill(p.border).frame(width: 1)
+            Group {
+                if let id = selectedID, s.wrappedValue.item(id) != nil {
+                    SurfaceItemInspector(surface: s, itemID: id) { selectedID = nil }
+                } else {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Muted("Add items from the bar above the canvas, or drag a command onto the canvas to make a button for it. Drag an item to move it and its corner to resize. Items snap to an 8-point grid.", size: 13)
+                        Muted("Arrow keys nudge the selected item. Delete removes it.", size: 13)
+                        CommandDragList()
+                    }
+                    .padding(20)
+                }
+            }
+            .frame(width: 320)
+            .background(p.sidebar)
+        }
+    }
+
+    var layerName: String {
+        guard let id = draft?.id, let item = model.library.surfaces[id] else { return "New surface" }
+        return "\(item.layer)"
+    }
+
+    var palette: some View {
+        HStack(spacing: 8) {
+            ForEach(SurfaceItem.Kind.allCases, id: \.self) { kind in
+                Button { add(kind) } label: {
+                    Label(kind.display, systemImage: icon(kind)).font(p.ui(13))
+                }.buttonStyle(.pbSmall)
+            }
+            Spacer()
+            if let id = selectedID {
+                Button("Duplicate") { if let c = draft?.duplicate(id) { dirty = true; selectedID = c } }.buttonStyle(.pbSmall)
+            }
+        }
+    }
+
+    func icon(_ kind: SurfaceItem.Kind) -> String {
+        switch kind {
+        case .button: return "square"
+        case .fader: return "slider.vertical.3"
+        case .label: return "textformat"
+        case .group: return "rectangle.dashed"
+        }
+    }
+
+    // MARK: Canvas
+
+    var canvas: some View {
+        GeometryReader { geo in
+            let surface = draft ?? Surface(name: "")
+            let w = surface.size.width, h = surface.size.height
+            let k = min(geo.size.width / CGFloat(w), geo.size.height / CGFloat(h), 1.25)
+            ZStack(alignment: .topLeading) {
+                // The screen, with grid dots every 16 points.
+                RoundedRectangle(cornerRadius: 18).fill(p.background)
+                    .overlay(GridDots(step: CGFloat(Surface.grid * 2) * k, color: p.border))
+                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(p.border, lineWidth: 2))
+                    .onTapGesture { selectedID = nil }
+                ForEach(surface.drawOrder) { item in
+                    itemView(item, k: k)
+                }
+            }
+            .frame(width: CGFloat(w) * k, height: CGFloat(h) * k)
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onDrop(of: [.text], isTargeted: nil) { providers, location in
+                providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
+                    guard let ns = obj as? NSString else { return }
+                    let text = ns as String
+                    guard text.hasPrefix(DecksScreen.commandDragPrefix) else { return }
+                    let commandID = String(text.dropFirst(DecksScreen.commandDragPrefix.count))
+                    DispatchQueue.main.async { dropCommand(commandID, at: location, k: k, canvasSize: geo.size, surfaceSize: (w, h)) }
+                }
+                return true
+            }
+            .focusable()
+            .onKeyPress(.delete) { removeSelected() }
+            .onKeyPress(.deleteForward) { removeSelected() }
+            .onKeyPress(.upArrow) { nudge(0, -Surface.grid) }
+            .onKeyPress(.downArrow) { nudge(0, Surface.grid) }
+            .onKeyPress(.leftArrow) { nudge(-Surface.grid, 0) }
+            .onKeyPress(.rightArrow) { nudge(Surface.grid, 0) }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Surface canvas")
+        }
+        .frame(minHeight: 360)
+    }
+
+    func itemView(_ item: SurfaceItem, k: CGFloat) -> some View {
+        let selected = selectedID == item.id
+        return SurfaceItemPreview(item: item, surfaceID: draft?.id ?? "", state: model.engine.state, selected: selected)
+            .frame(width: CGFloat(item.width) * k, height: CGFloat(item.height) * k)
+            .overlay(alignment: .bottomTrailing) {
+                if selected {
+                    // Resize handle.
+                    RoundedRectangle(cornerRadius: 2).fill(p.accent).frame(width: 12, height: 12).offset(x: 5, y: 5)
+                        .gesture(DragGesture(minimumDistance: 1).onChanged { g in resize(item, g.translation, k: k) }.onEnded { _ in dragStart = nil })
+                        .accessibilityLabel("Resize \(item.label)")
+                }
+            }
+            .offset(x: CGFloat(item.x) * k, y: CGFloat(item.y) * k)
+            .onTapGesture { selectedID = item.id }
+            .gesture(DragGesture(minimumDistance: 2).onChanged { g in move(item, g.translation, k: k) }.onEnded { _ in dragStart = nil })
+            .contextMenu {
+                if item.kind == .button, let c = item.commandID { Button("Run now") { model.run(c, trigger: "Surface designer") } }
+                Button("Duplicate") { if let c = draft?.duplicate(item.id) { dirty = true; selectedID = c } }
+                Button("Bring to front") { draft?.bringToFront(item.id); dirty = true }
+                Button("Delete", role: .destructive) { draft?.remove(item.id); dirty = true; if selectedID == item.id { selectedID = nil } }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(item.kind.display) \(item.label)")
+            .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    var problems: some View {
+        let list = (draft?.problems { model.library.command($0) != nil }) ?? []
+        return Group {
+            if list.isEmpty {
+                Muted(draft?.hasLayout == true ? "Ready for a phone." : "Empty surfaces show their decks as tabs, as before.", size: 12)
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(list.prefix(6), id: \.self) { line in
+                        Label(line, systemImage: "exclamationmark.triangle").font(p.ui(12)).foregroundStyle(p.error)
+                    }
+                    if list.count > 6 { Muted("And \(list.count - 6) more.", size: 12) }
+                }
+            }
+        }
+    }
+
+    var linkPopover: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Open \(draft?.name ?? "this surface") on a phone or tablet").font(p.ui(15, .semibold)).foregroundStyle(p.text)
+            if dirty { Muted("Save first, so the phone gets your latest layout.", size: 13) }
+            if let id = draft?.id, let link = model.surfaceLink(id) {
+                QRCode(text: link, label: "QR code that opens this surface").frame(width: 180, height: 180)
+                Text(link).font(p.mono(12)).foregroundStyle(p.accent).textSelection(.enabled)
+                Muted(model.pairingCode == nil ? "Paired phones open straight to it. To add a phone, choose Pair in Connections first." : "Scanning also pairs the phone, with the code showing in Connections.", size: 12)
+            } else {
+                Muted("Turn on phones and tablets in Connections first.", size: 13)
+                Button("Open Connections") { showLink = false; model.screen = .connections }.buttonStyle(.pb)
+            }
+        }
+        .padding(20).frame(width: 300)
+    }
+
+    // MARK: Gestures
+
+    func move(_ item: SurfaceItem, _ t: CGSize, k: CGFloat) {
+        if dragStart?.id != item.id { dragStart = (item.id, item.x, item.y, item.width, item.height); selectedID = item.id }
+        guard let start = dragStart else { return }
+        draft?.move(item.id, x: start.x + Int(t.width / k), y: start.y + Int(t.height / k))
+        dirty = true
+    }
+
+    func resize(_ item: SurfaceItem, _ t: CGSize, k: CGFloat) {
+        if dragStart?.id != item.id { dragStart = (item.id, item.x, item.y, item.width, item.height) }
+        guard let start = dragStart else { return }
+        draft?.resize(item.id, width: start.width + Int(t.width / k), height: start.height + Int(t.height / k))
+        dirty = true
+    }
+
+    func nudge(_ dx: Int, _ dy: Int) -> KeyPress.Result {
+        guard let id = selectedID, let it = draft?.item(id) else { return .ignored }
+        draft?.move(id, x: it.x + dx, y: it.y + dy); dirty = true
+        return .handled
+    }
+
+    func removeSelected() -> KeyPress.Result {
+        guard let id = selectedID else { return .ignored }
+        draft?.remove(id); dirty = true; selectedID = nil
+        return .handled
+    }
+
+    func dropCommand(_ commandID: String, at point: CGPoint, k: CGFloat, canvasSize: CGSize, surfaceSize: (Int, Int)) {
+        guard draft != nil else { return }
+        // The canvas is centred in the space it's given.
+        let originX = (canvasSize.width - CGFloat(surfaceSize.0) * k) / 2, originY = (canvasSize.height - CGFloat(surfaceSize.1) * k) / 2
+        let id = draft!.add(.button, label: model.library.displayName(commandID) ?? commandID, commandID: commandID)
+        let size = SurfaceItem.Kind.button.defaultSize
+        draft!.move(id, x: Int((point.x - originX) / k) - size.width / 2, y: Int((point.y - originY) / k) - size.height / 2)
+        dirty = true; selectedID = id
+    }
+
+    func add(_ kind: SurfaceItem.Kind) {
+        guard draft != nil else { return }
+        selectedID = draft!.add(kind)
+        dirty = true
+    }
+
+    // MARK: Files
+
+    func select(_ s: Surface?) { draft = s; selectedID = nil; dirty = false }
+
+    func confirmLeave(_ then: () -> Void) {
+        if dirty {
+            let alert = NSAlert()
+            alert.messageText = "Save changes to \(draft?.name ?? "this surface")?"
+            alert.addButton(withTitle: "Save"); alert.addButton(withTitle: "Don't save"); alert.addButton(withTitle: "Cancel")
+            switch alert.runModal() {
+            case .alertFirstButtonReturn: save()
+            case .alertSecondButtonReturn: break
+            default: return
+            }
+        }
+        then()
+    }
+
+    func save() {
+        guard let s = draft else { return }
+        let layer = model.library.surfaces[s.id]?.layer ?? .personal
+        if case .pack = layer { model.save(s, layer: .personal) } else { model.save(s, layer: layer) }
+        dirty = false
+    }
+
+    func newSurface(_ deck: Deck?) {
+        confirmLeave {
+            var s = deck.map { Surface.fromDeck($0) } ?? Surface(name: "New surface")
+            if deck == nil { s.add(.label, label: "New surface") }
+            model.save(s)
+            select(s)
+        }
+    }
+
+    func duplicate(_ s: Surface) {
+        var c = s
+        c.id = IDGenerator.make(); c.name = s.name + " copy"
+        c.items = c.items.map { var i = $0; i.id = IDGenerator.make(); return i }
+        model.save(c); select(c)
+    }
+
+    func delete(_ s: Surface) {
+        let alert = NSAlert()
+        alert.messageText = "Delete \(s.name)?"
+        alert.informativeText = "Phones stop showing it. Its commands stay in the library."
+        alert.addButton(withTitle: "Delete"); alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do { try model.library.deleteSurface(s.id); model.reload(); if draft?.id == s.id { select(surfaces.first) } }
+        catch { model.toast = "Couldn't delete: \(error.localizedDescription)" }
+    }
+}
+
+/// Dots on the canvas, one per grid step.
+struct GridDots: View {
+    let step: CGFloat
+    let color: Color
+    var body: some View {
+        Canvas { ctx, size in
+            guard step > 3 else { return }
+            var y = step
+            while y < size.height {
+                var x = step
+                while x < size.width {
+                    ctx.fill(Path(ellipseIn: CGRect(x: x - 0.75, y: y - 0.75, width: 1.5, height: 1.5)), with: .color(color))
+                    x += step
+                }
+                y += step
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// One item drawn as phones draw it.
+struct SurfaceItemPreview: View {
+    @Environment(\.palette) var p
+    @Environment(AppModel.self) private var model: AppModel?
+    let item: SurfaceItem
+    var surfaceID = ""
+    let state: [String: JSONValue]
+    var selected = false
+
+    var body: some View {
+        let outline = RoundedRectangle(cornerRadius: p.radius)
+        let ring = selected ? p.accent : p.border
+        switch item.kind {
+        case .group:
+            VStack(alignment: .leading) {
+                if !item.label.isEmpty { MonoLabel(item.label) }
+                Spacer(minLength: 0)
+            }
+            .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .overlay(outline.strokeBorder(selected ? p.accent : (item.color.map { Color(hex: $0) } ?? p.border), lineWidth: selected ? 2 : 1))
+        case .label:
+            Text(item.label).font(p.ui(15, .semibold)).foregroundStyle(item.textColor.map { Color(hex: $0) } ?? p.text)
+                .lineLimit(2).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(.horizontal, 4)
+                .background(item.color.map { Color(hex: $0) } ?? .clear, in: outline)
+                .overlay(outline.strokeBorder(selected ? p.accent : .clear, lineWidth: 2))
+        case .fader:
+            let value = state[SurfaceItem.faderStateKey(surfaceID: surfaceID, itemID: item.id)]?.doubleValue ?? 0.7
+            VStack(spacing: 4) {
+                Text(item.label.isEmpty ? "Fader" : item.label).font(p.ui(11, .semibold)).foregroundStyle(p.text).lineLimit(1)
+                GeometryReader { g in
+                    ZStack(alignment: .bottom) {
+                        Capsule().fill(p.background).overlay(Capsule().strokeBorder(p.border))
+                        Capsule().fill(item.color.map { Color(hex: $0) } ?? p.accent).frame(height: g.size.height * value)
+                    }
+                    .frame(width: 10).frame(maxWidth: .infinity)
+                }
+                if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
+            }
+            .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(p.surface, in: outline)
+            .overlay(outline.strokeBorder(ring, lineWidth: selected ? 2 : 1))
+        case .button:
+            let b = item.asDeckButton.resolved(with: state)
+            let fg = b.textColor.map { Color(hex: $0) } ?? p.text
+            VStack(spacing: 4) {
+                if let icon = b.icon { DeckIcon(name: icon, base: model?.library.root).foregroundStyle(fg) }
+                Text(b.label).font(p.ui(13, .semibold)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3)
+                if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
+            }
+            .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(b.color.map { Color(hex: $0) } ?? p.surface, in: outline)
+            .overlay(outline.strokeBorder(ring, lineWidth: selected ? 2 : 1))
+        }
+    }
+}
+
+/// Edits the selected item: what it says, what it runs, how it looks and exactly where it sits.
+struct SurfaceItemInspector: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Binding var surface: Surface
+    let itemID: String
+    var onRemove: () -> Void
+
+    var item: Binding<SurfaceItem> {
+        Binding(get: { surface.item(itemID) ?? SurfaceItem(id: itemID, kind: .label) },
+                set: { new in if let i = surface.items.firstIndex(where: { $0.id == itemID }) { surface.items[i] = new } })
+    }
+
+    var body: some View {
+        let it = item
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                MonoLabel(it.wrappedValue.kind.display)
+                FieldLabel(it.wrappedValue.kind == .group ? "Title" : "Label")
+                PBTextField(it.wrappedValue.kind == .label ? "Text" : "Label", text: it.label)
+                if it.wrappedValue.kind.runsCommand {
+                    FieldLabel(it.wrappedValue.kind == .fader ? "Runs as it moves" : "Runs")
+                    CommandPicker(commandID: it.commandID) { title in
+                        if it.wrappedValue.label.isEmpty, let title { it.wrappedValue.label = title }
+                    }
+                    if it.wrappedValue.kind == .fader {
+                        Muted("The command gets {{surfaceValue}}, from 0 to 1, and {{surfaceValue127}}, from 0 to 127. While the fader moves it runs about 15 times a second, and the last position always runs.", size: 12)
+                    }
+                }
+                if it.wrappedValue.kind == .button {
+                    FieldLabel("Icon")
+                    PBTextField("sf:mic, an emoji, or a file path", text: Binding(get: { it.wrappedValue.icon ?? "" }, set: { it.wrappedValue.icon = $0.isEmpty ? nil : $0 }), mono: true)
+                }
+                HStack {
+                    colorPicker(it.wrappedValue.kind == .group ? "Outline" : it.wrappedValue.kind == .fader ? "Fill" : "Color",
+                                Binding(get: { it.wrappedValue.color }, set: { it.wrappedValue.color = $0 }))
+                    if it.wrappedValue.kind != .fader {
+                        colorPicker("Text", Binding(get: { it.wrappedValue.textColor }, set: { it.wrappedValue.textColor = $0 }))
+                    }
+                }
+                if it.wrappedValue.kind == .button {
+                    StateRulesEditor(rules: Binding(get: { it.wrappedValue.stateRules ?? [] }, set: { it.wrappedValue.stateRules = $0.isEmpty ? nil : $0 }))
+                }
+                FieldLabel("Position and size, in points")
+                HStack(spacing: 8) {
+                    number("X", it.wrappedValue.x) { surface.move(itemID, x: $0, y: it.wrappedValue.y) }
+                    number("Y", it.wrappedValue.y) { surface.move(itemID, x: it.wrappedValue.x, y: $0) }
+                }
+                HStack(spacing: 8) {
+                    number("W", it.wrappedValue.width) { surface.resize(itemID, width: $0, height: it.wrappedValue.height) }
+                    number("H", it.wrappedValue.height) { surface.resize(itemID, width: it.wrappedValue.width, height: $0) }
+                }
+                if it.wrappedValue.kind == .group { Muted("Moving a group moves everything inside it.", size: 12) }
+                Button("Delete \(it.wrappedValue.kind.rawValue)", role: .destructive) { surface.remove(itemID); onRemove() }.buttonStyle(.pbSmall)
+            }
+            .padding(20)
+        }
+    }
+
+    func number(_ title: String, _ value: Int, set: @escaping (Int) -> Void) -> some View {
+        HStack(spacing: 4) {
+            Text(title).font(p.mono(11)).foregroundStyle(p.muted)
+            TextField(title, value: Binding(get: { value }, set: set), format: .number)
+                .textFieldStyle(.roundedBorder).frame(width: 70).accessibilityLabel(title == "W" ? "Width" : title == "H" ? "Height" : title)
+        }
+    }
+
+    func colorPicker(_ title: String, _ hex: Binding<String?>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            FieldLabel(title)
+            HStack(spacing: 6) {
+                ColorPicker("", selection: Binding(get: { hex.wrappedValue.map { Color(hex: $0) } ?? p.surface },
+                                                   set: { hex.wrappedValue = $0.hexString }), supportsOpacity: false).labelsHidden()
+                if hex.wrappedValue != nil { Button("Reset") { hex.wrappedValue = nil }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent) }
+            }
+        }
+    }
+}
