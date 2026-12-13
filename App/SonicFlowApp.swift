@@ -91,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func observeRunning() {
         withObservationTracking {
             _ = model.running
+            _ = model.recentFailure
             _ = model.prefs.showFloatingStrip
         } onChange: { [weak self] in
             Task { @MainActor in
@@ -103,7 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func updateIndicator() {
-        if model.running.isEmpty {
+        if model.running.isEmpty && model.recentFailure == nil {
             indicator?.close()
             return
         }

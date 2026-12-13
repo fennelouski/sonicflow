@@ -101,7 +101,11 @@ public struct DeckButton: Codable, Identifiable, Hashable, Sendable {
         self.icon = icon; self.color = color; self.textColor = textColor; self.stateRules = stateRules
     }
 
-    /// Applies the first rule that matches the current state.
+    /// The look of a key whose command just failed, so the failure shows on the Stream Deck you're looking at.
+    public static let failedColor = "#4A1F1F"
+    public static let failedTextColor = "#FF8A80"
+
+    /// Applies the first rule that matches the current state. A key whose command just failed shows red over any rule.
     public func resolved(with state: [String: JSONValue]) -> DeckButton {
         var b = self
         for rule in stateRules where rule.matches(state) {
@@ -110,6 +114,10 @@ public struct DeckButton: Codable, Identifiable, Hashable, Sendable {
             if let l = rule.label { b.label = l }
             if let i = rule.icon { b.icon = i }
             break
+        }
+        if let id = commandID?.split(separator: "#").first, state["command.\(id).failed"]?.boolValue == true {
+            b.color = Self.failedColor
+            b.textColor = Self.failedTextColor
         }
         return b
     }

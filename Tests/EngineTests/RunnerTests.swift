@@ -306,6 +306,24 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(run.failure?.message, "This step uses an action called nope.nothing that this version doesn't know.")
     }
 
+    func testFailedRunMarksItsKeysUntilTheNextRun() async {
+        let bad = Command(id: "C", name: "x", steps: [Step(action: "nope.nothing")])
+        let good = Command(id: "C", name: "x", steps: [Step(action: "wait.time", ["ms": 1])])
+        let (engine, _, _) = makeEngine([bad])
+        let key = DeckButton(position: 0, label: "Go", commandID: "C#loud", color: "#22252A",
+                             stateRules: [StateRule(key: "command.C.lastStatus", equals: "failed", color: "#000000", label: "Again?")])
+        _ = await engine.run(bad, options: RunOptions(dryRun: true))
+        XCTAssertNil(engine.state["command.C.failed"], "a dry run doesn't mark keys")
+        _ = await engine.run(bad)
+        let red = key.resolved(with: engine.state)
+        XCTAssertEqual(red.color, DeckButton.failedColor, "failure shows over the key's own rules, presets included")
+        XCTAssertEqual(red.textColor, DeckButton.failedTextColor)
+        XCTAssertEqual(red.label, "Again?", "the rule's label still applies")
+        _ = await engine.run(good)
+        XCTAssertEqual(engine.state["command.C.failed"], .bool(false))
+        XCTAssertEqual(key.resolved(with: engine.state).color, "#22252A")
+    }
+
     func testMacOnlyActionExplainsItself() async {
         let (engine, _, _) = makeEngine([Command(id: "C", name: "x", steps: [Step(action: "ui.click", ["target": ["label": "OK"]])])])
         let run = await engine.run(commandID: "C")

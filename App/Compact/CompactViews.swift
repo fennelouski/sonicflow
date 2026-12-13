@@ -304,11 +304,41 @@ private struct IndicatorContent: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            ForEach(model.running.prefix(2)) { r in RunningRow(run: r) }
+            if model.running.isEmpty, let failed = model.recentFailure {
+                FailureRow(run: failed)
+            } else {
+                ForEach(model.running.prefix(2)) { r in RunningRow(run: r) }
+            }
         }
         .padding(12)
         .background(p.background, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.accent))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(model.running.isEmpty && model.recentFailure != nil ? p.error : p.accent))
+    }
+}
+
+/// "Print stems failed. It couldn't find the Bounce window. Run again · Show log"
+struct FailureRow: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    let run: RunRecord
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(p.error).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(run.commandName) failed").font(p.ui(14, .semibold)).foregroundStyle(p.text).lineLimit(1)
+                Text(run.headline).font(p.ui(12)).foregroundStyle(p.muted).lineLimit(2)
+            }
+            Spacer()
+            Button("Run again") { model.recentFailure = nil; model.run(run.commandID, trigger: "Run again") }.buttonStyle(.pbSmall)
+            Button("Show log") {
+                model.recentFailure = nil
+                model.screen = .troubleshooting
+                NSApp.activate()
+            }.buttonStyle(.pbSmall)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(run.commandName) failed. \(run.headline)")
     }
 }
 

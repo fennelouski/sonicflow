@@ -358,6 +358,7 @@ public final class Engine: @unchecked Sendable {
         locked { records[runID] = record }
         onEvent?(.runStarted(record))
         setState("command.\(command.id).running", true)
+        if !options.dryRun, state["command.\(command.id).failed"]?.boolValue == true { setState("command.\(command.id).failed", false) }
 
         var vars = host.machineVariables()
         let ctx = RunContext(runID: runID, command: command, dryRun: options.dryRun, engine: self, variables: vars)
@@ -420,6 +421,8 @@ public final class Engine: @unchecked Sendable {
         locked { records[runID] = nil }
         setState("command.\(command.id).running", false)
         setState("command.\(command.id).lastStatus", .string(status.rawValue))
+        // Keys show a failed look for a real run that failed; a dry run or a stop doesn't count.
+        if !options.dryRun && status == .failed { setState("command.\(command.id).failed", true) }
         logStore?.append(record)
         onEvent?(.runFinished(record))
         return record

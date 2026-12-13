@@ -293,9 +293,28 @@ final class AppModel {
             running.removeAll { $0.id == r.id }
             runs.insert(r, at: 0)
             if runs.count > 500 { runs.removeLast(runs.count - 500) }
-            if r.status == .failed { toast = "\(r.commandName): \(r.headline)" }
+            if r.status == .failed {
+                toast = "\(r.commandName): \(r.headline)"
+                if !r.dryRun { showFailure(r) }
+            }
         case .stateChanged:
             refreshStreamDecks()
+        }
+    }
+
+    /// The last real run that failed, shown in the floating indicator for a few seconds over whatever app is in front.
+    var recentFailure: RunRecord?
+
+    /// Shows a failure over the DAW and on its deck keys, then clears both after 8 seconds unless the command ran again.
+    func showFailure(_ r: RunRecord) {
+        recentFailure = r
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            if self.recentFailure?.id == r.id { self.recentFailure = nil }
+            let latest = self.runs.first { $0.commandID == r.commandID }
+            if latest?.id == r.id, !self.running.contains(where: { $0.commandID == r.commandID }) {
+                self.engine.setState("command.\(r.commandID).failed", false)
+            }
         }
     }
 

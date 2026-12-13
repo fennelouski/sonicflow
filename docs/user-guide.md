@@ -37,6 +37,8 @@ One command can have several saved sets of answers. On the command's **Inputs** 
 
 The run log keeps every run. A failed run says where it stopped and why, in plain words: "Stopped at step 4 of 6. It was looking for the Create button in the New Tracks window and didn't find it after 3 seconds." It lists likely causes and, if Screen Recording is allowed, keeps a screenshot.
 
+You don't need SonicFlow in front to see a failure. For 8 seconds after a command fails, the floating indicator over your DAW says what went wrong, with **Run again** and **Show log**, and the command's keys on your Stream Deck and phone turn red.
+
 The **Troubleshooting** screen also has health checks for permissions, hardware, the phone server and sync, and an **update check** that dry-runs every command after you update your DAW. When an update renames a menu item or button, a pack can carry the new name in its `fixes.json`, and SonicFlow uses whichever name fits the version you have. The run log says when it did. See [Making packs](packs.md#renamed-labels).
 
 The **panic key** (Ctrl-Opt-Cmd-period by default) stops everything and releases any held keys and mouse buttons.
