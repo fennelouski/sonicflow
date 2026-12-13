@@ -51,7 +51,7 @@ A deck is a grid of buttons for a Stream Deck, the menu bar, the floating strip 
 
 **State rules** change a key's look while something is true, such as red while record is armed. A running command sets `command.<id>.running`; scripts set any key with `state.set(key, value)`.
 
-Give a deck an app and it shows up on your Stream Deck when that app comes to the front.
+Give a deck an app and it shows up on your Stream Deck when that app comes to the front. Add a window name, such as `Mix: *`, and it shows only while that window is focused: one Pro Tools deck for the Edit window and another for the Mix window. Switching to the app shows its deck with no window name until a named window is focused; dialogs don't change the deck.
 
 On a Stream Deck +, a 2×4 deck also has four dials. Click a dial under the grid to give it a label for the touch strip and a command for turning left, turning right, pressing and tapping the strip. Turning passes `{{dialSteps}}`, how many clicks the knob moved, so a command can repeat with `"times": "{{dialSteps ?? 1}}"`. The Pro Tools starter pack has a Stream Deck + deck with zoom, nudge, undo and clip-edge dials.
 

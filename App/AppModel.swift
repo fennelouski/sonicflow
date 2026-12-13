@@ -113,6 +113,8 @@ final class AppModel {
     private var watcher: FolderWatcher?
     private var syncTimer: Timer?
     private var frontmostObserver: NSObjectProtocol?
+    private var windowTimer: Timer?
+    private var lastAutoDeckID: String?
     var deckOnStreamDeck: [String: String] = [:]
 
     init() {
@@ -185,6 +187,10 @@ final class AppModel {
         frontmostObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             let id = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
             Task { @MainActor in self?.frontmostChanged(id) }
+        }
+        // Window titles change without an app switch, as between Pro Tools' Edit and Mix windows.
+        windowTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.frontmostChanged(nil, windowOnly: true) }
         }
     }
 
@@ -431,10 +437,15 @@ final class AppModel {
         }
     }
 
-    private func frontmostChanged(_ bundleID: String?) {
-        guard prefs.switchDecksWithApp, let bundleID else { return }
-        let match = library.decks.values.map(\.value).first { $0.app == bundleID && $0.parentID == nil }
-        guard let deck = match else { return }
+    /// Switching to another app always shows its deck. Within an app, the deck changes only when the focused
+    /// window calls for a different one, so a deck picked by hand stays until then.
+    private func frontmostChanged(_ bundleID: String?, windowOnly: Bool = false) {
+        guard prefs.switchDecksWithApp, !streamDecks.isEmpty else { return }
+        let ctx = Frontmost.context()
+        guard let deck = Deck.forContext(library.decks.values.map(\.value), bundleID: ctx.bundleID ?? bundleID, windowTitle: ctx.windowTitle,
+                                         windowOnly: windowOnly) else { return }
+        if windowOnly && deck.id == lastAutoDeckID { return }
+        lastAutoDeckID = deck.id
         for d in streamDecks { deckOnStreamDeck[d.id] = deck.id }
         refreshStreamDecks()
     }

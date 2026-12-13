@@ -1,7 +1,7 @@
 import XCTest
 @testable import Engine
 
-final class TreeSearchTests: XCTestCase {
+final class TargetAndDeckTests: XCTestCase {
     final class Node {
         let title: String
         var kids: [Node]
@@ -59,5 +59,24 @@ final class TreeSearchTests: XCTestCase {
         XCTAssertEqual(d.button(at: 0)?.stateRules.map(\.key), ["daw.recording", "command.B.running"])
         XCTAssertNil(d.button(at: 1)?.subDeckID)
         XCTAssertEqual(d.button(at: 1)?.commandID, "C")
+    }
+
+    func testDecksFollowTheFocusedWindow() {
+        let pt = "com.avid.ProTools"
+        var edit = Deck(id: "E", name: "Edit", app: pt); edit.window = "Edit: *"
+        var mix = Deck(id: "M", name: "Mix", app: pt); mix.window = "Mix: *"
+        let any = Deck(id: "A", name: "Pro Tools", app: pt)
+        let sub = Deck(id: "S", name: "Sub", app: pt, parentID: "A")
+        let all = [edit, mix, any, sub]
+        XCTAssertEqual(Deck.forContext(all, bundleID: pt, windowTitle: "Mix: Song")?.id, "M")
+        XCTAssertEqual(Deck.forContext(all, bundleID: pt, windowTitle: "Edit: Song")?.id, "E")
+        XCTAssertEqual(Deck.forContext(all, bundleID: pt, windowTitle: "Bounce Mix")?.id, "A", "other windows get the app's plain deck")
+        XCTAssertEqual(Deck.forContext(all, bundleID: pt, windowTitle: nil)?.id, "A")
+        XCTAssertNil(Deck.forContext([edit], bundleID: pt, windowTitle: "Bounce Mix"), "no plain deck, no switch")
+        XCTAssertNil(Deck.forContext(all, bundleID: pt, windowTitle: "Bounce Mix", windowOnly: true), "a dialog keeps the deck")
+        XCTAssertEqual(Deck.forContext(all, bundleID: pt, windowTitle: "Mix: Song", windowOnly: true)?.id, "M")
+        XCTAssertNil(Deck.forContext(all, bundleID: "com.apple.finder", windowTitle: nil))
+        let old = try? JSONDecoder().decode(Deck.self, from: Data(#"{"schemaVersion":1,"id":"X","name":"x","rows":1,"columns":1,"buttons":[]}"#.utf8))
+        XCTAssertNotNil(old, "older files have no window")
     }
 }

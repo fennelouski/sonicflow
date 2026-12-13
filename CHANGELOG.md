@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Decks can follow the focused window as well as the app, such as one deck for Pro Tools' Edit window and another for its Mix window.
 - Decks: drag a command from the list beside the grid onto a key. The key takes the command's name and lights while it runs.
 - Pro Tools starter 1.2.0: Open insert 1 to 10 opens a plug-in on the selected track, like SoundFlow's default 1–0 keys, with an Inserts deck. Pack commands can be scripts.
 - Pro Tools track helpers in SoundFlow scripts: `visibleTrackNames`, `selectedTrackNames`, `selectedTrack`, `trackGetByName`, `trackSelectByName`, `trackSetMuteByName`, `trackSetSoloByName`, and on a track `trackSelect`, `muteButton`, `soloButton`, `isMuted` and `isSoloed`. Not yet tried in Pro Tools.

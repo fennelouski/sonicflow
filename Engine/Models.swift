@@ -11,6 +11,8 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
     public var columns: Int
     /// Bundle ID this deck belongs to. Used to switch decks with the frontmost app.
     public var app: String?
+    /// With `app`: only when the focused window's title matches, such as `Mix: *`. Takes `*` and `?` wildcards.
+    public var window: String?
     public var buttons: [DeckButton]
     /// Set on sub-decks: the deck that opens this one. A back button is added automatically on hardware.
     public var parentID: String?
@@ -23,6 +25,18 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
     }
 
     public var capacity: Int { rows * columns }
+
+    /// The deck to show for the frontmost app and window: a top-level deck for that app whose window pattern
+    /// matches, else one for that app with no window pattern. Nil when no deck belongs to the app.
+    /// With `windowOnly`, only a deck whose window pattern matches, so a dialog opening doesn't change the deck.
+    public static func forContext(_ decks: [Deck], bundleID: String?, windowTitle: String?, windowOnly: Bool = false) -> Deck? {
+        guard let bundleID else { return nil }
+        let mine = decks.filter { $0.app == bundleID && $0.parentID == nil }.sorted { $0.name < $1.name }
+        if let title = windowTitle, let d = mine.first(where: { d in d.window.map { !$0.isEmpty && Wildcard.matches($0, title) } ?? false }) {
+            return d
+        }
+        return windowOnly ? nil : mine.first { ($0.window ?? "").isEmpty }
+    }
 
     public func dial(_ index: Int) -> DeckDial? { dials?.first { $0.index == index } }
 

@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import Engine
 import Sync
+import Triggers
 
 /// Gives compact windows, which live outside the main window, the current palette.
 struct Themed<Content: View>: View {
@@ -40,7 +41,7 @@ extension AppModel {
     var currentDeck: Deck? {
         let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         let top = library.sortedDecks.filter { $0.parentID == nil }
-        return top.first { $0.app == front } ?? top.first { $0.app == prefs.daws.first.flatMap(AppNames.bundleID(forName:)) } ?? top.first
+        return Deck.forContext(top, bundleID: front, windowTitle: Frontmost.context().windowTitle) ?? top.first { $0.app == front } ?? top.first { $0.app == prefs.daws.first.flatMap(AppNames.bundleID(forName:)) } ?? top.first
     }
 }
 

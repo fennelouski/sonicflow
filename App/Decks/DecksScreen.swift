@@ -138,6 +138,12 @@ struct DecksScreen: View {
                 FieldLabel("Shows when this app is in front")
                 AppField(value: Binding(get: { deck.wrappedValue.app ?? "" }, set: { deck.wrappedValue.app = $0.isEmpty ? nil : $0 }), placeholder: "Any app").frame(width: 260)
             }
+            if deck.wrappedValue.app != nil {
+                VStack(alignment: .leading, spacing: 6) {
+                    FieldLabel("Only in windows named")
+                    PBTextField("Any window, or such as Mix: *", text: Binding(get: { deck.wrappedValue.window ?? "" }, set: { deck.wrappedValue.window = $0.isEmpty ? nil : $0 })).frame(width: 200)
+                }
+            }
             VStack(alignment: .leading, spacing: 6) {
                 FieldLabel("Opens from")
                 Picker("", selection: deck.parentID) {
