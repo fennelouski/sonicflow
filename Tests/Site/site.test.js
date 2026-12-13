@@ -41,7 +41,12 @@ try {
   const index = site.pages['index.html'];
   assert(index.includes('Version 0.1.0'), 'version comes from the source');
   assert(!index.includes('View on GitHub'), 'no GitHub button without a repository');
-  assert(index.includes('Build it for your Mac') && index.includes('href="docs/building.html"'), 'build link without a download');
+  // Pre-release: the page says so, points at progress, and makes no open-source or download claim.
+  assert(index.includes('Follow progress') && index.includes('href="changelog.html"'), 'progress link before release');
+  assert(index.includes('Free for macOS · pre-release') && !index.includes('Download for Mac'), 'pre-release wording');
+  assert(!index.includes('open source under'), 'no open-source claim without a repository');
+  assert(site.pages['packs.html'].includes('<title>Packs ·'), 'packs page title');
+  assert(site.pages['docs/index.html'] && !/<p class="s">\|/.test(site.pages['docs/index.html']), 'doc summaries are prose, not tables');
   assert(site.pages['index.html'].includes('The license is being chosen'), 'license wording without a license');
   for (const name of ['user-guide', 'script-api', 'actions', 'building']) assert(site.pages[`docs/${name}.html`], `docs/${name}.html built`);
   assert(site.pages['packs.html'].includes('Pro Tools starter'), 'packs page lists the starter packs');
@@ -66,6 +71,12 @@ try {
   // Without a siteURL, no canonical links or sitemap.
   site = build({ siteURL: '' });
   assert(!site.pages['index.html'].includes('rel="canonical"') && !fs.existsSync(path.join(site.out, 'sitemap.xml')), 'no siteURL, no canonical');
+
+  // Source only: a repository but no download yet.
+  site = build({ projectURL: 'https://example.org/sonicflow', downloadURL: '', license: 'MIT' });
+  checkLinks(site);
+  assert(site.pages['index.html'].includes('Build it for your Mac') && site.pages['index.html'].includes('href="docs/building.html"'), 'build link with a repository but no download');
+  assert(!site.pages['index.html'].includes('Download for Mac'), 'no download button without a download');
 
   // At release.
   site = build({ projectURL: 'https://example.org/sonicflow', downloadURL: 'https://example.org/SonicFlow.dmg', license: 'MIT', notarized: true });

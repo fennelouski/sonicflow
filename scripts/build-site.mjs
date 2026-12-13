@@ -112,16 +112,21 @@ export function markdown(src) {
 
 // MARK: Pages
 
-const download = config.downloadURL
-  ? { href: config.downloadURL, label: 'Download for Mac' }
-  : { href: 'docs/building.html', label: 'Build it for your Mac' };
+// Three stages: not public yet, source public but no download, released. Claims on the page follow the stage.
+const stage = config.downloadURL ? 'released' : (config.projectURL ? 'source' : 'prerelease');
+const openSource = Boolean(config.projectURL && config.license);
+const download = {
+  released: { href: config.downloadURL, label: 'Download for Mac', nav: 'Download' },
+  source: { href: 'docs/building.html', label: 'Build it for your Mac', nav: 'Get it' },
+  prerelease: { href: 'changelog.html', label: 'Follow progress', nav: 'Get it' },
+}[stage];
 
 function header(rootPrefix, current) {
   const link = (href, label, key) =>
     `<a class="navlink" href="${href}"${current === key ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<header style="border-bottom:1px solid #33373D"><div class="f wrap" style="padding:14px 24px;flex-wrap:wrap">
 <a href="${rootPrefix}index.html" class="g navlink" style="font-size:17px;font-weight:700;min-width:140px">${esc(appName)}</a>
-<nav class="w" aria-label="Site" style="gap:20px;align-items:center">${link(rootPrefix + 'index.html#features', 'Features')}${link(rootPrefix + 'index.html#switch', 'Switching')}${link(rootPrefix + 'index.html#faq', 'FAQ')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${current === 'home' ? '#download' : (config.downloadURL || rootPrefix + download.href)}">Download</a></nav>
+<nav class="w" aria-label="Site" style="gap:20px;align-items:center">${link(rootPrefix + 'index.html#features', 'Features')}${link(rootPrefix + 'index.html#switch', 'Switching')}${link(rootPrefix + 'index.html#faq', 'FAQ')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${current === 'home' ? '#download' : (stage === 'released' ? download.href : rootPrefix + download.href)}">${download.nav}</a></nav>
 </div></header>`;
 }
 
@@ -131,7 +136,7 @@ function footer(rootPrefix) {
     : `${esc(appName)} is free and open source. The license is being chosen.`;
   return `<footer style="border-top:1px solid #33373D"><div class="w wrap" style="padding:28px 24px;gap:24px;justify-content:space-between">
 <span class="s">${license}</span>
-<nav class="w" aria-label="Footer" style="gap:20px"><a href="${rootPrefix}docs/index.html">Docs</a><a href="${rootPrefix}packs.html">Community packs</a><a href="${rootPrefix}changelog.html">Changelog</a><a href="${rootPrefix}privacy.html">Privacy</a></nav>
+<nav class="w" aria-label="Footer" style="gap:20px"><a href="${rootPrefix}docs/index.html">Docs</a><a href="${rootPrefix}packs.html">Packs</a><a href="${rootPrefix}changelog.html">Changelog</a><a href="${rootPrefix}privacy.html">Privacy</a></nav>
 </div></footer>`;
 }
 
@@ -182,7 +187,8 @@ function docPage(file, title) {
 function docsIndex() {
   const cards = docs.map(([f, t]) => {
     const src = fs.readFileSync(path.join(root, 'docs', f + '.md'), 'utf8');
-    const first = src.split('\n\n').map((p) => p.trim()).find((p) => p && !p.startsWith('#')) || '';
+    // The first plain paragraph: not a heading, table, list, quote or code block.
+    const first = src.split('\n\n').map((p) => p.trim()).find((p) => p && !/^(#|\||-|\*|>|```|<)/.test(p)) || `The ${t.toLowerCase()} reference.`;
     const summary = first.replace(/`/g, '').replace(/\*\*/g, '').split(/(?<=\.)\s/)[0];
     return `<a class="c k" href="${f}.html" style="flex:1 1 300px;padding:22px;gap:8px;text-decoration:none;color:#F2F3F4"><h2>${t}</h2><p class="s">${inline(subst(summary))}</p></a>`;
   }).join('\n');
@@ -196,6 +202,26 @@ function docsIndex() {
 const packIndexDir = path.join(root, '.build', 'pack-index');
 const packIndex = fs.existsSync(path.join(packIndexDir, 'index.json')) ? JSON.parse(fs.readFileSync(path.join(packIndexDir, 'index.json'), 'utf8')) : null;
 
+/// "About 100: 47 Pro Tools, 28 Logic Pro, 22 Ableton Live", counted from the starter packs.
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function packCounts() {
+  const dir = path.join(root, 'Packs');
+  const names = { 'com.avid.ProTools': 'Pro Tools', 'com.apple.logic10': 'Logic Pro', 'com.ableton.live': 'Ableton Live' };
+  let total = 0;
+  const parts = [];
+  for (const d of fs.readdirSync(dir).sort()) {
+    const mf = path.join(dir, d, 'pack.json');
+    if (!fs.existsSync(mf)) continue;
+    const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
+    const n = fs.existsSync(path.join(dir, d, 'commands')) ? fs.readdirSync(path.join(dir, d, 'commands')).filter((f) => /\.(json|js)$/.test(f)).length : 0;
+    total += n;
+    if (names[m.app]) parts.push([n, names[m.app]]);
+  }
+  parts.sort((a, b) => b[0] - a[0]);
+  return `About ${Math.round(total / 10) * 10}: ${parts.map(([n, a]) => `${n} ${a}`).join(', ')}`;
+}
+
 function packsPage() {
   const dir = path.join(root, 'Packs');
   const rows = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'pack.json'))).sort().map((d) => {
@@ -204,14 +230,14 @@ function packsPage() {
     const perms = (m.permissions || []).map((p) => `<span class="t">${esc(p)}</span>`).join(' ');
     const entry = packIndex && packIndex.packs.find((e) => e.id === m.id);
     const get = entry ? `<a class="b" href="packs/${esc(entry.url)}" download>Download</a>` : '';
-    return `<div class="row"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span></div>${perms}<span class="t">${count('commands')} commands</span><span class="t">${count('decks')} decks</span><span class="t">v${esc(m.version)}</span>${get}</div>`;
+    return `<div class="row"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span></div>${perms}<span class="t">${plural(count('commands'), 'command')}</span><span class="t">${plural(count('decks'), 'deck')}</span><span class="t">v${esc(m.version)}</span>${get}</div>`;
   }).join('\n');
   const where = config.projectURL
     ? `Share your own by opening a pull request that adds a folder to <a href="${esc(config.projectURL)}">the Packs folder</a>.`
     : 'Share your own by adding a folder to the Packs folder in the repository.';
   return page({
-    title: 'Community packs', rootPrefix: '', current: 'packs', rel: 'packs.html', description: `Commands and decks for Pro Tools and other apps, ready to install in ${appName}.`,
-    body: `<section class="k wrap" style="padding:56px 24px 72px"><div class="k" style="gap:8px;margin-bottom:12px"><div class="m">Packs</div><h1 class="big">Community packs</h1><p class="s" style="font-size:17px;max-width:640px">Packs bundle commands and decks for an app. These ship with ${esc(appName)}; install them from the Library.${packIndex ? ` To add another source of packs, give ${esc(appName)} the address of its <code>index.json</code> in Library &gt; Browse packs. This site's index is <a href="packs/index.json">packs/index.json</a>.` : ''} ${where} <a href="docs/packs.html">How to make a pack</a>.</p></div><div>${rows}</div></section>`,
+    title: 'Packs', rootPrefix: '', current: 'packs', rel: 'packs.html', description: `Commands and decks for Pro Tools and other apps, ready to install in ${appName}.`,
+    body: `<section class="k wrap" style="padding:56px 24px 72px"><div class="k" style="gap:8px;margin-bottom:12px"><div class="m">Packs</div><h1 class="big">Packs</h1><p class="s" style="font-size:17px;max-width:640px">Packs bundle commands and decks for an app. These ship with ${esc(appName)}; install them from the Library.${packIndex ? ` To add another source of packs, give ${esc(appName)} the address of its <code>index.json</code> in Library &gt; Browse packs. This site's index is <a href="packs/index.json">packs/index.json</a>.` : ''} ${where} <a href="docs/packs.html">How to make a pack</a>.</p></div><div>${rows}</div></section>`,
   });
 }
 
@@ -229,9 +255,18 @@ export function build() {
   const index = fill(fs.readFileSync(path.join(site, 'index.html'), 'utf8'), {
     APP_NAME: esc(appName), VERSION: esc(version), ROOT: '', PROJECT_URL: esc(config.projectURL || ''),
     DOWNLOAD_HREF: esc(download.href), DOWNLOAD_LABEL: download.label,
-    CTA_TEXT: config.downloadURL
-      ? 'Download it, install a starter pack and run your first command in five minutes.'
-      : 'Build it, install a starter pack and run your first command in five minutes.',
+    CTA_TEXT: {
+      released: 'Download it, pick your DAW, and run your first command in a few minutes.',
+      source: 'Build it from source with Xcode, pick your DAW, and run your first command.',
+      prerelease: "It isn't released yet. The changelog shows what's built so far.",
+    }[stage],
+    PACK_COUNTS: packCounts(),
+    CTA_TITLE: stage === 'released' ? 'Get your evenings back' : 'Coming soon',
+    EYEBROW: openSource ? 'Free and open source for macOS' : (stage === 'released' ? 'Free for macOS' : 'Free for macOS · pre-release'),
+    STATUS: stage === 'released' ? ''
+      : `<p class="s" style="font-size:14px;max-width:500px;border-left:3px solid #F2A93B;padding-left:12px">Pre-release: the app hasn't been tested on a Mac or with a real DAW yet. <a href="${'changelog.html'}">See what's built</a>.</p>`,
+    FREE_ANSWER: openSource ? 'The source is open, so you can read it and build it yourself.'
+      : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),
     META: meta('index.html', `${appName}: studio automation you own`, 'Macros, decks and control surfaces for your DAW and every other Mac app. Free and open source.'),
     DOWNLOAD_DETAILS: esc([`Version ${version}`, 'macOS 14 or later', 'Apple silicon and Intel', config.notarized ? 'Signed and notarized by Apple' : ''].filter(Boolean).join(' · ')),
