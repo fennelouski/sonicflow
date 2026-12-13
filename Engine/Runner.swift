@@ -178,6 +178,13 @@ public final class RunContext: @unchecked Sendable {
         get { lock.lock(); defer { lock.unlock() }; return _fixCache }
         set { lock.lock(); _fixCache = newValue; lock.unlock() }
     }
+    /// Set in a dry run once a step that changes something has been previewed instead of run. From then on the
+    /// screen may not be what later steps expect: a dialog that a click would open never opened.
+    private var _previewedChange = false
+    var previewedChange: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _previewedChange }
+        set { lock.lock(); _previewedChange = newValue; lock.unlock() }
+    }
     private var scriptSteps = 0
     func nextScriptStep() -> Int { lock.lock(); defer { lock.unlock() }; scriptSteps += 1; return scriptSteps }
 
@@ -208,6 +215,8 @@ struct StepFailed: Error { var error: Error; var index: String }
 /// task, retries, follows onError, records every step and publishes live state.
 public final class Engine: @unchecked Sendable {
     public static let defaultTimeoutMs = 5000
+    /// Shown on dry-run steps that depend on an earlier step that was only previewed.
+    public static let notCheckedMessage = "Not checked: an earlier step was only previewed, so what this step looks for may not be on screen yet."
     public static let maxDepth = 10
     public static let retryDelayMs = 250
 
@@ -527,6 +536,14 @@ public final class Engine: @unchecked Sendable {
             // A dry run previews side-effect steps without running them, so it works even where the action can't.
             if ctx.dryRun, let spec, spec.release == "V1", (spec.sideEffect && !spec.dryRunAware) || registry.handler(step.action) == nil {
                 rec.attempts = 0
+                if spec.sideEffect { ctx.previewedChange = true }
+                finish(.dry)
+                return
+            }
+            // A wait after a previewed change waits for something the preview never caused, so it isn't checked.
+            if ctx.dryRun, ctx.previewedChange, step.action.hasPrefix("wait."), spec?.macOnly ?? false {
+                rec.attempts = 0
+                rec.message = Engine.notCheckedMessage
                 finish(.dry)
                 return
             }
@@ -537,6 +554,7 @@ public final class Engine: @unchecked Sendable {
             }
             if ctx.dryRun, spec?.sideEffect ?? true, !(spec?.dryRunAware ?? false) {
                 rec.attempts = 0
+                ctx.previewedChange = true
                 finish(.dry)
                 return
             }
@@ -559,6 +577,7 @@ public final class Engine: @unchecked Sendable {
                 }
             }
             if let lastError { throw lastError }
+            if ctx.dryRun, spec?.sideEffect ?? true { ctx.previewedChange = true }
             finish(ctx.dryRun ? .dry : .passed)
         } catch let flow as FlowStop {
             finish(.passed)
@@ -568,6 +587,12 @@ public final class Engine: @unchecked Sendable {
             throw nested
         } catch {
             let e = error as? AutomationError ?? .actionFailed(error.localizedDescription)
+            // After a previewed change, a control or window that isn't there yet may be one the change would bring up.
+            if ctx.dryRun, ctx.previewedChange, e.isMissingOnScreen {
+                rec.message = Engine.notCheckedMessage + " (" + e.userMessage + ")"
+                finish(.dry)
+                return
+            }
             if step.optional, e != .stoppedByPanic, e != .cancelledByUser {
                 rec.message = "Optional step skipped: " + e.userMessage
                 finish(.skipped)

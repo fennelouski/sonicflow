@@ -219,3 +219,13 @@ public enum StepDescriber {
         }
     }
 }
+
+extension AutomationError {
+    /// True when the error means something wasn't on screen, as opposed to the step itself being wrong.
+    public var isMissingOnScreen: Bool {
+        switch self {
+        case .elementNotFound, .windowNotFound, .menuItemNotFound, .menuItemDisabled, .conditionNotMet, .elementStillPresent: return true
+        default: return false
+        }
+    }
+}

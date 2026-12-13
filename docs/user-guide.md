@@ -19,7 +19,7 @@ Every file is plain JSON (or JavaScript for scripts), so you can read, diff and 
 1. Press **New command** in the Library, or Cmd-N.
 2. Add steps with **Add step**. Each step is one action: click a menu item, click a button, type text, wait for a window, run a shell command and so on. The action reference lists them all.
 3. To point a step at a button or field, use **Pick on screen**: you get three seconds to hover over the control, and SonicFlow records its role, label and position. Labels are tried first, so the step keeps working when a window moves.
-4. Press **Dry run** to check every step can find what it needs without clicking anything, then **Run**.
+4. Press **Dry run** to check every step can find what it needs without clicking anything, then **Run**. Because nothing is clicked, a dialog that a step would open never opens, so steps inside it show **Not checked** instead of failing.
 
 Steps can retry, be optional, save their result with **Save as** for later steps (`{{name}}`), and nest inside **If**, **Repeat** and **For each** steps.
 

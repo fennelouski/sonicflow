@@ -176,6 +176,24 @@ final class RunnerTests: XCTestCase {
         XCTAssertTrue(host.prompted.isEmpty, "dry run uses defaults instead of prompting")
     }
 
+    func testDryRunDoesNotFailStepsThatDependOnAPreviewedClick() async {
+        let click = Step(action: "ui.click", ["target": ["label": "Bounce"]])
+        let steps = [Step(action: "keys.press", ["key": "cmd+alt+b"]), Step(action: "wait.window", ["title": "Bounce Mix"]), click]
+        let (engine, _, _) = makeEngine([Command(id: "C", name: "x", steps: steps),
+                                         Command(id: "D", name: "y", steps: [click])]) { reg, _ in
+            reg.register("wait.window") { s, _ in throw AutomationError.windowNotFound(s["title"]?.stringValue ?? "", timeoutMs: 10) }
+            reg.register("ui.click") { s, _ in throw AutomationError.elementNotFound(Target(label: "Bounce"), window: nil, timeoutMs: 10) }
+        }
+        let run = await engine.run(commandID: "C", options: RunOptions(dryRun: true))
+        XCTAssertEqual(run.status, .passed)
+        XCTAssertEqual(run.steps.map(\.status), [.dry, .dry, .dry])
+        XCTAssertEqual(run.steps[1].message, Engine.notCheckedMessage)
+        XCTAssertTrue(run.steps[2].message?.hasPrefix("Not checked") ?? false)
+        // With nothing previewed before it, a missing control is a real problem.
+        let alone = await engine.run(commandID: "D", options: RunOptions(dryRun: true))
+        XCTAssertEqual(alone.status, .failed)
+    }
+
     func testStepThroughCanSkipAndStop() async {
         let c = Command(id: "C", name: "x", steps: [rec("1"), rec("2"), rec("3")])
         let (engine, r, _) = makeEngine([c])

@@ -6,6 +6,7 @@
 - SoundFlow scripts run as they are: common `sf.ui`, `sf.keyboard`, `sf.wait`, `sf.interaction`, `sf.system` and `sf.file` calls become steps. Paste a script into Library > New, open its .js file, or run `sonicflow-cli import-soundflow`; the import lists lines that won't run yet. In SonicFlow's own scripts, `confirm()` now answers right away and `log("…")` can be called directly.
 - Pack indexes: Library > New > Browse packs reads an `index.json` from any HTTPS address, downloads the pack you pick, checks its SHA-256 and shows the pack review. `sonicflow-cli pack-index` writes an index for a folder of packs; `packs` and `pack-get` search and install from one. The website publishes an index of the starter packs.
 - Fixed: adding a setting no longer resets saved preferences.
+- Fixed: a dry run no longer fails steps inside a dialog that an earlier, previewed step would have opened. They show "Not checked", and the update check no longer reports them as broken.
 - Pop-up menus can take a submenu path, such as `["plug-in", "EQ", "EQ3 7-Band (mono)"]`, and label fixes apply to each name. New `ui.list` action lists every matching control; SoundFlow scripts' `allItems` and `popupMenuSelect` with submenus now work.
 - Logic Pro and Ableton Live 12 starter packs. Picking a DAW during setup picks its pack.
 - Renamed labels: a pack's `fixes.json` swaps menu items, control labels and window titles that an app renamed in a given version range, and the run log notes each swap. `sonicflow-cli lint` checks these files, and pack review lists them.

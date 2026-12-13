@@ -30,7 +30,7 @@ Common System Events lines become native steps, which are faster, show up in the
 
 Anything else (`if`, `repeat`, `try`, handlers, lines that read values) is kept whole as an AppleScript step inside the same `tell` blocks, so nothing is lost. The import tells you how many lines it converted and how many it kept. Compiled `.scpt` files are decompiled first.
 
-After importing, **Dry run** the command: it checks that every menu item and button can be found without clicking anything.
+After importing, **Dry run** the command: it checks that every menu item and button can be found without clicking anything. Steps that need a dialog an earlier step would open show **Not checked**; run the command once for real to check those.
 
 ## Decks
 

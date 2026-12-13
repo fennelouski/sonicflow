@@ -125,7 +125,7 @@ case "run":
         case .stepFinished(_, let s):
             let mark = ["passed": "ok  ", "failed": "FAIL", "skipped": "skip", "dry": "dry "][s.status.rawValue] ?? "    "
             print("\(mark) \(s.index). \(s.summary)\(s.attempts > 1 ? " (\(s.attempts) tries)" : "")  \(s.durationMs)ms")
-            if let m = s.message, s.status == .failed { print("     \(m)") }
+            if let m = s.message, s.status != .passed { print("     \(m)") }
             if let sg = s.suggestion, s.status == .failed { print("     \(sg)") }
         default: break
         }

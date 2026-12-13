@@ -119,6 +119,8 @@ struct StepRow: View {
                 }
                 if let m = record?.message, record?.status == .failed {
                     Text(m).font(p.ui(12)).foregroundStyle(p.error).fixedSize(horizontal: false, vertical: true)
+                } else if let m = record?.message, record?.status == .dry || record?.status == .skipped {
+                    Text(m).font(p.ui(12)).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
                 } else if let t = record?.matchedTarget {
                     Text("Matched \(t)").font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
                 }
