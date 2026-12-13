@@ -20,6 +20,7 @@ enum LayerFilter: String, CaseIterable { case all = "All", personal = "Mine", te
 struct LibraryList: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
+    @Environment(\.openWindow) var openWindow
     @State private var query = ""
     @State private var filter: LayerFilter = .all
     @State private var pastingSoundFlow = false
@@ -56,6 +57,8 @@ struct LibraryList: View {
                     Button("Paste SoundFlow script…") { pastingSoundFlow = true }
                     Button("Browse packs…") { browsingPacks = true }
                     Button("Import pack…") { importPack() }
+                    Divider()
+                    Button("UI inspector") { openWindow(id: "inspector") }
                 } label: { Text("New") }
                 .menuStyle(.borderlessButton).fixedSize()
                 .buttonStyle(.pbPrimary)
@@ -270,8 +273,17 @@ struct CommandEditor: View {
             case .history: CommandHistory(command: command)
             }
         }
-        .onAppear(perform: takePendingStepThrough)
+        .onAppear { takePendingStepThrough(); takePendingStepFocus() }
         .onChange(of: model.pendingStepThrough) { takePendingStepThrough() }
+        .onChange(of: model.pendingStepFocus?.step) { takePendingStepFocus() }
+    }
+
+    /// Troubleshooting's "Open the step" selects the step that failed.
+    func takePendingStepFocus() {
+        guard let focus = model.pendingStepFocus, focus.commandID == command.id else { return }
+        model.pendingStepFocus = nil
+        tab = .steps
+        if command.steps.indices.contains(focus.step) { selectedStep = command.steps[focus.step].id }
     }
 
     /// Troubleshooting's "Step through" opens this editor and starts here.

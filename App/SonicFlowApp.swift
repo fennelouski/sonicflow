@@ -21,8 +21,17 @@ struct SonicFlowApp: App {
             CommandMenu("Run") {
                 Button("Command Palette") { delegate.showPalette() }.keyboardShortcut("k")
                 Button("Stop Everything") { delegate.model.panic() }.keyboardShortcut(".", modifiers: [.command, .option, .control])
+                Divider()
+                OpenInspectorButton()
             }
         }
+
+        Window("UI Inspector", id: "inspector") {
+            Themed { InspectorWindow() }
+                .environment(delegate.model)
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.topTrailing)
 
         MenuBarExtra {
             MenuBarPopover()
@@ -32,6 +41,14 @@ struct SonicFlowApp: App {
                 .accessibilityLabel(AppInfo.displayName)
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+/// Run > UI Inspector. Shows what's under the pointer and how a command would find it.
+struct OpenInspectorButton: View {
+    @Environment(\.openWindow) var openWindow
+    var body: some View {
+        Button("UI Inspector") { openWindow(id: "inspector") }.keyboardShortcut("i", modifiers: [.command, .option])
     }
 }
 

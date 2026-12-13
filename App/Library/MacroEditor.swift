@@ -569,7 +569,7 @@ struct TargetField: View {
             countdown -= 1
             if countdown <= 0 {
                 t.invalidate()
-                if let picked = UIInspector.element(at: NSEvent.mouseLocation) { target = UIInspector.target(for: picked) }
+                if let picked = UIInspector.element(at: NSEvent.mouseLocation) { target = InspectorSnippet.refine(UIInspector.target(for: picked), ancestors: UIInspector.ancestors(of: picked)) }
             }
         }
     }

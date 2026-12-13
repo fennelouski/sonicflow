@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The UI inspector opens from Run > UI Inspector (Option-Cmd-I), the menu bar, Library > New and a failed run. It lists the controls around the one under the pointer, pauses while you hold Option or point at SonicFlow, and copies a step or a script line. Pick on screen and the inspector scope a control in a Pro Tools track header to that track and save the Edit and Mix windows as `Edit: *` and `Mix: *`.
+- Troubleshooting's Open the step opens the command with the failed step selected.
 - Failures show where you're looking: after a command fails, the floating indicator stays up for 8 seconds over your DAW with Run again and Show log, and the command's deck keys turn red for that time. Dry runs and stops don't count.
 - Help: a Requirements and known issues article covers macOS and DAW needs, each permission, and fixes for a stale Accessibility permission after a rebuild, a Stream Deck held by Elgato's app, and renamed menu items. Troubleshooting links to it. The website lists it in the docs.
 - Stream Deck setup: SonicFlow notices when Elgato's Stream Deck app is open and offers to quit it. Each Stream Deck can be named, flashed to identify it, given its own brightness and a deck to start on; these are kept for this Mac. Before, brightness reset at each launch and applied to every device at once.

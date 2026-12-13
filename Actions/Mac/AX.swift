@@ -48,6 +48,12 @@ public struct AXNode: @unchecked Sendable, Hashable {
         }
     }
 
+    /// The process that owns this element.
+    public var pid: pid_t? {
+        var p: pid_t = 0
+        return AXUIElementGetPid(element, &p) == .success ? p : nil
+    }
+
     public var role: String? { string(kAXRoleAttribute) }
     public var subrole: String? { string(kAXSubroleAttribute) }
     public var title: String? { string(kAXTitleAttribute) }

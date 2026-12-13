@@ -225,6 +225,7 @@ struct TroubleshootingScreen: View {
 struct RunDetail: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
+    @Environment(\.openWindow) var openWindow
     let run: RunRecord
 
     var body: some View {
@@ -254,7 +255,8 @@ struct RunDetail: View {
             ForEach(run.messages, id: \.self) { m in Text(m).font(p.mono(12)).foregroundStyle(p.muted) }
             HStack {
                 if model.library.command(run.commandID) != nil {
-                    Button("Open in inspector") { open() }.buttonStyle(.pb)
+                    Button(run.failure?.topLevelStep == nil ? "Open command" : "Open the step") { open() }.buttonStyle(.pb)
+                    Button("UI inspector") { openWindow(id: "inspector") }.buttonStyle(.pb)
                     Button("Step through") { open(stepThrough: true) }.buttonStyle(.pb)
                     Button("Run again") { model.run(run.commandID, trigger: "Troubleshooting") }.buttonStyle(.pbPrimary)
                 }
@@ -268,6 +270,7 @@ struct RunDetail: View {
     func open(stepThrough: Bool = false) {
         model.selectedCommandID = run.commandID
         model.screen = .library
+        if let i = run.failure?.topLevelStep { model.pendingStepFocus = (run.commandID, i) }
         if stepThrough { model.pendingStepThrough = run.commandID }
     }
 }

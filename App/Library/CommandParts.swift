@@ -298,10 +298,28 @@ enum UIInspector {
         return AXNode(el)
     }
 
+    static func shortRole(_ role: String?) -> String? {
+        guard let role else { return nil }
+        return role.hasPrefix("AX") ? String(role.dropFirst(2)).prefix(1).lowercased() + String(role.dropFirst(3)) : role
+    }
+
+    /// The controls between the window and this one, outermost first, not counting the window.
+    static func ancestors(of node: AXNode) -> [InspectorSnippet.Ancestor] {
+        var out: [InspectorSnippet.Ancestor] = []
+        var cur = node.parent
+        while let n = cur, out.count < 30 {
+            let role = n.role
+            if role == "AXWindow" || role == "AXApplication" { break }
+            out.append(.init(role: shortRole(role), label: n.bestLabel))
+            cur = n.parent
+        }
+        return out.reversed()
+    }
+
     /// The most stable description: role and label, with the window and an index path as fallbacks.
     static func target(for node: AXNode) -> Target {
         var t = Target()
-        if let role = node.role { t.role = role.hasPrefix("AX") ? String(role.dropFirst(2)).prefix(1).lowercased() + String(role.dropFirst(3)) : role }
+        t.role = shortRole(node.role)
         t.label = node.bestLabel
         t.identifier = node.identifier
         if let found = AXFinder.path(of: node) {
@@ -312,17 +330,25 @@ enum UIInspector {
     }
 }
 
-/// A live view of what's under the pointer. Opened from Library and Troubleshooting.
+/// A live view of what's under the pointer. Opened from the Run menu, Library and Troubleshooting.
 struct InspectorWindow: View {
     @Environment(\.palette) var p
     @State private var info: [(String, String)] = []
     @State private var target = Target()
+    @State private var ancestors: [InspectorSnippet.Ancestor] = []
+    @State private var appID: String?
+    @State private var paused: String?
+    @State private var copied: String?
     let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            MonoLabel("UI inspector")
-            Muted("Point at any control. This shows how commands will find it.", size: 13)
+            HStack {
+                MonoLabel("UI inspector")
+                Spacer()
+                if let paused { Tag(paused, .accent) }
+            }
+            Muted("Point at any control to see how commands will find it. Hold Option to keep it while you move to the buttons.", size: 13)
             if !AXIsProcessTrusted() {
                 Button("Allow Accessibility") { Permission.accessibility.request() }.buttonStyle(.pbPrimary)
             }
@@ -333,25 +359,51 @@ struct InspectorWindow: View {
                     Text(v).font(p.mono(12)).foregroundStyle(p.text).textSelection(.enabled)
                 }
             }
+            if !ancestors.isEmpty {
+                FieldLabel("Inside")
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(ancestors.enumerated()), id: \.offset) { i, a in
+                        Text(String(repeating: "  ", count: i) + (a.role ?? "?") + (a.label.map { " \u{201C}\($0)\u{201D}" } ?? ""))
+                            .font(p.mono(11)).foregroundStyle(p.muted).lineLimit(1)
+                    }
+                }
+            }
             Text(target.plainDescription).font(p.ui(14, .semibold)).foregroundStyle(p.text)
-            Button("Copy as step") {
-                let step = Step(action: "ui.click", ["target": target.toJSON()])
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString((try? JSONValue.encodeString(.object(step.json), pretty: true)) ?? "", forType: .string)
-            }.buttonStyle(.pb)
+            HStack {
+                Button("Copy as step") {
+                    copy((try? JSONValue.encodeString(.object(InspectorSnippet.step(target).json), pretty: true)) ?? "", "Step copied. Paste it into a command's steps.")
+                }.buttonStyle(.pb)
+                Button("Copy as script") { copy(InspectorSnippet.script(target, app: appID), "Script line copied.") }.buttonStyle(.pb)
+            }
+            if let copied { Muted(copied, size: 12) }
         }
         .padding(16)
-        .frame(width: 380)
+        .frame(width: 400)
         .background(p.background)
         .onReceive(timer) { _ in refresh() }
     }
 
+    func copy(_ text: String, _ note: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        copied = note
+    }
+
     func refresh() {
+        if NSEvent.modifierFlags.contains(.option) { paused = "Held"; return }
         guard AXIsProcessTrusted(), let node = UIInspector.element(at: NSEvent.mouseLocation) else { return }
-        let t = UIInspector.target(for: node)
+        // Pointing at this window, or any of SonicFlow's, keeps what was there before.
+        if node.pid == ProcessInfo.processInfo.processIdentifier { paused = "Paused"; return }
+        paused = nil
+        let chain = UIInspector.ancestors(of: node)
+        ancestors = chain
+        appID = node.pid.flatMap { NSRunningApplication(processIdentifier: $0)?.bundleIdentifier }
+        let t = InspectorSnippet.refine(UIInspector.target(for: node), ancestors: chain)
+        if t != target { copied = nil }
         target = t
         info = [("Role", node.role ?? "-"), ("Label", node.bestLabel ?? "-"), ("Identifier", node.identifier ?? "-"),
-                ("Window", t.window ?? "-"), ("Value", node.value.stringValue ?? node.value.doubleValue.map { String($0) } ?? "-"),
+                ("Window", t.window ?? "-"), ("Inside", t.within ?? "-"),
+                ("Value", node.value.stringValue ?? node.value.doubleValue.map { String($0) } ?? "-"),
                 ("Path", AXFinder.path(of: node).map { $0.path.map(String.init).joined(separator: ".") } ?? "-"),
                 ("Actions", node.actions.joined(separator: ", "))]
     }

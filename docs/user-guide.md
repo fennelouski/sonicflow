@@ -18,8 +18,10 @@ Every file is plain JSON (or JavaScript for scripts), so you can read, diff and 
 
 1. Press **New command** in the Library, or Cmd-N.
 2. Add steps with **Add step**. Each step is one action: click a menu item, click a button, type text, wait for a window, run a shell command and so on. The action reference lists them all.
-3. To point a step at a button or field, use **Pick on screen**: you get three seconds to hover over the control, and SonicFlow records its role, label and position. Labels are tried first, so the step keeps working when a window moves.
+3. To point a step at a button or field, use **Pick on screen**: you get three seconds to hover over the control, and SonicFlow records its role, label and position. Labels are tried first, so the step keeps working when a window moves. A control inside a Pro Tools track header is scoped to that track (`Lead Vox - * Track`), and the Edit and Mix windows become `Edit: *` and `Mix: *`, so the step works in any session.
 4. Press **Dry run** to check every step can find what it needs without clicking anything, then **Run**. Because nothing is clicked, a dialog that a step would open never opens, so steps inside it show **Not checked** instead of failing.
+
+The **UI inspector** (Run > UI Inspector, Option-Cmd-I, or the menu bar) shows what's under the pointer as you move it: role, label, window, the controls it sits inside, and how a step would find it. Hold Option to keep what it shows while you move to **Copy as step** or **Copy as script**; it also pauses over SonicFlow's own windows.
 
 Steps can retry, be optional, save their result with **Save as** for later steps (`{{name}}`), and nest inside **If**, **Repeat** and **For each** steps.
 

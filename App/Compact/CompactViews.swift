@@ -88,6 +88,7 @@ private struct MenuBarContent: View {
                 if let daw = model.prefs.daws.first { Text(daw).font(p.ui(12)).foregroundStyle(p.muted) }
                 Button("Open") { open(.library) }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent)
                 Button("Settings") { open(.settings) }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent)
+                Button("Inspector") { openWindow(id: "inspector"); NSApp.activate() }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent)
             }
         }
         .padding(16)

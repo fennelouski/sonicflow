@@ -96,6 +96,12 @@ public struct RunRecord: Codable, Hashable, Sendable, Identifiable {
         public var stepIndex: String
         public var message: String
         public var suggestion: String
+
+        /// Zero-based position of the top-level step that failed: "3.2" is inside the third step. Nil before any step ran.
+        public var topLevelStep: Int? {
+            guard let first = stepIndex.split(separator: ".").first, let n = Int(first), n >= 1 else { return nil }
+            return n - 1
+        }
     }
 
     public var durationMs: Int { Int(((finishedAt ?? Date()).timeIntervalSince(startedAt)) * 1000) }

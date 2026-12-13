@@ -100,6 +100,8 @@ final class AppModel {
     var pendingSoundFlowImport = false
     /// Set by Troubleshooting so the command editor starts a step-through when it opens.
     var pendingStepThrough: String?
+    /// Troubleshooting's "Open the step": the command to open and the zero-based step to select.
+    var pendingStepFocus: (commandID: String, step: Int)?
     /// A help article to show, by file name in Docs.
     var helpTopic: String?
 
