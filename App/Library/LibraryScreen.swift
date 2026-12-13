@@ -264,7 +264,7 @@ struct CommandEditor: View {
                                                  set: { command.kind = .script(source: $0) }), locked: locked, app: command.app, run: liveRun, inputKeys: command.inputs.map(\.key))
                 } else {
                     HSplitView {
-                        StepList(steps: $command.steps, selection: $selectedStep, run: liveRun, locked: locked)
+                        StepList(steps: $command.steps, selection: $selectedStep, run: liveRun, locked: locked, app: command.app)
                             .frame(minWidth: 320)
                         StepInspectorHost(steps: $command.steps, selection: selectedStep, commandApp: command.app, locked: locked)
                             .frame(minWidth: 300, idealWidth: 340)

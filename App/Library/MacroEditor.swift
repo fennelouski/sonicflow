@@ -10,6 +10,8 @@ struct StepList: View {
     @Binding var selection: UUID?
     let run: RunRecord?
     let locked: Bool
+    /// The command's app, for Copy as script.
+    var app: String? = nil
     @State private var picking = false
 
     var body: some View {
@@ -24,6 +26,11 @@ struct StepList: View {
                             Button(step.disabled ? "Turn on" : "Turn off") { steps[i].disabled.toggle() }
                             Button("Duplicate") { var copy = Step(json: .object(step.json)); copy.note = step.note; steps.insert(copy, at: i + 1) }
                             Button("Delete", role: .destructive) { steps.remove(at: i) }
+                            Divider()
+                            Button("Copy as script") {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(MacroToScript.lines([step], app: app), forType: .string)
+                            }
                         }
                 }
                 .onMove { from, to in if !locked { steps.move(fromOffsets: from, toOffset: to) } }

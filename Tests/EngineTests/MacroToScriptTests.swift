@@ -46,4 +46,9 @@ final class MacroToScriptTests: XCTestCase {
         """
         XCTAssertEqual(js, expected)
     }
+
+    func testLinesForOneStep() {
+        XCTAssertEqual(MacroToScript.lines([Step(action: "menu.click", ["path": ["File", "Save"]])], app: "com.apple.logic10"),
+                       "await app(\"com.apple.logic10\").menu(\"File\", \"Save\").click();")
+    }
 }

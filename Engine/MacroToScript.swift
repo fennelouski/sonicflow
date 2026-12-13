@@ -15,6 +15,11 @@ public enum MacroToScript {
         return lines.joined(separator: "\n") + "\n"
     }
 
+    /// Script lines for some steps, such as one copied from the step list.
+    public static func lines(_ steps: [Step], app: String?) -> String {
+        body(steps, app: app, indent: "").joined(separator: "\n")
+    }
+
     static func body(_ steps: [Step], app: String?, indent: String) -> [String] {
         var out: [String] = []
         for step in steps {
