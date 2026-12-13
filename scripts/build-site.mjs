@@ -214,6 +214,21 @@ function commandCount(packID) {
   return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(json|js)$/.test(f)).length : 0;
 }
 
+/// A card for a DAW starter pack other than Pro Tools (which has a hand-written one): its command names and decks.
+function packStrip(packID, title) {
+  const dir = path.join(root, 'Packs', packID);
+  if (!fs.existsSync(path.join(dir, 'pack.json'))) return '';
+  const read = (sub) => fs.existsSync(path.join(dir, sub)) ? fs.readdirSync(path.join(dir, sub)).filter((f) => f.endsWith('.json')).sort()
+    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, sub, f), 'utf8'))) : [];
+  const names = read('commands').map((c) => c.name).filter(Boolean);
+  const decks = read('decks').filter((d) => !d.parentID).map((d) => d.name);
+  const shown = names.slice(0, 14).map((n, i) => (i === 0 ? n : n.charAt(0).toLowerCase() + n.slice(1)));
+  const more = names.length > shown.length ? `, and ${names.length - shown.length} more` : '';
+  const deckText = decks.length ? ` ${decks.length === 1 ? 'Deck' : 'Decks'}: ${decks.join(', ')}.` : '';
+  return `<div class="c k" style="padding:22px;gap:8px;margin-top:16px"><h3 style="font-size:16px;font-weight:600">In the ${esc(title)} starter pack</h3>`
+    + `<p class="s">${plural(names.length, 'command')}: ${esc(shown.join(', '))}${more}.${esc(deckText)} Not yet run against a real ${esc(title)}. <a href="packs.html#${esc(packID)}">See every command</a>.</p></div>`;
+}
+
 function packCounts() {
   const dir = path.join(root, 'Packs');
   const names = { 'com.avid.ProTools': 'Pro Tools', 'com.apple.logic10': 'Logic Pro', 'com.ableton.live': 'Ableton Live' };
@@ -246,7 +261,7 @@ function packsPage() {
       try { return JSON.parse(f.endsWith('.js') ? /\/\* @command\n([\s\S]*?)\n\*\//.exec(text)[1] : text); } catch { return null; }
     }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })) : [];
     const list = cmds.length ? `<details class="cmds"><summary>${plural(cmds.length, 'command')}</summary><ul>${cmds.map((c) => `<li><strong>${esc(c.name)}</strong>${c.description ? ` <span class="s">${esc(c.description)}</span>` : ''}</li>`).join('')}</ul></details>` : '';
-    return `<div class="row"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span>${(m.changes || [])[0] ? `<span class="s" style="font-size:13px"><strong style="color:#F2F3F4">New in ${esc(m.changes[0].version)}:</strong> ${m.changes[0].notes.map(esc).join(' ')}</span>` : ''}${(m.tags || []).length ? `<span class="s" style="font-family:'IBM Plex Mono',monospace;font-size:12px">${m.tags.map((t) => '#' + esc(t)).join(' ')}</span>` : ''}${list}</div>${perms}<span class="t">${plural(count('commands'), 'command')}</span>${count('decks') ? `<span class="t">${plural(count('decks'), 'deck')}</span>` : ''}<span class="t">v${esc(m.version)}</span>${get}</div>`;
+    return `<div class="row" id="${esc(d)}"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span>${(m.changes || [])[0] ? `<span class="s" style="font-size:13px"><strong style="color:#F2F3F4">New in ${esc(m.changes[0].version)}:</strong> ${m.changes[0].notes.map(esc).join(' ')}</span>` : ''}${(m.tags || []).length ? `<span class="s" style="font-family:'IBM Plex Mono',monospace;font-size:12px">${m.tags.map((t) => '#' + esc(t)).join(' ')}</span>` : ''}${list}</div>${perms}<span class="t">${plural(count('commands'), 'command')}</span>${count('decks') ? `<span class="t">${plural(count('decks'), 'deck')}</span>` : ''}<span class="t">v${esc(m.version)}</span>${get}</div>`;
   }).join('\n');
   const where = config.projectURL
     ? `Share your own by opening a pull request that adds a folder to <a href="${esc(config.projectURL)}">the Packs folder</a>.`
@@ -340,6 +355,8 @@ export function build() {
     }[stage],
     PACK_COUNTS: packCounts(),
     PT_COUNT: `${commandCount('pro-tools-starter')} commands`,
+    DAW_PACKS: packStrip('logic-pro-starter', 'Logic Pro') + packStrip('ableton-live-starter', 'Ableton Live'),
+    LOGIC_COUNT: String(commandCount('logic-pro-starter')), LIVE_COUNT: String(commandCount('ableton-live-starter')),
     CTA_TITLE: stage === 'released' ? 'Get your evenings back' : 'Not released yet',
     SOURCE_ROW: openSource ? `Open, ${esc(config.license)} license` : 'To be published at release; license not chosen yet',
     FREE_SHORT: openSource ? 'Free and open source.' : 'Free.',

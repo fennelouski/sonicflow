@@ -20,7 +20,7 @@ was signed up for, downloaded or submitted. Forum posts are anecdotal and span
 | Debugging | Error window, element debug, "Get help" posts logs to forum | Dry run, step-through, run log with screenshots, post-update check | **SonicFlow ahead** |
 | Sharing | Public store; team sharing on Business only; triggers don't travel | Packs with permission review, shared folder or git, roles, proposals | Ahead on teams, behind on discovery |
 | Account | Account required, mostly online; offline mode is read-only | No account, fully offline | **SonicFlow ahead** |
-| Price | Free / $10 / $12 / $20 a month; Business $249 per user a year. Free tier has no Stream Deck and no custom macros | Free and open source | Ahead |
+| Price | Free / $10 / $12 / $20 a month; Business $249 per user a year. SoundFlow Free replaced the Avid Edition, which had no Stream Deck or custom macros; what Free includes is not stated on their pages (unverified, December 2026) | Free and open source | Ahead |
 
 ## What SoundFlow users complain about
 
