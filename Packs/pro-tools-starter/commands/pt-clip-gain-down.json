@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-clip-gain-down",
+  "name": "Clip gain down",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing",
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "flow.repeat",
+      "times": "{{dialSteps ?? 1}}",
+      "steps": [
+        {
+          "action": "keys.press",
+          "key": "ctrl+shift+down"
+        }
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Lowers the gain of the selected clips by the clip gain nudge amount set in Preferences > Editing."
+}

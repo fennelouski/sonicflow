@@ -137,6 +137,25 @@ pro_tools = [
     cmd("pt-redo", "Redo", [key("cmd+shift+z")], tags=["editing"]),
     cmd("pt-next-edge", "Next clip edge", [rep(key("tab"))], tags=["editing"]),
     cmd("pt-previous-edge", "Previous clip edge", [rep(key("alt+tab"))], tags=["editing"]),
+    # Control-Shift-Up and Down nudge clip gain by the amount set in Preferences > Editing.
+    cmd("pt-clip-gain-up", "Clip gain up", [rep(key("ctrl+shift+up"))], tags=["editing", "mixing"],
+        desc="Raises the gain of the selected clips by the clip gain nudge amount set in Preferences > Editing."),
+    cmd("pt-clip-gain-down", "Clip gain down", [rep(key("ctrl+shift+down"))], tags=["editing", "mixing"],
+        desc="Lowers the gain of the selected clips by the clip gain nudge amount set in Preferences > Editing."),
+]
+
+# AudioSuite: opens the plug-in from the AudioSuite menu (plug-ins listed by category, Pro Tools' default) and
+# renders the selection with its current settings.
+def audiosuite(id, name, category, plugin, desc):
+    return cmd(id, name, [
+        menu("AudioSuite", category, plugin),
+        {"action": "wait.element", "target": {"role": "button", "label": "Render"}, "timeoutMs": 5000},
+        {"action": "ui.click", "target": {"role": "button", "label": "Render"}},
+    ], tags=["editing"], desc=desc + " Select the clips first. The AudioSuite window stays open.")
+
+pro_tools += [
+    audiosuite("pt-as-reverse", "Reverse clip", "Other", "Reverse", "Reverses the selected audio with AudioSuite Reverse."),
+    audiosuite("pt-as-normalize", "Normalize clip", "Other", "Normalize", "Normalizes the selected audio with AudioSuite Normalize, using its last settings."),
 ]
 
 # Open insert 1-10 on the selected track, like SoundFlow's default 1-0 keys. A script, because it needs the
@@ -209,7 +228,7 @@ decks = [
     ("5-stream-deck-plus", dials(deck("pt-plus", "Stream Deck +", ["Play or stop", "Record arm selected", "Loop on", "Marker",
                                                                  "Separate clip", "Undo", "Save session", "Mix or Edit window"], rows=2, columns=4),
         [("Zoom", "pt-zoom-out", "pt-zoom-in", None), ("Nudge", "pt-nudge-earlier", "pt-nudge-later", None),
-         ("Undo", "pt-undo", "pt-redo", None), ("Clip edges", "pt-previous-edge", "pt-next-edge", None)])),
+         ("Clip gain", "pt-clip-gain-down", "pt-clip-gain-up", None), ("Clip edges", "pt-previous-edge", "pt-next-edge", None)])),
     ("6-inserts", deck("pt-inserts", "Inserts", [f"Open insert {n}" for n in range(1, 11)], rows=2, columns=5)),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
@@ -338,7 +357,7 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.4.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.5.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       # Like SoundFlow's default keys: 1-0 open inserts 1-10 on the selected track. Off until turned on in Triggers.
       "shortcuts": [{"key": str(n % 10), "commandID": f"pt-open-insert-{n}", "window": "Edit: *"} for n in range(1, 11)]},

@@ -65,7 +65,7 @@ Give a deck an app and it shows up on your Stream Deck when that app comes to th
 
 **Setting up a Stream Deck.** Only one app can use a Stream Deck at a time. If Elgato's Stream Deck app is open, SonicFlow says so on **Connections**, **Settings** and during setup, with a button that quits it; remove it under System Settings > General > Login Items so it doesn't open again at login. Each connected Stream Deck gets a name field, a brightness slider and **Identify**, which flashes it so you can tell two apart. On **Connections**, **Starts on** picks the deck it shows when it connects. SonicFlow keeps these for this Mac, by the device's serial number. To change decks from a command, add a **Show deck** step (under System): pick the deck and, if you have more than one Stream Deck, which one shows it. It doesn't change the deck a Stream Deck starts on.
 
-On a Stream Deck +, a 2×4 deck also has four dials. Click a dial under the grid to give it a label for the touch strip and a command for turning left, turning right, pressing and tapping the strip. Turning passes `{{dialSteps}}`, how many clicks the knob moved, so a command can repeat with `"times": "{{dialSteps ?? 1}}"`. The Pro Tools starter pack has a Stream Deck + deck with zoom, nudge, undo and clip-edge dials.
+On a Stream Deck +, a 2×4 deck also has four dials. Click a dial under the grid to give it a label for the touch strip and a command for turning left, turning right, pressing and tapping the strip. Turning passes `{{dialSteps}}`, how many clicks the knob moved, so a command can repeat with `"times": "{{dialSteps ?? 1}}"`. The Pro Tools starter pack has a Stream Deck + deck with zoom, nudge, clip gain and clip-edge dials.
 
 ## Triggers
 

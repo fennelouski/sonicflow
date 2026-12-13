@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-as-reverse",
+  "name": "Reverse clip",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "AudioSuite",
+        "Other",
+        "Reverse"
+      ]
+    },
+    {
+      "action": "wait.element",
+      "target": {
+        "role": "button",
+        "label": "Render"
+      },
+      "timeoutMs": 5000
+    },
+    {
+      "action": "ui.click",
+      "target": {
+        "role": "button",
+        "label": "Render"
+      }
+    }
+  ],
+  "onError": "stop",
+  "description": "Reverses the selected audio with AudioSuite Reverse. Select the clips first. The AudioSuite window stays open."
+}

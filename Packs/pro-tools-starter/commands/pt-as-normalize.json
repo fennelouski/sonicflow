@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-as-normalize",
+  "name": "Normalize clip",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "AudioSuite",
+        "Other",
+        "Normalize"
+      ]
+    },
+    {
+      "action": "wait.element",
+      "target": {
+        "role": "button",
+        "label": "Render"
+      },
+      "timeoutMs": 5000
+    },
+    {
+      "action": "ui.click",
+      "target": {
+        "role": "button",
+        "label": "Render"
+      }
+    }
+  ],
+  "onError": "stop",
+  "description": "Normalizes the selected audio with AudioSuite Normalize, using its last settings. Select the clips first. The AudioSuite window stays open."
+}

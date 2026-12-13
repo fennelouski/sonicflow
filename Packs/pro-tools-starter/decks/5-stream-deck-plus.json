@@ -134,9 +134,9 @@
     },
     {
       "index": 2,
-      "label": "Undo",
-      "left": "pt-undo",
-      "right": "pt-redo"
+      "label": "Clip gain",
+      "left": "pt-clip-gain-down",
+      "right": "pt-clip-gain-up"
     },
     {
       "index": 3,
