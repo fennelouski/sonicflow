@@ -2,13 +2,15 @@
 // Screens follow the Screens design: Mobile deck, Mobile mixer and Mobile pairing.
 // No framework. All text from the Mac is set with textContent, never parsed as HTML.
 
-interface SurfaceButton { position: number; label: string; color?: string; textColor?: string; icon?: string; opensDeck?: string; active: boolean }
+interface SurfaceButton { position: number; label: string; color?: string; textColor?: string; icon?: string; opensDeck?: string; active: boolean; failed?: boolean }
 interface DeckView { id: string; name: string; rows: number; columns: number; parentID?: string; buttons: SurfaceButton[] }
 interface Running { runID: string; name: string; detail: string }
 interface Channel { id: string; name: string; volumeDB: number; muted: boolean; soloed: boolean }
 interface Snapshot {
   macName: string; room?: string; appName: string; decks: DeckView[]; activeDeckID?: string;
   running: Running[]; transport: boolean; mixer: Channel[]; theme: Record<string, string>;
+  /** data: URLs for icons the phone can't draw itself: SF Symbols and image files on the Mac. */
+  icons?: Record<string, string>;
 }
 interface SearchHit { id: string; title: string; subtitle: string }
 type View = 'deck' | 'mixer' | 'search' | 'macs';
@@ -277,8 +279,9 @@ function deckView(): HTMLElement[] {
     const flashCls = state.flashes.get(`${deck.id}:${i}`) ?? '';
     const isRunning = running.has(b.label);
     const btn = h('button', {
-      class: `b ${flashCls}${isRunning ? ' running' : ''}`, type: 'button', 'aria-pressed': b.active ? 'true' : undefined,
-      style: { background: b.color ?? '', borderColor: b.active ? 'var(--ok)' : (b.color ?? ''), color: b.textColor ?? (b.active ? 'var(--ok)' : '') },
+      class: `b ${flashCls}${isRunning ? ' running' : ''}${b.failed ? ' failed' : ''}`, type: 'button', 'aria-pressed': b.active ? 'true' : undefined,
+      'aria-description': b.failed ? 'Failed just now' : undefined,
+      style: { background: b.color ?? '', borderColor: b.failed ? 'var(--error)' : b.active ? 'var(--ok)' : (b.color ?? ''), color: b.textColor ?? (b.active ? 'var(--ok)' : '') },
       onclick: () => {
         tap();
         if (b.opensDeck) { selectDeck(b.opensDeck); return; }
@@ -299,8 +302,30 @@ function deckView(): HTMLElement[] {
   return out;
 }
 
+// Text stand-ins for common SF Symbols, for when the Mac couldn't draw one.
+const SYMBOL_GLYPHS: Record<string, string> = {
+  'play.fill': '▶', play: '▶', 'stop.fill': '■', stop: '■', 'record.circle': '●', 'record.circle.fill': '●', 'pause.fill': '❚❚',
+  'backward.end.fill': '⏮', 'forward.end.fill': '⏭', 'arrow.uturn.backward': '↶', 'arrow.uturn.forward': '↷', 'mic.fill': '🎙', mic: '🎙',
+  'speaker.wave.2.fill': '🔊', 'speaker.slash.fill': '🔇', 'scissors': '✂', 'plus': '+', 'minus': '−', 'star.fill': '★', 'checkmark': '✓',
+  'xmark': '✕', 'folder.fill': '📁', 'square.and.arrow.down': '⇩', 'square.and.arrow.up': '⇧', 'metronome': '♩', 'repeat': '⟳',
+};
+
 function iconFor(icon: string | undefined): Child {
-  if (!icon || icon.startsWith('sf:') || icon.includes('/')) return null;
+  if (!icon) return null;
+  const data = state.snapshot?.icons?.[icon];
+  // The data URL comes from the Mac, but only data:image URLs are used, never anything that loads from elsewhere.
+  if (data && data.startsWith('data:image/')) {
+    if (icon.startsWith('sf:')) {
+      // A mask, so the symbol takes the key's text color.
+      return h('span', { class: 'ic sym', 'aria-hidden': 'true', style: { webkitMaskImage: `url("${data}")`, maskImage: `url("${data}")` } });
+    }
+    return h('img', { class: 'ic img', alt: '', src: data });
+  }
+  if (icon.startsWith('sf:')) {
+    const glyph = SYMBOL_GLYPHS[icon.slice(3)];
+    return glyph ? h('span', { class: 'ic', 'aria-hidden': 'true' }, glyph) : null;
+  }
+  if (icon.includes('/') || icon.includes('.')) return null;
   return h('span', { class: 'ic', 'aria-hidden': 'true' }, icon);
 }
 

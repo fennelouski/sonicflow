@@ -163,6 +163,10 @@ public final class Workspace: @unchecked Sendable {
     /// Connect and disconnect events for device triggers.
     public let deviceChanges = DeviceChangeTracker()
 
+    /// Draws an SF Symbol (`sf:mic.fill`) as a PNG with the symbol in its alpha. Set by the Mac app; nil elsewhere.
+    public var renderSymbol: (@Sendable (String) -> Data?)?
+    var iconCache: [String: String] = [:]
+
     /// Hands the current list of one kind of device to device triggers. The first list of each kind is taken as
     /// what was already there.
     public func devicesChanged(_ kind: SystemEventInput.Device, names: [String]) {
@@ -246,10 +250,15 @@ extension Workspace: SurfaceBackend {
                                      buttons: deck.buttons.map { raw in
                                          let b = raw.resolved(with: state)
                                          let running = raw.commandID.map { state["command.\($0).running"]?.isTruthy ?? false } ?? false
-                                         return .init(position: b.position, label: b.label, color: b.color, textColor: b.textColor, icon: b.icon,
-                                                      opensDeck: b.subDeckID, active: running || b.color != raw.color)
+                                         let failed = raw.commandID.flatMap { $0.split(separator: "#").first }.map { state["command.\($0).failed"]?.isTruthy ?? false } ?? false
+                                         // A failed key keeps its own colors; phones outline it in red instead.
+                                         let shown = failed ? raw.resolvedIgnoringFailure(with: state) : b
+                                         return .init(position: b.position, label: shown.label, color: shown.color, textColor: shown.textColor, icon: shown.icon,
+                                                      opensDeck: b.subDeckID, active: running || shown.color != raw.color, failed: failed ? true : nil)
                                      })
         }
+        var icons: [String: String] = [:]
+        for name in Set(views.flatMap { $0.buttons.compactMap(\.icon) }) { if let d = iconDataURL(name) { icons[name] = d } }
         let running = engine.runningRecords.map { r in
             SurfaceSnapshot.Running(runID: r.id, name: r.commandName,
                                     detail: r.status == .queued ? "Waiting" : "Step \(r.steps.filter { $0.status != .pending }.count) of \(r.totalSteps)")
@@ -262,7 +271,36 @@ extension Workspace: SurfaceBackend {
             "radius": "\(Int(min(theme.effectiveCornerRadius, 24)))px",
         ]
         return SurfaceSnapshot(macName: library.macName, room: roomName, decks: views, activeDeckID: views.first { $0.parentID == nil }?.id,
-                               running: running, transport: true, mixer: [], theme: colors)
+                               running: running, transport: true, mixer: [], theme: colors, icons: icons.isEmpty ? nil : icons)
+    }
+
+    // MARK: Icons for phones
+
+    /// Image icons phones may load: inside the library, of a known type, and small.
+    public static let iconMaxBytes = 512 * 1024
+
+    /// A `data:` URL for an icon, or nil for text icons (emoji) and icons that can't be drawn or read.
+    func iconDataURL(_ name: String) -> String? {
+        lock.lock(); if let hit = iconCache[name] { lock.unlock(); return hit }; lock.unlock()
+        var url: String?
+        if name.hasPrefix("sf:") {
+            url = renderSymbol?(name).map { "data:image/png;base64," + $0.base64EncodedString() }
+        } else if let file = Self.iconFile(name, libraryRoot: library.root), let data = try? Data(contentsOf: file), data.count <= Self.iconMaxBytes {
+            url = "data:\(HTTPResponse.mimeType(file.pathExtension.lowercased()));base64," + data.base64EncodedString()
+        }
+        if let url { lock.lock(); iconCache[name] = url; lock.unlock() }
+        return url
+    }
+
+    /// The library file an image icon names, or nil if it's outside the library or not an image. A surface
+    /// must not be able to read other files through a deck's icon.
+    public static func iconFile(_ name: String, libraryRoot: URL) -> URL? {
+        guard ["png", "jpg", "jpeg", "gif", "webp"].contains((name as NSString).pathExtension.lowercased()) else { return nil }
+        let root = libraryRoot.standardizedFileURL.resolvingSymlinksInPath().path
+        let candidate = (name.hasPrefix("/") ? URL(fileURLWithPath: name) : libraryRoot.appendingPathComponent(name))
+            .standardizedFileURL.resolvingSymlinksInPath()
+        guard candidate.path.hasPrefix(root + "/"), FileManager.default.fileExists(atPath: candidate.path) else { return nil }
+        return candidate
     }
 
     public func press(deckID: String, position: Int, device: PairedDevice) {

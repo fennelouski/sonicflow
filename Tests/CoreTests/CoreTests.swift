@@ -71,6 +71,36 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(b.engine.labelFixes().map(\.from), ["Bounce or Join"])
     }
 
+    func testSnapshotIconsStayInsideTheLibraryAndFailedKeysAreMarked() throws {
+        let root = try tempDir()
+        let w = try Workspace(root: root, host: NullHost())
+        let png = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")!
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("personal/icons"), withIntermediateDirectories: true)
+        try png.write(to: root.appendingPathComponent("personal/icons/logo.png"))
+        let outside = try tempDir().appendingPathComponent("x.png")
+        try png.write(to: outside)
+        XCTAssertNotNil(Workspace.iconFile("personal/icons/logo.png", libraryRoot: root))
+        XCTAssertNil(Workspace.iconFile(outside.path, libraryRoot: root), "absolute paths outside the library")
+        XCTAssertNil(Workspace.iconFile("../" + outside.lastPathComponent, libraryRoot: root.appendingPathComponent("personal")))
+        XCTAssertNil(Workspace.iconFile("personal/triggers.json", libraryRoot: root), "only images")
+
+        w.renderSymbol = { $0 == "sf:play.fill" ? png : nil }
+        let deck = Deck(id: "d", name: "D", buttons: [DeckButton(position: 0, label: "Logo", commandID: "c#p", icon: "personal/icons/logo.png"),
+                                                      DeckButton(position: 1, label: "Play", icon: "sf:play.fill"),
+                                                      DeckButton(position: 2, label: "Nope", icon: "sf:no.such.symbol"),
+                                                      DeckButton(position: 3, label: "Out", icon: outside.path)])
+        _ = try w.library.save(deck)
+        w.reload()
+        w.engine.setState("command.c.failed", true)
+        let snap = w.snapshot()
+        XCTAssertEqual(Set((snap.icons ?? [:]).keys), ["personal/icons/logo.png", "sf:play.fill"])
+        XCTAssertTrue(snap.icons?["personal/icons/logo.png"]?.hasPrefix("data:image/png;base64,") ?? false)
+        let keys = try XCTUnwrap(snap.decks.first { $0.id == "d" }).buttons
+        XCTAssertEqual(keys.first { $0.position == 0 }?.failed, true)
+        XCTAssertNil(keys.first { $0.position == 0 }?.color, "a failed key keeps its own color; phones outline it")
+        XCTAssertNil(keys.first { $0.position == 1 }?.failed)
+    }
+
     func testUpdatePreviewShowsWhatChanges() async throws {
         let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
         let w = try Workspace(root: tempDir(), host: NullHost())

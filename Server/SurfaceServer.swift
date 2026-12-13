@@ -13,8 +13,12 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         public var icon: String?
         public var opensDeck: String?
         public var active: Bool
-        public init(position: Int, label: String, color: String? = nil, textColor: String? = nil, icon: String? = nil, opensDeck: String? = nil, active: Bool = false) {
-            self.position = position; self.label = label; self.color = color; self.textColor = textColor; self.icon = icon; self.opensDeck = opensDeck; self.active = active
+        /// The command failed in the last few seconds. Phones outline the key in red, like the Stream Deck.
+        public var failed: Bool?
+        public init(position: Int, label: String, color: String? = nil, textColor: String? = nil, icon: String? = nil, opensDeck: String? = nil,
+                    active: Bool = false, failed: Bool? = nil) {
+            self.position = position; self.label = label; self.color = color; self.textColor = textColor; self.icon = icon; self.opensDeck = opensDeck
+            self.active = active; self.failed = failed
         }
     }
     public struct DeckView: Codable, Hashable, Sendable {
@@ -56,11 +60,14 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
     /// Empty until a native DAW hook provides mixer state (V2). The surface explains this.
     public var mixer: [Channel]
     public var theme: [String: String]
+    /// Pictures for keys' icons, by icon name: `data:` URLs of SF Symbols drawn on the Mac and of image
+    /// files in the library. Phones can't draw SF Symbols or read the Mac's files themselves.
+    public var icons: [String: String]?
 
     public init(macName: String, room: String? = nil, appName: String = AppInfo.displayName, decks: [DeckView] = [], activeDeckID: String? = nil,
-                running: [Running] = [], transport: Bool = true, mixer: [Channel] = [], theme: [String: String] = [:]) {
+                running: [Running] = [], transport: Bool = true, mixer: [Channel] = [], theme: [String: String] = [:], icons: [String: String]? = nil) {
         self.macName = macName; self.room = room; self.appName = appName; self.decks = decks; self.activeDeckID = activeDeckID
-        self.running = running; self.transport = transport; self.mixer = mixer; self.theme = theme
+        self.running = running; self.transport = transport; self.mixer = mixer; self.theme = theme; self.icons = icons
     }
 }
 

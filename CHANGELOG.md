@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Phones show keys' SF Symbol and image icons, drawn on the Mac and sent with the deck (only image files inside the library), and outline a key in red for a few seconds after its command fails, as the Stream Deck does. Icons sit above the label.
+- Hand-written deck files can leave out `stateRules` and key IDs, and `sonicflow-cli lint` now checks decks: that each reads, and that keys fit the grid and don't share a position.
 - Updating a pack shows what changes first: its notes since your version, commands and decks added, changed, renamed and removed, new permissions, and your triggers, deck keys and presets that use a command the update removes. Packs can say what's new in `changes` in pack.json; indexes carry it, Browse packs shows it next to Update, and so does the website. `sonicflow-cli pack-diff` prints the comparison.
 - MIDI triggers have modes: Press, Release (for hold-to-talk), Value (faders and knobs pass `{{midiValue}}`) and Endless encoder (three common encodings, `{{dialSteps}}`/`{{dialDelta}}` like a dial, an optional command for turning left). Fast fader moves and encoder turns are combined instead of dropped.
 - New trigger, **Wake or device**: run a command when this Mac wakes, or when a Stream Deck, MIDI device or phone connects or disconnects, optionally only one whose name matches. The command gets `{{triggerDevice}}`.

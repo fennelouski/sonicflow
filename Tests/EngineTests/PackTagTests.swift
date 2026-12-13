@@ -26,3 +26,14 @@ final class PackTagTests: XCTestCase {
         XCTAssertTrue(bad.problems().contains { $0.hasPrefix("Pack 1 (x): the tag \"Bad Tag\"") })
     }
 }
+
+final class DeckFileTests: XCTestCase {
+    func testHandWrittenKeysCanLeaveOutStateRulesAndIDs() throws {
+        let json = #"{"schemaVersion":1,"id":"d","name":"D","rows":1,"columns":2,"buttons":[{"position":1,"label":"Save","commandID":"save"}]}"#
+        let d = try JSONDecoder().decode(Deck.self, from: Data(json.utf8))
+        XCTAssertEqual(d.buttons.first?.stateRules, [])
+        XCTAssertFalse(d.buttons.first?.id.isEmpty ?? true)
+        let again = try JSONDecoder().decode(Deck.self, from: JSONEncoder().encode(d))
+        XCTAssertEqual(again, d, "what's written back reads the same")
+    }
+}

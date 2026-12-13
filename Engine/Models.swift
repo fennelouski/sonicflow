@@ -132,6 +132,16 @@ public struct DeckButton: Codable, Identifiable, Hashable, Sendable {
 
     /// Applies the first rule that matches the current state. A key whose command just failed shows red over any rule.
     public func resolved(with state: [String: JSONValue]) -> DeckButton {
+        var b = resolvedIgnoringFailure(with: state)
+        if let id = commandID?.split(separator: "#").first, state["command.\(id).failed"]?.boolValue == true {
+            b.color = Self.failedColor
+            b.textColor = Self.failedTextColor
+        }
+        return b
+    }
+
+    /// The key as its state rules draw it, without the red of a recent failure.
+    public func resolvedIgnoringFailure(with state: [String: JSONValue]) -> DeckButton {
         var b = self
         for rule in stateRules where rule.matches(state) {
             if let c = rule.color { b.color = c }
@@ -140,11 +150,23 @@ public struct DeckButton: Codable, Identifiable, Hashable, Sendable {
             if let i = rule.icon { b.icon = i }
             break
         }
-        if let id = commandID?.split(separator: "#").first, state["command.\(id).failed"]?.boolValue == true {
-            b.color = Self.failedColor
-            b.textColor = Self.failedTextColor
-        }
         return b
+    }
+}
+
+extension DeckButton {
+    /// Hand-written decks can leave out stateRules (and other optional fields).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decodeIfPresent(String.self, forKey: .id) ?? IDGenerator.make(),
+                  position: try c.decode(Int.self, forKey: .position),
+                  label: try c.decodeIfPresent(String.self, forKey: .label) ?? "",
+                  commandID: try c.decodeIfPresent(String.self, forKey: .commandID),
+                  subDeckID: try c.decodeIfPresent(String.self, forKey: .subDeckID),
+                  icon: try c.decodeIfPresent(String.self, forKey: .icon),
+                  color: try c.decodeIfPresent(String.self, forKey: .color),
+                  textColor: try c.decodeIfPresent(String.self, forKey: .textColor),
+                  stateRules: try c.decodeIfPresent([StateRule].self, forKey: .stateRules) ?? [])
     }
 }
 

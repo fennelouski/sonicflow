@@ -89,7 +89,7 @@ public struct HTTPResponse: Sendable {
     public static func mimeType(_ ext: String) -> String {
         ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
          "json": "application/json", "webmanifest": "application/manifest+json", "svg": "image/svg+xml", "png": "image/png",
-         "jpg": "image/jpeg", "ico": "image/x-icon", "woff2": "font/woff2", "map": "application/json"][ext.lowercased()] ?? "application/octet-stream"
+         "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp", "ico": "image/x-icon", "woff2": "font/woff2", "map": "application/json"][ext.lowercased()] ?? "application/octet-stream"
     }
 }
 

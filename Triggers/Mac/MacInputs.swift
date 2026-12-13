@@ -311,6 +311,23 @@ public enum ButtonRenderer {
         return NSBitmapImageRep(cgImage: cg).representation(using: .jpeg, properties: [.compressionFactor: 0.9])
     }
 
+    /// An SF Symbol (`sf:mic.fill`) as a square PNG for phones: black in the alpha channel, so the page can use
+    /// it as a mask and draw it in the key's text color. Nil if macOS has no symbol by that name.
+    public static func symbolPNG(_ name: String, size: Int = 96) -> Data? {
+        guard name.hasPrefix("sf:"),
+              let image = iconImage(name, base: nil, pointSize: CGFloat(size) * 0.6, color: .black),
+              let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8, samplesPerPixel: 4,
+                                         hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        let s = image.size, side = CGFloat(size)
+        let scale = min(side * 0.8 / max(s.width, 1), side * 0.8 / max(s.height, 1))
+        let w = s.width * scale, h = s.height * scale
+        image.draw(in: NSRect(x: (side - w) / 2, y: (side - h) / 2, width: w, height: h))
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.representation(using: .png, properties: [:])
+    }
+
     static func iconImage(_ name: String, base: URL?, pointSize: CGFloat, color: NSColor) -> NSImage? {
         if name.hasPrefix("sf:") {
             let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold).applying(.init(paletteColors: [color]))

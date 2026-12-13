@@ -185,6 +185,8 @@ final class AppModel {
     // MARK: Start-up
 
     func start() {
+        // Phones can't draw SF Symbols, so the Mac draws them for the surface snapshot.
+        workspace.renderSymbol = { ButtonRenderer.symbolPNG($0) }
         startTriggers()
         streamDeck.onChange = { [weak self] devices in
             Task { @MainActor in

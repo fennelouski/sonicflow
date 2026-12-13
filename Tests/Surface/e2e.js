@@ -11,6 +11,21 @@ const repo = path.resolve(__dirname, '../..');
 const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'sonicflow-e2e-'));
 fs.mkdirSync(path.join(lib, 'personal/packs'), { recursive: true });
 for (const p of ['pro-tools-starter', 'studio-utilities']) fs.cpSync(path.join(repo, 'Packs', p), path.join(lib, 'personal/packs', p), { recursive: true });
+// A personal deck with icons: an image in the library, an SF Symbol (drawn only on a Mac, so a text glyph here),
+// and a path outside the library, which must not be served.
+fs.mkdirSync(path.join(lib, 'personal/decks'), { recursive: true });
+fs.mkdirSync(path.join(lib, 'personal/icons'), { recursive: true });
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+fs.writeFileSync(path.join(lib, 'personal/icons/logo.png'), png);
+const outside = path.join(os.tmpdir(), 'sonicflow-e2e-outside.png');
+fs.writeFileSync(outside, png);
+fs.writeFileSync(path.join(lib, 'personal/decks/zz-icons.json'), JSON.stringify({
+  schemaVersion: 1, id: 'icons', name: 'Icons', rows: 2, columns: 2, buttons: [
+    { id: 'i0', position: 0, label: 'Logo', icon: 'personal/icons/logo.png', commandID: 'pt-print-mix' },
+    { id: 'i1', position: 1, label: 'Play', icon: 'sf:play.fill' },
+    { id: 'i2', position: 2, label: 'Outside', icon: outside },
+    { id: 'i3', position: 3, label: 'Up', icon: '../../../etc/hosts.png' },
+  ] }));
 
 const cli = path.join(repo, '.build/debug/sonicflow-cli');
 const shots = process.env.SCREENSHOTS;
@@ -49,7 +64,7 @@ function serve() {
     await page.fill('#pc', code);
     await page.click('button[type=submit]:has-text("Pair")');
     await page.waitForSelector('.grid button');
-    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts']);
+    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Icons']);
     assert.match(await page.textContent('header.top'), /Room A.*Connected/);
 
     await page.click('.tabs button:has-text("Mixing")');
@@ -59,6 +74,17 @@ function serve() {
     // Pro Tools steps are Mac only, so on Linux the press fails and the surface says why.
     await page.click('.grid button:has-text("Print mix")');
     assert.match(await (await page.waitForSelector('.toast')).textContent(), /Print mix: .*only works in the Mac app/);
+    // The failed key gets a red outline from the snapshot, as on a Stream Deck, not only a toast.
+    await page.waitForSelector('.grid button.failed:has-text("Print mix")');
+    await shot(page, 'deck-failed');
+
+    await page.click('.tabs button:has-text("Icons")');
+    await page.waitForSelector('.grid button:has-text("Logo") img.ic');
+    assert.match(await page.getAttribute('.grid button:has-text("Logo") img.ic', 'src'), /^data:image\/png;base64,/);
+    assert.strictEqual(await page.textContent('.grid button:has-text("Play") .ic'), '▶');
+    assert.strictEqual(await page.$$eval('.grid button:has-text("Outside") .ic, .grid button:has-text("Up") .ic', e => e.length), 0, 'files outside the library are not served');
+    assert.ok(await page.$('.grid button.failed:has-text("Logo")'), 'a key on another deck that runs the failed command is outlined too');
+    await shot(page, 'icons');
 
     await page.click('nav.bottom button:has-text("Search")');
     await page.fill('#q', 'hello');
@@ -84,5 +110,6 @@ function serve() {
     await browser.close();
     proc.kill();
     fs.rmSync(lib, { recursive: true, force: true });
+    fs.rmSync(outside, { force: true });
   }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -206,6 +206,27 @@ case "lint":
             }
             continue
         }
+        if f.deletingLastPathComponent().lastPathComponent == "decks" {
+            do {
+                let d = try JSONDecoder().decode(Deck.self, from: Data(contentsOf: f))
+                var seen = Set<Int>()
+                for b in d.buttons {
+                    if b.position < 0 || b.position >= d.rows * d.columns {
+                        print("\(f.lastPathComponent): key \(b.label.isEmpty ? b.id : b.label) is at \(b.position + 1), outside the \(d.rows) by \(d.columns) grid."); problems += 1
+                    }
+                    if !seen.insert(b.position).inserted { print("\(f.lastPathComponent): two keys are at position \(b.position + 1)."); problems += 1 }
+                }
+            } catch {
+                let why: String
+                switch error as? DecodingError {
+                case .keyNotFound(let key, let ctx)?: why = "it needs \"\(key.stringValue)\"" + (ctx.codingPath.isEmpty ? "" : " in " + ctx.codingPath.map { $0.intValue.map { "key \($0 + 1)" } ?? $0.stringValue }.joined(separator: " "))
+                case .typeMismatch(_, let ctx)?, .valueNotFound(_, let ctx)?: why = "\(ctx.codingPath.map(\.stringValue).joined(separator: ".")) has the wrong kind of value"
+                default: why = "it isn't valid JSON"
+                }
+                print("\(f.lastPathComponent): this deck can't be read: \(why)."); problems += 1
+            }
+            continue
+        }
         do {
             let c = try CommandFile.load(f)
             var seenPresets = Set<String>()
