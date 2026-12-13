@@ -405,7 +405,8 @@ struct KeyboardMapSheet: View {
                     ForEach(off, id: \.trigger.id) { item in
                         Text("\(item.chord.display): \(model.library.displayName(item.trigger.commandID) ?? item.trigger.commandID)").font(p.ui(12)).foregroundStyle(p.muted)
                     }
-                    Muted(app.isEmpty ? "Showing shortcuts for every app, so keys used by two apps are marked." : "Showing shortcuts that work in \(AppNames.display(app)), including ones that work everywhere.", size: 12)
+                    Muted(app.isEmpty ? "Showing shortcuts for every app." : "Showing shortcuts that work in \(AppNames.display(app)), including ones that work everywhere.", size: 12)
+                    Muted("Red: two shortcuts on the same key in the same place, so only one runs. Dashed: an app's or window's shortcut takes over from a wider one there. \"pack\": from a pack's shortcut set. Hover over a key for details.", size: 12)
                 }
             }
             HStack { Spacer(); Button("Done") { done(nil) }.buttonStyle(.pb) }
@@ -417,21 +418,39 @@ struct KeyboardMapSheet: View {
 
     func keyCap(_ key: String, _ used: [Trigger]) -> some View {
         let wide: CGFloat = key == "space" ? 240 : ["return", "tab", "delete", "escape"].contains(key) ? 72 : 52
-        let clash = used.count > 1
-        let name = used.first.map { model.library.displayName($0.commandID) ?? $0.commandID }
-        return Button { done(used.first) } label: {
+        let status = KeyboardMap.status(used)
+        // The one that runs in the app shown, or the first when every app is shown.
+        let shown = used.max { $0.scope.specificity < $1.scope.specificity }
+        let name = shown.map { model.library.displayName($0.commandID) ?? $0.commandID }
+        let fromPack = used.contains { KeyboardMap.pack(of: $0) != nil }
+        let stroke: Color = status == .clash ? p.error : status == .free ? p.border : p.accent
+        return Button { done(shown) } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(KeyboardMap.label(key)).font(p.mono(11)).foregroundStyle(used.isEmpty ? p.muted : p.text)
-                if let name { Text(clash ? "\(used.count) uses" : name).font(p.ui(9)).foregroundStyle(clash ? p.error : p.accent).lineLimit(2) }
+                HStack(spacing: 3) {
+                    Text(KeyboardMap.label(key)).font(p.mono(11)).foregroundStyle(used.isEmpty ? p.muted : p.text)
+                    if fromPack { Text("pack").font(p.mono(8)).foregroundStyle(p.muted) }
+                }
+                if let name {
+                    Text(status == .clash ? "\(used.count) clash" : status == .perApp && app.isEmpty ? "\(used.count) apps" : name)
+                        .font(p.ui(9)).foregroundStyle(status == .clash ? p.error : p.accent).lineLimit(2)
+                }
                 Spacer(minLength: 0)
             }
             .padding(4)
             .frame(width: wide, height: 46, alignment: .topLeading)
             .background(used.isEmpty ? p.surface.opacity(0.5) : p.surface, in: RoundedRectangle(cornerRadius: 5))
-            .overlay(RoundedRectangle(cornerRadius: 5).stroke(clash ? p.error : used.isEmpty ? p.border : p.accent, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 5).stroke(stroke, style: StrokeStyle(lineWidth: 1, dash: status == .overrides ? [3, 2] : [])))
         }
         .buttonStyle(.plain)
         .disabled(used.isEmpty)
-        .help(used.map { model.library.displayName($0.commandID) ?? $0.commandID }.joined(separator: "\n"))
+        .help(used.map { t in
+            let where_: String
+            switch t.scope {
+            case .global: where_ = "everywhere"
+            case .app(let b): where_ = "in \(AppNames.display(b))"
+            case .window(let b, let w): where_ = "in \(AppNames.display(b)) windows \(w)"
+            }
+            return "\(model.library.displayName(t.commandID) ?? t.commandID), \(where_)" + (KeyboardMap.pack(of: t).map { " (from pack \($0))" } ?? "")
+        }.joined(separator: "\n"))
     }
 }

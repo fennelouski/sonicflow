@@ -32,4 +32,22 @@ final class KeyboardMapTests: XCTestCase {
         XCTAssertEqual(KeyboardMap.label("num7"), "7")
         XCTAssertEqual(KeyboardMap.label("left"), "←")
     }
+
+    func testKeyStatusAndPackShortcuts() {
+        let k = KeyChord("1", [.ctrl])
+        let g = Trigger(id: "g", input: .hotkey(k), commandID: "A")
+        let g2 = Trigger(id: "g2", input: .hotkey(k), commandID: "B")
+        let ptApp = Trigger(id: "pro-tools-starter.shortcut.1", input: .hotkey(k), commandID: "C", scope: .app(bundleID: pt))
+        let ptWin = Trigger(id: "w", input: .hotkey(k), commandID: "D", scope: .window(bundleID: pt, titlePattern: "Mix: *"))
+        let logic = Trigger(id: "l", input: .hotkey(k), commandID: "E", scope: .app(bundleID: "com.apple.logic10"))
+        XCTAssertEqual(KeyboardMap.status([]), .free)
+        XCTAssertEqual(KeyboardMap.status([g]), .single)
+        XCTAssertEqual(KeyboardMap.status([g, g2]), .clash)
+        XCTAssertEqual(KeyboardMap.status([g, ptApp]), .overrides)
+        XCTAssertEqual(KeyboardMap.status([ptApp, ptWin]), .overrides)
+        XCTAssertEqual(KeyboardMap.status([ptApp, logic]), .perApp)
+        XCTAssertEqual(KeyboardMap.status([ptWin, logic]), .perApp)
+        XCTAssertEqual(KeyboardMap.pack(of: ptApp), "pro-tools-starter")
+        XCTAssertNil(KeyboardMap.pack(of: g))
+    }
 }

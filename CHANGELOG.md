@@ -12,7 +12,7 @@
 - SoundFlow scripts: `trackScrollToView()` works, through Track > Scroll to Track.
 - A macro's Test menu can make a script copy: a new command that runs the same steps as a script, with readable lines for common steps and every setting kept on the rest. `sonicflow-cli to-script <command ID>` prints it.
 - Pause keyboard shortcuts with Ctrl-Option-Cmd-P or Run > Pause Keyboard Shortcuts, to type in your DAW without them firing. MIDI, OSC and Stream Deck keep working.
-- The Triggers screen has a keyboard map: your shortcuts on a Mac keyboard by modifier keys, for every app or one, with keys used twice marked.
+- The Triggers screen has a keyboard map: your shortcuts on a Mac keyboard by modifier keys, for every app or one, marking real clashes, keys an app's shortcut takes over, and keys from pack shortcut sets.
 - A Show deck step (and `showDeck()` in scripts) puts a deck on every Stream Deck or on one you name, so one key can open your mixing deck on the second Stream Deck.
 - You can add your own presets to pack and team commands. They're kept apart from the pack, so updates don't remove them, and they show up in search, pickers and deck keys like any other preset.
 - Pro Tools starter 1.4.0: Insert EQ3 and Insert Dyn3 compressor put the plug-in on the first free insert (A to E) of the selected track, trying the mono version and then the stereo one. A fixes.json spells the plug-in menus "plug-in" for Pro Tools before 2024.10. Pop-up paths now work on plain buttons that open a menu, like Pro Tools' insert selectors. Route to bus, Add send and Alt versions now say to duplicate them to change their lists.

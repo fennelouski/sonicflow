@@ -88,4 +88,38 @@ public enum KeyboardMap {
         let onMap = Set((rows + keypad).flatMap { $0 })
         return hotkeys(triggers, app: app).filter { !onMap.contains($0.chord.key) }
     }
+
+    /// The pack a trigger came from, when it's part of a pack's shortcut set (IDs like "pack-id.shortcut.3").
+    public static func pack(of trigger: Trigger) -> String? {
+        guard let r = trigger.id.range(of: ".shortcut.") else { return nil }
+        return String(trigger.id[..<r.lowerBound])
+    }
+
+    /// How the triggers on one key get along.
+    public enum KeyStatus: Equatable, Sendable {
+        case free, single
+        /// Two triggers with the same scope: only one can run.
+        case clash
+        /// A more specific trigger (an app's or a window's) takes over from a wider one there.
+        case overrides
+        /// Different apps use the key; each works in its own app.
+        case perApp
+    }
+
+    public static func status(_ triggers: [Trigger]) -> KeyStatus {
+        if triggers.isEmpty { return .free }
+        if triggers.count == 1 { return .single }
+        let scopes = triggers.map(\.scope)
+        if Set(scopes).count < scopes.count { return .clash }
+        func app(_ s: TriggerScope) -> String? {
+            switch s { case .global: return nil; case .app(let b), .window(let b, _): return b }
+        }
+        // A global one under an app's, or an app's under one of its windows', is an override.
+        for a in scopes {
+            for b in scopes where a != b {
+                if a.specificity < b.specificity && (app(a) == nil || app(a) == app(b)) { return .overrides }
+            }
+        }
+        return .perApp
+    }
 }
