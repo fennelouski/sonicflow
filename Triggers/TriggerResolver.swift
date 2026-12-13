@@ -48,10 +48,14 @@ public enum TriggerResolver {
         switch (input, event) {
         case (.hotkey(let a), .key(let b)): return a == b
         case (.midi(let m), .midi(let kind, let ch, let num, let value, let source)):
-            // A note-off or a CC back to zero is not a press.
-            if kind == .note && value == 0 { return false }
-            if kind == .cc && value == 0 { return false }
-            return m.kind == kind && m.number == num && (m.channel == nil || m.channel == ch) && (m.source == nil || m.source == source)
+            guard m.kind == kind && m.number == num && (m.channel == nil || m.channel == ch) && (m.source == nil || m.source == source) else { return false }
+            switch m.effectiveMode {
+            // A note-off or a CC back to zero is not a press, and only those are releases.
+            case .press: return kind == .programChange || value != 0
+            case .release: return kind != .programChange && value == 0
+            case .value: return kind != .programChange
+            case .relative: return kind == .cc && MIDIInput.decode(value, m.encoding ?? .twosComplement) != 0
+            }
         case (.osc(let address), .osc(let msg)): return Wildcard.matches(address, msg.address)
         case (.streamDeck(let d, let p), .streamDeck(let d2, let p2)): return d == d2 && p == p2
         case (.surface(let d, let p), .surface(let d2, let p2)): return d == d2 && p == p2

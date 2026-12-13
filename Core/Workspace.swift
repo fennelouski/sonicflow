@@ -49,8 +49,11 @@ public final class Workspace: @unchecked Sendable {
         engine.logStore = runLog
         engine.needsReview = { cmd in libLock.lock(); defer { libLock.unlock() }; return lib.needsReview(cmd) }
         engine.labelFixes = { libLock.lock(); defer { libLock.unlock() }; return lib.fixes }
-        router = TriggerRouter(fire: { [weak self] trigger, event in
-            self?.run(commandID: trigger.commandID, trigger: Self.describe(event), inputs: Self.variables(for: event))
+        router = TriggerRouter(fireWithInputs: { [weak self] trigger, event, extra in
+            let inputs = Self.variables(for: event).merging(extra) { _, b in b }
+            // An encoder turned left runs its left command, if it has one.
+            let left = (extra["dialDelta"]?.doubleValue ?? 0) < 0 ? trigger.leftCommandID : nil
+            self?.run(commandID: left ?? trigger.commandID, trigger: Self.describe(event), inputs: inputs)
         })
         router.triggers = library.triggers
         events = EventSources(router: router)
@@ -84,6 +87,7 @@ public final class Workspace: @unchecked Sendable {
     static func variables(for event: InputEvent) -> [String: JSONValue] {
         switch event {
         case .file(let path): return ["triggerFile": .string(path)]
+        case .midi(_, _, _, let value, _): return ["midiValue": .number(Double(value))]
         case .app(_, let b, let title):
             var v: [String: JSONValue] = ["triggerApp": .string(b)]
             if let title { v["triggerWindow"] = .string(title) }

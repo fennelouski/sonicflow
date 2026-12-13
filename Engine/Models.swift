@@ -178,9 +178,14 @@ public struct Trigger: Codable, Identifiable, Hashable, Sendable {
     public var commandID: String
     public var scope: TriggerScope
     public var enabled: Bool
+    /// For an endless encoder: the command for turns to the left. Without one, every turn runs `commandID`
+    /// and {{dialDelta}} says which way.
+    public var leftCommandID: String?
 
-    public init(id: String = IDGenerator.make(), input: TriggerInput, commandID: String, scope: TriggerScope = .global, enabled: Bool = true) {
+    public init(id: String = IDGenerator.make(), input: TriggerInput, commandID: String, scope: TriggerScope = .global, enabled: Bool = true,
+                leftCommandID: String? = nil) {
         self.id = id; self.input = input; self.commandID = commandID; self.scope = scope; self.enabled = enabled
+        self.leftCommandID = leftCommandID
     }
 }
 
@@ -235,22 +240,69 @@ public enum TriggerInput: Codable, Hashable, Sendable {
 
 public struct MIDIInput: Codable, Hashable, Sendable {
     public enum Kind: String, Codable, Sendable { case note, cc, programChange }
+    /// How the input runs its command.
+    public enum Mode: String, Codable, CaseIterable, Sendable {
+        /// On a note-on or a CC above zero, like a button. The default.
+        case press
+        /// On a note-off or a CC back to zero, so holding a pad can mean something.
+        case release
+        /// On every value, passing {{midiValue}} (0 to 127) and {{midiValue01}} (0 to 1). For faders and knobs.
+        case value
+        /// An endless encoder: passes {{dialSteps}} and {{dialDelta}} like a Stream Deck dial.
+        case relative
+
+        public var display: String {
+            switch self { case .press: return "Press"; case .release: return "Release"; case .value: return "Value"; case .relative: return "Endless encoder" }
+        }
+    }
+    /// How an endless encoder sends turns. Controllers call these "relative 1/2/3" or similar.
+    public enum Encoding: String, Codable, CaseIterable, Sendable {
+        /// 1, 2, 3… right; 127, 126, 125… left. The most common.
+        case twosComplement
+        /// 65, 66… right; 63, 62… left (64 means no change). Also called binary offset or "3FH/41H".
+        case offset64
+        /// 1, 2… right; 65, 66… left.
+        case signBit
+
+        public var display: String {
+            switch self { case .twosComplement: return "1 / 127"; case .offset64: return "65 / 63"; case .signBit: return "1 / 65" }
+        }
+    }
+
     public var kind: Kind
     /// 1–16, or nil for any channel.
     public var channel: Int?
     public var number: Int
     /// Source name. Nil matches any controller.
     public var source: String?
+    /// Nil is press, so older files read the same.
+    public var mode: Mode?
+    /// For endless encoders. Nil is two's complement.
+    public var encoding: Encoding?
 
-    public init(kind: Kind, channel: Int? = nil, number: Int, source: String? = nil) {
+    public init(kind: Kind, channel: Int? = nil, number: Int, source: String? = nil, mode: Mode? = nil, encoding: Encoding? = nil) {
         self.kind = kind; self.channel = channel; self.number = number; self.source = source
+        self.mode = mode == .press ? nil : mode; self.encoding = encoding
+    }
+
+    public var effectiveMode: Mode { mode ?? .press }
+
+    /// Signed detents from one encoder message: negative is left. Zero means no turn.
+    public static func decode(_ value: Int, _ encoding: Encoding) -> Int {
+        let v = max(0, min(127, value))
+        switch encoding {
+        case .twosComplement: return v == 0 || v == 64 ? 0 : (v < 64 ? v : v - 128)
+        case .offset64: return v - 64
+        case .signBit: return v == 0 || v == 64 ? 0 : (v < 64 ? v : -(v - 64))
+        }
     }
 
     public var display: String {
         let ch = channel.map { " ch \($0)" } ?? ""
+        let suffix = effectiveMode == .press ? "" : " (\(effectiveMode.display.lowercased()))"
         switch kind {
-        case .note: return "Note \(number)\(ch)"
-        case .cc: return "CC \(number)\(ch)"
+        case .note: return "Note \(number)\(ch)\(suffix)"
+        case .cc: return "CC \(number)\(ch)\(suffix)"
         case .programChange: return "Program \(number)\(ch)"
         }
     }

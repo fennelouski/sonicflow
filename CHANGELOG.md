@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- MIDI triggers have modes: Press, Release (for hold-to-talk), Value (faders and knobs pass `{{midiValue}}`) and Endless encoder (three common encodings, `{{dialSteps}}`/`{{dialDelta}}` like a dial, an optional command for turning left). Fast fader moves and encoder turns are combined instead of dropped.
 - New trigger, **Wake or device**: run a command when this Mac wakes, or when a Stream Deck, MIDI device or phone connects or disconnects, optionally only one whose name matches. The command gets `{{triggerDevice}}`.
 - Packs can have tags (`"tags": ["mixing", "post"]` in pack.json). Pack indexes carry them, Browse packs shows them as filters and search matches them, and lint checks them. The starter packs are tagged.
 - `sonicflow-cli lint` checks script commands' calls against the script API: a misspelt method (with a suggestion), an `action("…")` name that isn't an action, and `input.x` that's a near miss of one of the command's inputs. **Check** in the script editor does the same after the syntax check.

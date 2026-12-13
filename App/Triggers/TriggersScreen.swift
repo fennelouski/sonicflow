@@ -364,14 +364,37 @@ struct TriggerEditor: View {
     }
 
     func midiOptions(_ m: MIDIInput) -> some View {
-        HStack {
-            Text("Channel").font(p.ui(13)).foregroundStyle(p.muted)
-            Picker("", selection: Binding(get: { m.channel ?? 0 }, set: { var c = m; c.channel = $0 == 0 ? nil : $0; trigger.input = .midi(c) })) {
-                Text("Any").tag(0)
-                ForEach(1...16, id: \.self) { Text("\($0)").tag($0) }
-            }.labelsHidden().frame(width: 80)
-            Toggle("Only from \(m.source ?? "any controller")", isOn: Binding(get: { m.source != nil }, set: { if !$0 { var c = m; c.source = nil; trigger.input = .midi(c) } }))
-                .toggleStyle(.checkbox).disabled(m.source == nil)
+        let set: (MIDIInput) -> Void = { trigger.input = .midi($0) }
+        // Endless encoders send CCs; notes can be pressed, released or read as a value.
+        let modes = MIDIInput.Mode.allCases.filter { m.kind == .cc || $0 != .relative }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Channel").font(p.ui(13)).foregroundStyle(p.muted)
+                Picker("", selection: Binding(get: { m.channel ?? 0 }, set: { var c = m; c.channel = $0 == 0 ? nil : $0; set(c) })) {
+                    Text("Any").tag(0)
+                    ForEach(1...16, id: \.self) { Text("\($0)").tag($0) }
+                }.labelsHidden().frame(width: 80)
+                Toggle("Only from \(m.source ?? "any controller")", isOn: Binding(get: { m.source != nil }, set: { if !$0 { var c = m; c.source = nil; set(c) } }))
+                    .toggleStyle(.checkbox).disabled(m.source == nil)
+            }
+            if m.kind != .programChange {
+                ChoiceRow(options: modes, selection: Binding(get: { m.effectiveMode }, set: { var c = m; c.mode = $0 == .press ? nil : $0; set(c) })) { $0.display }
+                switch m.effectiveMode {
+                case .press: Muted("Runs when the pad or button goes down.", size: 12)
+                case .release: Muted("Runs when it's let go: a note-off, or a CC back to zero. Pair it with a Press trigger on the same pad for hold-to-talk.", size: 12)
+                case .value: Muted("Runs as the fader or knob moves, at most 20 times a second, with the latest position as {{midiValue}} (0 to 127) and {{midiValue01}} (0 to 1).", size: 12)
+                case .relative:
+                    HStack {
+                        Text("Sends").font(p.ui(13)).foregroundStyle(p.muted)
+                        ChoiceRow(options: MIDIInput.Encoding.allCases, selection: Binding(get: { m.encoding ?? .twosComplement }, set: { var c = m; c.encoding = $0; set(c) })) { $0.display }
+                    }
+                    HStack {
+                        Text("Turning left runs").font(p.ui(13)).foregroundStyle(p.muted)
+                        CommandPicker(commandID: Binding(get: { trigger.leftCommandID }, set: { trigger.leftCommandID = $0 }))
+                    }
+                    Muted("Turns pass {{dialSteps}} and {{dialDelta}} (negative to the left), like a Stream Deck dial; quick turns are added up, not dropped. Without a left command, every turn runs the command below. If turning right counts as left, try another Sends setting: your controller's manual may call it relative 1, 2 or 3.", size: 12)
+                }
+            }
         }
     }
 
