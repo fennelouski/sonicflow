@@ -47,7 +47,7 @@ When a macro isn't enough, make a script: **New script**, or Cmd-Shift-N. Script
 
 ## Decks
 
-A deck is a grid of buttons for a Stream Deck, the menu bar, the floating strip or a phone. Make one on the **Decks** screen: choose a size that matches your hardware, click a key to give it a label, a command, an icon and a color. A key can open a sub-deck instead of running a command.
+A deck is a grid of buttons for a Stream Deck, the menu bar, the floating strip or a phone. Make one on the **Decks** screen: choose a size that matches your hardware, then drag commands from the list beside the grid onto keys. Click a key to change its label, command, icon and color; drag one key onto another to swap them. A key can open a sub-deck instead of running a command.
 
 **State rules** change a key's look while something is true, such as red while record is armed. A running command sets `command.<id>.running`; scripts set any key with `state.set(key, value)`.
 

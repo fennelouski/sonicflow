@@ -43,4 +43,21 @@ final class TreeSearchTests: XCTestCase {
         XCTAssertEqual(KeyChord.modifiers(parsing: "⌘⌥"), [.cmd, .opt])
         XCTAssertEqual(KeyChord.modifiers(parsing: ""), [])
     }
+
+    func testDroppingACommandOnAKey() {
+        var d = Deck(id: "D", name: "Mix", rows: 2, columns: 2, buttons: [
+            DeckButton(position: 0, label: "Old", commandID: "A", color: "#FF0000",
+                       stateRules: [StateRule(key: "command.A.running", color: "#000000"), StateRule(key: "daw.recording", color: "#FF0000")]),
+            DeckButton(position: 1, label: "More", subDeckID: "SUB"),
+        ])
+        d.assign(commandID: "B", label: "Print mix", at: 0)
+        d.assign(commandID: "C", label: "Marker", at: 1)
+        d.assign(commandID: "D", label: "Empty key", at: 3)
+        d.assign(commandID: "E", label: "Off the grid", at: 4)
+        XCTAssertEqual(d.buttons.map(\.label), ["Print mix", "Marker", "Empty key"])
+        XCTAssertEqual(d.button(at: 0)?.color, "#FF0000", "keeps its look")
+        XCTAssertEqual(d.button(at: 0)?.stateRules.map(\.key), ["daw.recording", "command.B.running"])
+        XCTAssertNil(d.button(at: 1)?.subDeckID)
+        XCTAssertEqual(d.button(at: 1)?.commandID, "C")
+    }
 }

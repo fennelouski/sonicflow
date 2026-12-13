@@ -41,6 +41,19 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
         buttons.sort { $0.position < $1.position }
     }
 
+    /// Puts a command on a key, as when one is dragged onto it. The key keeps its look but takes the command's
+    /// name, and lights while the command runs. A key that opened a sub-deck now runs the command instead.
+    public mutating func assign(commandID: String, label: String, at position: Int) {
+        guard position >= 0, position < capacity else { return }
+        var b = button(at: position) ?? DeckButton(position: position, label: label)
+        b.commandID = commandID
+        b.subDeckID = nil
+        b.label = label
+        b.stateRules.removeAll { $0.key.hasPrefix("command.") && $0.key.hasSuffix(".running") }
+        b.stateRules.append(StateRule(key: "command.\(commandID).running", equals: .bool(true), color: "#1F3B35", textColor: "#4FD1B5"))
+        set(b)
+    }
+
     /// Grid sizes of supported hardware, so a deck can be laid out to match.
     public static let presets: [(name: String, rows: Int, columns: Int)] = [
         ("Stream Deck Mini", 2, 3), ("Stream Deck", 3, 5), ("Stream Deck +", 2, 4), ("Stream Deck XL", 4, 8),

@@ -93,7 +93,7 @@ struct DecksScreen: View {
                     }
                     settings(binding)
                     grid(binding.wrappedValue)
-                    Muted("Click a button to edit it. Drag one onto another to swap them. Right-click for more.", size: 13)
+                    Muted("Click a button to edit it. Drag a command from the list onto a button, or one button onto another to swap them. Right-click for more.", size: 13)
                     dials(binding)
                 }
                 .padding(.horizontal, 36).padding(.vertical, 28)
@@ -105,8 +105,7 @@ struct DecksScreen: View {
                 } else if let dial = selectedDial {
                     DialInspector(deck: binding, index: dial)
                 } else {
-                    VStack { Muted("Select a button to change its label, command, color and state rules.") }.padding(20)
-                        .frame(maxHeight: .infinity, alignment: .top)
+                    CommandDragList()
                 }
             }
             .frame(width: 320)
@@ -182,8 +181,13 @@ struct DecksScreen: View {
                     .onDrag { NSItemProvider(object: "\(pos)" as NSString) }
                     .onDrop(of: [.text], isTargeted: nil) { providers in
                         providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
-                            guard let s = obj as? NSString, let from = Int(s as String) else { return }
-                            DispatchQueue.main.async { swap(from, pos) }
+                            guard let s = obj as? NSString else { return }
+                            let text = s as String
+                            DispatchQueue.main.async {
+                                // A key dragged from the grid swaps; a command dragged from the list goes on the key.
+                                if text.hasPrefix(Self.commandDragPrefix) { place(String(text.dropFirst(Self.commandDragPrefix.count)), at: pos) }
+                                else if let from = Int(text) { swap(from, pos) }
+                            }
                         }
                         return true
                     }
@@ -296,10 +300,52 @@ struct DecksScreen: View {
         draft = d; dirty = true; selectedPosition = b
     }
 
+    static let commandDragPrefix = "sonicflow-command:"
+
+    func place(_ commandID: String, at pos: Int) {
+        guard var d = draft else { return }
+        d.assign(commandID: commandID, label: model.library.displayName(commandID) ?? commandID, at: pos)
+        draft = d; dirty = true; selectedPosition = pos
+    }
+
     func clear(_ pos: Int) {
         guard var d = draft else { return }
         d.buttons.removeAll { $0.position == pos }
         draft = d; dirty = true
+    }
+}
+
+/// Commands to drag onto keys, shown beside the grid when no key is selected.
+struct CommandDragList: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var query = ""
+
+    var commands: [Command] {
+        let all = model.library.sortedCommands
+        guard !query.isEmpty else { return all }
+        return all.filter { $0.name.localizedCaseInsensitiveContains(query) || $0.tags.contains { $0.localizedCaseInsensitiveContains(query) } }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Muted("Drag a command onto a button. Select a button to change its label, color and state rules.", size: 13)
+            PBTextField("Search commands", text: $query)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(commands, id: \.id) { c in
+                        Text(c.name).font(p.ui(13)).foregroundStyle(p.text).lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 6).padding(.horizontal, 8)
+                            .background(p.surface, in: RoundedRectangle(cornerRadius: 6))
+                            .onDrag { NSItemProvider(object: (DecksScreen.commandDragPrefix + c.id) as NSString) }
+                            .accessibilityHint("Drag onto a deck button")
+                    }
+                }
+            }
+        }
+        .padding(20)
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 }
 
