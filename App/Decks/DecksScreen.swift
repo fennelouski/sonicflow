@@ -185,7 +185,7 @@ struct DecksScreen: View {
         let state = model.engine.state
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 60, maximum: 120), spacing: 10), count: deck.columns), spacing: 10) {
             ForEach(0..<deck.capacity, id: \.self) { pos in
-                DeckKey(button: deck.button(at: pos)?.resolved(with: state), selected: selectedPosition == pos,
+                DeckKey(button: deck.hardwareButton(at: pos)?.resolved(with: state), selected: selectedPosition == pos,
                         commandName: deck.button(at: pos)?.commandID.flatMap { model.library.displayName($0) })
                     .onTapGesture { selectedPosition = pos; selectedDial = nil }
                     .onDrag { NSItemProvider(object: "\(pos)" as NSString) }
@@ -362,6 +362,7 @@ struct CommandDragList: View {
 /// One key as it looks on hardware and phones.
 struct DeckKey: View {
     @Environment(\.palette) var p
+    @Environment(AppModel.self) private var model: AppModel?
     let button: DeckButton?
     var selected = false
     var commandName: String?
@@ -370,7 +371,7 @@ struct DeckKey: View {
         let bg = button?.color.map { Color(hex: $0) } ?? (button == nil ? p.background : p.surface)
         let fg = button?.textColor.map { Color(hex: $0) } ?? p.text
         VStack(spacing: 4) {
-            if let icon = button?.icon { DeckIcon(name: icon).foregroundStyle(fg) }
+            if let icon = button?.icon { DeckIcon(name: icon, base: model?.library.root).foregroundStyle(fg) }
             Text(button?.label ?? "").font(p.ui(13, .semibold)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(2)
             if button != nil, button?.commandID == nil, button?.subDeckID == nil {
                 Text("No command").font(p.mono(9)).foregroundStyle(p.error)
@@ -392,12 +393,14 @@ struct DeckKey: View {
 /// Icons: "sf:mic" is an SF Symbol, a short string is an emoji, anything else is a file in the library.
 struct DeckIcon: View {
     let name: String
+    /// The library folder, for icons stored inside it.
+    var base: URL? = nil
     var body: some View {
         if name.hasPrefix("sf:") {
             Image(systemName: String(name.dropFirst(3))).font(.system(size: 18))
         } else if name.count <= 2 {
             Text(name).font(.system(size: 20))
-        } else if let img = NSImage(contentsOfFile: name) {
+        } else if let img = NSImage(contentsOfFile: name.hasPrefix("/") ? name : base.map { $0.appendingPathComponent(name).path } ?? name) {
             Image(nsImage: img).resizable().scaledToFit().frame(width: 24, height: 24)
         }
     }

@@ -94,4 +94,23 @@ final class TargetAndDeckTests: XCTestCase {
         d.assign(commandID: "C3", label: "Three", at: d.firstFreePosition!)
         XCTAssertNil(d.firstFreePosition)
     }
+
+    func testSubDecksGetABackKeyOnHardware() {
+        var top = Deck(id: "T", name: "Top", rows: 2, columns: 2)
+        XCTAssertNil(top.backPosition, "top-level decks have no Back")
+        top.set(DeckButton(position: 0, label: "More", subDeckID: "S"))
+        var sub = Deck(id: "S", name: "More", rows: 2, columns: 2, parentID: "T")
+        XCTAssertEqual(sub.backPosition, 0)
+        XCTAssertEqual(sub.hardwareButton(at: 0)?.label, "Back")
+        sub.set(DeckButton(position: 0, label: "Go", commandID: "C"))
+        XCTAssertEqual(sub.backPosition, 1, "the first free key")
+        XCTAssertEqual(sub.hardwareButton(at: 0)?.label, "Go")
+        sub.set(DeckButton(position: 3, label: "back"))
+        XCTAssertEqual(sub.backPosition, 3, "your own Back key wins")
+        XCTAssertEqual(sub.hardwareButton(at: 3)?.label, "back")
+        sub.buttons.removeAll { $0.position == 3 }
+        for i in 1..<4 { sub.set(DeckButton(position: i, label: "K\(i)", commandID: "C\(i)")) }
+        XCTAssertEqual(sub.backPosition, 3, "a full sub-deck gives up its last key")
+        XCTAssertEqual(sub.hardwareButton(at: 3)?.label, "Back")
+    }
 }

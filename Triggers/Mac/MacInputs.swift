@@ -267,8 +267,11 @@ public final class StreamDeckManager: @unchecked Sendable {
 // MARK: Button images
 
 public enum ButtonRenderer {
-    /// Draws a deck button as a JPEG for a Stream Deck key: color, icon text and label.
-    public static func jpeg(label: String, background: String?, textColor: String?, size: Int, rotate180: Bool) -> Data? {
+    /// Draws a deck button as a JPEG for a Stream Deck key: color, icon and label. Icons follow the deck editor:
+    /// "sf:name" is an SF Symbol, one or two characters are an emoji, anything else is an image file
+    /// (relative paths are read from `iconBase`, the library folder).
+    public static func jpeg(label: String, background: String?, textColor: String?, icon: String? = nil, iconBase: URL? = nil,
+                            size: Int, rotate180: Bool) -> Data? {
         let s = CGFloat(size)
         guard let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
@@ -278,20 +281,51 @@ public enum ButtonRenderer {
         let ns = NSGraphicsContext(cgContext: ctx, flipped: false)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = ns
+        let fg = NSColor(cgColor: color(textColor ?? "#F2F3F4")) ?? .white
+        let image = icon.flatMap { iconImage($0, base: iconBase, pointSize: s * (label.isEmpty ? 0.42 : 0.3), color: fg) }
         let para = NSMutableParagraphStyle()
         para.alignment = .center
         para.lineBreakMode = .byWordWrapping
         let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: s * 0.17, weight: .semibold),
-            .foregroundColor: NSColor(cgColor: color(textColor ?? "#F2F3F4")) ?? .white,
+            .font: NSFont.systemFont(ofSize: s * (image == nil ? 0.17 : 0.14), weight: .semibold),
+            .foregroundColor: fg,
             .paragraphStyle: para,
         ]
         let text = NSAttributedString(string: label, attributes: attrs)
         let bounds = text.boundingRect(with: CGSize(width: s * 0.9, height: s), options: [.usesLineFragmentOrigin])
-        text.draw(with: CGRect(x: s * 0.05, y: (s - bounds.height) / 2, width: s * 0.9, height: bounds.height), options: [.usesLineFragmentOrigin])
+        if let image {
+            // Icon in the upper part, label underneath; the icon alone is centred.
+            let box = label.isEmpty ? s * 0.5 : s * 0.38
+            let fit = min(box / max(image.size.width, 1), box / max(image.size.height, 1))
+            let w = image.size.width * fit, h = image.size.height * fit
+            let top = label.isEmpty ? (s - h) / 2 : s * 0.52
+            image.draw(in: CGRect(x: (s - w) / 2, y: top, width: w, height: h))
+            if !label.isEmpty {
+                text.draw(with: CGRect(x: s * 0.05, y: s * 0.08, width: s * 0.9, height: min(bounds.height, s * 0.4)), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+            }
+        } else {
+            text.draw(with: CGRect(x: s * 0.05, y: (s - bounds.height) / 2, width: s * 0.9, height: bounds.height), options: [.usesLineFragmentOrigin])
+        }
         NSGraphicsContext.restoreGraphicsState()
-        guard let image = ctx.makeImage() else { return nil }
-        return NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.9])
+        guard let cg = ctx.makeImage() else { return nil }
+        return NSBitmapImageRep(cgImage: cg).representation(using: .jpeg, properties: [.compressionFactor: 0.9])
+    }
+
+    static func iconImage(_ name: String, base: URL?, pointSize: CGFloat, color: NSColor) -> NSImage? {
+        if name.hasPrefix("sf:") {
+            let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold).applying(.init(paletteColors: [color]))
+            return NSImage(systemSymbolName: String(name.dropFirst(3)), accessibilityDescription: nil)?.withSymbolConfiguration(config)
+        }
+        if name.count <= 2 {
+            let str = NSAttributedString(string: name, attributes: [.font: NSFont.systemFont(ofSize: pointSize)])
+            let size = str.size()
+            guard size.width > 0 else { return nil }
+            let img = NSImage(size: size)
+            img.lockFocus(); str.draw(at: .zero); img.unlockFocus()
+            return img
+        }
+        let path = name.hasPrefix("/") ? name : (base?.appendingPathComponent(name).path ?? name)
+        return NSImage(contentsOfFile: path)
     }
 
     /// Draws the touch strip of a Stream Deck +: one panel per dial with its label, divided by thin lines.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: a sub-deck on a Stream Deck had no way back. Sub-decks now show a Back key on the first free key (or one you labelled Back), and the deck editor shows where it goes.
+- Fixed: key icons (SF Symbols, emoji and images) now show on Stream Deck keys, above the label. Images stored in the library show in the deck editor too.
 - Help and the website have a Compatibility page made from the packs: each pack's app, version, command count and renamed labels, and that none has been tried on a real Mac yet. `sonicflow-cli compatibility` prints it, and CI checks it's current.
 - Copy report on a run copies it as Markdown for a bug report or forum post: versions, each step with its result and time, and the failure. The command's steps are added only if you choose. `sonicflow-cli report` prints the last failed run.
 - A command's Test menu can add it to a deck's first free key, or give it a keyboard shortcut (in its app or everywhere), with a warning when the keys are already used. Its shortcuts show under its name and in the palette.

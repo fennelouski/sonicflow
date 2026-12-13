@@ -16,7 +16,7 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
     /// With `app`: the deck to show when the app comes forward, if it has several without a window.
     public var isAppDefault: Bool?
     public var buttons: [DeckButton]
-    /// Set on sub-decks: the deck that opens this one. A back button is added automatically on hardware.
+    /// Set on sub-decks: the deck that opens this one. A Back key is added on hardware (see `backPosition`).
     public var parentID: String?
     /// Knobs on a Stream Deck +, left to right. Missing in older files.
     public var dials: [DeckDial]?
@@ -52,6 +52,23 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
     }
 
     public func button(at position: Int) -> DeckButton? { buttons.first { $0.position == position } }
+
+    /// On a sub-deck, the key that goes back to the parent: a key you labelled "Back", else the first free key,
+    /// else the last key. Nil on a top-level deck.
+    public var backPosition: Int? {
+        guard parentID != nil, capacity > 0 else { return nil }
+        if let own = buttons.first(where: { $0.label.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("Back") == .orderedSame
+                                            && $0.commandID == nil && $0.subDeckID == nil && $0.position < capacity }) { return own.position }
+        return firstFreePosition ?? capacity - 1
+    }
+
+    /// What a hardware key shows: the deck's own button, or the Back key on a sub-deck.
+    public func hardwareButton(at position: Int) -> DeckButton? {
+        if position == backPosition, button(at: position)?.label.caseInsensitiveCompare("Back") != .orderedSame {
+            return DeckButton(id: "back", position: position, label: "Back", icon: "sf:chevron.left", color: "#33373D", textColor: "#F2F3F4")
+        }
+        return button(at: position)
+    }
 
     /// The first key, row by row, that has no command, sub-deck or label: where Add to deck puts a command.
     public var firstFreePosition: Int? {

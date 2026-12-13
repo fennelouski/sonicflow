@@ -424,9 +424,9 @@ final class AppModel {
     private func streamDeckPressed(_ device: StreamDeckManager.Device, _ key: Int) {
         guard let deckID = deckOnStreamDeck[device.id] ?? defaultDeck(for: device)?.id, let deck = library.deck(deckID) else { return }
         if learning != nil { input(.streamDeck(deckID: deckID, position: key)); return }
+        if key == deck.backPosition, let parent = deck.parentID { deckOnStreamDeck[device.id] = parent; refreshStreamDecks(); return }
         guard let b = deck.button(at: key) else { return }
         if let sub = b.subDeckID { deckOnStreamDeck[device.id] = sub; refreshStreamDecks(); return }
-        if b.label == "Back", let parent = deck.parentID { deckOnStreamDeck[device.id] = parent; refreshStreamDecks(); return }
         if let c = b.commandID { run(c, trigger: "Stream Deck key \(key + 1)") }
         else { input(.streamDeck(deckID: deckID, position: key)) }
     }
@@ -492,9 +492,9 @@ final class AppModel {
         for device in streamDecks where device.model.supportsImages {
             guard let deck = (deckOnStreamDeck[device.id].flatMap(library.deck)) ?? defaultDeck(for: device) else { continue }
             for key in 0..<device.model.keyCount {
-                let b = deck.button(at: key)?.resolved(with: state)
+                let b = deck.hardwareButton(at: key)?.resolved(with: state)
                 let jpeg = ButtonRenderer.jpeg(label: b?.label ?? "", background: b?.color ?? (b == nil ? "#000000" : nil), textColor: b?.textColor,
-                                               size: device.model.imageSize, rotate180: device.model.rotate180)
+                                               icon: b?.icon, iconBase: library.root, size: device.model.imageSize, rotate180: device.model.rotate180)
                 if let jpeg { device.setImage(key: key, jpeg: jpeg) }
             }
             if let strip = device.model.touchStripSize,
