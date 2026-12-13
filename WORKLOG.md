@@ -1,7 +1,7 @@
 # SonicFlow work log
 
 Running log of scheduled work rounds, newest first. Each round picks up the
-"Next round" list from the one before. Rounds run every 5 hours until
+"Next round" list from the one before. Rounds run every 2 hours (every 5 hours until 13 December, 09:12 UTC) until
 Wednesday 16 December 2026, 10:00 UTC (11:00 Amsterdam).
 
 There is no GitHub repository yet, so every round commits locally only.
