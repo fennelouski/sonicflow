@@ -75,7 +75,7 @@ Commands that the decks use, and commands that those commands run, are included 
 sonicflow-cli lint my-pack/
 ```
 
-lints every command (missing settings, unknown actions, unreadable files) and every `fixes.json` (empty labels, a label renamed to itself, a version range it can't read).
+lints every command (missing settings, unknown actions, unreadable files, and script calls the script API doesn't have) and every `fixes.json` (empty labels, a label renamed to itself, a version range it can't read).
 
 ## Sharing through a pack index
 

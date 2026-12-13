@@ -26,7 +26,7 @@ var targets: [Target] = [
     // Wires library, engine, themes and the surface server together. Shared by the app and the CLI.
     .target(name: "Core", dependencies: ["Engine", "Actions", "Server", "Themes", "Triggers"], path: "Core"),
     // Headless runner: run, lint and serve commands from a terminal.
-    .executableTarget(name: "CLI", dependencies: ["Core", "Engine", "Actions", "Server", "Themes", "Triggers"], path: "CLI"),
+    .executableTarget(name: "CLI", dependencies: ["Core", "Engine", "Actions", "Server", "Themes", "Triggers", "ScriptAPI"], path: "CLI"),
 
     .testTarget(name: "EngineTests", dependencies: ["Engine", "Actions"], path: "Tests/EngineTests"),
     .testTarget(name: "TriggersTests", dependencies: ["Triggers", "Engine", "Actions"], path: "Tests/TriggersTests"),

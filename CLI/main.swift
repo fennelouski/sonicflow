@@ -1,5 +1,6 @@
 import Foundation
 import Engine
+import ScriptAPI
 import Core
 import Server
 import Themes
@@ -206,6 +207,12 @@ case "lint":
                 }
                 for key in preset.inputs.keys.sorted() where !c.inputs.contains(where: { $0.key == key }) {
                     print("\(f.lastPathComponent): preset \"\(preset.name)\" sets \(key), which isn't one of the command's inputs.")
+                    problems += 1
+                }
+            }
+            if case .script(let source) = c.kind {
+                for p in ScriptCheck.check(source, index: ScriptTypes.completions, actions: Set(ActionCatalog.all.map(\.name)), inputs: c.inputs.map(\.key)) {
+                    print("\(f.lastPathComponent): \(p)")
                     problems += 1
                 }
             }
