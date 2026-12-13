@@ -16,6 +16,8 @@ Every file is plain JSON (or JavaScript for scripts), so you can read, diff and 
 
 ## Making a macro
 
+Setup's last screen makes one with you: pick an app (Finder, or your DAW if a starter pack covers it) and a menu item that opens a window or folder, and **Save and run** saves a two-step macro (bring the app forward, choose the item) to your library and runs it. Open it in the Library to add steps.
+
 1. Press **New command** in the Library, or Cmd-N.
 2. Add steps with **Add step**. Each step is one action: click a menu item, click a button, type text, wait for a window, run a shell command and so on. The action reference lists them all.
 3. To point a step at a button or field, use **Pick on screen**: you get three seconds to hover over the control, and SonicFlow records its role, label and position. Labels are tried first, so the step keeps working when a window moves. A control inside a Pro Tools track header is scoped to that track (`Lead Vox - * Track`), and the Edit and Mix windows become `Edit: *` and `Mix: *`, so the step works in any session.

@@ -361,6 +361,10 @@ struct TourStep: View {
                     ran = true
                 }.buttonStyle(.pb).disabled(model.library.command(firstCommand) == nil)
                 Spacer()
+            }
+            MakeFirstCommandCard()
+            HStack {
+                Spacer()
                 Button("Open the library") { done() }.buttonStyle(.pbPrimary)
             }
         }
@@ -375,6 +379,55 @@ struct TourStep: View {
          ("Open the palette", "Press \(KeyChord(parsing: model.prefs.paletteHotkey)?.display ?? "Ctrl Opt Space") in any app and type part of a command name."),
          ("Put it on a deck", "Decks hold buttons for Stream Deck, the menu bar and your phone."),
          ("Stop everything", "\(KeyChord(parsing: model.prefs.panicKey)?.display ?? "Ctrl Opt Cmd .") stops every running command and releases held keys.")]
+    }
+}
+
+/// Builds a real two-step macro from an app and a menu item, saves it and runs it, so the first command
+/// someone makes is their own. Only items that open a window or folder are offered.
+struct MakeFirstCommandCard: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var app = FirstCommand.finder
+    @State private var choice: FirstCommand.Choice?
+    @State private var name = ""
+    @State private var made: Command?
+
+    var body: some View {
+        let apps = FirstCommand.apps(daws: model.prefs.daws.compactMap(AppNames.bundleID(forName:)))
+        let choices = FirstCommand.choices(app: app)
+        let picked = choice.flatMap { c in choices.contains(c) ? c : nil } ?? choices.first
+        Card {
+            SectionTitle("Make your own")
+            Muted("A command is a list of steps. This one has two: bring an app forward, then choose one of its menu items.", size: 13)
+            if apps.count > 1 {
+                ChoiceRow(options: apps, selection: Binding(get: { app }, set: { app = $0; choice = nil; made = nil })) { AppNames.display($0) }
+            }
+            FieldLabel("Choose")
+            ChoiceRow(options: choices, selection: Binding(get: { picked ?? choices[0] }, set: { choice = $0; made = nil })) { $0.path.last ?? "" }
+            if let picked {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("1  Bring \(AppNames.display(picked.app)) forward").font(p.mono(13)).foregroundStyle(p.text)
+                    Text("2  Choose \(picked.menuTitle)").font(p.mono(13)).foregroundStyle(p.text)
+                }
+                HStack {
+                    PBTextField(FirstCommand.suggestedName(picked), text: $name)
+                    Button(made == nil ? "Save and run" : "Run again") {
+                        if made == nil {
+                            let c = FirstCommand.make(picked, name: name)
+                            model.save(c)
+                            made = c
+                        }
+                        if let made { model.run(made.id, trigger: "Tour") }
+                    }.buttonStyle(.pbPrimary)
+                }
+            }
+            if let made {
+                HStack(spacing: 8) {
+                    Tag("Saved", .ok)
+                    Muted("\u{201C}\(made.name)\u{201D} is in your library. Its Test menu can give it a shortcut or put it on a deck; the editor adds more steps.", size: 13)
+                }
+            }
+        }
     }
 }
 
