@@ -31,5 +31,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Sets send A on the first track shown in the Edit window. Edit the list of buses in step 1 to match your session."
+  "description": "Sets send A on the first track shown in the Edit window. To change the list of buses, duplicate it and edit step 1."
 }

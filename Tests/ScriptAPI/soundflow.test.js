@@ -151,6 +151,18 @@ function run(source, results = {}, input = {}) {
   r = await run(insert3, { 'ui.list': lists });
   assert.deepStrictEqual(r.calls.pop().target, { role: 'button', label: 'Insert Assignment C', window: edit, within: 'Lead Vox - * Track' });
   await assert.rejects(run(insert3, { 'ui.list': [] }), /Select a track first/);
+  // Insert EQ3 finds the first unassigned slot, tries the mono plug-in, then the stereo one.
+  const eq3 = fs.readFileSync(path.join(__dirname, '../../Packs/pro-tools-starter/commands/pt-insert-eq3.js'), 'utf8').replace(/^\/\* @command[\s\S]*?\*\/\n/, '');
+  r = await run(eq3, {
+    'ui.list': lists,
+    'ui.getValue': (p) => (p.target.label === 'Insert Assignment A' ? 'open' : 'unassigned'),
+    'ui.setValue': (p) => (String(p.value[2]).endsWith('(mono)') ? new Error('The pop-up menu has no item called EQ3 7-Band (mono).') : true),
+  });
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.setValue').map((c) => [c.target.label, c.target.within, c.value.join(' > ')]), [
+    ['Insert selector B', 'Lead Vox - * Track', 'plugin > EQ > EQ3 7-Band (mono)'],
+    ['Insert selector B', 'Lead Vox - * Track', 'plugin > EQ > EQ3 7-Band (stereo)'],
+  ]);
+  await assert.rejects(run(eq3, { 'ui.list': lists, 'ui.getValue': 'open' }), /Inserts A to E are all used on Lead Vox/);
   r = await run('log(sf.ui.proTools.trackGetByName({ name: "Gone" }).track);', { 'ui.exists': false });
   assert.deepStrictEqual(r.logs, ['info: null']);
   // allItems on controls lists matches; each item targets its own match by index. Submenu paths pass as a list.

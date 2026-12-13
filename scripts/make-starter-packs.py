@@ -67,10 +67,10 @@ pro_tools = [
         desc="Opens the Color Palette window to color the selected tracks."),
     cmd("pt-route-bus", "Route to bus", [{"action": "input.choose", "prompt": "Which bus?", "options": ["Drum Bus", "Vocal Bus", "FX Bus"], "saveAs": "bus"},
         {"action": "ui.setValue", "target": {"role": "popUpButton", "label": "Audio Output Path selector"}, "value": ["bus", "{{bus}}"]}], tags=["mixing"],
-        desc="Sets the output of the first track shown in the Edit window. Edit the list of buses in step 1 to match your session."),
+        desc="Sets the output of the first track shown in the Edit window. To change the list of buses, duplicate it and edit step 1."),
     cmd("pt-add-send", "Add send", [{"action": "input.choose", "prompt": "Send to which bus?", "options": ["Reverb", "Delay", "Parallel Comp"], "saveAs": "bus"},
         {"action": "ui.setValue", "target": {"role": "popUpButton", "label": "Send selector A"}, "value": ["bus", "{{bus}}"]}], tags=["mixing"],
-        desc="Sets send A on the first track shown in the Edit window. Edit the list of buses in step 1 to match your session."),
+        desc="Sets send A on the first track shown in the Edit window. To change the list of buses, duplicate it and edit step 1."),
     cmd("pt-print-mix", "Print mix", [menu("File", "Bounce Mix..."), {"action": "wait.window", "title": "Bounce Mix", "timeoutMs": 4000},
         click("button", "Bounce")], tags=["mixing", "delivery"], destructive=False),
     cmd("pt-print-stems", "Print stems", [{"action": "flow.forEach", "items": "{{stems}}", "as": "stem", "steps": [
@@ -89,7 +89,7 @@ pro_tools = [
                   click("button", "Bounce"),
                   *bounce_done()]}],
         tags=["delivery"],
-        desc="Walks through each alternate version: you set up the mix, then it bounces and names the file. Edit the list of versions in step 1."),
+        desc="Walks through each alternate version: you set up the mix, then it bounces and names the file. To change the list of versions, duplicate it and edit step 1."),
     cmd("pt-save-copy", "Save copy", [menu("File", "Save Copy In..."), {"action": "wait.window", "title": "Save Copy In", "timeoutMs": 3000},
         click("button", "OK")], tags=["delivery"]),
     cmd("pt-stop-all", "Play or stop", [key("space")], tags=["transport"],
@@ -149,6 +149,32 @@ const track = sf.ui.proTools.selectedTrack;
 if (!track) throw new Error("Select a track first.");
 track.buttons.whoseTitle.is("Insert Assignment {slot}").first.elementClick();
 """))
+
+# Plug-ins into the first free insert, A to E, of the selected track. Names are the 2024.10 and later ones
+# ("plugin"); the pack's fixes.json swaps in "plug-in" for older versions. A mono track lists (mono) plug-ins
+# and a stereo track (stereo) ones, so it tries mono first.
+def insert_script(category, plugin):
+    return f"""
+const track = sf.ui.proTools.selectedTrack;
+if (!track) throw new Error("Select a track first.");
+const slot = ["A", "B", "C", "D", "E"].find((s) => track.buttons.whoseTitle.is("Insert Assignment " + s).first.value.value === "unassigned");
+if (!slot) throw new Error("Inserts A to E are all used on " + track.normalizedTrackName + ".");
+const selector = track.buttons.whoseTitle.is("Insert selector " + slot).first;
+try {{
+  selector.popupMenuSelect({{ menuPath: ["plugin", "{category}", "{plugin} (mono)"] }});
+}} catch (e) {{
+  selector.popupMenuSelect({{ menuPath: ["plugin", "{category}", "{plugin} (stereo)"] }});
+}}
+"""
+
+for pid, name, category, plugin in [("pt-insert-eq3", "Insert EQ3", "EQ", "EQ3 7-Band"),
+                                    ("pt-insert-dyn3", "Insert Dyn3 compressor", "Dynamics", "Dyn3 Compressor/Limiter")]:
+    pro_tools.append(cmd(pid, name, [], tags=["mixing"],
+        desc=f"Puts {plugin} on the first free insert, A to E, of the selected track. The track must be on screen with Inserts A-E shown in the Edit window.",
+        script=insert_script(category, plugin)))
+
+pt_fixes = [{"app": PT, "versions": "<2024.10", "from": f"{w}plugin", "to": f"{w}plug-in",
+             "note": "Pro Tools before 2024.10 spells it plug-in"} for w in ["", "multichannel ", "multi-mono "]]
 
 def deck(id, name, labels, rows=3, columns=4, parent=None, commands=None, app=PT, default=False):
     lookup = {c["name"]: c["id"] for c in (commands or pro_tools)}
@@ -312,11 +338,11 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.3.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.4.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       # Like SoundFlow's default keys: 1-0 open inserts 1-10 on the selected track. Off until turned on in Triggers.
       "shortcuts": [{"key": str(n % 10), "commandID": f"pt-open-insert-{n}", "window": "Edit: *"} for n in range(1, 11)]},
-      pro_tools, decks)
+      pro_tools, decks, pt_fixes)
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"]}, utilities)
 write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.1.0",

@@ -1,0 +1,23 @@
+[
+  {
+    "app": "com.avid.ProTools",
+    "versions": "<2024.10",
+    "from": "plugin",
+    "to": "plug-in",
+    "note": "Pro Tools before 2024.10 spells it plug-in"
+  },
+  {
+    "app": "com.avid.ProTools",
+    "versions": "<2024.10",
+    "from": "multichannel plugin",
+    "to": "multichannel plug-in",
+    "note": "Pro Tools before 2024.10 spells it plug-in"
+  },
+  {
+    "app": "com.avid.ProTools",
+    "versions": "<2024.10",
+    "from": "multi-mono plugin",
+    "to": "multi-mono plug-in",
+    "note": "Pro Tools before 2024.10 spells it plug-in"
+  }
+]

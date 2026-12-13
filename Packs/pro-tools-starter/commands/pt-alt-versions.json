@@ -74,5 +74,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Walks through each alternate version: you set up the mix, then it bounces and names the file. Edit the list of versions in step 1."
+  "description": "Walks through each alternate version: you set up the mix, then it bounces and names the file. To change the list of versions, duplicate it and edit step 1."
 }

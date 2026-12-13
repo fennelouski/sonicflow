@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pro Tools starter 1.4.0: Insert EQ3 and Insert Dyn3 compressor put the plug-in on the first free insert (A to E) of the selected track, trying the mono version and then the stereo one. A fixes.json spells the plug-in menus "plug-in" for Pro Tools before 2024.10. Pop-up paths now work on plain buttons that open a menu, like Pro Tools' insert selectors. Route to bus, Add send and Alt versions now say to duplicate them to change their lists.
 - Website: the hero shows the Pro Tools pack's real Mixing deck with a caption, with a second button to check a SoundFlow script; Packs is in the header; a Pro Tools pack strip lists what's in it; the comparison adds presets and touch-surface rows; the closing section points to what works now.
 - Fixed: a sub-deck on a Stream Deck had no way back. Sub-decks now show a Back key on the first free key (or one you labelled Back), and the deck editor shows where it goes.
 - Fixed: key icons (SF Symbols, emoji and images) now show on Stream Deck keys, above the label. Images stored in the library show in the deck editor too.

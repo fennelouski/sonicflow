@@ -73,6 +73,16 @@ final class LabelFixTests: XCTestCase {
         XCTAssertEqual(LabelFixer.apply([plugin], to: text).0["value"], "Plug-in")
     }
 
+    func testProToolsPackSpellsPlugInBefore2024_10() {
+        let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
+        let fixes = Compatibility.load(packsIn: packs).first { $0.manifest.id == "pro-tools-starter" }?.fixes ?? []
+        XCTAssertEqual(fixes.count, 3)
+        let step = Step(action: "ui.setValue", ["target": ["label": "Insert selector B"], "value": ["multi-mono plugin", "EQ", "EQ3 7-Band (mono)"]])
+        let old = fixes.filter { $0.applies(app: pt, version: "2024.6") }
+        XCTAssertEqual(LabelFixer.apply(old, to: step).0["value"], ["multi-mono plug-in", "EQ", "EQ3 7-Band (mono)"])
+        XCTAssertTrue(fixes.filter { $0.applies(app: pt, version: "2024.10") }.isEmpty)
+    }
+
     func testOtherActionsUntouched() async {
         let (e, r) = engine(version: "2025.6", fixes: [plugin], steps: [Step(action: "test.record", ["value": "Plug-in"])])
         _ = await e.run(commandID: "INS")

@@ -8,7 +8,7 @@ Which apps each starter pack drives, and the renamed menu items and controls it 
 | --- | --- | --- | --- | --- | --- |
 | Ableton Live starter | Ableton Live | 1.1.0 | 22 | 0 | Not yet |
 | Logic Pro starter | Logic Pro | 1.1.0 | 28 | 1 | Not yet |
-| Pro Tools starter | Pro Tools | 1.3.0 | 57 | 0 | Not yet |
+| Pro Tools starter | Pro Tools | 1.4.0 | 59 | 3 | Not yet |
 | Studio utilities | Finder and the system | 1.0.0 | 4 | 0 | Not yet |
 
 ## Renamed labels
@@ -18,5 +18,11 @@ When an app renames a menu item or control, a pack's `fixes.json` maps the old n
 **Logic Pro starter**
 
 - Logic Pro <12: “Bounce or Join” is “Bounce and Join”. Logic Pro 11 calls this submenu Bounce and Join.
+
+**Pro Tools starter**
+
+- Pro Tools <2024.10: “plugin” is “plug-in”. Pro Tools before 2024.10 spells it plug-in.
+- Pro Tools <2024.10: “multichannel plugin” is “multichannel plug-in”. Pro Tools before 2024.10 spells it plug-in.
+- Pro Tools <2024.10: “multi-mono plugin” is “multi-mono plug-in”. Pro Tools before 2024.10 spells it plug-in.
 
 Something not working with your version? Copy the run's report from the run log and include your app's version.
