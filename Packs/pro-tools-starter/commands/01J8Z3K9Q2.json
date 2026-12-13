@@ -38,19 +38,20 @@
       "value": "Mono"
     },
     {
+      "action": "ui.setValue",
+      "target": {
+        "role": "textField",
+        "window": "New Tracks",
+        "index": 1
+      },
+      "value": "{{trackName}}"
+    },
+    {
       "action": "ui.click",
       "target": {
         "role": "button",
         "label": "Create"
       }
-    },
-    {
-      "action": "keys.type",
-      "text": "{{trackName}}"
-    },
-    {
-      "action": "keys.press",
-      "key": "return"
     }
   ],
   "onError": "stop",

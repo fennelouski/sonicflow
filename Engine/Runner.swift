@@ -702,7 +702,12 @@ public final class Engine: @unchecked Sendable {
                 return v?.isTruthy ?? false
             }
             if let action = o["action"]?.stringValue {
-                guard let h = registry.handler(action) else { throw AutomationError.unknownAction(action) }
+                guard let h = registry.handler(action) else {
+                    guard let spec = ActionCatalog.spec(action) else { throw AutomationError.unknownAction(action) }
+                    // A dry run on a machine that can't do the check previews the branch where it's true.
+                    if ctx.dryRun { ctx.log("Dry run: \(spec.group) > \(spec.title) can't be checked here, so it's taken as true."); return true }
+                    throw AutomationError.unsupportedOnThisPlatform("\(spec.group) > \(spec.title)")
+                }
                 let step = Step(json: Template.render(condition, ctx.variables))
                 return try await h.perform(step, ctx).isTruthy
             }

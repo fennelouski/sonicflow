@@ -65,7 +65,7 @@
     {
       "id": "pt-mixing-4",
       "position": 4,
-      "label": "Color tracks",
+      "label": "Color palette",
       "stateRules": [
         {
           "key": "command.pt-color-tracks.running",
@@ -163,7 +163,7 @@
     {
       "id": "pt-mixing-11",
       "position": 11,
-      "label": "Stop all",
+      "label": "Play or stop",
       "stateRules": [
         {
           "key": "command.pt-stop-all.running",

@@ -29,5 +29,6 @@
       }
     }
   ],
-  "onError": "stop"
+  "onError": "stop",
+  "description": "Sends the selection to iZotope RX through RX Connect. Where RX Connect sits in the AudioSuite menu depends on your RX version: edit step 1 to match."
 }

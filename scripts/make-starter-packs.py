@@ -18,6 +18,11 @@ def rep(step):
     """Repeats a step once per dial click. Run from anywhere else, it runs once."""
     return {"action": "flow.repeat", "times": "{{dialSteps ?? 1}}", "steps": [step]}
 
+def bounce_done():
+    """Waits for a bounce to finish: the Bounce Mix dialog closes, then the menus come back when Pro Tools is done."""
+    return [{"action": "wait.elementGone", "target": {"role": "button", "label": "Bounce", "window": "Bounce Mix"}, "timeoutMs": 10000},
+            {"action": "wait.condition", "condition": {"action": "menu.isEnabled", "path": ["File", "Bounce Mix..."]}, "timeoutMs": 3600000}]
+
 def cmd(id, name, steps, app=PT, tags=(), desc=None, inputs=(), **kw):
     c = {"schemaVersion": 1, "id": id, "name": name, "app": app, "version": 1, "tags": list(tags), "steps": steps, "onError": "stop"}
     if desc: c["description"] = desc
@@ -33,9 +38,9 @@ pro_tools = [
         menu("Track", "New..."),
         {"action": "wait.window", "title": "New Tracks", "timeoutMs": 3000},
         {"action": "ui.setValue", "target": {"role": "popUpButton", "label": "Track Format"}, "value": "Mono"},
-        click("button", "Create"),
-        {"action": "keys.type", "text": "{{trackName}}"},
-        key("return")],
+        # The dialog reads "Create [1] new [Mono] [Audio Track] in [Samples] named [Audio 1]": the name is the second field.
+        {"action": "ui.setValue", "target": {"role": "textField", "window": "New Tracks", "index": 1}, "value": "{{trackName}}"},
+        click("button", "Create")],
      "onError": "stop", "requires": {"appVersion": ">=2024.3"},
      "presets": [{"id": "backing-vocal", "name": "Backing vocal", "inputs": {"trackName": "BV"}}, {"id": "talkback", "name": "Talkback", "inputs": {"trackName": "TB"}}]},
     cmd("pt-new-stereo-aux", "New stereo aux", [menu("Track", "New..."), {"action": "wait.window", "title": "New Tracks", "timeoutMs": 3000},
@@ -45,27 +50,50 @@ pro_tools = [
     cmd("pt-record-arm", "Record arm selected", [key("shift+r")], tags=["tracking"]),
     cmd("pt-punch", "Quick punch", [key("cmd+shift+p")], tags=["tracking"]),
     cmd("pt-playlist-new", "New playlist", [key("ctrl+backslash")], tags=["tracking", "editing"]),
-    cmd("pt-loop", "Loop on", [menu("Options", "Loop Playback")], tags=["tracking", "editing"]),
-    cmd("pt-click", "Click off", [menu("Options", "Click")], tags=["tracking"]),
+    cmd("pt-loop", "Loop on", [{"action": "flow.if", "condition": {"not": {"action": "menu.isChecked", "path": ["Options", "Loop Playback"]}},
+                                "then": [menu("Options", "Loop Playback")]}], tags=["tracking", "editing"],
+        desc="Turns Loop Playback on. Does nothing if it's already on."),
+    cmd("pt-click", "Click off", [{"action": "flow.if", "condition": {"action": "menu.isChecked", "path": ["Options", "Click"]},
+                                   "then": [menu("Options", "Click")]}], tags=["tracking"],
+        desc="Turns the click off. Does nothing if it's already off."),
     cmd("pt-marker", "Marker", [key("enter"), {"action": "wait.window", "title": "New Memory Location", "timeoutMs": 2000}, key("return")], tags=["editing"]),
     cmd("pt-strip-silence", "Strip silence", [key("cmd+u")], tags=["editing"]),
     cmd("pt-consolidate", "Consolidate clip", [key("alt+shift+3")], tags=["editing"]),
     cmd("pt-fade", "Fade selection", [key("cmd+f"), {"action": "wait.window", "title": "Fades", "timeoutMs": 2000}, key("return")], tags=["editing"]),
     cmd("pt-send-rx", "Send to RX", [menu("AudioSuite", "Other", "RX Connect"), {"action": "wait.window", "title": "RX Connect", "timeoutMs": 3000},
-        click("button", "Send")], tags=["editing"]),
-    cmd("pt-color-tracks", "Color tracks", [{"action": "ui.click", "target": {"role": "button", "label": "Color Palette"}}], tags=["mixing"]),
+        click("button", "Send")], tags=["editing"],
+        desc="Sends the selection to iZotope RX through RX Connect. Where RX Connect sits in the AudioSuite menu depends on your RX version: edit step 1 to match."),
+    cmd("pt-color-tracks", "Color palette", [menu("Window", "Color Palette")], tags=["mixing"],
+        desc="Opens the Color Palette window to color the selected tracks."),
     cmd("pt-route-bus", "Route to bus", [{"action": "input.choose", "prompt": "Which bus?", "options": ["Drum Bus", "Vocal Bus", "FX Bus"], "saveAs": "bus"},
-        {"action": "ui.setValue", "target": {"role": "popUpButton", "label": "Audio Output Path selector"}, "value": "{{bus}}"}], tags=["mixing"]),
-    cmd("pt-add-send", "Add send", [{"action": "ui.click", "target": {"role": "popUpButton", "label": "Send selector A"}}], tags=["mixing"]),
+        {"action": "ui.setValue", "target": {"role": "popUpButton", "label": "Audio Output Path selector"}, "value": ["bus", "{{bus}}"]}], tags=["mixing"],
+        desc="Sets the output of the first track shown in the Edit window. Edit the list of buses in step 1 to match your session."),
+    cmd("pt-add-send", "Add send", [{"action": "input.choose", "prompt": "Send to which bus?", "options": ["Reverb", "Delay", "Parallel Comp"], "saveAs": "bus"},
+        {"action": "ui.setValue", "target": {"role": "popUpButton", "label": "Send selector A"}, "value": ["bus", "{{bus}}"]}], tags=["mixing"],
+        desc="Sets send A on the first track shown in the Edit window. Edit the list of buses in step 1 to match your session."),
     cmd("pt-print-mix", "Print mix", [menu("File", "Bounce Mix..."), {"action": "wait.window", "title": "Bounce Mix", "timeoutMs": 4000},
         click("button", "Bounce")], tags=["mixing", "delivery"], destructive=False),
-    cmd("pt-print-stems", "Print stems", [{"action": "flow.runCommand", "command": "pt-print-mix"}], tags=["mixing", "delivery"],
-        desc="Bounces each stem bus in turn. Edit the list of buses in step 1."),
+    cmd("pt-print-stems", "Print stems", [{"action": "flow.forEach", "items": "{{stems}}", "as": "stem", "steps": [
+            menu("File", "Bounce Mix..."), {"action": "wait.window", "title": "Bounce Mix", "timeoutMs": 4000},
+            {"action": "ui.setValue", "target": {"role": "popUpButton", "label": "Bounce Source"}, "value": ["bus", "{{stem}}"]},
+            {"action": "ui.setValue", "target": {"role": "textField", "label": "File Name", "window": "Bounce Mix"}, "value": "{{stem}}"},
+            click("button", "Bounce"),
+            *bounce_done()]}],
+        tags=["mixing", "delivery"],
+        inputs=[{"key": "stems", "type": "text", "prompt": "Stem buses, separated by commas", "default": "Drums, Bass, Music, Vocals"}],
+        desc="Bounces each stem bus in turn, naming each file after its bus. Waits for each bounce to finish before starting the next."),
     cmd("pt-alt-versions", "Alt versions", [{"action": "flow.forEach", "items": ["Vocal up", "Vocal down", "Instrumental", "TV mix"], "as": "version",
-        "steps": [{"action": "system.log", "message": "Printing {{version}}"}, {"action": "flow.runCommand", "command": "pt-print-mix"}]}], tags=["delivery"]),
+        "steps": [{"action": "input.confirm", "prompt": "Set up the {{version}} mix, then choose Yes to bounce it."},
+                  menu("File", "Bounce Mix..."), {"action": "wait.window", "title": "Bounce Mix", "timeoutMs": 4000},
+                  {"action": "ui.setValue", "target": {"role": "textField", "label": "File Name", "window": "Bounce Mix"}, "value": "{{version}}"},
+                  click("button", "Bounce"),
+                  *bounce_done()]}],
+        tags=["delivery"],
+        desc="Walks through each alternate version: you set up the mix, then it bounces and names the file. Edit the list of versions in step 1."),
     cmd("pt-save-copy", "Save copy", [menu("File", "Save Copy In..."), {"action": "wait.window", "title": "Save Copy In", "timeoutMs": 3000},
         click("button", "OK")], tags=["delivery"]),
-    cmd("pt-stop-all", "Stop all", [key("space")], tags=["transport"]),
+    cmd("pt-stop-all", "Play or stop", [key("space")], tags=["transport"],
+        desc="Presses Space, which starts playback when stopped and stops it when playing."),
     # Round 2 of the library: standard shortcuts and stable menu items.
     cmd("pt-solo-selected", "Solo selected tracks", [key("shift+s")], tags=["tracking", "mixing"]),
     cmd("pt-mute-selected", "Mute selected tracks", [key("shift+m")], tags=["tracking", "mixing"]),
@@ -133,20 +161,20 @@ def dials(d, specs):
 decks = [
     ("1-tracking", deck("pt-tracking", "Tracking", ["New vocal track", "New stereo aux", "Record arm selected", "Quick punch",
                                                      "New playlist", "Loop on", "Click off", "Marker",
-                                                     "Input monitor selected", "Solo selected tracks", "Mute selected tracks", "Stop all"])),
+                                                     "Input monitor selected", "Solo selected tracks", "Mute selected tracks", "Play or stop"])),
     ("2-editing", deck("pt-editing", "Editing", ["Strip silence", "Consolidate clip", "Fade selection", "Marker",
                                                   "Separate clip", "Heal separation", "Duplicate selection", "Mute clip",
                                                   "New playlist", "Loop on", "Send to RX", "Undo"])),
     ("3-mixing", deck("pt-mixing", "Mixing", ["Print mix", "Print stems", "Alt versions", "Route to bus",
-                                               "Color tracks", "Add send", "Loop on", "Click off",
-                                               "Marker", "Send to RX", "Save copy", "Stop all"])),
-    ("5-stream-deck-plus", dials(deck("pt-plus", "Stream Deck +", ["Stop all", "Record arm selected", "Loop on", "Marker",
+                                               "Color palette", "Add send", "Loop on", "Click off",
+                                               "Marker", "Send to RX", "Save copy", "Play or stop"])),
+    ("5-stream-deck-plus", dials(deck("pt-plus", "Stream Deck +", ["Play or stop", "Record arm selected", "Loop on", "Marker",
                                                                  "Separate clip", "Undo", "Save session", "Mix or Edit window"], rows=2, columns=4),
         [("Zoom", "pt-zoom-out", "pt-zoom-in", None), ("Nudge", "pt-nudge-earlier", "pt-nudge-later", None),
          ("Undo", "pt-undo", "pt-redo", None), ("Clip edges", "pt-previous-edge", "pt-next-edge", None)])),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
-                                                     None, None, None, "Stop all"])),
+                                                     None, None, None, "Play or stop"])),
 ]
 
 utilities = [
@@ -264,7 +292,7 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.0.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.1.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": []},
       pro_tools, decks)
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",

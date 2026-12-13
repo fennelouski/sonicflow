@@ -194,6 +194,21 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(alone.status, .failed)
     }
 
+    func testConditionThatCantBeCheckedHere() async {
+        let step = Step(action: "flow.if", ["condition": ["action": "menu.isChecked", "path": ["Options", "Click"]], "then": [["action": "test.record", "value": "then"]]])
+        let (engine, _, _) = makeEngine([Command(id: "C", name: "x", steps: [step])])
+        let dry = await engine.run(commandID: "C", options: RunOptions(dryRun: true))
+        XCTAssertEqual(dry.status, .passed, "a dry run previews the true branch")
+        let real = await engine.run(commandID: "C")
+        XCTAssertEqual(real.status, .failed)
+        XCTAssertFalse(real.failure?.message.contains("doesn't know") ?? true, real.failure?.message ?? "")
+    }
+
+    func testListValuesAreDescribed() {
+        XCTAssertEqual(StepDescriber.describe(Step(action: "ui.setValue", ["target": ["label": "Bounce Source"], "value": ["bus", "Drums"]])),
+                       "Set Bounce Source to bus > Drums")
+    }
+
     func testStepThroughCanSkipAndStop() async {
         let c = Command(id: "C", name: "x", steps: [rec("1"), rec("2"), rec("3")])
         let (engine, r, _) = makeEngine([c])

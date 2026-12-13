@@ -24,8 +24,12 @@
         "role": "popUpButton",
         "label": "Audio Output Path selector"
       },
-      "value": "{{bus}}"
+      "value": [
+        "bus",
+        "{{bus}}"
+      ]
     }
   ],
-  "onError": "stop"
+  "onError": "stop",
+  "description": "Sets the output of the first track shown in the Edit window. Edit the list of buses in step 1 to match your session."
 }

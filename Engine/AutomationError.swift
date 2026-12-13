@@ -178,7 +178,9 @@ public enum StepDescriber {
         case "ui.click": return "Click \(Target.friendlyRole(t?.role)) \(tl)"
         case "ui.doubleClick": return "Double-click \(Target.friendlyRole(t?.role)) \(tl)"
         case "ui.rightClick": return "Right-click \(Target.friendlyRole(t?.role)) \(tl)"
-        case "ui.setValue": return "Set \(tl) to \(s("value"))"
+        case "ui.setValue":
+            let v = step["value"]?.arrayValue?.compactMap(\.stringValue).joined(separator: " > ") ?? s("value")
+            return "Set \(tl) to \(v)"
         case "ui.getValue": return "Read \(tl)"
         case "ui.select": return "Select \(s("value")) in \(tl)"
         case "ui.exists": return "Check \(tl) exists"

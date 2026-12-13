@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "pt-color-tracks",
-  "name": "Color tracks",
+  "name": "Color palette",
   "app": "com.avid.ProTools",
   "version": 1,
   "tags": [
@@ -9,12 +9,13 @@
   ],
   "steps": [
     {
-      "action": "ui.click",
-      "target": {
-        "role": "button",
-        "label": "Color Palette"
-      }
+      "action": "menu.click",
+      "path": [
+        "Window",
+        "Color Palette"
+      ]
     }
   ],
-  "onError": "stop"
+  "onError": "stop",
+  "description": "Opens the Color Palette window to color the selected tracks."
 }

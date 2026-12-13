@@ -10,12 +10,27 @@
   ],
   "steps": [
     {
-      "action": "menu.click",
-      "path": [
-        "Options",
-        "Loop Playback"
+      "action": "flow.if",
+      "condition": {
+        "not": {
+          "action": "menu.isChecked",
+          "path": [
+            "Options",
+            "Loop Playback"
+          ]
+        }
+      },
+      "then": [
+        {
+          "action": "menu.click",
+          "path": [
+            "Options",
+            "Loop Playback"
+          ]
+        }
       ]
     }
   ],
-  "onError": "stop"
+  "onError": "stop",
+  "description": "Turns Loop Playback on. Does nothing if it's already on."
 }

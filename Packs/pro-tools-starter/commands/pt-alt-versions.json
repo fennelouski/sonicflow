@@ -19,15 +19,60 @@
       "as": "version",
       "steps": [
         {
-          "action": "system.log",
-          "message": "Printing {{version}}"
+          "action": "input.confirm",
+          "prompt": "Set up the {{version}} mix, then choose Yes to bounce it."
         },
         {
-          "action": "flow.runCommand",
-          "command": "pt-print-mix"
+          "action": "menu.click",
+          "path": [
+            "File",
+            "Bounce Mix..."
+          ]
+        },
+        {
+          "action": "wait.window",
+          "title": "Bounce Mix",
+          "timeoutMs": 4000
+        },
+        {
+          "action": "ui.setValue",
+          "target": {
+            "role": "textField",
+            "label": "File Name",
+            "window": "Bounce Mix"
+          },
+          "value": "{{version}}"
+        },
+        {
+          "action": "ui.click",
+          "target": {
+            "role": "button",
+            "label": "Bounce"
+          }
+        },
+        {
+          "action": "wait.elementGone",
+          "target": {
+            "role": "button",
+            "label": "Bounce",
+            "window": "Bounce Mix"
+          },
+          "timeoutMs": 10000
+        },
+        {
+          "action": "wait.condition",
+          "condition": {
+            "action": "menu.isEnabled",
+            "path": [
+              "File",
+              "Bounce Mix..."
+            ]
+          },
+          "timeoutMs": 3600000
         }
       ]
     }
   ],
-  "onError": "stop"
+  "onError": "stop",
+  "description": "Walks through each alternate version: you set up the mix, then it bounces and names the file. Edit the list of versions in step 1."
 }

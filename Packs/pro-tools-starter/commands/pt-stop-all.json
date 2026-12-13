@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "pt-stop-all",
-  "name": "Stop all",
+  "name": "Play or stop",
   "app": "com.avid.ProTools",
   "version": 1,
   "tags": [
@@ -13,5 +13,6 @@
       "key": "space"
     }
   ],
-  "onError": "stop"
+  "onError": "stop",
+  "description": "Presses Space, which starts playback when stopped and stops it when playing."
 }

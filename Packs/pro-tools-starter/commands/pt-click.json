@@ -9,12 +9,25 @@
   ],
   "steps": [
     {
-      "action": "menu.click",
-      "path": [
-        "Options",
-        "Click"
+      "action": "flow.if",
+      "condition": {
+        "action": "menu.isChecked",
+        "path": [
+          "Options",
+          "Click"
+        ]
+      },
+      "then": [
+        {
+          "action": "menu.click",
+          "path": [
+            "Options",
+            "Click"
+          ]
+        }
       ]
     }
   ],
-  "onError": "stop"
+  "onError": "stop",
+  "description": "Turns the click off. Does nothing if it's already off."
 }

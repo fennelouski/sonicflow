@@ -9,12 +9,27 @@
   ],
   "steps": [
     {
-      "action": "ui.click",
+      "action": "input.choose",
+      "prompt": "Send to which bus?",
+      "options": [
+        "Reverb",
+        "Delay",
+        "Parallel Comp"
+      ],
+      "saveAs": "bus"
+    },
+    {
+      "action": "ui.setValue",
       "target": {
         "role": "popUpButton",
         "label": "Send selector A"
-      }
+      },
+      "value": [
+        "bus",
+        "{{bus}}"
+      ]
     }
   ],
-  "onError": "stop"
+  "onError": "stop",
+  "description": "Sets send A on the first track shown in the Edit window. Edit the list of buses in step 1 to match your session."
 }
