@@ -19,7 +19,7 @@ function run(source, results = {}, input = {}) {
     __getVar: () => '', __setVar: () => {},
     __getState: (k) => (k in state ? JSON.stringify(state[k]) : ''),
     __setState: (k, v) => { state[k] = JSON.parse(v); },
-    __sfMissing: { trackDeselectAll: 'This Pro Tools track helper isn\'t supported yet.' },
+    __sfMissing: { trackScrollToView: 'This Pro Tools track helper isn\'t supported yet.' },
   };
   vm.createContext(sandbox);
   vm.runInContext(prelude, sandbox);
@@ -110,7 +110,7 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(r.state, { 'script.global.count': 1 });
 
   // Unsupported calls fail with advice, not a TypeError.
-  await assert.rejects(run('sf.ui.proTools.trackDeselectAll();'), /trackDeselectAll isn't supported in SonicFlow yet\. This Pro Tools track helper/);
+  await assert.rejects(run('sf.ui.proTools.trackScrollToView();'), /trackScrollToView isn't supported in SonicFlow yet\. This Pro Tools track helper/);
 
   // Pro Tools tracks: names come from the Edit window's headers and the Track List's selected rows.
   const lists = (p) => p.target.within === 'Track List'
@@ -133,6 +133,14 @@ function run(source, results = {}, input = {}) {
     { action: 'ui.exists', app: pt, target: { role: 'group', label: 'Lead Vox - * Track', window: edit } },
     { action: 'ui.click', app: pt, target: { role: 'button', label: 'Solo', window: edit, within: 'Lead Vox - * Track' } },
   ], 'already muted, so Enable clicks nothing');
+  // Deselect all option-clicks the first selected name; nothing selected means nothing to click. Modals wait on the app's dialogs.
+  r = await run(`sf.ui.proTools.trackDeselectAll(); sf.ui.proTools.waitForNoModals({ timeout: 3000 });`, { 'ui.list': lists });
+  assert.deepStrictEqual(r.calls.filter((c) => c.action !== 'ui.list'), [
+    { action: 'ui.click', app: pt, target: { window: edit, within: 'Lead Vox - * Track', role: 'popUpButton' }, mouse: true, modifiers: 'opt', offsetX: 5, offsetY: 5 },
+    { action: 'wait.noDialog', app: pt, timeoutMs: 3000 },
+  ]);
+  r = await run(`sf.ui.proTools.trackDeselectAll();`, { 'ui.list': [] });
+  assert.deepStrictEqual(r.calls.map((c) => c.action), ['ui.list']);
   // Looking inside a titled control scopes the search; inside an untitled one stops rather than search the whole window.
   r = await run('sf.ui.proTools.mainWindow.groups.whoseTitle.is("Bass - Audio Track ").first.buttons.whoseTitle.is("Solo").first.elementClick();');
   assert.deepStrictEqual(r.calls[0].target, { role: 'button', label: 'Solo', within: 'Bass - Audio Track ' });

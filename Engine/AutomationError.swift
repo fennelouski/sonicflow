@@ -5,6 +5,7 @@ public enum AutomationError: Error, LocalizedError, Equatable, Sendable {
     case elementNotFound(Target, window: String?, timeoutMs: Int)
     case elementStillPresent(Target, timeoutMs: Int)
     case windowNotFound(String, timeoutMs: Int)
+    case dialogStillOpen(String, timeoutMs: Int)
     case menuItemNotFound([String])
     case menuItemDisabled([String])
     case appNotRunning(String)
@@ -37,6 +38,8 @@ public enum AutomationError: Error, LocalizedError, Equatable, Sendable {
             return "It waited for \(t.plainDescription) to go away, and it was still there after \(Self.seconds(ms))."
         case .windowNotFound(let title, let ms):
             return "It waited for the \(title) window and it didn't appear after \(Self.seconds(ms))."
+        case .dialogStillOpen(let title, let ms):
+            return "It waited for dialogs to close, and \(title.isEmpty ? "one" : "the \(title) dialog") was still open after \(Self.seconds(ms))."
         case .menuItemNotFound(let path):
             return "It couldn't find the menu item \(path.joined(separator: " > "))."
         case .menuItemDisabled(let path):
@@ -89,6 +92,8 @@ public enum AutomationError: Error, LocalizedError, Equatable, Sendable {
             return "Raise the timeout if the app is busy, or check that the step before it really closes the control."
         case .windowNotFound:
             return "Check the window title in the inspector. Some apps rename dialogs between versions."
+        case .dialogStillOpen:
+            return "Close the dialog, or add a step that presses its button before this one."
         case .menuItemNotFound:
             return "Menu names change between versions. Open the menu once and copy the exact path from the inspector."
         case .menuItemDisabled:
@@ -171,6 +176,7 @@ public enum StepDescriber {
         case "menu.click": return "Menu. " + (step["path"]?.arrayValue?.compactMap(\.stringValue).joined(separator: ", ") ?? "")
         case "menu.isEnabled": return "Check menu " + (step["path"]?.arrayValue?.compactMap(\.stringValue).joined(separator: ", ") ?? "")
         case "wait.window": return "Wait for window \(s("title"))"
+        case "wait.noDialog": return "Wait until no dialogs are open"
         case "wait.element": return "Wait for \(Target.friendlyRole(t?.role)) \(tl)"
         case "wait.elementGone": return "Wait for \(Target.friendlyRole(t?.role)) \(tl) to close"
         case "wait.time": return "Wait \(step["ms"]?.intValue ?? 0) ms"
@@ -229,7 +235,7 @@ extension AutomationError {
     /// True when the error means something wasn't on screen, as opposed to the step itself being wrong.
     public var isMissingOnScreen: Bool {
         switch self {
-        case .elementNotFound, .windowNotFound, .menuItemNotFound, .menuItemDisabled, .conditionNotMet, .elementStillPresent: return true
+        case .elementNotFound, .windowNotFound, .menuItemNotFound, .menuItemDisabled, .conditionNotMet, .elementStillPresent, .dialogStillOpen: return true
         default: return false
         }
     }

@@ -157,6 +157,16 @@ public enum AXFinder {
         return target.role != nil || target.label != nil || target.identifier != nil
     }
 
+    /// The first dialog, modal window or sheet the app has open, if any.
+    public static func openDialog(in app: AXNode) -> AXNode? {
+        for w in app.windows {
+            if (w.raw("AXModal") as? Bool) == true { return w }
+            if let sub = w.subrole, sub == "AXDialog" || sub == "AXSystemDialog" { return w }
+            if let sheet = w.children.first(where: { $0.role == "AXSheet" }) { return sheet }
+        }
+        return nil
+    }
+
     /// Windows to search, most likely first: matching title, then focused, then the rest.
     public static func windows(of app: AXNode, title: String?) -> [AXNode] {
         let all = app.windows

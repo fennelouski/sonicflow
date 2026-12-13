@@ -107,8 +107,8 @@ final class CoreTests: XCTestCase {
         try PackIO.install(preview, into: w.library)
         let installed = w.library.packs.mapValues(\.manifest.version)
         XCTAssertEqual(PackIndex.status(of: fetched.packs[0], installed: installed), .installed)
-        var newer = fetched.packs[0]; newer.version = "1.1.0"
-        XCTAssertEqual(PackIndex.status(of: newer, installed: installed), .update(from: "1.0.0"))
+        var newer = fetched.packs[0]; newer.version = "9.0.0"
+        XCTAssertEqual(PackIndex.status(of: newer, installed: installed), .update(from: installed["logic-pro-starter"]!))
         XCTAssertEqual(PackIndex.status(of: fetched.packs[1], installed: installed), .notInstalled)
 
         // A changed file is refused.

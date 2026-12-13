@@ -286,6 +286,16 @@ class SfProTools extends SfApp {
       if (want === "Toggle" || (want === "Enable") !== on) __sync("ui.click", t._part({ role: "button", label: button })._p());
     }
   }
+  // Option-clicking a selected track's name deselects every track.
+  trackDeselectAll(o, second) {
+    return __act(o, second, () => {
+      const first = this.selectedTrackNames[0];
+      if (first !== undefined) new SfTrack(this.app, first).trackSelect({ isOption: true });
+    });
+  }
+  waitForNoModals(o, second) {
+    return __act(o, second, (opts) => { __sync("wait.noDialog", { app: this.app, timeoutMs: opts.timeout || 10000 }); });
+  }
   trackSetMuteByName(o, second) { return __act(o, second, (opts) => this._setByName("Mute", opts)); }
   trackSetSoloByName(o, second) { return __act(o, second, (opts) => this._setByName("Solo", opts)); }
 }

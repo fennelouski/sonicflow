@@ -85,6 +85,7 @@ public enum ActionCatalog {
         .init("mouse.scroll", group: "Mouse", title: "Scroll", summary: "Scroll the wheel", params: [P("dx", "Horizontal", .number), P("dy", "Vertical", .number)], macOnly: true),
         // Wait
         .init("wait.window", group: "Wait", title: "Window", summary: "Wait for a window or dialog to appear", params: [P("title", "Window title", .text, required: true), P("app", "App", .app), timeout], sideEffect: false, macOnly: true),
+        .init("wait.noDialog", group: "Wait", title: "No dialogs", summary: "Wait until the app has no dialog or sheet open", params: [P("app", "App", .app), timeout], defaultTimeoutMs: 10000, sideEffect: false, macOnly: true),
         .init("wait.element", group: "Wait", title: "Control", summary: "Wait for a control to appear", params: [target, timeout], sideEffect: false, macOnly: true),
         .init("wait.elementGone", group: "Wait", title: "Control gone", summary: "Wait for a control or progress bar to go away", params: [target, timeout], defaultTimeoutMs: 60000, sideEffect: false, macOnly: true),
         .init("wait.time", group: "Wait", title: "Time", summary: "Pause for a fixed time. Prefer the other waits.", params: [P("ms", "Milliseconds", .number, required: true)], sideEffect: false),

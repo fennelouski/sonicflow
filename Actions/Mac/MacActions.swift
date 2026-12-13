@@ -234,6 +234,13 @@ public enum MacActions {
             }
             return .bool(true)
         }
+        r.register("wait.noDialog") { step, ctx in
+            let (app, _) = try appNode(step, ctx)
+            guard try await ctx.poll(intervalMs: 80, { AXFinder.openDialog(in: app) == nil ? true : nil }) != nil else {
+                throw AutomationError.dialogStillOpen(AXFinder.openDialog(in: app)?.title ?? "", timeoutMs: ctx.timeoutMs)
+            }
+            return .bool(true)
+        }
         r.register("wait.window") { step, ctx in
             guard let title = step["title"]?.stringValue else { throw AutomationError.invalidStep("Add the window title to wait for.") }
             let (app, _) = try appNode(step, ctx)

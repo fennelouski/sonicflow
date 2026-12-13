@@ -290,6 +290,15 @@ Wait for a window or dialog to appear. Default timeout 5000 ms.
 | `app` | bundle ID | App |
 | `timeoutMs` | number | Timeout (ms), e.g. `5000` |
 
+### `wait.noDialog` No dialogs (Mac app, read-only)
+
+Wait until the app has no dialog or sheet open. Default timeout 10000 ms.
+
+| Setting | Kind | |
+|---|---|---|
+| `app` | bundle ID | App |
+| `timeoutMs` | number | Timeout (ms), e.g. `5000` |
+
 ### `wait.element` Control (Mac app, read-only)
 
 Wait for a control to appear. Default timeout 5000 ms.
