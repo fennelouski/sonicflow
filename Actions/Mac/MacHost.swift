@@ -1,7 +1,6 @@
 #if os(macOS)
 import AppKit
 import ApplicationServices
-import AVFoundation
 import CoreGraphics
 import Engine
 
@@ -122,7 +121,8 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
 
 /// The permissions the app asks for, each only when it's needed.
 public enum Permission: String, CaseIterable, Identifiable, Sendable {
-    case accessibility, inputMonitoring, automation, screenRecording, microphone
+    case accessibility, inputMonitoring, automation, screenRecording
+    // No microphone: there are no voice commands yet, so the app doesn't ask for it. Add it back with them.
     public var id: String { rawValue }
 
     public var title: String {
@@ -131,7 +131,6 @@ public enum Permission: String, CaseIterable, Identifiable, Sendable {
         case .inputMonitoring: return "Input Monitoring"
         case .automation: return "Automation"
         case .screenRecording: return "Screen Recording"
-        case .microphone: return "Microphone"
         }
     }
 
@@ -142,7 +141,6 @@ public enum Permission: String, CaseIterable, Identifiable, Sendable {
         case .inputMonitoring: return "Lets keyboard shortcuts work in any app."
         case .automation: return "Lets AppleScript steps talk to other apps. Asked the first time a command needs it."
         case .screenRecording: return "Only for image matching and failure screenshots. Optional."
-        case .microphone: return "Only for voice commands. Optional."
         }
     }
 
@@ -154,7 +152,6 @@ public enum Permission: String, CaseIterable, Identifiable, Sendable {
         case .inputMonitoring: return CGPreflightListenEventAccess()
         case .automation: return true // Checked per app, on demand.
         case .screenRecording: return CGPreflightScreenCaptureAccess()
-        case .microphone: return AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
         }
     }
 
@@ -166,7 +163,6 @@ public enum Permission: String, CaseIterable, Identifiable, Sendable {
             _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
         case .inputMonitoring: _ = CGRequestListenEventAccess()
         case .screenRecording: _ = CGRequestScreenCaptureAccess()
-        case .microphone: AVCaptureDevice.requestAccess(for: .audio) { _ in }
         case .automation: openSettings()
         }
     }
@@ -178,7 +174,6 @@ public enum Permission: String, CaseIterable, Identifiable, Sendable {
         case .inputMonitoring: anchor = "Privacy_ListenEvent"
         case .automation: anchor = "Privacy_Automation"
         case .screenRecording: anchor = "Privacy_ScreenCapture"
-        case .microphone: anchor = "Privacy_Microphone"
         }
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") { NSWorkspace.shared.open(url) }
     }
