@@ -48,10 +48,10 @@ try {
   assert(site.pages['docs/actions.html'].includes('<code>app.launch</code>'), 'action reference rendered');
 
   // At release.
-  site = build({ projectURL: 'https://example.org/patchbay', downloadURL: 'https://example.org/Patchbay.dmg', license: 'MIT' });
+  site = build({ projectURL: 'https://example.org/sonicflow', downloadURL: 'https://example.org/SonicFlow.dmg', license: 'MIT' });
   checkLinks(site);
   assert(site.pages['index.html'].includes('View on GitHub'));
-  assert(site.pages['index.html'].includes('href="https://example.org/Patchbay.dmg"'));
+  assert(site.pages['index.html'].includes('href="https://example.org/SonicFlow.dmg"'));
   assert(site.pages['index.html'].includes('Download for Mac'));
   assert(site.pages['index.html'].includes('open source under the MIT license'));
 

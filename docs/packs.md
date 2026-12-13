@@ -1,6 +1,6 @@
 # Making packs
 
-A pack is a folder of commands, decks and icons, zipped into a `.patchbaypack` file. Anyone can open one; it shows what's inside and what it's allowed to do before anything is installed.
+A pack is a folder of commands, decks and icons, zipped into a `.sonicflowpack` file. Anyone can open one; it shows what's inside and what it's allowed to do before anything is installed.
 
 ```
 my-pack/
@@ -32,7 +32,7 @@ my-pack/
 From the command line:
 
 ```
-patchbay-cli pack-export my-pack.patchbaypack --id my-pack --name "My pack" --deck <deck id> --command <command id>
+sonicflow-cli pack-export my-pack.sonicflowpack --id my-pack --name "My pack" --deck <deck id> --command <command id>
 ```
 
 Commands that the decks use, and commands that those commands run, are included automatically.
@@ -40,7 +40,7 @@ Commands that the decks use, and commands that those commands run, are included 
 ## Checking
 
 ```
-patchbay-cli lint my-pack/
+sonicflow-cli lint my-pack/
 ```
 
 lints every command: missing settings, unknown actions, unreadable files.

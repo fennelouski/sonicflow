@@ -45,8 +45,8 @@ final class TriggersTests: XCTestCase {
     }
 
     func testOSCWildcardAddresses() {
-        let t = Trigger(input: .osc(address: "/patchbay/run/*"), commandID: "x")
-        XCTAssertNotNil(TriggerResolver.resolve(.osc(OSCMessage("/patchbay/run/print")), context: .init(), triggers: [t]))
+        let t = Trigger(input: .osc(address: "/sonicflow/run/*"), commandID: "x")
+        XCTAssertNotNil(TriggerResolver.resolve(.osc(OSCMessage("/sonicflow/run/print")), context: .init(), triggers: [t]))
         XCTAssertNil(TriggerResolver.resolve(.osc(OSCMessage("/other")), context: .init(), triggers: [t]))
     }
 
@@ -145,7 +145,7 @@ final class TriggersTests: XCTestCase {
         let listener = OSCListener(port: 0) { m, _ in box.add(m.address) }
         try listener.start(bindAddress: "127.0.0.1")
         defer { listener.stop() }
-        try UDP.send(OSCMessage("/patchbay/run", [.string("x")]).encoded(), host: "127.0.0.1", port: listener.boundPort)
+        try UDP.send(OSCMessage("/sonicflow/run", [.string("x")]).encoded(), host: "127.0.0.1", port: listener.boundPort)
         // A bundle with two messages.
         var bundle = Data("#bundle".utf8) + Data([0]) + Data(repeating: 0, count: 7) + Data([1])
         for m in [OSCMessage("/a"), OSCMessage("/b", [.int(1)])] {
@@ -155,6 +155,6 @@ final class TriggersTests: XCTestCase {
         try UDP.send(bundle, host: "127.0.0.1", port: listener.boundPort)
         let deadline = Date().addingTimeInterval(2)
         while box.all.count < 3 && Date() < deadline { usleep(10_000) }
-        XCTAssertEqual(box.all, ["/patchbay/run", "/a", "/b"])
+        XCTAssertEqual(box.all, ["/sonicflow/run", "/a", "/b"])
     }
 }

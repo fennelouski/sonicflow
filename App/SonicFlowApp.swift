@@ -3,7 +3,7 @@ import AppKit
 import Engine
 
 @main
-struct PatchbayApp: App {
+struct SonicFlowApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
 
     var body: some Scene {
@@ -177,7 +177,7 @@ enum OpenFiles {
         model.pendingOpen = url
         model.screen = {
             switch url.pathExtension.lowercased() {
-            case "patchbayinvite": return .team
+            case "sonicflowinvite": return .team
             case "json" where url.path.contains("theme"): return .settings
             default: return .library
             }

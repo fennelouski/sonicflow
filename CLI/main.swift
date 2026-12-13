@@ -5,10 +5,10 @@ import Server
 import Themes
 import Triggers
 
-// patchbay-cli: run, check and serve commands from a terminal. Useful for CI, for packs and for headless rooms.
+// sonicflow-cli: run, check and serve commands from a terminal. Useful for CI, for packs and for headless rooms.
 
 let usage = """
-Usage: patchbay-cli <command> [options]
+Usage: sonicflow-cli <command> [options]
 
 Commands:
   list                       List commands and decks in the library
@@ -33,7 +33,7 @@ Options:
 
 final class TerminalHost: AutomationHost, @unchecked Sendable {
     func machineVariables() -> [String: JSONValue] {
-        ["room": .string(ProcessInfo.processInfo.environment["PATCHBAY_ROOM"] ?? ProcessInfo.processInfo.hostName)]
+        ["room": .string(ProcessInfo.processInfo.environment["SONICFLOW_ROOM"] ?? ProcessInfo.processInfo.hostName)]
     }
     func prompt(_ input: CommandInput, commandName: String) async throws -> JSONValue {
         let hint = input.defaultValue.map { " [\($0.stringValue ?? "")]" } ?? ""

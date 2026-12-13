@@ -1,4 +1,4 @@
-Bundled into Patchbay.app/Contents/Resources by scripts/build-app.sh:
+Bundled into SonicFlow.app/Contents/Resources by scripts/build-app.sh:
 
 - Surface/  the phone and tablet web app (Surfaces/dist)
 - Packs/    starter packs (Packs/)

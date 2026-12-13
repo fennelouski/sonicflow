@@ -1,10 +1,10 @@
 # User guide
 
-Patchbay runs commands in your DAW and every other Mac app. A command is a list of steps, such as "choose Track > New…, wait for the New Tracks window, set the format to Mono, click Create". You run a command from a deck button, a keyboard shortcut, a MIDI pad, the command palette, the menu bar or a paired phone.
+SonicFlow runs commands in your DAW and every other Mac app. A command is a list of steps, such as "choose Track > New…, wait for the New Tracks window, set the format to Mono, click Create". You run a command from a deck button, a keyboard shortcut, a MIDI pad, the command palette, the menu bar or a paired phone.
 
 ## The library
 
-Commands and decks live in a library folder: `~/Library/Application Support/Patchbay`. It has three layers:
+Commands and decks live in a library folder: `~/Library/Application Support/SonicFlow`. It has three layers:
 
 - **Personal**: yours. Anything you make goes here first.
 - **Team**: shared with a studio through a shared folder or a git repository. See Team and Sync below.
@@ -18,7 +18,7 @@ Every file is plain JSON (or JavaScript for scripts), so you can read, diff and 
 
 1. Press **New command** in the Library, or Cmd-N.
 2. Add steps with **Add step**. Each step is one action: click a menu item, click a button, type text, wait for a window, run a shell command and so on. The action reference lists them all.
-3. To point a step at a button or field, use **Pick on screen**: you get three seconds to hover over the control, and Patchbay records its role, label and position. Labels are tried first, so the step keeps working when a window moves.
+3. To point a step at a button or field, use **Pick on screen**: you get three seconds to hover over the control, and SonicFlow records its role, label and position. Labels are tried first, so the step keeps working when a window moves.
 4. Press **Dry run** to check every step can find what it needs without clicking anything, then **Run**.
 
 Steps can retry, be optional, save their result with **Save as** for later steps (`{{name}}`), and nest inside **If**, **Repeat** and **For each** steps.
@@ -59,7 +59,7 @@ Triggers stay on each Mac, because hardware differs by room. The screen warns wh
 
 On **Connections**, press **Pair**. Scan the QR code with the phone's camera, or open the address shown on the same Wi-Fi and enter the code. The phone shows your decks, a search box and transport buttons. Pairing is per device and can be revoked at any time. The connection is encrypted with this Mac's own certificate; the browser warns about it the first time, and the Connections screen shows its fingerprint so you can check.
 
-Other apps can run commands with OSC: send `/patchbay/run <command id>` to the port set on Connections.
+Other apps can run commands with OSC: send `/sonicflow/run <command id>` to the port set on Connections.
 
 ## Team and Sync
 
@@ -69,4 +69,4 @@ Members use everything and propose changes; editors change team commands; admins
 
 ## Command line
 
-`patchbay-cli` runs, lints and serves the same library from Terminal. Run it with no arguments for help.
+`sonicflow-cli` runs, lints and serves the same library from Terminal. Run it with no arguments for help.

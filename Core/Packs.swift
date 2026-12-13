@@ -5,7 +5,7 @@ import Actions
 /// Pack files: a zip of pack.json, commands/, decks/ and optional themes/ and assets.
 /// Importing never runs anything. Commands that use shell, AppleScript or the network ask for review before their first run.
 public enum PackIO {
-    public static let fileExtension = "patchbaypack"
+    public static let fileExtension = "sonicflowpack"
 
     public struct Preview: Sendable {
         public var manifest: PackManifest

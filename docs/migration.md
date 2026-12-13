@@ -4,10 +4,10 @@ Moving from another automation tool takes three steps: bring over your scripts, 
 
 ## AppleScripts
 
-Open an AppleScript in Patchbay (drag it onto the app, or **Library > Import AppleScript**), or run:
+Open an AppleScript in SonicFlow (drag it onto the app, or **Library > Import AppleScript**), or run:
 
 ```
-patchbay-cli import-applescript "New vocal track.applescript"
+sonicflow-cli import-applescript "New vocal track.applescript"
 ```
 
 Common System Events lines become native steps, which are faster, show up in the run log and can be dry-run:
@@ -32,7 +32,7 @@ After importing, **Dry run** the command: it checks that every menu item and but
 
 Rebuild each deck on the **Decks** screen. Pick the grid size that matches your Stream Deck, then drag commands onto keys. The Pro Tools starter pack has tracking, editing, mixing and delivery decks you can start from and change.
 
-Close the Elgato Stream Deck app before using a Stream Deck with Patchbay: only one app can drive it at a time.
+Close the Elgato Stream Deck app before using a Stream Deck with SonicFlow: only one app can drive it at a time.
 
 ## Triggers
 

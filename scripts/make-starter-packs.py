@@ -115,8 +115,8 @@ def write(pack_id, manifest, commands, decks=()):
             with open(os.path.join(base, "decks", fname + ".json"), "w") as f: json.dump(d, f, indent=2); f.write("\n")
 
 write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.0.0",
-      "author": "Patchbay", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": []},
+      "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": []},
       pro_tools, decks)
-write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "Patchbay",
+write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"]}, utilities)
 print("ok")

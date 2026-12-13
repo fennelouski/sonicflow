@@ -1,8 +1,8 @@
 {
-  "name": "patchbay-surfaces",
+  "name": "sonicflow-surfaces",
   "private": true,
   "version": "0.1.0",
-  "description": "Phone and tablet control surfaces served by the Patchbay Mac app over local Wi-Fi.",
+  "description": "Phone and tablet control surfaces served by the SonicFlow Mac app over local Wi-Fi.",
   "scripts": {
     "build": "tsc -p . && cp public/* dist/",
     "check": "tsc -p . --noEmit"

@@ -107,7 +107,7 @@ public final class Workspace: @unchecked Sendable {
 
     // MARK: OSC
 
-    /// Listens for OSC. "/patchbay/run <commandID>" runs any command; other addresses go through triggers.
+    /// Listens for OSC. "/sonicflow/run <commandID>" runs any command; other addresses go through triggers.
     public func startOSC(port: UInt16, bindAddress: String = "0.0.0.0") throws -> UInt16 {
         osc?.stop()
         let l = OSCListener(port: port) { [weak self] message, _ in
@@ -170,7 +170,7 @@ public final class Workspace: @unchecked Sendable {
     /// Where the built surface web app lives: next to the executable, in the app bundle, or in the source tree.
     public static func findSurfaceWebRoot() -> URL? {
         var candidates: [URL] = []
-        if let env = ProcessInfo.processInfo.environment["PATCHBAY_SURFACE_ROOT"] { candidates.append(URL(fileURLWithPath: env)) }
+        if let env = ProcessInfo.processInfo.environment["SONICFLOW_SURFACE_ROOT"] { candidates.append(URL(fileURLWithPath: env)) }
         if let res = Bundle.main.resourceURL { candidates.append(res.appendingPathComponent("Surface")) }
         let exe = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent()
         candidates.append(exe.appendingPathComponent("Surface"))

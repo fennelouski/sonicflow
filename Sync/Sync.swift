@@ -110,7 +110,7 @@ public final class FolderWatcher: @unchecked Sendable {
     public var interval: TimeInterval
     private var snapshot: [String: String] = [:]
     private var timer: DispatchSourceTimer?
-    private let queue = DispatchQueue(label: "patchbay.folderwatcher")
+    private let queue = DispatchQueue(label: "sonicflow.folderwatcher")
     public var onChange: (@Sendable ([String]) -> Void)?
 
     public init(root: URL, interval: TimeInterval = 2) {
@@ -177,7 +177,7 @@ public final class GitSync: @unchecked Sendable {
         var env = ProcessInfo.processInfo.environment
         env["GIT_TERMINAL_PROMPT"] = "0"
         env["GIT_AUTHOR_NAME"] = author; env["GIT_COMMITTER_NAME"] = author
-        env["GIT_AUTHOR_EMAIL"] = env["GIT_AUTHOR_EMAIL"] ?? "\(macName.filter { $0.isLetter || $0.isNumber })@patchbay.local"
+        env["GIT_AUTHOR_EMAIL"] = env["GIT_AUTHOR_EMAIL"] ?? "\(macName.filter { $0.isLetter || $0.isNumber })@sonicflow.local"
         env["GIT_COMMITTER_EMAIL"] = env["GIT_AUTHOR_EMAIL"]
         p.environment = env
         let out = Pipe(); p.standardOutput = out; p.standardError = out
@@ -303,10 +303,10 @@ public struct TeamInvite: Codable, Hashable, Sendable {
         self.role = role; self.invitedBy = invitedBy
     }
 
-    public static let fileExtension = "patchbayinvite"
-    static let codePrefix = "PB1-"
+    public static let fileExtension = "sonicflowinvite"
+    static let codePrefix = "SF1-"
 
-    /// A paste-able code: PB1- then base64url JSON.
+    /// A paste-able code: SF1- then base64url JSON.
     public var code: String {
         let data = (try? JSONEncoder.iso.encode(self)) ?? Data()
         return Self.codePrefix + data.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")

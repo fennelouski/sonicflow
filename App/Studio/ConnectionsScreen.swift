@@ -111,7 +111,7 @@ struct ConnectionsScreen: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     SectionTitle("OSC")
-                    Muted(model.prefs.oscOn ? "Listening on UDP port \(model.prefs.oscPort). Send /patchbay/run with a command ID." : "Listening is off", size: 13)
+                    Muted(model.prefs.oscOn ? "Listening on UDP port \(model.prefs.oscPort). Send /sonicflow/run with a command ID." : "Listening is off", size: 13)
                 }
                 Spacer()
                 if model.prefs.oscOn {

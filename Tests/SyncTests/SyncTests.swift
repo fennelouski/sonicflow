@@ -59,7 +59,7 @@ final class SyncTests: XCTestCase {
     func testInviteCodeRoundTrip() throws {
         let invite = TeamInvite(team: "Recording Studio Loser", method: .git, gitRemote: "git@github.com:loser/library.git", gitBranch: "main", role: .editor, invitedBy: "Nathan")
         let code = invite.code
-        XCTAssertTrue(code.hasPrefix("PB1-"))
+        XCTAssertTrue(code.hasPrefix("SF1-"))
         XCTAssertFalse(code.contains("/") || code.contains("+") || code.contains("="))
         XCTAssertEqual(try TeamInvite(code: code), invite)
         XCTAssertThrowsError(try TeamInvite(code: "hello"))

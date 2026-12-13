@@ -1,11 +1,11 @@
 // swift-tools-version: 5.10
-// Patchbay: free, open source studio automation for macOS.
+// SonicFlow: free, open source studio automation for macOS.
 // Folder layout follows the PRD: /App /Engine /Actions /ScriptAPI /Triggers /Server /Surfaces /Sync /Themes /Packs /Docs /Tests
 import PackageDescription
 
 var products: [Product] = [
-    .library(name: "PatchbayKit", targets: ["Engine", "Actions", "Triggers", "Server", "Sync", "Themes", "ScriptAPI", "Core"]),
-    .executable(name: "patchbay-cli", targets: ["CLI"]),
+    .library(name: "SonicFlowKit", targets: ["Engine", "Actions", "Triggers", "Server", "Sync", "Themes", "ScriptAPI", "Core"]),
+    .executable(name: "sonicflow-cli", targets: ["CLI"]),
 ]
 
 var targets: [Target] = [
@@ -38,7 +38,7 @@ var targets: [Target] = [
 
 #if os(macOS)
 // The SwiftUI app only builds on macOS. scripts/build-app.sh wraps it in a signed .app bundle.
-products.append(.executable(name: "Patchbay", targets: ["App"]))
+products.append(.executable(name: "SonicFlow", targets: ["App"]))
 targets.append(
     .executableTarget(
         name: "App",
@@ -51,7 +51,7 @@ targets.append(
 #endif
 
 let package = Package(
-    name: "Patchbay",
+    name: "SonicFlow",
     platforms: [.macOS(.v14)],
     products: products,
     targets: targets

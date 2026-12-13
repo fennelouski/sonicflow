@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
-	<key>CFBundleExecutable</key><string>Patchbay</string>
-	<key>CFBundleIdentifier</key><string>org.patchbay.Patchbay</string>
+	<key>CFBundleExecutable</key><string>SonicFlow</string>
+	<key>CFBundleIdentifier</key><string>com.nathanfennel.SonicFlow</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleName</key><string>Patchbay</string>
-	<key>CFBundleDisplayName</key><string>Patchbay</string>
+	<key>CFBundleName</key><string>SonicFlow</string>
+	<key>CFBundleDisplayName</key><string>SonicFlow</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>0.1.0</string>
 	<key>CFBundleVersion</key><string>1</string>
@@ -26,16 +26,16 @@
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
-			<key>CFBundleTypeName</key><string>Patchbay Pack</string>
+			<key>CFBundleTypeName</key><string>SonicFlow Pack</string>
 			<key>CFBundleTypeRole</key><string>Viewer</string>
 			<key>LSHandlerRank</key><string>Owner</string>
-			<key>LSItemContentTypes</key><array><string>org.patchbay.pack</string></array>
+			<key>LSItemContentTypes</key><array><string>com.nathanfennel.sonicflow.pack</string></array>
 		</dict>
 		<dict>
-			<key>CFBundleTypeName</key><string>Patchbay Team Invite</string>
+			<key>CFBundleTypeName</key><string>SonicFlow Team Invite</string>
 			<key>CFBundleTypeRole</key><string>Viewer</string>
 			<key>LSHandlerRank</key><string>Owner</string>
-			<key>LSItemContentTypes</key><array><string>org.patchbay.invite</string></array>
+			<key>LSItemContentTypes</key><array><string>com.nathanfennel.sonicflow.invite</string></array>
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key><string>AppleScript</string>
@@ -47,16 +47,16 @@
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>
-			<key>UTTypeIdentifier</key><string>org.patchbay.pack</string>
-			<key>UTTypeDescription</key><string>Patchbay Pack</string>
+			<key>UTTypeIdentifier</key><string>com.nathanfennel.sonicflow.pack</string>
+			<key>UTTypeDescription</key><string>SonicFlow Pack</string>
 			<key>UTTypeConformsTo</key><array><string>public.zip-archive</string></array>
-			<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>patchbaypack</string></array></dict>
+			<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>sonicflowpack</string></array></dict>
 		</dict>
 		<dict>
-			<key>UTTypeIdentifier</key><string>org.patchbay.invite</string>
-			<key>UTTypeDescription</key><string>Patchbay Team Invite</string>
+			<key>UTTypeIdentifier</key><string>com.nathanfennel.sonicflow.invite</string>
+			<key>UTTypeDescription</key><string>SonicFlow Team Invite</string>
 			<key>UTTypeConformsTo</key><array><string>public.json</string></array>
-			<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>patchbayinvite</string></array></dict>
+			<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>sonicflowinvite</string></array></dict>
 		</dict>
 	</array>
 </dict>

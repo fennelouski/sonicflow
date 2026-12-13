@@ -1,6 +1,6 @@
 {
-  "name": "Patchbay remote",
-  "short_name": "Patchbay",
+  "name": "SonicFlow remote",
+  "short_name": "SonicFlow",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#141517",

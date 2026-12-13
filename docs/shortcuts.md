@@ -4,7 +4,7 @@
 |---|---|
 | Ctrl-Opt-Space | Open the command palette from any app (change it in Settings > Shortcuts) |
 | Ctrl-Opt-Cmd-period | Panic key: stop every running command and release held keys |
-| Cmd-K | Command palette, inside Patchbay |
+| Cmd-K | Command palette, inside SonicFlow |
 | Cmd-N | New command |
 | Cmd-Shift-N | New script |
 | Cmd-S | Save the command you're editing |

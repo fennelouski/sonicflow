@@ -126,7 +126,7 @@ struct TriggerEditor: View {
     enum Kind: String, CaseIterable { case keys = "Keyboard", midi = "MIDI", osc = "OSC" }
     enum ScopeKind: String, CaseIterable { case global = "All apps", app = "One app", window = "One window" }
 
-    @State private var oscAddress = "/patchbay/1"
+    @State private var oscAddress = "/sonicflow/1"
     @State private var scopeApp = ""
     @State private var windowPattern = ""
     @State private var listening = false
@@ -148,7 +148,7 @@ struct TriggerEditor: View {
             }
             HStack {
                 Text("Or an OSC address").font(p.ui(13)).foregroundStyle(p.muted)
-                PBTextField("/patchbay/1", text: $oscAddress, mono: true)
+                PBTextField("/sonicflow/1", text: $oscAddress, mono: true)
                 Button("Use") { trigger.input = .osc(address: oscAddress) }.buttonStyle(.pbSmall)
             }
             if let m = midiInput { midiOptions(m) }

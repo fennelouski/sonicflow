@@ -8,17 +8,17 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const assert = require('assert');
 
 const repo = path.resolve(__dirname, '../..');
-const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'patchbay-e2e-'));
+const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'sonicflow-e2e-'));
 fs.mkdirSync(path.join(lib, 'personal/packs'), { recursive: true });
 for (const p of fs.readdirSync(path.join(repo, 'Packs'))) fs.cpSync(path.join(repo, 'Packs', p), path.join(lib, 'personal/packs', p), { recursive: true });
 
-const cli = path.join(repo, '.build/debug/patchbay-cli');
+const cli = path.join(repo, '.build/debug/sonicflow-cli');
 const shots = process.env.SCREENSHOTS;
 
 function serve() {
   return new Promise((resolve, reject) => {
     const proc = spawn(cli, ['--library', lib, 'serve', '--port', '0', '--bind', '127.0.0.1', '--pair', '--room', 'Room A'],
-      { env: { ...process.env, PATCHBAY_SURFACE_ROOT: path.join(repo, 'Surfaces/dist') } });
+      { env: { ...process.env, SONICFLOW_SURFACE_ROOT: path.join(repo, 'Surfaces/dist') } });
     let out = '';
     proc.stdout.on('data', d => {
       out += d;
@@ -74,7 +74,7 @@ function serve() {
     await page.waitForSelector('.grid button');
 
     // Revoked or unknown tokens go back to pairing.
-    await page.evaluate(() => localStorage.setItem('pb.token', 'bogus'));
+    await page.evaluate(() => localStorage.setItem('sf.token', 'bogus'));
     await page.reload();
     await page.waitForSelector('#pc');
 

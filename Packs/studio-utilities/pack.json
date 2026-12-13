@@ -3,7 +3,7 @@
   "id": "studio-utilities",
   "name": "Studio utilities",
   "version": "1.0.0",
-  "author": "Patchbay",
+  "author": "SonicFlow",
   "description": "Session folders, archiving and test commands. Work with any DAW.",
   "permissions": [
     "shell"

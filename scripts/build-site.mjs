@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const site = path.join(root, 'Site');
 const out = path.join(site, 'dist');
 const config = JSON.parse(fs.readFileSync(path.join(site, 'site.json'), 'utf8'));
-const appName = config.appName || 'Patchbay';
+const appName = config.appName || 'SonicFlow';
 const libSwift = fs.readFileSync(path.join(root, 'Engine/Library.swift'), 'utf8');
 const version = (libSwift.match(/static let version = "([^"]+)"/) || [])[1] || '0.0.0';
 

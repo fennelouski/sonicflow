@@ -1,8 +1,8 @@
-# Patchbay
+# SonicFlow
 
 Macros, decks and control surfaces for your DAW and every other Mac app. Free and open source, with no account, no subscription and nothing that stops working when you're offline.
 
-*Patchbay is a working name.*
+*SonicFlow is a working name.*
 
 - **Commands**: macros built from steps (menus, buttons, keys, waits, files, shell, AppleScript, MIDI, OSC), or JavaScript scripts with the same actions.
 - **Decks**: grids of buttons for Stream Deck, the menu bar, a floating strip, and phones and tablets on the same Wi-Fi.
@@ -24,7 +24,7 @@ Macros, decks and control surfaces for your DAW and every other Mac app. Free an
 | `ScriptAPI` | The JavaScript API and its JavaScriptCore runner. |
 | `Core` | Ties the above together; packs. Shared by the app and the CLI. |
 | `App` | The SwiftUI Mac app. |
-| `CLI` | `patchbay-cli`: run, lint, serve, import and export from Terminal. |
+| `CLI` | `sonicflow-cli`: run, lint, serve, import and export from Terminal. |
 | `Surfaces` | The phone and tablet web app (TypeScript, no framework). |
 | `Packs` | Starter packs. |
 | `Site` | The project website (the Promo web page design), built by `scripts/build-site.mjs` into `Site/dist`. |
@@ -36,7 +36,7 @@ The app needs macOS 14 and Xcode 15.3 or later. Everything except `App` and the 
 
 ```
 swift test                 # engine, triggers, server, sync, themes, core
-scripts/build-app.sh       # build/Patchbay.app (macOS)
+scripts/build-app.sh       # build/SonicFlow.app (macOS)
 cd Surfaces && npm ci && npm run build
 node Tests/ScriptAPI/prelude.test.js
 node Tests/Surface/e2e.js  # needs Playwright
@@ -51,11 +51,11 @@ To bundle IBM Plex, put its `.ttf` or `.otf` files in `third_party/fonts`; witho
 ## Command line
 
 ```
-swift run patchbay-cli list
-swift run patchbay-cli run "New vocal track" --dry-run
-swift run patchbay-cli lint Packs
-swift run patchbay-cli serve --pair
-swift run patchbay-cli actions --markdown > docs/actions.md
+swift run sonicflow-cli list
+swift run sonicflow-cli run "New vocal track" --dry-run
+swift run sonicflow-cli lint Packs
+swift run sonicflow-cli serve --pair
+swift run sonicflow-cli actions --markdown > docs/actions.md
 ```
 
 ## Status

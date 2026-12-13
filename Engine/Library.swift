@@ -88,7 +88,7 @@ public final class Library {
         self.macName = macName
     }
 
-    /// ~/Library/Application Support/Patchbay
+    /// ~/Library/Application Support/SonicFlow
     public static var defaultRoot: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
@@ -428,9 +428,9 @@ public final class Library {
 
 public enum AppInfo {
     /// The product has no final name yet (PRD open question). Change it here.
-    public static let displayName = "Patchbay"
-    public static let folderName = "Patchbay"
-    public static let bundleID = "org.patchbay.Patchbay"
+    public static let displayName = "SonicFlow"
+    public static let folderName = "SonicFlow"
+    public static let bundleID = "com.nathanfennel.SonicFlow"
     public static let version = "0.1.0"
 }
 

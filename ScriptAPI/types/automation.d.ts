@@ -1,4 +1,4 @@
-// Type definitions for Patchbay scripts. Editors use these for completion.
+// Type definitions for SonicFlow scripts. Editors use these for completion.
 // Every call that touches an app is one step in the run log, with the same waits, retries and timeouts as macro steps.
 // Scripts run inside an async function: use `await` at the top level.
 

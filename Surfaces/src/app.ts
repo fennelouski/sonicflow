@@ -1,4 +1,4 @@
-// Patchbay remote: turns a phone or tablet into a control surface for the Mac it was loaded from.
+// SonicFlow remote: turns a phone or tablet into a control surface for the Mac it was loaded from.
 // Screens follow the Screens design: Mobile deck, Mobile mixer and Mobile pairing.
 // No framework. All text from the Mac is set with textContent, never parsed as HTML.
 
@@ -13,7 +13,7 @@ interface Snapshot {
 interface SearchHit { id: string; title: string; subtitle: string }
 type View = 'deck' | 'mixer' | 'search' | 'macs';
 
-const KEYS = { token: 'pb.token', device: 'pb.deviceName', awake: 'pb.awake', haptic: 'pb.haptic', left: 'pb.left', deck: 'pb.deck' };
+const KEYS = { token: 'sf.token', device: 'sf.deviceName', awake: 'sf.awake', haptic: 'sf.haptic', left: 'sf.left', deck: 'sf.deck' };
 
 const state = {
   token: localStorage.getItem(KEYS.token),
@@ -366,7 +366,7 @@ function pairView(): HTMLElement {
   const s = state.snapshot;
   const codeInput = h('input', { id: 'pc', class: 'i code', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '7', placeholder: '6 digits' });
   const main = h('main', { class: 'k pair' },
-    h('div', { class: 'm' }, `${s?.appName ?? 'Patchbay'} remote`),
+    h('div', { class: 'm' }, `${s?.appName ?? 'SonicFlow'} remote`),
     h('h1', {}, paired ? 'Macs' : 'Pair with a Mac'),
     !paired && h('p', { class: 's' }, 'Open Connections on your Mac and choose Pair. Then scan the code it shows.'),
     !paired && scanButton(codeInput),

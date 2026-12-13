@@ -104,7 +104,7 @@ public struct SelfSignedIdentity: @unchecked Sendable {
     public static func loadOrCreate(in folder: URL, hostName: String) throws -> SelfSignedIdentity {
         let p12 = folder.appendingPathComponent("surface-cert.p12")
         // The password only protects the file format; the folder is the user's own.
-        let password = "patchbay"
+        let password = "sonicflow"
         if !FileManager.default.fileExists(atPath: p12.path) {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let key = folder.appendingPathComponent("surface-key.pem"), cert = folder.appendingPathComponent("surface-cert.pem")

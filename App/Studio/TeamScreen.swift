@@ -399,7 +399,7 @@ struct JoinSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             PageTitle(eyebrow: "Team", title: "Join a team")
             Muted("Paste the invite code you were sent, or open the invite file.")
-            PBTextField("PB1-…", text: $code, mono: true)
+            PBTextField("SF1-…", text: $code, mono: true)
             if let error { Text(error).font(p.ui(13)).foregroundStyle(p.error) }
             HStack {
                 Button("Cancel") { dismiss() }.buttonStyle(.pb)
