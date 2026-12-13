@@ -173,7 +173,7 @@ struct DecksScreen: View {
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 60, maximum: 120), spacing: 10), count: deck.columns), spacing: 10) {
             ForEach(0..<deck.capacity, id: \.self) { pos in
                 DeckKey(button: deck.button(at: pos)?.resolved(with: state), selected: selectedPosition == pos,
-                        commandName: deck.button(at: pos)?.commandID.flatMap { model.library.command($0)?.name })
+                        commandName: deck.button(at: pos)?.commandID.flatMap { model.library.displayName($0) })
                     .onTapGesture { selectedPosition = pos }
                     .onDrag { NSItemProvider(object: "\(pos)" as NSString) }
                     .onDrop(of: [.text], isTargeted: nil) { providers in
@@ -346,8 +346,8 @@ struct ButtonInspector: View {
                     }.labelsHidden()
                     Button("New sub-deck") { newSubDeck(b) }.buttonStyle(.pbSmall)
                 } else {
-                    CommandPicker(commandID: b.commandID) { cmd in
-                        if b.wrappedValue.label.isEmpty, let cmd { b.wrappedValue.label = cmd.name }
+                    CommandPicker(commandID: b.commandID) { title in
+                        if b.wrappedValue.label.isEmpty, let title { b.wrappedValue.label = title }
                     }
                 }
                 FieldLabel("Icon")
@@ -389,16 +389,21 @@ struct ButtonInspector: View {
 struct CommandPicker: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
+    /// A command ID, or `commandID#preset`.
     @Binding var commandID: String?
-    var onPick: (Command?) -> Void = { _ in }
+    /// Called with a short title for what was picked: the command's name, or the preset's.
+    var onPick: (String?) -> Void = { _ in }
     @State private var query = ""
     @State private var open = false
 
+    struct Choice: Identifiable { var id: String; var title: String; var detail: String; var isPreset: Bool; var short: String }
+
     var body: some View {
+        let resolves = commandID.map(model.library.resolves) ?? false
         Button { open = true } label: {
             HStack {
-                Text(commandID.flatMap { model.library.command($0)?.name } ?? (commandID == nil ? "Choose a command" : "Missing: \(commandID!)"))
-                    .foregroundStyle(commandID.flatMap(model.library.command) == nil ? p.muted : p.text)
+                Text(commandID.flatMap { model.library.displayName($0) } ?? (commandID == nil ? "Choose a command" : "Missing: \(commandID!)"))
+                    .foregroundStyle(resolves ? p.text : (commandID == nil ? p.muted : p.error))
                 Spacer()
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 10)).foregroundStyle(p.muted)
             }
@@ -409,28 +414,45 @@ struct CommandPicker: View {
         .buttonStyle(.plain)
         .popover(isPresented: $open) {
             VStack(alignment: .leading, spacing: 8) {
-                PBTextField("Search commands", text: $query)
+                PBTextField("Search commands and presets", text: $query)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        ForEach(results, id: \.id) { c in
-                            Button { commandID = c.id; onPick(c); open = false } label: {
+                        ForEach(results) { c in
+                            Button { commandID = c.id; onPick(c.short); open = false } label: {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(c.name).font(p.ui(14)).foregroundStyle(p.text)
-                                    Text([c.app.map(AppNames.display), c.tags.first].compactMap { $0 }.joined(separator: " · ")).font(p.ui(12)).foregroundStyle(p.muted)
-                                }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6).contentShape(Rectangle())
+                                    Text(c.title).font(p.ui(14)).foregroundStyle(p.text)
+                                    Text(c.detail).font(p.ui(12)).foregroundStyle(p.muted)
+                                }
+                                .padding(.leading, c.isPreset ? 16 : 0)
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6).contentShape(Rectangle())
                             }.buttonStyle(.plain)
                         }
                     }
                 }.frame(height: 300)
                 if commandID != nil { Button("No command") { commandID = nil; onPick(nil); open = false }.buttonStyle(.pbSmall) }
             }
-            .padding(12).frame(width: 320).background(p.background)
+            .padding(12).frame(width: 340).background(p.background)
         }
     }
 
-    var results: [Command] {
-        if query.isEmpty { return model.library.sortedCommands }
-        return model.library.search(query).filter { $0.kind == .command }.compactMap { model.library.command($0.id) }
+    func choices(_ c: Command) -> [Choice] {
+        let detail = [c.app.map(AppNames.display), c.tags.first].compactMap { $0 }.joined(separator: " · ")
+        return [Choice(id: c.id, title: c.name, detail: detail, isPreset: false, short: c.name)]
+            + c.presets.map { pr in Choice(id: CommandRef(commandID: c.id, presetKey: pr.key).string, title: pr.name, detail: "Preset", isPreset: true, short: pr.name) }
+    }
+
+    var results: [Choice] {
+        if query.isEmpty { return model.library.sortedCommands.flatMap(choices) }
+        return model.library.search(query).compactMap { hit -> Choice? in
+            switch hit.kind {
+            case .command:
+                guard let c = model.library.command(hit.id) else { return nil }
+                return choices(c)[0]
+            case .preset:
+                return Choice(id: hit.id, title: hit.title, detail: hit.subtitle, isPreset: false, short: CommandRef(hit.id).presetKey.flatMap { model.library.command(hit.id)?.preset($0)?.name } ?? hit.title)
+            default: return nil
+            }
+        }
     }
 }
 

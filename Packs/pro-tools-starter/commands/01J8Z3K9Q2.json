@@ -59,12 +59,14 @@
   },
   "presets": [
     {
+      "id": "backing-vocal",
       "name": "Backing vocal",
       "inputs": {
         "trackName": "BV"
       }
     },
     {
+      "id": "talkback",
       "name": "Talkback",
       "inputs": {
         "trackName": "TB"

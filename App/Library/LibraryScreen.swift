@@ -249,7 +249,7 @@ struct CommandEditor: View {
                             .frame(minWidth: 300, idealWidth: 340)
                     }
                 }
-            case .inputs: InputsEditor(inputs: $command.inputs).disabled(locked)
+            case .inputs: InputsEditor(inputs: $command.inputs, presets: $command.presets, commandID: command.id).disabled(locked)
             case .settings: CommandSettings(command: $command).disabled(locked)
             case .history: CommandHistory(command: command)
             }

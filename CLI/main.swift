@@ -102,10 +102,15 @@ case "run":
     let command: Command
     if FileManager.default.fileExists(atPath: target) {
         do { command = try CommandFile.load(URL(fileURLWithPath: target)) } catch { fail("\(target): \(error)") }
-    } else if let c = library.command(target) {
+    } else if case .success(let (c, presetInputs)) = workspace.engine.resolveRef(target) {
         command = c
-    } else if let hit = library.search(target).first(where: { $0.kind == .command }), let c = library.command(hit.id) {
+        inputs = presetInputs.merging(inputs) { _, given in given }
+    } else if let hit = library.search(target).first(where: { $0.kind == .command || $0.kind == .preset }),
+              case .success(let (c, presetInputs)) = workspace.engine.resolveRef(hit.id) {
         command = c
+        inputs = presetInputs.merging(inputs) { _, given in given }
+    } else if case .failure(let e) = workspace.engine.resolveRef(target), case .presetNotFound = e {
+        fail(e.userMessage)
     } else {
         fail("No command matches \(target).")
     }
@@ -150,6 +155,17 @@ case "lint":
     for f in files {
         do {
             let c = try CommandFile.load(f)
+            var seenPresets = Set<String>()
+            for preset in c.presets {
+                if !seenPresets.insert(preset.key.lowercased()).inserted {
+                    print("\(f.lastPathComponent): two presets are called \"\(preset.key)\".")
+                    problems += 1
+                }
+                for key in preset.inputs.keys.sorted() where !c.inputs.contains(where: { $0.key == key }) {
+                    print("\(f.lastPathComponent): preset \"\(preset.name)\" sets \(key), which isn't one of the command's inputs.")
+                    problems += 1
+                }
+            }
             for (i, s) in c.allSteps.enumerated() {
                 if let spec = ActionCatalog.byName[s.action] {
                     for p in spec.params where p.required && s.json[p.key] == nil && !(p.key == "target" && s.target != nil) {

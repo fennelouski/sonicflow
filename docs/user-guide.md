@@ -25,6 +25,10 @@ Steps can retry, be optional, save their result with **Save as** for later steps
 
 **Inputs** ask for values when the command runs, such as a track name. Presets save a set of input values under a name, like "Backing vocal".
 
+### Presets
+
+One command can have several saved sets of answers. On the command's **Inputs** tab, add a preset, name it ("Backing vocal") and fill in the values it should use; leave a value empty to ask each time. Presets show up in search, the palette and every command picker, so each can have its own deck key or trigger.
+
 ## Step through
 
 **Step through** runs a command one step at a time. Before each step you choose Run, Skip or Stop. Use it to find which step fails, or to watch a new command the first time.

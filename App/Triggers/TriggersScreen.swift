@@ -84,7 +84,7 @@ struct TriggersScreen: View {
                         Text(t.input.displayName).font(p.mono(13)).foregroundStyle(p.text).lineLimit(1)
                     }.frame(width: 220, alignment: .leading)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(commandName(t)).font(p.ui(14)).foregroundStyle(model.library.command(t.commandID) == nil ? p.error : p.text)
+                        Text(commandName(t)).font(p.ui(14)).foregroundStyle(model.library.resolves(t.commandID) ? p.text : p.error)
                         ForEach(mine) { c in Text(c.message).font(p.ui(12)).foregroundStyle(p.accent) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     Text(t.scope.displayName).font(p.ui(13)).foregroundStyle(p.muted).frame(width: 180, alignment: .leading)
@@ -96,7 +96,7 @@ struct TriggersScreen: View {
     }
 
     func commandName(_ t: Trigger) -> String {
-        model.library.command(t.commandID)?.name ?? (t.commandID.isEmpty ? "No command" : "Missing command \(t.commandID)")
+        model.library.displayName(t.commandID) ?? (t.commandID.isEmpty ? "No command" : "Missing command \(t.commandID)")
     }
 
     func learn() {

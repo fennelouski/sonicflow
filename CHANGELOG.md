@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The product is now called SonicFlow.
+- Presets: one command with saved answers, each usable on its own deck key, trigger, OSC address or `flow.runCommand` step as `commandID#preset`.
 - Event triggers: run a command when an app opens, quits or comes forward, when a window opens or closes, when a file lands in a folder, or at a set time.
 
 ## 0.1.0

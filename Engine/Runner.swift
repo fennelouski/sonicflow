@@ -243,17 +243,30 @@ public final class Engine: @unchecked Sendable {
     // MARK: Running
 
     public func run(commandID: String, options: RunOptions = RunOptions()) async -> RunRecord {
-        guard let command = resolve(commandID) else {
+        switch resolveRef(commandID) {
+        case .success(let (command, presetInputs)):
+            var options = options
+            options.inputs = presetInputs.merging(options.inputs) { _, given in given }
+            return await run(command, options: options)
+        case .failure(let e):
             var r = RunRecord(id: IDGenerator.make(), commandID: commandID, commandName: commandID, app: nil, trigger: options.trigger,
                               dryRun: options.dryRun, startedAt: Date(), finishedAt: Date(), status: .failed, steps: [], totalSteps: 0,
                               failure: nil, messages: [])
-            let e = AutomationError.commandNotFound(commandID)
             r.failure = .init(stepIndex: "0", message: e.userMessage, suggestion: e.suggestion)
             logStore?.append(r)
             onEvent?(.runFinished(r))
             return r
         }
-        return await run(command, options: options)
+    }
+
+    /// Looks up `commandID` or `commandID#preset`. A preset comes back as the command named for it,
+    /// with its values as inputs.
+    public func resolveRef(_ ref: String) -> Result<(Command, [String: JSONValue]), AutomationError> {
+        let r = CommandRef(ref)
+        guard let command = resolve(r.commandID) else { return .failure(.commandNotFound(r.commandID)) }
+        guard let key = r.presetKey else { return .success((command, [:])) }
+        guard let preset = command.preset(key) else { return .failure(.presetNotFound(command: command.name, preset: key)) }
+        return .success((command.applying(preset), preset.inputs))
     }
 
     /// Only one command runs per app at a time by default. Others queue behind it.
@@ -581,12 +594,14 @@ public final class Engine: @unchecked Sendable {
                 try await runSteps(step.nested("steps"), prefix: "\(prefix)\(i + 1).", ctx: ctx, options: options, onError: onError)
             }
         case "flow.runCommand":
-            guard let id = rendered["command"]?.stringValue, let other = resolve(id) else {
-                throw AutomationError.commandNotFound(rendered["command"]?.stringValue ?? "")
+            let other: Command, presetInputs: [String: JSONValue]
+            switch resolveRef(rendered["command"]?.stringValue ?? "") {
+            case .success(let found): (other, presetInputs) = found
+            case .failure(let e): throw e
             }
             let depth = (ctx.variables["__depth"]?.intValue ?? 0) + 1
             guard depth <= Engine.maxDepth else { throw AutomationError.invalidStep("Commands call each other more than \(Engine.maxDepth) levels deep.") }
-            var inputs = rendered["inputs"]?.objectValue ?? [:]
+            var inputs = presetInputs.merging(rendered["inputs"]?.objectValue ?? [:]) { _, given in given }
             for input in other.inputs where inputs[input.key] == nil {
                 inputs[input.key] = ctx.dryRun ? (input.defaultValue ?? "") : try await host.prompt(input, commandName: other.name)
             }

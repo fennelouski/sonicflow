@@ -72,8 +72,8 @@ private struct MenuBarContent: View {
                 }
             } else {
                 VStack(spacing: 0) {
-                    ForEach(model.library.search(query, limit: 8).filter { $0.kind == .command }) { r in
-                        if let c = model.library.command(r.id) { commandRow(c) }
+                    ForEach(model.library.search(query, limit: 8).filter { $0.kind == .command || $0.kind == .preset }) { r in
+                        if let c = model.library.listing(r.id) { commandRow(c) }
                     }
                 }
             }
@@ -177,8 +177,8 @@ private struct PaletteContent: View {
         if query.isEmpty { return model.recentCommands(limit: 8) + model.library.sortedCommands.filter { c in !model.recentCommands(limit: 8).contains { $0.id == c.id } }.prefix(8) }
         let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         // Commands for the front app rank first among equal matches.
-        return model.library.search(query, limit: 30).filter { $0.kind == .command }
-            .compactMap { model.library.command($0.id) }
+        return model.library.search(query, limit: 30).filter { $0.kind == .command || $0.kind == .preset }
+            .compactMap { model.library.listing($0.id) }
             .enumerated().sorted { a, b in
                 let fa = a.element.app == front, fb = b.element.app == front
                 return fa != fb ? fa : a.offset < b.offset
@@ -254,7 +254,7 @@ private struct StripContent: View {
     @Environment(\.palette) var p
 
     var commands: [Command] {
-        let picked = model.prefs.stripCommands.compactMap(model.library.command)
+        let picked = model.prefs.stripCommands.compactMap(model.library.listing)
         if !picked.isEmpty { return picked }
         let front = model.prefs.daws.first.flatMap(AppNames.bundleID(forName:))
         return Array(model.library.sortedCommands.filter { $0.favorite || $0.app == front }.prefix(4))

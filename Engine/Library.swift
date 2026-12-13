@@ -177,7 +177,35 @@ public final class Library {
 
     // MARK: Lookup
 
-    public func command(_ id: String) -> Command? { commands[id]?.value }
+    /// The command an ID or a `commandID#preset` reference points at.
+    public func command(_ id: String) -> Command? { commands[CommandRef(id).commandID]?.value }
+
+    /// What to call a reference in lists: "New vocal track" or "New vocal track: Talkback".
+    public func displayName(_ ref: String) -> String? {
+        let r = CommandRef(ref)
+        guard let c = commands[r.commandID]?.value else { return nil }
+        guard let key = r.presetKey else { return c.name }
+        return c.preset(key).map { c.applying($0).name } ?? "\(c.name): missing preset \(key)"
+    }
+
+    /// A command to list and run for a reference. For a preset, it's named for the preset and its ID is
+    /// the reference itself, so running it by ID runs the preset.
+    public func listing(_ ref: String) -> Command? {
+        let r = CommandRef(ref)
+        guard let c = commands[r.commandID]?.value else { return nil }
+        guard let key = r.presetKey else { return c }
+        guard let preset = c.preset(key) else { return nil }
+        var listed = c.applying(preset)
+        listed.id = ref
+        return listed
+    }
+
+    /// True when a reference names a command that exists and, if it names a preset, that preset too.
+    public func resolves(_ ref: String) -> Bool {
+        let r = CommandRef(ref)
+        guard let c = commands[r.commandID]?.value else { return false }
+        return r.presetKey.map { c.preset($0) != nil } ?? true
+    }
     public func deck(_ id: String) -> Deck? { decks[id]?.value }
 
     public var sortedCommands: [Command] {
@@ -357,11 +385,11 @@ public final class Library {
     public func usedBy(_ commandID: String) -> [Reference] {
         var refs: [Reference] = []
         for d in sortedDecks {
-            for b in d.buttons where b.commandID == commandID { refs.append(.deck(id: d.id, name: d.name, position: b.position)) }
+            for b in d.buttons where b.commandID.map({ CommandRef($0).commandID }) == commandID { refs.append(.deck(id: d.id, name: d.name, position: b.position)) }
         }
-        for t in triggers where t.commandID == commandID { refs.append(.trigger(t)) }
+        for t in triggers where CommandRef(t.commandID).commandID == commandID { refs.append(.trigger(t)) }
         for c in sortedCommands where c.id != commandID {
-            if c.allSteps.contains(where: { $0.action == "flow.runCommand" && $0["command"]?.stringValue == commandID }) {
+            if c.allSteps.contains(where: { $0.action == "flow.runCommand" && $0["command"]?.stringValue.map({ CommandRef($0).commandID }) == commandID }) {
                 refs.append(.command(id: c.id, name: c.name))
             } else if case .cleanup(let cid) = c.onError, cid == commandID {
                 refs.append(.command(id: c.id, name: c.name))
@@ -383,11 +411,10 @@ public final class Library {
             if let s = FuzzyMatch.best(q, hay) {
                 out.append(SearchResult(kind: .command, id: c.id, title: c.name, subtitle: c.app.map(AppNames.display) ?? "Any app", score: s + (c.favorite ? 5 : 0)))
             }
-            if let presets = c.extra["presets"]?.arrayValue {
-                for p in presets {
-                    guard let name = p["name"]?.stringValue, let s = FuzzyMatch.best(q, [name, "\(c.name) \(name)"]) else { continue }
-                    out.append(SearchResult(kind: .preset, id: "\(c.id)#\(name)", title: "\(c.name): \(name)", subtitle: "Preset", score: s))
-                }
+            for p in c.presets {
+                guard let s = FuzzyMatch.best(q, [p.name, "\(c.name) \(p.name)"]) else { continue }
+                out.append(SearchResult(kind: .preset, id: CommandRef(commandID: c.id, presetKey: p.key).string, title: c.applying(p).name,
+                                        subtitle: "Preset of \(c.name)", score: s))
             }
         }
         for d in decks.values.map(\.value) {

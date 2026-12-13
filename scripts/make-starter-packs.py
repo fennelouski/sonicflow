@@ -31,7 +31,7 @@ pro_tools = [
         {"action": "keys.type", "text": "{{trackName}}"},
         key("return")],
      "onError": "stop", "requires": {"appVersion": ">=2024.3"},
-     "presets": [{"name": "Backing vocal", "inputs": {"trackName": "BV"}}, {"name": "Talkback", "inputs": {"trackName": "TB"}}]},
+     "presets": [{"id": "backing-vocal", "name": "Backing vocal", "inputs": {"trackName": "BV"}}, {"id": "talkback", "name": "Talkback", "inputs": {"trackName": "TB"}}]},
     cmd("pt-new-stereo-aux", "New stereo aux", [menu("Track", "New..."), {"action": "wait.window", "title": "New Tracks", "timeoutMs": 3000},
         {"action": "ui.setValue", "target": {"role": "popUpButton", "label": "Track Format"}, "value": "Stereo"},
         {"action": "ui.setValue", "target": {"role": "popUpButton", "label": "Track Type"}, "value": "Aux Input"},

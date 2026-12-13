@@ -37,13 +37,26 @@ A macro is one JSON file in `commands/`. A script is one `.js` file that starts 
 | `version` | Bumped on every save. The last 20 versions are kept in `history/`. |
 | `tags`, `summary`, `icon`, `favorite` | For search and the library list. |
 | `inputs` | Values asked for at run time: `text`, `number`, `choice` (with `options`), `bool`, `file`. |
-| `presets` | Named sets of input values. |
+| `presets` | Named sets of input values. See below. |
 | `steps` | The steps, in order. |
 | `onError` | `"stop"` (default), `"continue"`, or `{ "run": "<cleanup command id>" }`. |
 | `requires` | `appVersion` constraint, checked before the first step. |
 | `destructive` | Asks to save the session first. |
 
 Unknown fields are kept when the app saves the file.
+
+## Presets
+
+A preset runs the command with saved answers, so one "New vocal track" command can be "Backing vocal" on one key and "Talkback" on another:
+
+```json
+"presets": [
+  { "id": "backing-vocal", "name": "Backing vocal", "inputs": { "trackName": "BV" } },
+  { "id": "talkback", "name": "Talkback", "inputs": { "trackName": "TB" } }
+]
+```
+
+Anywhere a command ID goes (deck keys, triggers, OSC, `flow.runCommand`, the command line), `<command id>#<preset>` runs a preset, such as `01J8Z3K9Q2#talkback`. The part after `#` matches the preset's `id`, or its name ignoring case when it has no `id`. Give presets an `id` so renaming one doesn't break the keys that use it. Inputs a preset leaves out are asked for as usual, and inputs passed in by the caller win over the preset's.
 
 ## Steps
 

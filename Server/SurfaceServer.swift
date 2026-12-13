@@ -245,7 +245,7 @@ public final class SurfaceServer: @unchecked Sendable {
         case "transport":
             if let a = msg["action"]?.stringValue, ["play", "stop", "rtz", "record"].contains(a) { backend.transport(a, device: device) }
         case "search":
-            let results = backend.search(msg["query"]?.stringValue ?? "").prefix(30).filter { $0.kind == .command }
+            let results = backend.search(msg["query"]?.stringValue ?? "").prefix(30).filter { $0.kind == .command || $0.kind == .preset }
             send(stream, ["type": "searchResults", "query": msg["query"] ?? "",
                           "results": .array(results.map { ["id": .string($0.id), "title": .string($0.title), "subtitle": .string($0.subtitle)] })])
         case "snapshot":

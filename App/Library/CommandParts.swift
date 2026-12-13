@@ -42,6 +42,8 @@ struct ScriptEditor: View {
 struct InputsEditor: View {
     @Environment(\.palette) var p
     @Binding var inputs: [CommandInput]
+    @Binding var presets: [CommandPreset]
+    var commandID: String
 
     var body: some View {
         ScrollView {
@@ -74,9 +76,68 @@ struct InputsEditor: View {
                     }
                 }
                 Button { inputs.append(CommandInput(key: "value\(inputs.count + 1)", prompt: "Value")) } label: { Label("Add input", systemImage: "plus") }.buttonStyle(.pb)
+                if !inputs.isEmpty { presetsSection }
             }
             .padding(20)
         }
+    }
+}
+
+extension InputsEditor {
+    /// Presets: named sets of input values. Each one can go on its own deck key or trigger.
+    var presetsSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Divider().padding(.vertical, 6)
+            FieldLabel("Presets")
+            Muted("A preset runs this command with saved answers, such as \"Backing vocal\" or \"Talkback\". Put each one on its own key or trigger. Leave a value empty to ask each time.", size: 13)
+            ForEach(Array(presets.enumerated()), id: \.offset) { i, preset in
+                Card {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            FieldLabel("Name")
+                            PBTextField("Backing vocal", text: Binding(get: { presets[i].name }, set: { presets[i].name = $0 }))
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            FieldLabel("Reference")
+                            HStack(spacing: 6) {
+                                Text(CommandRef(commandID: commandID, presetKey: preset.key).string).font(p.mono(12)).foregroundStyle(p.muted).lineLimit(1).truncationMode(.middle)
+                                Button("Copy") {
+                                    NSPasteboard.general.clearContents()
+                                    NSPasteboard.general.setString(CommandRef(commandID: commandID, presetKey: preset.key).string, forType: .string)
+                                }.buttonStyle(.pbSmall)
+                            }
+                        }.frame(width: 220, alignment: .leading)
+                    }
+                    ForEach(inputs, id: \.key) { input in
+                        HStack {
+                            Text(input.prompt).font(p.ui(13)).foregroundStyle(p.text).frame(width: 160, alignment: .leading)
+                            PBTextField(input.defaultValue?.stringValue.map { "Ask (default \($0))" } ?? "Ask each time",
+                                        text: Binding(get: { presets[i].inputs[input.key]?.stringValue ?? presets[i].inputs[input.key].map { "\($0)" } ?? "" },
+                                                      set: { presets[i].inputs[input.key] = $0.isEmpty ? nil : (input.type == .number ? Double($0).map(JSONValue.number) ?? .string($0) : .string($0)) }))
+                        }
+                    }
+                    HStack {
+                        Spacer()
+                        Button("Duplicate") { var copy = presets[i]; copy.name += " copy"; copy.presetID = Self.newPresetID(copy.name, existing: presets); presets.insert(copy, at: i + 1) }.buttonStyle(.pbSmall)
+                        Button("Remove", role: .destructive) { presets.remove(at: i) }.buttonStyle(.pbSmall)
+                    }
+                }
+            }
+            Button {
+                let name = "Preset \(presets.count + 1)"
+                presets.append(CommandPreset(id: Self.newPresetID(name, existing: presets), name: name))
+            } label: { Label("Add preset", systemImage: "plus") }.buttonStyle(.pb)
+        }
+    }
+
+    /// A short ID made from the name, kept when the preset is renamed so keys and triggers keep working.
+    static func newPresetID(_ name: String, existing: [CommandPreset]) -> String {
+        let base = name.lowercased().map { $0.isLetter || $0.isNumber ? String($0) : "-" }.joined()
+            .split(separator: "-").joined(separator: "-")
+        var id = base.isEmpty ? "preset" : base
+        var n = 2
+        while existing.contains(where: { $0.key == id }) { id = "\(base)-\(n)"; n += 1 }
+        return id
     }
 }
 

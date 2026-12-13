@@ -17,6 +17,7 @@ public enum AutomationError: Error, LocalizedError, Equatable, Sendable {
     case shellFailed(code: Int32, output: String)
     case appleScriptFailed(String)
     case commandNotFound(String)
+    case presetNotFound(command: String, preset: String)
     case cancelledByUser
     case stoppedByPanic
     case permissionMissing(String)
@@ -61,6 +62,8 @@ public enum AutomationError: Error, LocalizedError, Equatable, Sendable {
             return "The AppleScript stopped with an error: \(msg)"
         case .commandNotFound(let id):
             return "It tried to run a command (\(id)) that isn't in your library."
+        case .presetNotFound(let c, let p):
+            return "\(c) has no preset called \"\(p)\". It may have been renamed or deleted."
         case .cancelledByUser:
             return "You cancelled the prompt."
         case .stoppedByPanic:
@@ -108,6 +111,8 @@ public enum AutomationError: Error, LocalizedError, Equatable, Sendable {
             return "Open the script in Script Editor to see where it stops."
         case .commandNotFound:
             return "Install the pack that holds it, or point the step at another command."
+        case .presetNotFound:
+            return "Open the command's presets and pick one that exists, or point this at the command itself."
         case .cancelledByUser, .stoppedByPanic:
             return "Run it again when you're ready."
         case .permissionMissing:
