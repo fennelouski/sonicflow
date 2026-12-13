@@ -47,7 +47,8 @@ try {
   assert(!index.includes('open source under'), 'no open-source claim without a repository');
   assert(site.pages['packs.html'].includes('<title>Packs ·'), 'packs page title');
   assert(site.pages['docs/index.html'] && !/<p class="s">\|/.test(site.pages['docs/index.html']), 'doc summaries are prose, not tables');
-  assert(site.pages['index.html'].includes('The license is being chosen'), 'license wording without a license');
+  assert(site.pages['index.html'].includes('the license is being chosen'), 'license wording without a license');
+  for (const [rel, html] of Object.entries(site.pages)) assert(!/open source/i.test(html), `${rel} claims open source before release`);
   for (const name of ['user-guide', 'script-api', 'actions', 'building']) assert(site.pages[`docs/${name}.html`], `docs/${name}.html built`);
   assert(site.pages['packs.html'].includes('Pro Tools starter'), 'packs page lists the starter packs');
   assert(site.pages['docs/actions.html'].includes('<code>app.launch</code>'), 'action reference rendered');

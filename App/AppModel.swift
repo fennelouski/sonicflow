@@ -92,6 +92,8 @@ final class AppModel {
     var pendingOpen: URL?
     /// Set by Setup when the person wants to bring AppleScripts over.
     var pendingAppleScriptImport = false
+    /// Set by onboarding to open the SoundFlow script import once the library shows.
+    var pendingSoundFlowImport = false
     /// Set by Troubleshooting so the command editor starts a step-through when it opens.
     var pendingStepThrough: String?
     /// A help article to show, by file name in Docs.

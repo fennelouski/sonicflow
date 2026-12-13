@@ -8,6 +8,8 @@
 - Fixed: adding a setting no longer resets saved preferences.
 - Pro Tools starter 1.1.0: Loop on and Click off set the state instead of toggling it; New vocal track names the track in the New Tracks dialog; Print stems bounces each stem bus and waits for each bounce; Alt versions asks you to set up each version, then bounces and names it; Route to bus and Add send pick from the bus submenu; Stop all is now Play or stop, and Color tracks is now Color palette, which is what they do.
 - Dry runs take a check that only works on a Mac, such as whether a menu item is ticked, as true instead of failing.
+- Setup asks which DAW you use before the design, installs only the starter packs for the DAWs you pick, offers to bring your SoundFlow scripts across, and makes your name optional. It warns before you continue without Accessibility, and tells you to quit Elgato's app if a Stream Deck isn't found.
+- Fixed: choosing to import AppleScripts during setup now opens the import when the library appears.
 - Fixed: a dry run no longer fails steps inside a dialog that an earlier, previewed step would have opened. They show "Not checked", and the update check no longer reports them as broken.
 - Pop-up menus can take a submenu path, such as `["plug-in", "EQ", "EQ3 7-Band (mono)"]`, and label fixes apply to each name. New `ui.list` action lists every matching control; SoundFlow scripts' `allItems` and `popupMenuSelect` with submenus now work.
 - Logic Pro and Ableton Live 12 starter packs. Picking a DAW during setup picks its pack.

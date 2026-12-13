@@ -56,17 +56,17 @@ struct WelcomeStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             StepHeader(step: 1, title: "Welcome to \(AppInfo.displayName)",
-                       lead: "Macros, decks and control surfaces for your DAW and every other Mac app. Free, open source and yours to keep.")
+                       lead: "Macros, decks and control surfaces for your DAW and every other Mac app. Free, and yours to keep.")
             HStack(spacing: 8) { Tag("No account"); Tag("No password"); Tag("Works offline") }
             Card {
                 SectionTitle("Set up this Mac")
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Your name").font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                    Text("Your name (optional)").font(p.ui(14, .semibold)).foregroundStyle(p.text)
                     PBTextField("Your name", text: $name)
                     Muted("Shown next to changes you make in a shared library. It never leaves your Mac unless you join a team.", size: 13)
                 }
                 HStack(spacing: 12) {
-                    Button("Start solo") { model.prefs.userName = name; next() }.buttonStyle(.pbPrimary).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("Start solo") { model.prefs.userName = name.trimmingCharacters(in: .whitespaces); next() }.buttonStyle(.pbPrimary)
                     Muted("or")
                     Spacer()
                 }
@@ -117,6 +117,7 @@ struct PermissionsStep: View {
     let back: () -> Void
     let next: () -> Void
     @State private var tick = 0
+    @State private var warned = false
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -136,11 +137,17 @@ struct PermissionsStep: View {
                 }
                 .padding(.horizontal, 12)
             }
-            Muted("\(AppInfo.displayName) collects no data and makes no network calls unless you turn on sync or a command of yours does.", size: 13)
+            Muted("\(AppInfo.displayName) collects no data and makes no network calls unless you turn on sync, browse packs, or a command of yours does.", size: 13)
+            if warned && !Permission.accessibility.isGranted {
+                Text("Without Accessibility, commands can't click menus or buttons, so most of them will fail. You can turn it on later from Troubleshooting.")
+                    .font(p.ui(13)).foregroundStyle(p.error).fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Button("Back", action: back).buttonStyle(.pb)
                 Spacer()
-                Button("Continue", action: next).buttonStyle(.pbPrimary)
+                Button(warned && !Permission.accessibility.isGranted ? "Continue without it" : "Continue") {
+                    if Permission.accessibility.isGranted || warned { next() } else { warned = true }
+                }.buttonStyle(.pbPrimary)
             }
         }
         .onReceive(timer) { _ in tick += 1 }
@@ -200,13 +207,29 @@ struct SetupStep: View {
     @Environment(\.palette) var p
     let back: () -> Void
     let next: () -> Void
-    @State private var packs: Set<String> = ["pro-tools-starter", "studio-utilities"]
-    let daws = ["Pro Tools", "Logic Pro", "Ableton Live", "iZotope RX", "Something else"]
+    @State private var packs: Set<String> = ["studio-utilities"]
+    let daws = ["Pro Tools", "Logic Pro", "Ableton Live", "Something else"]
 
     var body: some View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 24) {
             StepHeader(step: 3, title: "Make it yours", lead: nil)
+            VStack(alignment: .leading, spacing: 10) {
+                SectionTitle("What do you work in?")
+                FlowChips(items: daws, selected: Set(model.prefs.daws)) { name in
+                    if model.prefs.daws.contains(name) {
+                        model.prefs.daws.removeAll { $0 == name }
+                        if let id = Self.dawPacks[name] { packs.remove(id) }
+                    } else {
+                        model.prefs.daws.append(name)
+                        if let id = Self.dawPacks[name] { packs.insert(id) }
+                    }
+                }
+                Muted("Pick as many as you use. Picking a DAW picks its starter pack below.", size: 13)
+                if !model.prefs.daws.filter({ Self.dawPacks[$0] != nil }).isEmpty {
+                    Muted("Starter pack commands find menus and buttons by their English names, so keep your DAW's language set to English. They haven't been run against every version yet: dry run one before relying on it.", size: 13)
+                }
+            }
             VStack(alignment: .leading, spacing: 10) {
                 SectionTitle("Pick a design")
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
@@ -224,19 +247,6 @@ struct SetupStep: View {
                 }
             }
             VStack(alignment: .leading, spacing: 10) {
-                SectionTitle("What do you work in?")
-                FlowChips(items: daws, selected: Set(model.prefs.daws)) { name in
-                    if model.prefs.daws.contains(name) {
-                        model.prefs.daws.removeAll { $0 == name }
-                        if let id = Self.dawPacks[name] { packs.remove(id) }
-                    } else {
-                        model.prefs.daws.append(name)
-                        if let id = Self.dawPacks[name] { packs.insert(id) }
-                    }
-                }
-                Muted("Pick as many as you use. You can add more later.", size: 13)
-            }
-            VStack(alignment: .leading, spacing: 10) {
                 SectionTitle("Starter packs")
                 FlowChips(items: Self.packChips.map(\.chip), selected: Set(chipNames)) { toggle($0) }
             }
@@ -245,6 +255,9 @@ struct SetupStep: View {
                 Row(divider: false) {
                     Text("Stream Deck").font(p.ui(14, .semibold)); Spacer()
                     if model.streamDecks.isEmpty { Tag("None found") } else { Tag("Connected", .ok) }
+                }
+                if model.streamDecks.isEmpty {
+                    Muted("Plugged one in? Quit Elgato's Stream Deck app first: only one app can drive a Stream Deck at a time.", size: 13)
                 }
                 Row {
                     Text("MIDI controller").font(p.ui(14, .semibold)); Spacer()
@@ -266,7 +279,7 @@ struct SetupStep: View {
     static let packChips: [(chip: String, id: String)] = [
         ("Pro Tools essentials", "pro-tools-starter"), ("Logic Pro essentials", "logic-pro-starter"),
         ("Ableton Live essentials", "ableton-live-starter"), ("Session setup and templates", "studio-utilities"),
-        ("Batch bounce", "batch"), ("Import my AppleScripts", "applescript"),
+        ("Bring my SoundFlow scripts", "soundflow"), ("Import my AppleScripts", "applescript"),
     ]
     /// Picking a DAW picks its starter pack too.
     static let dawPacks = ["Pro Tools": "pro-tools-starter", "Logic Pro": "logic-pro-starter", "Ableton Live": "ableton-live-starter"]
@@ -290,7 +303,7 @@ struct SetupStep: View {
 
     func finish() {
         for id in packs where Self.bundled.contains(id) { model.installBundledPack(id) }
-        if packs.contains("batch") { model.installBundledPack("pro-tools-starter") }
+        if packs.contains("soundflow") { model.pendingSoundFlowImport = true }
         if packs.contains("applescript") { model.pendingAppleScriptImport = true }
         next()
     }

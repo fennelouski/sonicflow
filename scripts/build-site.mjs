@@ -131,9 +131,9 @@ function header(rootPrefix, current) {
 }
 
 function footer(rootPrefix) {
-  const license = config.license
+  const license = openSource
     ? `${esc(appName)} is open source under the ${esc(config.license)} license.`
-    : `${esc(appName)} is free and open source. The license is being chosen.`;
+    : `${esc(appName)} is free. Its source will be published; the license is being chosen.`;
   return `<footer style="border-top:1px solid #33373D"><div class="w wrap" style="padding:28px 24px;gap:24px;justify-content:space-between">
 <span class="s">${license}</span>
 <nav class="w" aria-label="Footer" style="gap:20px"><a href="${rootPrefix}docs/index.html">Docs</a><a href="${rootPrefix}packs.html">Packs</a><a href="${rootPrefix}changelog.html">Changelog</a><a href="${rootPrefix}privacy.html">Privacy</a></nav>
@@ -262,13 +262,14 @@ export function build() {
     }[stage],
     PACK_COUNTS: packCounts(),
     CTA_TITLE: stage === 'released' ? 'Get your evenings back' : 'Coming soon',
+    FREE_SHORT: openSource ? 'Free and open source.' : 'Free.',
     EYEBROW: openSource ? 'Free and open source for macOS' : (stage === 'released' ? 'Free for macOS' : 'Free for macOS · pre-release'),
     STATUS: stage === 'released' ? ''
       : `<p class="s" style="font-size:14px;max-width:500px;border-left:3px solid #F2A93B;padding-left:12px">Pre-release: the app hasn't been tested on a Mac or with a real DAW yet. <a href="${'changelog.html'}">See what's built</a>.</p>`,
     FREE_ANSWER: openSource ? 'The source is open, so you can read it and build it yourself.'
       : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),
-    META: meta('index.html', `${appName}: studio automation you own`, 'Macros, decks and control surfaces for your DAW and every other Mac app. Free and open source.'),
+    META: meta('index.html', `${appName}: studio automation you own`, `Macros, decks and control surfaces for your DAW and every other Mac app. ${openSource ? 'Free and open source.' : 'Free.'}`),
     DOWNLOAD_DETAILS: esc([`Version ${version}`, 'macOS 14 or later', 'Apple silicon and Intel', config.notarized ? 'Signed and notarized by Apple' : ''].filter(Boolean).join(' · ')),
   });
   fs.writeFileSync(path.join(out, 'index.html'), index);

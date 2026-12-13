@@ -90,6 +90,11 @@ struct LibraryList: View {
         .padding(20)
         .background(p.background)
         .onChange(of: model.pendingAppleScriptImport) { _, v in if v { model.pendingAppleScriptImport = false; importAppleScript() } }
+        .onAppear {
+            // Onboarding sets these before the library is on screen, so onChange alone would miss them.
+            if model.pendingSoundFlowImport { model.pendingSoundFlowImport = false; pastingSoundFlow = true }
+            if model.pendingAppleScriptImport { model.pendingAppleScriptImport = false; importAppleScript() }
+        }
         .sheet(isPresented: $browsingPacks) { PackBrowser() }
         .sheet(isPresented: $pastingSoundFlow) {
             VStack(alignment: .leading, spacing: 14) {
