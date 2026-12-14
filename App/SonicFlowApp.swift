@@ -18,6 +18,10 @@ struct SonicFlowApp: App {
                 Button("New Command") { _ = delegate.model.newCommand(); delegate.model.screen = .library }.keyboardShortcut("n")
                 Button("New Script") { _ = delegate.model.newCommand(kind: .script(source: "")); delegate.model.screen = .library }.keyboardShortcut("n", modifiers: [.command, .shift])
             }
+            CommandGroup(after: .windowArrangement) {
+                Button("Show Next Command Tab") { delegate.model.switchEditorTab(by: 1) }.keyboardShortcut("]", modifiers: [.command, .shift])
+                Button("Show Previous Command Tab") { delegate.model.switchEditorTab(by: -1) }.keyboardShortcut("[", modifiers: [.command, .shift])
+            }
             CommandMenu("Run") {
                 Button("Command Palette") { delegate.showPalette() }.keyboardShortcut("k")
                 Button("Stop Everything") { delegate.model.panic() }.keyboardShortcut(".", modifiers: [.command, .option, .control])

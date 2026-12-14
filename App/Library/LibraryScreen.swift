@@ -225,9 +225,17 @@ struct CommandDetail: View {
     @Environment(\.palette) var p
 
     var body: some View {
+        VStack(spacing: 0) {
+            if model.editorTabs.ids.count > 1 { EditorTabBar() }
+            editor
+        }
+        .background(p.background)
+    }
+
+    @ViewBuilder var editor: some View {
         Group {
             if let id = model.selectedCommandID, let item = model.library.commands[id] {
-                CommandEditor(original: item.value, layer: item.layer, url: item.url)
+                CommandEditor(original: item.value, layer: item.layer, url: item.url, draft: model.drafts[id].flatMap { $0 == item.value ? nil : $0 })
                     .id("\(id)-\(model.libraryVersion)")
             } else {
                 VStack(spacing: 12) {
@@ -242,6 +250,71 @@ struct CommandDetail: View {
             }
         }
         .background(p.background)
+    }
+}
+
+/// The commands open in the editor, as tabs. A dot marks unsaved changes; closing a tab with them asks first.
+struct EditorTabBar: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+
+    var body: some View {
+        let _ = model.libraryVersion
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 2) {
+                ForEach(model.editorTabs.ids, id: \.self) { id in
+                    if let c = model.library.command(id) { tab(c) }
+                }
+            }.padding(.horizontal, 12).padding(.top, 8)
+        }
+        .background(p.sidebar)
+        .overlay(alignment: .bottom) { Rectangle().fill(p.border).frame(height: 1) }
+    }
+
+    func tab(_ c: Command) -> some View {
+        let on = model.selectedCommandID == c.id
+        let unsaved = model.drafts[c.id] != nil
+        return HStack(spacing: 6) {
+            if unsaved { Circle().fill(p.accent).frame(width: 6, height: 6).accessibilityLabel("Unsaved changes") }
+            Text(model.drafts[c.id]?.name ?? c.name).font(p.ui(13, on ? .semibold : .regular)).foregroundStyle(on ? p.text : p.muted).lineLimit(1)
+            Button { close(c.id) } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)) }
+                .buttonStyle(.plain).foregroundStyle(p.muted).help("Close tab").accessibilityLabel("Close \(c.name)")
+        }
+        .padding(.horizontal, 12).frame(height: 32).frame(maxWidth: 220)
+        .background(on ? p.background : .clear, in: UnevenRoundedRectangle(topLeadingRadius: 7, topTrailingRadius: 7))
+        .contentShape(Rectangle())
+        .onTapGesture { model.selectedCommandID = c.id }
+        .contextMenu {
+            Button("Close tab") { close(c.id) }
+            Button("Close other tabs") { closeOthers(c.id) }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    }
+
+    func close(_ id: String) {
+        if model.drafts[id] != nil, !confirmDiscard([id]) { return }
+        model.drafts[id] = nil
+        let next = model.editorTabs.close(id)
+        if model.selectedCommandID == id { model.selectedCommandID = next }
+    }
+
+    func closeOthers(_ id: String) {
+        let others = model.editorTabs.ids.filter { $0 != id && model.drafts[$0] != nil }
+        if !others.isEmpty, !confirmDiscard(others) { return }
+        for o in others { model.drafts[o] = nil }
+        model.editorTabs.closeOthers(than: id)
+        model.selectedCommandID = id
+    }
+
+    func confirmDiscard(_ ids: [String]) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = ids.count == 1 ? "Close \(model.library.command(ids[0])?.name ?? "this command") without saving?"
+                                           : "Close \(ids.count) commands without saving?"
+        alert.informativeText = "Your changes since the last save will be lost."
+        alert.addButton(withTitle: "Close without saving")
+        alert.addButton(withTitle: "Cancel")
+        return alert.runModal() == .alertFirstButtonReturn
     }
 }
 
@@ -261,9 +334,9 @@ struct CommandEditor: View {
     @State private var addingShortcut = false
     @State private var added: String?
 
-    init(original: Command, layer: Layer, url: URL) {
+    init(original: Command, layer: Layer, url: URL, draft: Command? = nil) {
         self.original = original; self.layer = layer; self.url = url
-        _command = State(initialValue: original)
+        _command = State(initialValue: draft ?? original)
     }
 
     var dirty: Bool { command != original }
@@ -319,6 +392,8 @@ struct CommandEditor: View {
             AddShortcutSheet(command: command) { addingShortcut = false; added = $0 }.environment(\.palette, p)
         }
         .onAppear { takePendingStepThrough(); takePendingStepFocus() }
+        // Unsaved edits are kept by tab, so switching to another command and back keeps them.
+        .onChange(of: command) { model.drafts[original.id] = dirty && !locked ? command : nil }
         .onChange(of: model.pendingStepThrough) { takePendingStepThrough() }
         .onChange(of: model.pendingStepFocus?.step) { takePendingStepFocus() }
     }

@@ -79,7 +79,24 @@ final class AppModel {
 
     // Navigation
     var screen: Screen = .library
-    var selectedCommandID: String?
+    var selectedCommandID: String? {
+        didSet { if let id = selectedCommandID, id != oldValue { editorTabs.open(id, keep: Set(drafts.keys)) } }
+    }
+    /// Commands open as tabs in the editor, kept between launches.
+    var editorTabs: EditorTabs = (UserDefaults.standard.data(forKey: "sf.editorTabs")).flatMap { try? JSONDecoder().decode(EditorTabs.self, from: $0) } ?? EditorTabs() {
+        didSet { if editorTabs != oldValue, let data = try? JSONEncoder().encode(editorTabs) { UserDefaults.standard.set(data, forKey: "sf.editorTabs") } }
+    }
+    /// Unsaved edits in editor tabs, by command ID, so switching tabs keeps them. Not kept between launches.
+    var drafts: [String: Command] = [:]
+
+    /// Shows the editor tab to the right (1) or left (-1) of the one showing, wrapping round.
+    func switchEditorTab(by step: Int) {
+        let ids = editorTabs.ids
+        guard !ids.isEmpty else { return }
+        screen = .library
+        let i = selectedCommandID.flatMap(ids.firstIndex(of:)) ?? 0
+        selectedCommandID = ids[((i + step) % ids.count + ids.count) % ids.count]
+    }
     var selectedDeckID: String?
 
     // Live state
@@ -431,6 +448,7 @@ final class AppModel {
 
     func reload() {
         workspace.reload()
+        editorTabs.prune(existing: Set(library.commands.keys))
         workspace.router.triggers = library.triggers
         libraryVersion += 1
         conflicts = ConflictDetector.scan(library.root)
@@ -438,7 +456,7 @@ final class AppModel {
     }
 
     func save(_ command: Command, layer: Layer = .personal) {
-        do { _ = try library.save(command, to: layer); reload(); afterTeamSave(layer) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
+        do { _ = try library.save(command, to: layer); drafts[command.id] = nil; reload(); afterTeamSave(layer) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
     }
 
     func save(_ deck: Deck, layer: Layer = .personal) {
@@ -478,7 +496,13 @@ final class AppModel {
     }
 
     func delete(commandID: String) {
-        do { try library.deleteCommand(commandID); if selectedCommandID == commandID { selectedCommandID = nil }; reload() }
+        do {
+            try library.deleteCommand(commandID)
+            drafts[commandID] = nil
+            let next = editorTabs.close(commandID)
+            if selectedCommandID == commandID { selectedCommandID = next }
+            reload()
+        }
         catch { toast = "Couldn't delete: \(error.localizedDescription)" }
     }
 

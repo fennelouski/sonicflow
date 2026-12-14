@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Editor tabs**: commands you open stay open as tabs above the editor, up to 8, and come back next launch. Unsaved changes are kept per tab, marked with a dot, so switching to another command and back keeps them; before, they were lost. Closing a tab with unsaved changes asks first. Shift-Command-] and Shift-Command-[ show the next and previous tab.
 - Pro Tools, Logic Pro and Ableton Live starters: an **All commands** deck. Its keys, one for each kind of command, open 5 x 3 pages that hold every command in the pack, with a More key to the next page and Back to All commands. Pages are sub-decks, so phones don't show them as tabs.
 - The Decks screen lists sub-decks at any depth, each under its parent. Before, a sub-deck of a sub-deck wasn't listed.
 - **Icon picker** for deck keys and surface buttons: choose a symbol by group or by searching its name, an emoji, or a picture pasted from the clipboard, taken from an app's icon, or chosen from a file. Pictures are made 144 pixels square and kept in personal/icons in your library, so they sync with it and phones show them. Typing an icon's name still works.
