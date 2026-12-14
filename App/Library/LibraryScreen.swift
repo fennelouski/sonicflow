@@ -374,12 +374,17 @@ struct CommandEditor: View {
                         }
                         .padding(.horizontal, 24).padding(.vertical, 8)
                     }
+                    if !model.prefs.editorTourDone, model.editorTour == nil, !locked, command.steps.count <= 1 {
+                        EditorTourOffer().padding(.horizontal, 24).padding(.top, 12)
+                    }
                     HSplitView {
                         StepList(steps: $command.steps, selection: $selectedStep, run: liveRun, locked: locked, app: command.app,
                                  runFrom: { runNow(from: $0) })
                             .frame(minWidth: 320)
+                            .tourSpot(.steps)
                         StepInspectorHost(steps: $command.steps, selection: selectedStep, commandApp: command.app, locked: locked)
                             .frame(minWidth: 300, idealWidth: 340)
+                            .tourSpot(.inspector)
                     }
                 }
             case .inputs:
@@ -394,6 +399,12 @@ struct CommandEditor: View {
         .onAppear { takePendingStepThrough(); takePendingStepFocus() }
         // Unsaved edits are kept by tab, so switching to another command and back keeps them.
         .onChange(of: command) { model.drafts[original.id] = dirty && !locked ? command : nil }
+        .onChange(of: command.steps.count) { old, new in if new > old { model.tour(.stepAdded) } }
+        .onChange(of: selectedStep) { if selectedStep != nil { model.tour(.stepSelected) } }
+        .onChange(of: model.runs.first?.id) {
+            if let r = model.runs.first, r.dryRun, r.commandID == command.id, r.status != .running { model.tour(.dryRunFinished) }
+        }
+        .editorTourOverlay()
         .onChange(of: model.pendingStepThrough) { takePendingStepThrough() }
         .onChange(of: model.pendingStepFocus?.step) { takePendingStepFocus() }
     }
@@ -426,7 +437,7 @@ struct CommandEditor: View {
             Spacer()
             if dirty {
                 Button("Revert") { command = original }.buttonStyle(.pb)
-                Button("Save") { save() }.buttonStyle(.pbPrimary).keyboardShortcut("s")
+                Button("Save") { save() }.buttonStyle(.pbPrimary).keyboardShortcut("s").tourSpot(.save)
             }
             Menu {
                 Button("Dry run") { runNow(dry: true) }
@@ -445,7 +456,7 @@ struct CommandEditor: View {
                     Button("Make a script copy") { makeScriptCopy() }
                 }
                 if model.library.needsReview(command) { Button("Approve shell and AppleScript steps") { try? model.library.approve(command); model.reload() } }
-            } label: { Text("Test") }.menuStyle(.borderlessButton).fixedSize()
+            } label: { Text("Test") }.menuStyle(.borderlessButton).fixedSize().tourSpot(.runMenu)
             Button { runNow() } label: { Label("Run", systemImage: "play.fill") }.buttonStyle(.pbPrimary).keyboardShortcut("r")
         }
     }
@@ -501,6 +512,7 @@ struct CommandEditor: View {
         guard !locked else { return }
         command.version = max(command.version, original.version) + (dirty ? 1 : 0)
         model.save(command, layer: layer)
+        model.tour(.saved)
     }
 
     func runNow(dry: Bool = false, step: Bool = false, from: Int? = nil) {

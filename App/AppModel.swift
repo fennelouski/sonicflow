@@ -55,6 +55,8 @@ struct Preferences: Codable, Equatable {
     var checkedDAW = false
     /// Get started is hidden on the Help screen.
     var getStartedHidden = false
+    /// The editor tour was taken or turned down, so the editor stops offering it.
+    var editorTourDone = false
 
     static let key = "preferences.v1"
     /// Saved values laid over the defaults, so adding a setting never resets the others.
@@ -88,6 +90,34 @@ final class AppModel {
     }
     /// Unsaved edits in editor tabs, by command ID, so switching tabs keeps them. Not kept between launches.
     var drafts: [String: Command] = [:]
+
+    /// The editor tour, while it's open.
+    var editorTour: EditorTour?
+
+    /// Opens the tour on the command showing if it's a macro you can edit, else on a new macro.
+    func startEditorTour() {
+        screen = .library
+        let editable = selectedCommandID.flatMap { library.commands[$0] }.map { item -> Bool in
+            guard case .personal = item.layer, case .macro = item.value.kind else { return false }
+            return true
+        } ?? false
+        if !editable { _ = newCommand() }
+        editorTour = EditorTour()
+        prefs.editorTourDone = true
+    }
+
+    func tour(_ event: EditorTour.Event) {
+        guard editorTour != nil else { return }
+        editorTour?.handle(event)
+        if editorTour?.finished == true { editorTour = nil }
+    }
+
+    func skipTourStop() {
+        editorTour?.skip()
+        if editorTour?.finished == true { editorTour = nil }
+    }
+
+    func endEditorTour() { editorTour = nil }
 
     /// Shows the editor tab to the right (1) or left (-1) of the one showing, wrapping round.
     func switchEditorTab(by step: Int) {

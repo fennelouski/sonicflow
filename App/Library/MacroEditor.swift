@@ -51,6 +51,7 @@ struct StepList: View {
             HStack {
                 Button { picking = true } label: { Label("Add step", systemImage: "plus") }
                     .buttonStyle(.pb).disabled(locked)
+                    .tourSpot(.addStep)
                     .popover(isPresented: $picking, arrowEdge: .bottom) {
                         ActionPicker { name in
                             let s = ActionPicker.newStep(name)
