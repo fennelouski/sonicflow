@@ -241,7 +241,9 @@ struct SurfaceDesignerScreen: View {
     }
 
     var problems: some View {
-        let list = (draft?.problems { model.library.command($0) != nil }) ?? []
+        let lib = model.library
+        let list = (draft?.problems(commandExists: { lib.command($0) != nil },
+                                    opensExists: { $0.hasPrefix("surface:") ? lib.surfaces[String($0.dropFirst(8))] != nil : lib.deck($0) != nil })) ?? []
         return Group {
             if list.isEmpty {
                 Muted(draft?.hasLayout == true ? "Ready for a phone." : "Empty surfaces show their decks as tabs, as before.", size: 12)
@@ -436,7 +438,8 @@ struct SurfaceItemPreview: View {
             VStack(spacing: 4) {
                 if let icon = b.icon { DeckIcon(name: icon, base: model?.library.root).foregroundStyle(fg) }
                 Text(b.label).font(p.ui(13, .semibold)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3)
-                if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
+                if let o = item.opens { Text("Opens " + (o.hasPrefix("surface:") ? "surface" : "deck")).font(p.mono(9)).foregroundStyle(p.muted) }
+                else if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
             }
             .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(b.color.map { Color(hex: $0) } ?? p.surface, in: outline)
@@ -465,7 +468,20 @@ struct SurfaceItemInspector: View {
                 MonoLabel(it.wrappedValue.kind.display)
                 FieldLabel(it.wrappedValue.kind == .group ? "Title" : "Label")
                 PBTextField(it.wrappedValue.kind == .label ? "Text" : "Label", text: it.label)
-                if it.wrappedValue.kind.runsCommand {
+                if it.wrappedValue.kind == .button {
+                    FieldLabel("When pressed")
+                    Picker("When pressed", selection: Binding(get: { it.wrappedValue.opens ?? "" }, set: { it.wrappedValue.opens = $0.isEmpty ? nil : $0 })) {
+                        Text("Runs a command").tag("")
+                        Section("Shows a deck") {
+                            ForEach(model.library.decks.values.map(\.value).sorted { $0.name < $1.name }) { d in Text(d.name).tag(d.id) }
+                        }
+                        Section("Shows a surface") {
+                            ForEach(model.library.sortedSurfaces.filter { $0.id != surface.id }) { s in Text(s.name).tag("surface:" + s.id) }
+                        }
+                    }
+                    .labelsHidden()
+                }
+                if it.wrappedValue.kind.runsCommand && (it.wrappedValue.kind == .fader || it.wrappedValue.opens == nil) {
                     FieldLabel(it.wrappedValue.kind == .fader ? "Runs as it moves" : "Runs")
                     CommandPicker(commandID: it.commandID) { title in
                         if it.wrappedValue.label.isEmpty, let title { it.wrappedValue.label = title }

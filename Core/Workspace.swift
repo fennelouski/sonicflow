@@ -336,6 +336,7 @@ extension Workspace: SurfaceBackend {
                 view.label = shown.label; view.color = shown.color; view.textColor = shown.textColor; view.icon = shown.icon
                 view.active = running || shown.color != raw.color ? true : nil
                 view.failed = failed ? true : nil
+                view.opens = it.opens.flatMap { $0.isEmpty ? nil : $0 }
             case .fader:
                 view.value = state[SurfaceItem.faderStateKey(surfaceID: surface.id, itemID: it.id)]?.doubleValue ?? 0
             case .label, .group: break

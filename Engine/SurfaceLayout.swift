@@ -75,13 +75,17 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
     public var textColor: String?
     /// Buttons only: looks that follow live state, as on deck keys.
     public var stateRules: [StateRule]?
+    /// Buttons only: a deck or surface the phone shows when pressed, in place of running a command.
+    /// A deck ID, or "surface:" and a surface ID.
+    public var opens: String?
 
     public init(id: String = IDGenerator.make(), kind: Kind, x: Int = 0, y: Int = 0, width: Int? = nil, height: Int? = nil,
                 label: String = "", commandID: String? = nil, icon: String? = nil, color: String? = nil, textColor: String? = nil,
-                stateRules: [StateRule]? = nil) {
+                stateRules: [StateRule]? = nil, opens: String? = nil) {
         self.id = id; self.kind = kind; self.x = x; self.y = y
         self.width = width ?? kind.defaultSize.width; self.height = height ?? kind.defaultSize.height
         self.label = label; self.commandID = commandID; self.icon = icon; self.color = color; self.textColor = textColor; self.stateRules = stateRules
+        self.opens = opens
     }
 
     public var maxX: Int { x + width }
@@ -225,8 +229,9 @@ extension Surface {
         return s
     }
 
-    /// Problems the designer shows and lint reports. `commandExists` says whether a command ID is in the library.
-    public func problems(commandExists: (String) -> Bool) -> [String] {
+    /// Problems the designer shows and lint reports. `commandExists` says whether a command ID is in the library,
+    /// and `opensExists` whether a deck ID, or "surface:" and an ID, is.
+    public func problems(commandExists: (String) -> Bool, opensExists: (String) -> Bool = { _ in true }) -> [String] {
         var out: [String] = []
         let (w, h) = size
         var seen = Set<String>()
@@ -234,7 +239,11 @@ extension Surface {
             let name = it.label.isEmpty ? "A \(it.kind.rawValue)" : "\"\(it.label)\""
             if !seen.insert(it.id).inserted { out.append("\(name) has the same id as another item (\(it.id)).") }
             if it.x < 0 || it.y < 0 || it.maxX > w || it.maxY > h { out.append("\(name) is partly off the \(device.display.lowercased()) screen.") }
-            if it.kind.runsCommand {
+            if it.kind == .button, let o = it.opens, !o.isEmpty {
+                if o == "surface:\(id)" { out.append("\(name) opens this surface, which is already showing.") }
+                else if !opensExists(o) { out.append("\(name) opens \(o.hasPrefix("surface:") ? "a surface" : "a deck") that isn't in the library (\(o)).") }
+                if min(it.width, it.height) < 44 { out.append("\(name) is smaller than 44 points, which is hard to hit with a finger.") }
+            } else if it.kind.runsCommand {
                 if let c = it.commandID, !c.isEmpty {
                     if !commandExists(String(c.split(separator: "#").first ?? "")) { out.append("\(name) runs \(c), which isn't in the library.") }
                 } else {

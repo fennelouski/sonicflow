@@ -16,6 +16,8 @@ interface Snapshot {
 interface LayoutItem {
   id: string; kind: 'button' | 'fader' | 'label' | 'group'; x: number; y: number; width: number; height: number; label: string;
   color?: string; textColor?: string; icon?: string; active?: boolean; failed?: boolean; value?: number;
+  /** A deck ID, or "surface:" and a surface ID, shown when pressed instead of running a command. */
+  opens?: string;
 }
 /** A surface laid out in the Mac's surface designer, in points of the screen it was drawn for. */
 interface SurfaceView { id: string; name: string; width: number; height: number; items: LayoutItem[] }
@@ -362,8 +364,9 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
         id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}`, type: 'button', 'aria-pressed': it.active ? 'true' : undefined,
         'aria-description': it.failed ? 'Failed just now' : undefined,
         style: { ...place, background: it.color ?? '', borderColor: it.failed ? 'var(--error)' : it.active ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (it.active && !it.color ? 'var(--ok)' : '') },
-        onclick: () => { tap(); send({ type: 'pressItem', surfaceID: v.id, itemID: it.id }); },
-      }, iconFor(it.icon), it.label);
+        'aria-haspopup': it.opens ? 'true' : undefined,
+        onclick: () => { tap(); if (it.opens) selectDeck(it.opens); else send({ type: 'pressItem', surfaceID: v.id, itemID: it.id }); },
+      }, iconFor(it.icon), it.label, it.opens ? h('span', { class: 'opens', 'aria-hidden': 'true' }, '›') : null);
     }
   }
 }

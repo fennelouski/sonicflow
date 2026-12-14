@@ -41,7 +41,7 @@
       "date": "2026-12-14",
       "notes": [
         "Loop on and Click off show whether Loop Playback and the click are on, read from Pro Tools' Options menu while it's in front.",
-        "A Pro Tools tracking surface for phones: transport, record arm, loop, click, marker, new playlist, undo and save, as big keys."
+        "A Pro Tools tracking surface for phones: transport, record arm, loop, click, marker, new playlist, undo and save, as big keys, and a key that shows the Mixing deck."
       ]
     },
     {

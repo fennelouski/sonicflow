@@ -150,4 +150,18 @@ final class SFSymbolTests: XCTestCase {
         let loop = try XCTUnwrap(surface.items.first { $0.label == "Loop on" })
         XCTAssertEqual(loop.asDeckButton.resolved(with: ["protools.loop": JSONValue.bool(true)]).label, "Loop is on")
     }
+
+    func testKeysThatOpenADeckNeedNoCommand() {
+        var s = Surface(id: "s1", name: "Booth")
+        s.items = [SurfaceItem(id: "a", kind: .button, x: 16, y: 16, width: 120, height: 64, label: "Mixing", opens: "pt-mixing"),
+                   SurfaceItem(id: "b", kind: .button, x: 16, y: 96, width: 120, height: 64, label: "Gone", opens: "surface:nope"),
+                   SurfaceItem(id: "c", kind: .button, x: 16, y: 176, width: 120, height: 64, label: "Self", opens: "surface:s1")]
+        let problems = s.problems(commandExists: { _ in false }, opensExists: { $0 == "pt-mixing" })
+        XCTAssertEqual(problems.count, 2, problems.joined(separator: "\n"))
+        XCTAssertTrue(problems[0].contains("\"Gone\" opens a surface that isn't in the library"))
+        XCTAssertTrue(problems[1].contains("already showing"))
+        // Old files without the field still read.
+        let old = try? JSONDecoder().decode(SurfaceItem.self, from: Data(#"{"id":"x","kind":"button","x":0,"y":0,"width":60,"height":60,"label":"X"}"#.utf8))
+        XCTAssertNil(old?.opens)
+    }
 }

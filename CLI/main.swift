@@ -244,7 +244,16 @@ case "lint":
                 // Commands in the same pack or library folder, or anywhere in the library.
                 let dir = f.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("commands")
                 let local = Set(((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).compactMap { try? CommandFile.load($0).id })
-                for p in s.problems(commandExists: { local.contains($0) || library.command($0) != nil }) {
+                let pack = f.deletingLastPathComponent().deletingLastPathComponent()
+                let localDecks = Set(((try? FileManager.default.contentsOfDirectory(at: pack.appendingPathComponent("decks"), includingPropertiesForKeys: nil)) ?? [])
+                    .compactMap { try? JSONDecoder().decode(Deck.self, from: Data(contentsOf: $0)).id })
+                let localSurfaces = Set(((try? FileManager.default.contentsOfDirectory(at: f.deletingLastPathComponent(), includingPropertiesForKeys: nil)) ?? [])
+                    .compactMap { try? JSONDecoder().decode(Surface.self, from: Data(contentsOf: $0)).id })
+                let opensExists: (String) -> Bool = { o in
+                    if o.hasPrefix("surface:") { let id = String(o.dropFirst(8)); return localSurfaces.contains(id) || library.surfaces[id] != nil }
+                    return localDecks.contains(o) || library.deck(o) != nil
+                }
+                for p in s.problems(commandExists: { local.contains($0) || library.command($0) != nil }, opensExists: opensExists) {
                     print("\(f.lastPathComponent): \(p)"); problems += 1
                 }
             } catch {

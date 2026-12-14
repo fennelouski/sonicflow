@@ -106,9 +106,13 @@ function serve() {
     // A pack's own surface: the Pro Tools tracking layout, eight big keys under a title.
     await page.click('.tabs button:has-text("Pro Tools tracking")');
     await page.waitForSelector('main.layout .li');
-    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 9);
+    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 10);
     assert.ok(await page.$('main.layout .li:has-text("Loop on")'));
     await shot(page, 'pack-surface');
+    // Its Mixing deck key shows that deck on the phone and runs nothing.
+    await page.click('main.layout .li:has-text("Mixing deck")');
+    await page.waitForSelector('.grid button:has-text("Print stems")');
+    assert.strictEqual(await page.getAttribute('.tabs button:has-text("Mixing")', 'aria-selected'), 'true');
 
     // The designed surface: items where the designer put them, scaled to this screen.
     await page.click('.tabs button:has-text("Vocal booth")');

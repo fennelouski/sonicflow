@@ -432,7 +432,7 @@ live_decks = [
                        commands=live, app=LIVE)),
 ]
 
-def surface(id, name, title, labels, commands, device="phone", columns=2, width=176, height=96):
+def surface(id, name, title, labels, commands, device="phone", columns=2, width=176, height=96, opens=()):
     """A phone layout: a title, then big buttons in a grid, each lighting like its deck key."""
     lookup = {c["name"]: c["id"] for c in commands}
     items = [{"id": f"{id}-title", "kind": "label", "x": 16, "y": 16, "width": 360, "height": 48, "label": title}]
@@ -443,6 +443,11 @@ def surface(id, name, title, labels, commands, device="phone", columns=2, width=
         if l in ICONS: b["icon"] = "sf:" + ICONS[l]
         if l in APP_STATE: b["stateRules"].append(dict(APP_STATE[l]))
         items.append(b)
+    # Keys that show another deck on the phone, across the full width under the grid.
+    for j, (label, target, icon) in enumerate(opens):
+        row = (len(labels) + columns - 1) // columns + j
+        items.append({"id": f"{id}-opens-{j}", "kind": "button", "x": 16, "y": 72 + row * (height + 8), "width": columns * width + (columns - 1) * 8,
+                      "height": 64, "label": label, "icon": "sf:" + icon, "opens": target})
     return {"schemaVersion": 1, "id": id, "name": name, "deckIDs": [], "showTransport": True, "showMixer": False, "device": device, "items": items}
 
 def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
@@ -478,7 +483,7 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
         {"version": "1.8.0", "date": "2026-12-14", "notes": ["Loop on and Click off show whether Loop Playback and the click are on, read from Pro Tools' Options menu while it's in front.",
-            "A Pro Tools tracking surface for phones: transport, record arm, loop, click, marker, new playlist, undo and save, as big keys."]},
+            "A Pro Tools tracking surface for phones: transport, record arm, loop, click, marker, new playlist, undo and save, as big keys, and a key that shows the Mixing deck."]},
         {"version": "1.7.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]},
         {"version": "1.7.0", "date": "2026-12-13", "notes": [
           "Edit modes (Shuffle, Slip, Spot, Grid) and edit tools (Smart, Selector, Grabber, Trim, Zoomer, Pencil, Scrubber), with a Tools deck.",
@@ -498,7 +503,8 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
       "shortcuts": [{"key": str(n % 10), "commandID": f"pt-open-insert-{n}", "window": "Edit: *"} for n in range(1, 11)]},
       pro_tools, decks, pt_fixes,
       [surface("pt-tracking-phone", "Pro Tools tracking (phone)", "Tracking",
-               ["Play or stop", "Record arm selected", "Loop on", "Click off", "Marker", "New playlist", "Undo", "Save session"], pro_tools)])
+               ["Play or stop", "Record arm selected", "Loop on", "Click off", "Marker", "New playlist", "Undo", "Save session"], pro_tools,
+               opens=[("Mixing deck", "pt-mixing", "slider.vertical.3")])])
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],

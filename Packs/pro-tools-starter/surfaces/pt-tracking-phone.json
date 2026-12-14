@@ -181,6 +181,17 @@
         }
       ],
       "icon": "sf:square.and.arrow.down"
+    },
+    {
+      "id": "pt-tracking-phone-opens-0",
+      "kind": "button",
+      "x": 16,
+      "y": 488,
+      "width": 360,
+      "height": 64,
+      "label": "Mixing deck",
+      "icon": "sf:slider.vertical.3",
+      "opens": "pt-mixing"
     }
   ]
 }

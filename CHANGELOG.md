@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A surface button can show a deck or another surface on the phone instead of running a command (**When pressed** in the designer). Lint and the designer flag one that points at a missing deck. The Pro Tools tracking surface has a Mixing deck key.
 - Packs can carry surfaces in `surfaces/`. Exporting a pack takes them (`sonicflow-cli pack-export --surface <id>`) with the commands their keys use, and the pack review counts them and warns about a surface key whose command is missing. The Pro Tools starter has a tracking surface for phones.
 - Keys can show app state. A pack's `stateWatches` read whether a menu item is ticked, such as Options > Loop Playback, while the app is in front, and keep a state key up to date for state rules. Pro Tools starter 1.8.0 lights **Loop on** while Loop Playback is on and **Click off** while the click is on. **Add app state** in the state rules editor lists the keys, Troubleshooting shows **Key lights** that can't read their menu, and `sonicflow-cli lint` checks watches.
 - The app no longer lists or asks for the Microphone permission. It was for voice commands, which aren't built yet.

@@ -80,6 +80,7 @@ video.scan { width: 100%; border-radius: 10px; background: #000; }
 .layout .key .ic { font-size: 22px; display: block; }
 .layout .key .ic.sym { width: 28px; height: 28px; margin: 0 auto 2px; background: currentColor; -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain; }
 .layout .key .ic.img { width: 32px; height: 32px; margin: 0 auto 2px; object-fit: contain; border-radius: 4px; }
+.layout .key .opens { position: absolute; top: 4px; right: 8px; font-size: 18px; color: var(--muted); }
 .layout .key.failed { box-shadow: inset 0 0 0 2px var(--error); }
 .layout .key.flash-ok { box-shadow: inset 0 0 0 2px var(--ok); }
 .layout .key.flash-er { box-shadow: inset 0 0 0 2px var(--error); }
