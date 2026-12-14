@@ -11,7 +11,7 @@ const assert = require('assert');
 // between finding it and measuring it: measure again until it holds still.
 async function steadyBox(page, selector) {
   for (let i = 0; i < 50; i++) {
-    const b = await page.locator(selector).boundingBox().catch(() => null);
+    const b = await page.locator(selector).boundingBox({ timeout: 200 }).catch(() => null);
     if (b) return b;
     await page.waitForTimeout(50);
   }
@@ -163,14 +163,14 @@ function serve() {
     assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 11);
     // An image item shows the library picture, sent by the Mac, and names it for screen readers.
     assert.ok(await page.$('main.layout .image[role=img][aria-label="Studio logo"] img.ic[src^="data:image/"]'));
-    const box = await page.locator('main.layout .canvas').boundingBox();
-    const main = await page.locator('main.layout').boundingBox();
+    const box = await steadyBox(page, 'main.layout .canvas');
+    const main = await steadyBox(page, 'main.layout');
     assert.ok(box.width <= main.width + 1 && box.height <= main.height + 1, 'the layout fits the screen');
     assert.ok(await page.$('main.layout .li:has-text("Vocal booth · level 0")'), 'a label shows its fallback before the key is set');
     await page.click('main.layout button:has-text("Arm")');
     await page.waitForSelector('main.layout button[aria-pressed=true]:has-text("Armed")');
     // Drag the fader to the top: the Mac remembers the value and runs the fader's command.
-    const track = await page.locator('main.layout .fader .track').first().boundingBox();
+    const track = await steadyBox(page, 'main.layout .fader[aria-label="Level"] .track');
     await page.mouse.move(track.x + track.width / 2, track.y + track.height - 2);
     await page.mouse.down();
     await page.mouse.move(track.x + track.width / 2, track.y + track.height / 2, { steps: 5 });
