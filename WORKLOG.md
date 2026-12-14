@@ -12,1188 +12,68 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
-## Round 1 — Sunday 13 December 2026
+## Round 14 — Monday 14 December 2026
+
+Fired at 13:41 UTC. Work stopped at about 13:51, when the usage limit was
+reached, and resumed at 17:41. The 15:41 firing arrived late, at 17:41, so it
+didn't run as a round of its own. This entry was written at about 17:55 UTC
+and covers the work up to commit `bfda97e`. Round 15 picks up from there.
 
 ### Done
-- Renamed the product from Patchbay (placeholder) to SonicFlow everywhere:
-  bundle IDs `com.nathanfennel.sonicflow.*`, CLI `sonicflow-cli`, OSC
-  `/sonicflow/run`, file types `.sonicflowpack` / `.sonicflowinvite`, invite
-  codes `SF1-`, surface storage keys `sf.*`. Repo moved to `/home/user/sonicflow`.
-- **Event triggers (PRD V2):** run a command when an app opens, quits or comes
-  forward, when a window opens or closes, when a file lands in a folder and
-  stops growing (finished bounces), or at a time ("weekdays 9:30",
-  "2026-12-24 03:00"). Missed schedule times are skipped, never run late.
-  Commands get `{{triggerFile}}`, `{{triggerApp}}`, `{{triggerWindow}}`.
-  Portable logic tested; the Mac window poller (`Triggers/Mac/AppEvents.swift`)
-  is unverified.
-- **Command presets (PRD V2 "templates and presets"):** `commandID#preset`
-  works on deck keys, triggers, OSC, palette, phone search,
-  `flow.runCommand` and the CLI. Editor on the command's Inputs tab; lint
-  checks presets.
-- **Marketing page for sonicflow.nathanfennel.com:** comparison with SoundFlow
-  (dated, sourced, with a not-affiliated note), "Coming from SoundFlow?"
-  section, FAQ, download details, canonical links, Open Graph and a social
-  card (`scripts/make-social-card.mjs`), sitemap, robots.txt, 404 page.
-  Fonts are now self-hosted, so the site makes no third-party requests,
-  matching the privacy page.
-- **Onboarding:** permissions list now matches the app (Input Monitoring
-  added; the microphone row for voice, which isn't built, removed). The tour's
-  first run clicks Finder's Go > Home menu instead of only writing to the log.
-- **Pro Tools starter pack:** 20 more commands (solo/mute/input monitor
-  selected, duplicate track, make inactive, split into mono, separate, heal,
-  duplicate, repeat and group with presets, rename clip, import audio and
-  session data, save, undo and more); the decks' empty keys are filled. 40
-  commands in all. Shortcuts and menu names are from Pro Tools' standard set
-  but haven't been run against a real Pro Tools yet.
-- **Research:** two subagents compared SonicFlow with SoundFlow on product,
-  utility, onboarding and marketing site. Notes in
-  `docs/research/soundflow-comparison.md`.
-- Checks at the end of the round: `swift build` ok; `swift test` 116 tests,
-  0 failures; 28 pack files lint clean; actions reference matches; Surfaces
-  build, script prelude, surface e2e and site tests pass; every App and Mac
-  file passes `swiftc -parse`.
+- **Check my DAW asks apps over OSC whether they're answering.** The Live
+  over OSC pack sends `/live/test` and waits for the reply. If nothing
+  answers, the check shows the fix: AbletonOSC in Live's Remote Scripts
+  folder, chosen as a Control Surface. Packs describe their check with
+  `oscFeedback.test`. `sonicflow-cli osc-check [app]` does the same check
+  and exits 1 on failure. The CLI now writes "1 deck", not "1 decks".
+- **Calculate step** (`system.calculate`):
+  - takes + − × ÷ %, brackets, min, max, round (to N places), floor,
+    ceil, abs and clamp, and dotted names;
+  - plain messages for empty input, unmatched brackets, division by zero
+    and unknown names.
+- **Ableton Live over OSC 1.1.0:**
+  - track and scene inputs count from 1;
+  - Tempo up and Tempo down, clamped to 20–999;
+  - Track pan, mapping a fader's 0–1 to Live's −1 to 1.
+- **Setup's first command** offers Ableton Live: View > Mixer, Help > Pack
+  Overview and Help > Help View. An item is offered only if Live's own menu
+  bar, read when the card appears, has it. Once a DAW's menus have been
+  read, its other items are checked against them too.
+- **End-to-end OSC test** (`Tests/Surface/e2e-osc.js`, also in CI and the
+  README). A stand-in for Live, answering as AbletonOSC describes, talks to
+  the real server and a phone in a browser. It checks:
+  - the subscriptions are sent, with track numbers as integers;
+  - Track 1's fader moves to 85% when Live reports 0.85;
+  - Play lights when Live reports playing, and goes dark when it stops;
+  - moving Track 2 on the phone sends index 1 as a float;
+  - the server subscribes again after `/live/startup`.
+- **Surface keys shrink a long word to fit**, measured in the page's own
+  font, down to 11 points, so "Metronome" no longer breaks across lines on
+  a narrow phone key. The OSC e2e test checks this.
+- **Work log:** every round is now newest first, as the header says.
+  Rounds 1–9 had been oldest first. The text itself is unchanged.
 
-### Next round: prioritized build list
-From the research and the PRD, highest value first. S/M/L is rough size.
-1. **Bigger Pro Tools library (L).** SoundFlow's free tier ships 1,700 Pro
-   Tools macros; ours had 20. Grow the Pro Tools starter pack further (40 commands after round 1) with menu-driven
-   commands (menus survive updates best): track create/duplicate/delete,
-   colours, aux sends, AudioSuite render, memory locations, bounce dialog
-   filling, consolidate, playlists. Add matching decks.
-2. **SoundFlow script compatibility layer (L).** Make common `sf.*` calls
-   (`sf.ui.proTools.menuClick`, `sf.keyboard.press`, `sf.wait`,
-   `sf.ui.app(...)`, `sf.interaction.notify`, `sf.system.exec`, element
-   `whoseTitle...elementClick`) map to SonicFlow actions, with clear errors
-   for the rest, so forum scripts move over. Only public API names; no copied
-   code.
-3. **Logic Pro, iZotope RX and Ableton Live starter packs (M each).**
-4. **Version-aware element maps and update fixes (M).** Pair the existing
-   post-update dry run with per-version label fixes a pack can ship
-   ("Plug-in" became "Plugin").
-5. **Stream Deck + knobs and touch strip mapping (M).** The protocol already
-   parses dials; add triggers for dial turn/press and a mapping UI.
-6. **Pro Tools PTSL integration (L).** gRPC on localhost; needs protobuf
-   codegen and a Mac with Pro Tools to test. Design the action layer now,
-   implement when a Mac is available.
-7. **Community pack index (M).** A git-backed JSON index, no account; the
-   site's packs page reads it.
-8. **Surfaces with live state (L)**, then the surface designer (V2).
-9. **Batch bounce and session setup workflows (M)** as pack commands built
-   on presets, forEach and the new file trigger.
-10. **Macro recorder (L)** — needs a Mac to build and test event taps.
+### Checks (run at 17:42 UTC)
+- `swift build`: no warnings.
+- `swift test`: 278 tests, 0 failures.
+- Lint: 328 pack files, no problems.
+- Surfaces: build and check pass. `e2e.js` and `e2e-osc.js` pass.
+- Script prelude and SoundFlow compatibility tests pass.
+- The Onboarding changes (the OSC rows in Check my DAW, the menu bar read
+  for Live) only parse-check on Linux.
 
-### What going live needs (not done: no domain, DNS, publishing or spending)
-- Point `sonicflow.nathanfennel.com` at a static host (any of GitHub Pages,
-  Netlify, Cloudflare Pages, Vercel) and publish `Site/dist` from
-  `node scripts/build-site.mjs`. `Site/site.json` already has the siteURL.
-- A public GitHub repository; then set `projectURL` in `Site/site.json` and
-  push this repo (CI in `.github/workflows/ci.yml` builds and tests on macOS).
-- Choose the license (MIT or GPL, PRD open question) and add `LICENSE`; set
-  `license` in `Site/site.json`.
-- An Apple Developer ID ($99/year) to sign and notarize the app; build with
-  `scripts/build-app.sh` using `SIGN_ID`, notarize, staple, then set
-  `downloadURL` and `notarized: true`.
-- Build and test the Mac app on a real Mac first: everything under `App/` and
-  `*/Mac/` has only been syntax-checked here.
-- Review the SoundFlow comparison table and FAQ wording before publishing;
-  prices and plan details come from soundflow.org as of December 2026.
-- Optional: demo video or GIF for the hero, screenshots of the real app.
-
-### Where the build stands against the PRD
-V1 (Jeremy can switch): all rows are built — UI automation, smart waits,
-keys and mouse, files and shell, run log, macro editor, scripting, AppleScript
-import, UI inspector, variables and prompts, hotkeys, Stream Deck, MIDI and
-OSC, decks, phone surfaces, palette, packs, import and export.
-
-V2 status:
-| Feature | State |
-|---|---|
-| Context switching | Built (decks follow the frontmost app) |
-| App and window events, schedule, file arrival | Built in round 1 (Mac parts unverified) |
-| Templates and presets | Built in round 1 |
-| Stream Deck Plus knobs | Protocol parses dials and touch; no mapping UI yet |
-| Starter packs | Pro Tools and studio utilities only; Logic, Ableton, RX missing |
-| Community index | Site lists bundled packs; no public index yet |
-| Record a macro | Not built (needs a Mac to test event taps) |
-| Image and text matching | Actions exist in the catalog; Mac matcher unverified |
-| Batch bounce, session setup | Not built |
-| Surface designer | Not built |
+### Not done this round
+- Design iteration: a Check my DAW board was started and not published.
+  Round 15 carries it.
+- The research agent stopped at the usage limit. It finished at 17:45, and
+  its report is used in round 15.
 
 ### Unverified
-Everything under `App/` and `*/Mac/` has only been syntax-checked. The first
-time this is opened on a Mac, run `scripts/build-app.sh` and fix what breaks.
-
-## Round 2 — Sunday 13 December 2026
-
-Started 09:41 UTC. Rounds now start every 2 hours (asked for on 13 December).
-No GitHub repository showed up in repo access, so everything is committed locally.
-
-### Done
-- **Stream Deck + dials and touch strip (build list item 5):** a deck can map
-  each dial's left turn, right turn, press and touch to commands. Turns pass
-  `{{dialSteps}}`, and the new `{{name ?? fallback}}` template lets one command
-  serve both a dial and a key. The touch strip shows the dial labels. The deck
-  editor has a dial row and an inspector. The Pro Tools pack gained a Stream
-  Deck + deck (zoom, nudge, undo/redo, clip edges) and 7 commands. Fixed a
-  history-sort bug that sometimes kept the older of two same-millisecond saves.
-- **Version-aware label fixes (item 4):** a `fixes.json` in a pack, team or
-  personal folder renames menu items, control labels and window titles for an
-  app version range. The engine applies these per step, using the installed
-  app version, and the run log notes each swap. Lint checks these files, pack
-  review lists them, and pack export includes them.
-- **Logic Pro and Ableton Live 12 starter packs (item 3):** 28 and 22 commands,
-  with decks. Built only from Apple's Logic Pro guide (11.2 and 13.0 compared)
-  and the Live 12 manual. The Logic pack's fixes.json covers a real rename:
-  Edit > "Bounce and Join" in Logic 11 became "Bounce or Join" in 12. Picking
-  a DAW in onboarding now picks its pack. **iZotope RX was left out:** only
-  RX 9 docs are readable online, and nothing could be confirmed for RX 11.
-- **SoundFlow script compatibility (item 2):** `sf.*` scripts run as they are,
-  through a synchronous bridge, so they need no `await`.
-  - Covered: app, window and control lookups (`whoseTitle` and the other
-    filters, mapped to role, label and window targets), `menuClick` with
-    `targetValue`, `elementClick`, `elementWaitFor`, `checkboxSet`, one-level
-    `popupMenuSelect`, text fields, `sf.keyboard`, `sf.wait`/`waitFor`,
-    `sf.soundflow.runCommand`, dialogs, `sf.system.exec`, clipboard, files,
-    `globalState`, `event.props` and `throw 0`.
-  - Every action also accepts SoundFlow's `onError` and its error callback or
-    message argument.
-  - Unsupported calls (Pro Tools track helpers, `sf.app.proTools`,
-    `whoseValue`, …) fail with advice.
-  - To bring a script in: Library > New > Paste SoundFlow script, opening a
-    SoundFlow `.js` file, or `sonicflow-cli import-soundflow`. All three list
-    the lines that won't run yet before saving.
-  - In SonicFlow's own API, `confirm()` now returns right away and `log(...)`
-    is callable. New help page: `docs/soundflow-scripts.md`.
-- **Marketing page:** updated the "Coming from SoundFlow?" copy, the FAQ and
-  the comparison table (SoundFlow scripts row; packs for three DAWs), and
-  mentioned label fixes in the Pro Tools FAQ. Checked at 390px wide: no
-  overflow.
-- **Research:** two subagents. One read official Logic, Ableton and iZotope
-  docs for menus and shortcuts. The other measured SoundFlow's `sf.*` API
-  against its reference and 1,075 forum code samples. Notes are in
-  `docs/research/daw-shortcuts.md` and `docs/research/soundflow-script-api.md`.
-- **Checks at the end of the round:**
-  - `swift build` ok; `swift test` 135 tests, 0 failures.
-  - 102 pack files lint clean.
-  - Script prelude and SoundFlow compatibility tests pass (Node).
-  - Surface e2e and site tests pass.
-  - Every changed App, ScriptAPI and Mac file passes `swiftc -parse`.
-
-### Next round: prioritized build list
-1. **Fill the biggest SoundFlow-script gaps (M).** Pro Tools
-   `trackSelectByName`/`selectedTrackNames` through the Edit window's track
-   name buttons, `popupMenuSelect` with submenu paths (plug-in inserts need
-   this), and `allItems` on controls. The forum sample suggests these are the
-   most-used calls still missing.
-2. **Bigger Pro Tools library (L).** About 47 commands now. Add menu-driven
-   commands for colours, sends, AudioSuite, memory locations, playlists and
-   bounce-dialog filling.
-3. **Pro Tools PTSL design (L).** Design the action layer now; build it when
-   there's a Mac with Pro Tools. This would also back `sf.app.proTools`.
-4. **iZotope RX 11 pack (M).** Needs the RX 11 PDF manual (over 10 MB) read
-   to confirm menus and shortcuts first.
-5. **Community pack index (M).** A git-backed JSON index, no account. The
-   site's packs page reads it.
-6. **Surfaces with live state (L)**, then the surface designer.
-7. **Batch bounce and session setup (M)**, built on presets, forEach and file
-   triggers.
-8. **Macro recorder (L).** Needs a Mac.
-
-### What going live needs (unchanged; nothing done)
-No domain bought, DNS changed, page published, email sent or money spent.
-- Host `Site/dist` at sonicflow.nathanfennel.com (static host plus a DNS record).
-- A public GitHub repository, then set `projectURL`.
-- Choose a license and add `LICENSE`.
-- An Apple Developer ID to sign and notarize, then set `downloadURL`.
-- Build and test on a real Mac first.
-- Review the comparison table: it now also claims SoundFlow-script support,
-  which should be tried with real forum scripts on a Mac before publishing.
-
-### Where the build stands against the PRD (V2)
-| Feature | State |
-|---|---|
-| Stream Deck Plus knobs | Built in round 2 (Mac HID parts unverified) |
-| Starter packs | Pro Tools, Logic Pro, Ableton Live, studio utilities; RX missing |
-| Version-aware fixes | Built in round 2 |
-| Other rows | As in round 1 |
-
-### Unverified
-- Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
-  been syntax-checked. That includes the synchronous script bridge, which
-  blocks the script's own queue while a step runs.
-- Check these on a Mac:
-  - The Ableton bundle ID `com.ableton.live`.
-  - Logic's exact menu titles, including trailing "…".
-  - Every Pro Tools shortcut.
-
-## Round 3 — Sunday 13 December 2026
-
-Started 11:41 UTC. A usage limit paused the round around 12:30 UTC; it resumed
-after the limit reset. No GitHub repository showed up in repo access, so
-everything is committed locally.
-
-### Done
-- **Pop-up submenu paths and `ui.list` (build list item 1, part):**
-  - `ui.setValue` on a pop-up takes a list of names and walks submenus, so
-    Pro Tools send, output and plug-in menus can be reached.
-  - `ui.list` returns every matching control.
-  - In SoundFlow scripts, `allItems` on controls and `popupMenuSelect` with
-    a multi-level `menuPath` now work.
-  - Label fixes apply to each name in a pop-up path, but never to typed text.
-- **Community pack indexes (item 5):**
-  - Library > New > Browse packs reads an `index.json` from any HTTPS
-    address (or a local file), searches it, downloads a pack, checks its
-    SHA-256 and opens the usual pack review. Get becomes Update for newer
-    versions.
-  - `sonicflow-cli pack-index` writes an index and the pack files;
-    `packs` and `pack-get` search and install from the command line.
-  - CI builds the index of the starter packs into the website at
-    `/packs/index.json`, and the packs page links each download.
-  - Fixed: adding a preference field no longer reset everyone's saved
-    preferences (saved JSON is now merged over the defaults).
-- **Evaluation and design iteration.** A reviewer subagent compared the build
-  with the PRD, the Screens design and SoundFlow. Its top findings were fixed
-  this round:
-  - **The website's claims now match the build.**
-    - Pre-release pages say "pre-release" and link progress rather than
-      a build guide.
-    - No "open source" claim appears until a repository and license exist;
-      a test checks every page for it.
-    - The comparison table gained Release and Pro Tools SDK rows, and
-      corrected the SoundFlow offline, Stream Deck and library-size rows.
-      Those rows were checked against soundflow.org by a fetch agent.
-    - Pack counts come from the packs.
-    - Doc summaries skip tables.
-    - The privacy page mentions Browse packs.
-  - **Dry runs are truthful.** A dry run doesn't click, so a dialog a step
-    would open never opens. Waits after a previewed change are skipped and
-    "not on screen" failures become **Not checked**, with the reason shown
-    in the editor and the CLI. The library update check no longer reports 11
-    Pro Tools commands as broken for this reason. Mac-only conditions that
-    can't be checked on the machine are taken as true in a dry run.
-  - **Pro Tools starter 1.1.0: commands do what their names say.**
-    - Loop on and Click off read the menu tick first.
-    - New vocal track names the track in the dialog.
-    - Print stems bounces each stem bus and waits for each bounce.
-    - Alt versions walks you through each version.
-    - Route to bus and Add send use the bus submenu, and say they act on the
-      first track shown.
-    - Send to RX explains that the menu path depends on the RX version.
-    - "Stop all" (it pressed Space) is now Play or stop, and "Color tracks"
-      (it clicked a button that doesn't exist) is now Color palette.
-  - **Setup screens.**
-    - The DAW question comes before the design question.
-    - No pack is preselected except studio utilities.
-    - A DAW note covers English menus and untested commands.
-    - The Batch bounce chip, which only installed the Pro Tools pack, became
-      "Bring my SoundFlow scripts".
-    - The name is optional.
-    - A warning appears before continuing without Accessibility.
-    - An Elgato-app hint appears when no Stream Deck is found.
-    - Fixed: the AppleScript import picked during setup never opened.
-  - **Migration guide** for SoundFlow users: Convert to Script, runCommand
-    IDs (the import now flags them), templates to presets, and what doesn't
-    come across.
-- **Marketing page:**
-  - The honesty pass above.
-  - Five docs pages were 536–784px wide on a 390px phone; fixed.
-  - Pack rows wrap.
-  - A new Playwright layout test in CI checks that all 16 pages fit 390px.
-- **Research:** a subagent collected how Pro Tools' Edit window looks to the
-  Accessibility API from public SoundFlow forum scripts and docs. This covers
-  track headers, the track list, the mute/solo/record buttons, inserts, the
-  2024.10 renames ("Plug-in" became "Plugin") and the 2024.10 selection
-  break. Notes are in `docs/research/pro-tools-ax.md`. Nothing in them is
-  checked against a running Pro Tools yet.
-- **Checks at the end of the round:**
-  - `swift build` ok; `swift test` 141 tests, 0 failures.
-  - 110 pack files lint clean.
-  - Node: the script prelude and SoundFlow compatibility tests pass.
-  - The site, site layout (16 pages at 390px) and surface e2e tests pass.
-  - The CLI dry runs of Print stems and Loop on read as expected.
-  - `pack-index`/`packs`/`pack-get` were run end to end.
-  - Every changed App, ScriptAPI and Mac file passes `swiftc -parse`.
-
-### Next round: prioritized build list
-1. **Pro Tools track helpers (M).**
-   - Use `docs/research/pro-tools-ax.md`.
-   - Add a `within` target field (search inside the group whose title
-     matches), so steps can act on a named track's header.
-   - Add a mouse-click option for ui.click (Pro Tools ignores modifiers on
-     AXPress, and AXPress on the name opens Rename).
-   - Read track names and selection from the Track List rows.
-   - Then back the SoundFlow calls `selectedTrackNames`, `trackNames`,
-     `trackSelectByName` and `trackGetByName`.
-   - Then make Route to bus and Add send act on the selected track rather
-     than the first one shown.
-2. **Pro Tools 2024.10 label fixes (S).** Add a fixes.json to the Pro Tools
-   pack for the Plug-in/Plugin rename and the input monitor title, once a
-   command uses them. Inserts need item 1.
-3. **Notarized download (M, needs money and a Mac).** See going live.
-4. **Live DAW state on keys (L).** Loop, click and record lit from the menu
-   tick, polled while a deck is showing.
-5. **Real app screenshots for the site and docs (S, needs a Mac).** Also
-   add a known-issues page.
-6. **Bigger Pro Tools library (L).** Memory locations, playlists,
-   AudioSuite, and Bounce dialog presets.
-7. **iZotope RX 11 pack (M).** Needs the RX 11 manual read first.
-8. **Pro Tools PTSL design (L).** Back `sf.app.proTools`.
-9. **Surface designer and macro recorder (L).** The recorder needs a Mac.
-
-### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
-- Point `sonicflow.nathanfennel.com` at a static host and publish
-  `Site/dist`. CI already builds the site and the pack index into it;
-  publishing `Site/dist` as it is also serves `/packs/index.json`, the
-  default address in Browse packs.
-- A public GitHub repository; then set `projectURL` in `Site/site.json`.
-  The site then switches to the "Build it for your Mac" stage.
-- Choose the license and add `LICENSE`; set `license`. Only then does the
-  site say "open source".
-- An Apple Developer ID ($99/year) to sign and notarize; then set
-  `downloadURL` and `notarized: true`. The site then shows Download for Mac.
-- Build and test the Mac app on a real Mac first. Everything under `App/`,
-  `*/Mac/` and `ScriptAPI/JSRunner.swift` has only been syntax-checked.
-- Before publishing, re-check the SoundFlow comparison rows on
-  soundflow.org by eye. Per-plan checkmarks (Stream Deck, own macros and
-  scripts) couldn't be confirmed from page text.
-
-### Unverified
-- The new Pro Tools labels and dialog fields have not been tried in Pro Tools:
-  - the Bounce Source pop-up and File Name field;
-  - New Tracks' name as the second text field;
-  - `bus` as a submenu name.
-- Submenu walking, `ui.list` and Browse packs have only been syntax-checked
-  for macOS.
-- As before: the Ableton bundle ID, Logic's exact menu titles, and every
-  Pro Tools shortcut.
-
-## Round 4 — Sunday 13 December 2026
-
-Started at 13:56 UTC, from the 13:41 scheduled start; round 3 was still
-finishing. No GitHub repository showed up in repo access, so everything is
-committed locally.
-
-### Done
-- **Pro Tools track helpers (build list item 1):**
-  - Targets gain `within`, which searches only inside a control whose label
-    matches, such as `Lead Vox - * Track`. The search rule sits in a portable
-    `TreeSearch` with tests; the Mac finder uses it.
-  - `ui.click` can click with the pointer while holding keys (`modifiers`),
-    at a point measured from the top-left corner (`offsetX`/`offsetY`).
-    The research notes say Pro Tools ignores held keys on a plain press, and
-    that pressing a track name opens Rename.
-  - In SoundFlow scripts:
-    - Track helpers: `visibleTrackNames`, `trackNames` (visible tracks only),
-      `selectedTrackNames`, `selectedTrack`, `selectedTrackHeaders`,
-      `selectedTrackCount`, `trackGetByName`, `trackSelectByName`,
-      `trackSetMuteByName`, `trackSetSoloByName`.
-    - On a track: `trackSelect`, `titleButton`, `muteButton`, `soloButton`,
-      `isMuted`, `isSoloed`.
-    - Names come from the Edit window's track headers. Selection comes from
-      Track List rows titled "Selected. …".
-    - `mouseClickElement` now passes `isShift`/`isCommand`/… and
-      `relativePosition`.
-  - **The comparison's most urgent finding is fixed.** A control's own
-    collections now search inside it. Before, `track.buttons…Solo` could
-    press Solo on the wrong track. Looking inside a control found without a
-    title, or inside the second or later item of `allItems`, now stops with
-    advice instead of searching the whole window, and the import flags those
-    lines.
-- **Pro Tools starter 1.2.0:**
-  - Open insert 1 to 10 opens a plug-in on the selected track, with an
-    Inserts deck. These are the pack's first script commands; the generator
-    now writes `.js` commands.
-- **Shortcut sets in packs (comparison item 3):**
-  - `pack.json` gains `shortcuts`. Triggers > Shortcuts from packs turns a
-    set on as ordinary triggers, skipping keys already used there, and off
-    again.
-  - The Pro Tools set maps 1 to 0 to Open insert 1 to 10 in the Edit
-    window, like SoundFlow's defaults.
-  - Lint checks that each shortcut parses and names a command in its pack.
-    Lint also says "1 problem" now, not "1 problems".
-- **Design iteration:**
-  - Decks can follow the focused window, so Pro Tools' Edit and Mix windows
-    can have different decks. Dialogs don't flip the deck, and the rule is
-    tested (`Deck.forContext`).
-  - Commands can now be dragged from a list onto deck keys. The migration
-    guide already said you could; before this, a drop only swapped keys.
-- **Marketing page:**
-  - Dropped "Apple silicon and Intel": `scripts/build-app.sh` makes a
-    single-architecture build.
-  - Source row: "To be published at release; license not chosen yet".
-  - The Stream Deck FAQ says it's untested on hardware and that there's no
-    Pedal, Neo or Studio support.
-  - Script claims say "built to run unchanged; not yet tried on a Mac", and
-    the track-helper wording is updated.
-  - SoundFlow's per-plan rows point at its plans instead of guessing.
-  - The packs page says what will ship and lists every command in each
-    pack.
-  - The shortcuts doc gets a real description.
-  - New site tests cover each of these.
-- **Comparison (task 5):** a subagent compared the build with soundflow.org
-  (home, pricing, docs, Stream Deck setup, system requirements, store,
-  keyboard triggers, pinning). Its build list is folded in below.
-- **Checks at the end of the round:**
-  - `swift build` ok; `swift test` 148 tests, 0 failures. The test host's
-    lock warnings are fixed, so test builds are warning-free.
-  - 125 pack files lint clean, and `docs/actions.md` matches the catalog.
-  - Node: the script prelude and SoundFlow compatibility tests pass. They
-    include the track helpers, scoped lookups and the pack's own insert
-    script.
-  - The site, site layout (16 pages at 390px) and surface e2e tests pass.
-    The e2e now expects the Inserts deck tab.
-  - Every file under App, Actions/Mac, Triggers/Mac and ScriptAPI passes
-    `swiftc -parse`.
-
-### Next round: prioritized build list
-1. **"Check my Pro Tools" setup step (M).** Replace the Finder test.
-   Detect Pro Tools and its version, warn if its menus aren't English (as
-   SoundFlow also requires), dry-run the pack and show what was and wasn't
-   found, then run one harmless command.
-2. **Plain-deck choice per app (S).** When an app has several decks with
-   no window name, the one shown follows name order (Pro Tools: Delivery).
-   Let one deck be marked as the app's default, and make Tracking the
-   default in the Pro Tools pack.
-3. **Stream Deck setup like SoundFlow's (S).** Offer to quit Elgato's app,
-   with a note on login items. Name each device so you can tell them apart,
-   and set brightness.
-4. **Pro Tools 2024.10 label fixes (S).** The Plug-in/Plugin rename and the
-   input monitor title. Inserts by plug-in name now have a way in through
-   `within`.
-5. **More Pro Tools helpers (M).** `trackDeselectAll`, `trackScrollToView`,
-   `waitForNoModals` (27 forum topics), memory locations.
-6. **Bigger Pro Tools library (L).** It's 57 commands against SoundFlow's
-   1,700+. Next: memory locations 1–9, named track-creation presets, clip
-   gain, AudioSuite, playlists.
-7. **"Will my SoundFlow script run?" checker on the site (S/M).** Export
-   the import report's rules as JSON at build time and check pasted scripts
-   in the browser, with nothing uploaded.
-8. **Universal build (S, needs a Mac).** Build for both architectures in
-   `scripts/build-app.sh`, then put the Apple silicon and Intel claim back.
-9. **More Stream Deck models (S, needs hardware).** Pedal, Mini mk2, Neo.
-   Use USB IDs from a reliable source, not guesses.
-10. **Live DAW state on keys (L)**, surface designer, macro recorder.
-
-### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
-- Point `sonicflow.nathanfennel.com` at a static host and publish
-  `Site/dist`, which includes `/packs/index.json` when CI builds it.
-- A public GitHub repository; then set `projectURL`.
-- Choose a license and add `LICENSE`; set `license`. Only then does the
-  site say "open source".
-- An Apple Developer ID ($99/year) to sign and notarize; then set
-  `downloadURL` and `notarized: true`.
-- Build and test on a real Mac first, including a universal build.
-  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
-  been syntax-checked.
-- Before publishing, re-check the SoundFlow comparison rows on soundflow.org
-  by eye. Which plan includes Stream Deck and own scripts couldn't be
-  confirmed from page text.
-
-### Unverified
-- All the new Pro Tools titles are untested in Pro Tools. They come from
-  forum scripts (`docs/research/pro-tools-ax.md`):
-  - track headers `<name> - <Type> Track `;
-  - the Track List rows "Selected. …";
-  - "Insert Assignment A"–"J";
-  - "on state" for Mute and Solo.
-- Whether a pointer click with held keys reaches Pro Tools as the research
-  says.
-- The one-second focused-window poll's cost on the main thread. It uses a
-  0.25 s Accessibility timeout.
-- As before: round 3's Bounce and New Tracks fields, the Ableton bundle ID,
-  Logic's menu titles, and every Pro Tools shortcut.
-
-## Round 5 — Sunday 13 December 2026
-
-### Done
-- **An app's default deck (round 4 item 2):** tick **App's default deck**
-  on one of an app's decks with no window name, and it's the one shown
-  when the app comes forward. Each starter pack marks its first deck.
-- **Pro Tools helpers (round 4 item 5, partly):**
-  - New **Wait > No dialogs** step (`wait.noDialog`). It waits until the
-    app has no modal window, dialog or sheet open.
-  - SoundFlow scripts' `waitForNoModals` and `trackDeselectAll` now run.
-    `trackDeselectAll` Option-clicks the first selected track's name.
-  - `trackScrollToView` is still missing: Pro Tools' Scroll to Track
-    dialog wants a track number, and hidden tracks make that unreliable.
-- **"Will my SoundFlow script run?" page (round 4 item 7):**
-  - `check.html` on the site checks a pasted script in the browser.
-  - It reads its rules from `Engine/SoundFlowScript.swift` at build time,
-    so it can't drift from the app's import check.
-  - A site test runs the page's checker, and its answers matched the CLI's
-    `import-soundflow` on a sample.
-  - Linked from the home page's Switching section and the footer.
-- **Stream Deck setup (round 4 item 3, audit item 5):**
-  - SonicFlow notices when Elgato's app is open and offers to quit it,
-    with a note on Login Items. This shows on Connections, Settings and
-    during setup.
-  - Each device gets:
-    - a name (numbered by model when unnamed);
-    - **Identify**, which flashes it;
-    - its own brightness;
-    - a deck it **Starts on**.
-  - All four are kept per Mac by serial number. Before, brightness reset at
-    launch, applied to every device at once, and the chosen deck was lost
-    on restart.
-- **Failures show where you're looking (audit item 2):**
-  - After a real run fails, the floating indicator stays up for 8 seconds
-    over the DAW, with **Run again** and **Show log**.
-  - The command's keys turn red on Stream Deck and phones for the same 8
-    seconds. The engine sets `command.<id>.failed`, which overrides a key's
-    own rules, and the next run clears it.
-- **Docs:** new **Requirements and known issues** article:
-  - macOS 14 and English DAW menus;
-  - each permission;
-  - a stale Accessibility permission after a rebuild, with the `tccutil`
-    fix;
-  - Elgato's app holding the Stream Deck;
-  - renamed menu items.
-  - Pro Tools tool tips and Spaces are listed as not known yet.
-  - It appears in Help and the site's docs, and Troubleshooting links to it.
-- **Site wording (from the audit; SoundFlow's pages re-read this round):**
-  - The Internet and Price rows match SoundFlow's current pages: online
-    when opened, read-only offline mode, the Facility edition offline;
-    the free plan's 1,700+ Pro Tools commands in Pro Tools 2025.10+;
-    $10–$20 a month plus VAT; 30-day trial.
-  - "Follow progress" is now "Read the changelog".
-  - The track-helper claim now names what's covered.
-  - Screenshots are said to need Screen Recording.
-- **Evaluation and comparison:**
-  - An audit subagent checked the PRD and Screens design against the code
-    and compared SoundFlow's first-week experience. Its report is in
-    `docs/research/round5-audit.md`; its build list is folded in below.
-  - The largest PRD gaps it found are still open:
-    - The UI inspector window is never opened.
-    - The script editor has no autocomplete, console or Run/Stop.
-- **Fixed:** a pack-index test assumed the Logic pack was at 1.0.0.
-
-### Checks at the end of the round
-- `swift build` ok, no warnings.
-- `swift test`: 151 tests, 0 failures.
-- 125 pack files lint clean; `docs/actions.md` matches the catalog.
-- Node: the prelude, SoundFlow compatibility, site, layout (18 pages at
-  390px) and phone surface e2e tests all pass.
-- Every file under App, Actions/Mac, Triggers/Mac and ScriptAPI passes
-  `swiftc -parse`.
-
-### Next round: prioritized build list
-1. **Wire up the UI inspector (M).** Open it from Library, the menu bar
-   and the palette. Freeze on a hotkey and ignore SonicFlow's own windows.
-   Show the ancestor path, and infer `within` from a track header. Add
-   "Copy as script" through a tested snippet generator. "Open in
-   inspector" should select the failed step.
-2. **"Check my Pro Tools" step and a real tour (M).** Detect Pro Tools and
-   its version, check that the menu bar is English, dry-run the pack and
-   sum up what was found, then build and run a two-step macro. Logic goes
-   in a tested `Engine/SetupCheck.swift`.
-3. **Add to deck and shortcuts from the library (S).**
-   `Deck.firstFreePosition` and `Library.triggers(for:)` with tests. Add
-   "Add to deck…" and "Add shortcut…" in the command detail, and shortcuts
-   in the palette.
-4. **"Get help with this run" (S).** A tested `RunReport.markdown` with
-   steps, timings, failure, label fixes and versions; the script source is
-   opt-in. Copy it from a failed run, or with a CLI `report`.
-5. **Script editor V1 (M).** Console with the last run's log, Run/Stop,
-   and autocomplete from `ScriptAPI/types/automation.d.ts` through a
-   tested completion index.
-6. **Compatibility table (S).** Generate it from the packs' app,
-   `requires`, fixes ranges and "run on a real DAW: not yet". Link it from
-   Help and the site.
-7. **Pro Tools 2024.10 label fixes (S).** The Plug-in/Plugin rename and
-   the input monitor title, as a `fixes.json`.
-8. **Bigger Pro Tools library (L).** Memory locations 1–9, playlists,
-   named track presets, clip gain.
-9. **Universal build (S, needs a Mac)**, then the Apple silicon and Intel
-   claim.
-10. **More Stream Deck models (S, needs hardware)**, live DAW state on
-    keys, surface designer, macro recorder.
-
-### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
-- Point `sonicflow.nathanfennel.com` at a static host and publish
-  `Site/dist`, including `/packs/index.json`.
-- A public GitHub repository, then set `projectURL`.
-- Choose a license, add `LICENSE` and set `license`. Only then does the
-  site say "open source".
-- An Apple Developer ID ($99 a year) to sign and notarize; then set
-  `downloadURL` and `notarized: true`.
-- Build and test on a real Mac first, including a universal build.
-  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
-  been syntax-checked.
-- Before publishing, re-check the SoundFlow comparison rows by eye. This
-  round checked prices and offline mode against SoundFlow's pages. Which
-  plan includes Stream Deck and your own scripts is still unconfirmed, and
-  the table says to see their plans.
-
-### Unverified
-- `wait.noDialog` relies on Pro Tools marking its dialogs `AXModal`, the
-  dialog subroles, or sheets.
-- That Option-clicking a selected track name deselects all tracks.
-- That Elgato's app bundle ID is `com.elgato.StreamDeck`, and that quitting
-  it frees the devices without unplugging.
-- **Identify** changes brightness quickly; untested on hardware.
-- **Show log** brings SonicFlow forward, but if the main window was closed
-  it may not reopen it.
-- The `tccutil` fix and the stale-permission diagnosis are standard macOS
-  behaviour, not tried with this app.
-- As before: every Pro Tools, Logic and Live title and shortcut.
-
-## Round 6 — Sunday 13 December 2026
-
-### Done
-- **UI inspector (round 5 item 1):**
-  - Opens from Run > UI Inspector (Option-Cmd-I), the menu bar, Library >
-    New and a failed run.
-  - Lists the controls around the one under the pointer. Holding Option
-    freezes it; pointing at SonicFlow pauses it.
-  - Copies a step or a script line from a tested snippet generator
-    (`Engine/InspectorSnippet.swift`).
-  - Pick on screen and the inspector scope a control in a Pro Tools track
-    header to that track, and save Edit and Mix windows as `Edit: *` and
-    `Mix: *`.
-  - Troubleshooting's **Open the step** opens the command with the failed
-    step selected.
-- **Check my DAW (round 5 item 2):** setup's last step checks:
-  - whether the DAW is open, and its version;
-  - whether its menus are English;
-  - a dry run of its commands, summed up as found, partly checked and
-    missing.
-  - The logic is in a tested `Engine/SetupCheck.swift`. Nothing is clicked.
-- **Add to deck and shortcuts from the library (round 5 item 3):**
-  - A command's Test menu puts it on a deck's first free key, or gives it
-    a shortcut, warning about clashes.
-  - Shortcuts show under the name and in the palette.
-- **Copy report (round 5 item 4):** a run as Markdown for a bug report, the
-  command's steps only if chosen. `sonicflow-cli report` prints the last
-  failed run.
-- **Compatibility table (round 5 item 6):** generated from the packs into
-  Help and the site. `sonicflow-cli compatibility` prints it, and CI checks
-  it's current.
-- **Stream Deck (comparison items 1 and 2):**
-  - Sub-decks get a **Back** key: one you labelled Back, else the first
-    free key, else the last key.
-  - Key icons (SF Symbols, emoji, images) are drawn on the hardware.
-- **Your own presets on pack and team commands (comparison item 3):**
-  - Kept in `personal/my-presets.json`, merged on load, so pack updates
-    and team syncs leave them alone.
-  - Locked commands' Inputs tab shows the command's presets read-only and
-    **My presets** to edit.
-- **Show deck (comparison item 6, partly):**
-  - A `deck.show` step and `showDeck()` in scripts put a deck on every
-    Stream Deck or the one named.
-  - The step editor picks decks and connected Stream Decks from lists.
-  - Not done: phones, a chooser of options on the Stream Deck, and
-    SoundFlow's `sf.decks…show`.
-- **Keyboard map and Pause shortcuts (comparison item 7):**
-  - Triggers > **Keyboard map** draws shortcuts on a Mac keyboard by
-    modifier set, for every app or one. Keys used twice are outlined in
-    red; clicking a key opens its trigger. The logic is in a tested
-    `Engine/KeyboardMap.swift`.
-  - Ctrl-Option-Cmd-P (or Run > Pause Keyboard Shortcuts) lets keys reach
-    the DAW. MIDI, OSC, Stream Deck, panic and palette keep working. The
-    menu bar icon and menu show it; quitting turns shortcuts back on.
-- **Macro to script (comparison item 8):** **Make a script copy** in a
-  macro's Test menu, and `sonicflow-cli to-script`. Common steps become
-  readable lines; others become `action("name", {...})` with every setting
-  kept.
-- **Script editor (round 5 item 5, partly):** an **Insert** menu of common
-  lines and a line that clicks the control under the pointer; a console
-  with the last run's steps, `log()` lines and error; **Stop** while it
-  runs. Not done: autocomplete.
-- **Pro Tools starter 1.4.0 and 1.5.0 (round 5 items 7 and 8, comparison
-  item 5, partly):**
-  - Insert EQ3 and Insert Dyn3 put the plug-in on the first free insert,
-    A to E, mono then stereo.
-  - A `fixes.json` spells the plug-in menus "plug-in" before 2024.10.
-  - Clip gain up and down, also a Stream Deck + dial in place of Undo.
-  - Reverse clip and Normalize clip through AudioSuite.
-  - Pop-up paths work on plain buttons that open a menu.
-- **SoundFlow layer:** `trackScrollToView` uses Track > Scroll to Track
-  and types the track's name.
-- **Site (comparison site fixes 1–10, 12, 13):**
-  - The hero shows the Pro Tools pack's real Mixing deck with a caption,
-    and a second button to check a SoundFlow script.
-  - Packs is in the header nav, and a Pro Tools pack strip says what's in
-    it.
-  - The phone section uses a real screenshot from the e2e test
-    (`SCALE=2 SCREENSHOTS=dir node Tests/Surface/e2e.js`).
-  - There's an overnight-jobs card.
-  - The comparison has presets and touch-surface rows, and names the
-    SoundFlow pages it was checked against.
-- **Evaluation and comparison:** a comparison subagent re-read SoundFlow's
-  pages and produced an 8-item build list and 13 site fixes. Its build
-  items 1–4 and 6–8 are done or partly done above.
-- **Fixed:**
-  - Two duplicate cases in the step describer.
-  - An unused-result warning in a test.
-
-### Checks at the end of the round
-- `swift build` ok, no warnings.
-- `swift test`: 169 tests, 0 failures.
-- 132 pack files lint clean.
-- `docs/actions.md` and `docs/compatibility.md` match.
-- Node: the prelude, SoundFlow compatibility, site, layout (19 pages at
-  390px) and phone surface e2e tests all pass.
-- Every file under App, Actions/Mac, Triggers/Mac and ScriptAPI passes
-  `swiftc -parse`.
-
-### Next round: prioritized build list
-1. **Script autocomplete (M).** A tested completion index from
-   `ScriptAPI/types/automation.d.ts`, offered as you type, plus the
-   command's inputs.
-2. **Pro Tools pack, rest of comparison item 5 (L):**
-   - Memory locations 1–9 as one command with presets.
-   - Insert bypass by number. Fold the 10 open-insert scripts into one
-     command with an `insert` input, keeping the old IDs as presets.
-   - Commit and Freeze.
-   - Colour selected tracks by palette index.
-   - More AudioSuite presets.
-3. **Show deck on phones, and choices on the Stream Deck (M).** `deck.show`
-   on surfaces. `input.choose` can show its options on a Stream Deck with
-   paging. Map SoundFlow's `sf.decks…show`.
-4. **Copy a step as script (S)** from the step list, using
-   `MacroToScript`.
-5. **Keyboard map: mark pack-set keys (S),** and say which trigger wins
-   when an app trigger overrides a global one.
-6. **A first-command walkthrough in the tour (S).**
-   Build and run a two-step macro during setup.
-7. **Universal build (S, needs a Mac)**, then the Apple silicon and Intel
-   claim.
-8. **More Stream Deck models (S, needs hardware)**, live DAW state on keys,
-   surface designer, macro recorder.
-
-### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
-- Point `sonicflow.nathanfennel.com` at a static host and publish
-  `Site/dist`, including `/packs/index.json` and `phone-deck.png`.
-- A public GitHub repository, then set `projectURL`.
-- Choose a license, add `LICENSE` and set `license`. Only then does the
-  site say "open source".
-- An Apple Developer ID ($99 a year) to sign and notarize; then set
-  `downloadURL` and `notarized: true`.
-- Build and test on a real Mac first, including a universal build.
-  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
-  been syntax-checked.
-- Before publishing, re-check the SoundFlow comparison rows by eye. The
-  table now lists the pages and date it was checked against. Which plan
-  includes Stream Deck is still unconfirmed, and the table says to see
-  their plans.
-
-### Unverified
-- The inspector's Option-freeze, and pausing on SonicFlow's own windows by
-  process ID.
-- The DAW check's English menu titles (Pro Tools: Track, Clip, Event;
-  Logic: Track, Navigate, Mix; Live: Create, Options).
-- Pro Tools plug-in menu paths and names ("plugin" / "plug-in", "EQ3
-  7-Band (mono)"), and the mono-then-stereo fallback.
-- Setting a value through a plain button that opens a menu.
-- Ctrl-Shift-Up and Down for clip gain; the AudioSuite menu categories
-  ("Other" for Reverse and Normalize) and the **Render** button label.
-- Track > Scroll to Track accepting a typed name, and the 250 ms wait
-  before typing.
-- Icon drawing on Stream Deck keys, and Back key placement on hardware.
-- That Elgato's app bundle ID is `com.elgato.StreamDeck`.
-- That the keyboard tap sees Ctrl-Option-Cmd-P while shortcuts are paused,
-  and passes other keys through.
-- Show deck from a command while the same Stream Deck is mid-press.
-- As before: every Pro Tools, Logic and Live title and shortcut.
-
-## Round 7 — Sunday 13 December 2026
-
-### Done
-- **Script autocomplete (round 6 item 1):** a tested completion index read
-  from `ScriptAPI/types/automation.d.ts` (`Engine/ScriptCompletion.swift`).
-  The editor (an NSTextView wrapper) suggests after a dot or on Esc, lists
-  the command's inputs after `input.`, and shows the signature and
-  description under the script.
-- **Script call check (comparison item 7):** `Engine/ScriptCheck.swift`
-  finds methods the API doesn't have (with "Did you mean"), unknown
-  `action("…")` names, and near misses of the command's inputs. Other
-  `input` names are left alone, since per-Mac variables live there too.
-  `sonicflow-cli lint` and the editor's **Check** run it.
-- **Pro Tools starter 1.6.0 and 1.7.0 (round 6 item 2 partly, comparison
-  item 8):**
-  - Bypass insert 1–10 and Go to memory location, each one command with
-    presets; Invert through AudioSuite.
-  - Edit modes, edit tools, track taller and shorter, and next and
-    previous track view, with a Tools deck. Every shortcut is from Avid's
-    Pro Tools Shortcuts guide 2025.10, with page numbers in
-    `docs/research/daw-shortcuts.md`. The guide has no shortcut for
-    automation modes or showing only the selected tracks, so those weren't
-    built.
-- **Show deck on phones and choices on the Stream Deck (round 6 item 3):**
-  `deck.show` also switches connected phones. `choose(…, { onStreamDeck:
-  true })` and the Choose step's option put choices on a Stream Deck's
-  keys, with page keys and Cancel (`Engine/HardwareChooser.swift`); with
-  no Stream Deck it asks on screen.
-- **Copy as script (round 6 item 4)** from a step's context menu.
-- **Keyboard map (round 6 item 5):** marks keys from pack shortcut sets,
-  and outlines an app or window shortcut that takes over a wider one
-  differently from a real clash.
-- **Pack tags (comparison item 3):** `tags` in pack.json and indexes, tag
-  filters and tag search in Browse packs, lint checks, and tags on the
-  site's packs page. The starter packs are tagged.
-- **Wake and device triggers (comparison item 6):** a **Wake or device**
-  trigger for this Mac waking, or a Stream Deck, MIDI device or phone
-  connecting or disconnecting, by name pattern. It passes
-  `{{triggerDevice}}`. Devices already there at launch don't count.
-- **MIDI modes (comparison item 2):** Press, Release (for hold-to-talk),
-  Value (`{{midiValue}}`, `{{midiValue01}}`) and Endless encoder, which
-  decodes three encodings into `{{dialSteps}}`/`{{dialDelta}}` and can
-  run a separate command for left turns. Within the debounce window, fader
-  moves and encoder turns are combined (last value, summed turns) instead
-  of dropped. Not done: Learn guessing the encoder mode from a burst.
-- **Pack update preview (comparison item 1):** `Engine/PackDiff.swift`
-  compares the installed pack with the new one: commands and decks added,
-  changed, renamed and removed; new permissions and label fixes; the
-  pack's `changes` notes since your version. It also lists your triggers,
-  deck keys, dials and presets that point at a removed command. The pack
-  review shows it, Browse packs shows the new version's notes next to
-  Update, the site shows them, and `sonicflow-cli pack-diff` prints it.
-  Lint wants a `changes` entry for the current version once a pack has
-  any.
-- **Phone keys (comparison item 5):** SF Symbol icons (drawn on the Mac
-  and used as a mask in the key's text colour) and image icons from inside
-  the library are sent with the snapshot as data URLs. Paths outside the
-  library are refused. A failed command's key gets a red outline. Icons
-  sit above the label. The e2e test covers an image icon, the symbol
-  fallback glyph, refused paths and the failed outline.
-- **Check my DAW:** reminds you to turn on Pro Tools' tool tips and warns
-  when "Displays have separate Spaces" is on with more than one display.
-  Known issues covers these, plus automatic time and Stream Deck power,
-  hubs and KVMs.
-- **Site:** "button decks" wording, a how-it-works strip, a DAW settings
-  FAQ, and "shortcuts and MIDI stay on each Mac". The comparison table
-  gains a Triggers row, plus SoundFlow's paid store and Pro-only tablet
-  app. Pro Tools pack copy and the Triggers row are updated for this
-  round.
-- **Fixed:**
-  - Lint treated deck files as commands, so it never checked them. It now
-    reads each deck and checks that keys fit the grid and don't share a
-    position.
-  - Hand-written decks that left out `stateRules` failed to load and were
-    dropped without a message; now they load.
-- **Evaluation and comparison:** a comparison subagent re-read SoundFlow's
-  pages and produced an 8-item build list and site fixes. Every build item
-  and site fix is done above, except the automation-mode and
-  show-selected parts of item 8.
-
-### Checks at the end of the round
-- `swift build` ok, no warnings.
-- `swift test`: 199 tests, 0 failures.
-- 151 pack files lint clean.
-- `docs/actions.md` and `docs/compatibility.md` match.
-- Node: the prelude, SoundFlow compatibility, site, layout (19 pages at
-  390px) and phone surface e2e tests all pass; Surfaces type-checks.
-- Every file under App, Actions/Mac, Triggers/Mac and
-  ScriptAPI/JSRunner.swift passes `swiftc -parse`.
-- No GitHub repository in repo access yet, so nothing was pushed.
-
-### Next round: prioritized build list
-1. **A first-command walkthrough in the tour (S).** Build and run a
-   two-step macro during setup.
-2. **Pro Tools pack, the rest (M):**
-   - Fold the 10 open-insert scripts into one command with an `insert`
-     input. The new update preview will list affected triggers and keys;
-     keep the old IDs as presets if commands can be aliased.
-   - Commit and Freeze; colour selected tracks by palette index.
-   - Automation mode and show-only-selected, through the Edit window's
-     controls. Check them on a Mac first.
-3. **MIDI Learn picks the mode (S):** guess Endless encoder from 1/127 or
-   63/65 bursts and Value from a sweep; show the incoming values while
-   learning.
-4. **Stream Deck triggers by serial (S)** as well as model name, so two
-   identical decks can be told apart.
-5. **Run a fresh SoundFlow comparison (subagent)** against this round's
-   features, and re-check the comparison rows.
-6. **Universal build and real-Mac pass (needs a Mac):** the NSTextView
-   completion, the Stream Deck chooser, symbol PNGs, wake notifications.
-7. **More Stream Deck models (needs hardware)**, live DAW state on keys,
-   surface designer, macro recorder.
-
-### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
-- Point `sonicflow.nathanfennel.com` at a static host and publish
-  `Site/dist`, including `/packs/index.json` and `phone-deck.png`.
-- A public GitHub repository, then set `projectURL`.
-- Choose a license, add `LICENSE` and set `license`. Only then does the
-  site say "open source".
-- An Apple Developer ID ($99 a year) to sign and notarize; then set
-  `downloadURL` and `notarized: true`.
-- Build and test on a real Mac first, including a universal build.
-  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
-  been syntax-checked.
-- Before publishing, re-check the SoundFlow comparison rows by eye (store,
-  tablet app, triggers and Stream Deck plan rows especially).
-
-### Unverified
-- Pro Tools: insert bypass by Cmd-clicking "Insert Assignment X"; the
-  memory-location keypad sequence; AudioSuite Invert under "Other"; the
-  Option+number and Command+number keys from Avid's guide working through
-  synthetic key events; Control-Up/Down after Mission Control's keys are
-  turned off.
-- The NSTextView completion popup and hint line.
-- The Stream Deck chooser and wake and device events on real hardware.
-- Show deck on phones from a real Mac.
-- SF Symbol PNGs drawn by `ButtonRenderer.symbolPNG` and the CSS mask on
-  iOS Safari.
-- The meaning of the `com.apple.spaces` `spans-displays` default.
-- Every round 6 item still listed as unverified.
-
-## Round 8 — Monday 14 December 2026
-
-The 21:41 firing was lost when the worker restarted. This round started
-at 23:41 UTC on 13 December.
-
-### Done
-- **First command in setup (round 7 item 1, comparison item 1):** the
-  tour's last screen has a "Make your own" card.
-  - Pick an app (Finder, or a DAW from setup) and a menu item that only
-    opens a window or folder. **Save and run** saves a two-step macro and
-    runs it (`Engine/FirstCommand.swift`).
-  - **Put it on a deck** puts it on a free key of the app's deck, or a
-    My commands deck, and shows that deck on every connected Stream Deck
-    and phone.
-- **MIDI Learn picks the mode (round 7 item 3):** after Learn it listens
-  to the same CC for 0.8 s. Small repeated steps set Endless encoder and
-  its encoding; a sweep sets Value (`MIDIInput.guessMode`).
-- **Stream Deck triggers by serial (round 7 item 4):** a Wake or device
-  trigger's name pattern also matches the serial number. When two decks
-  of one model are connected, the Triggers screen shows their serials.
-  The command gets `{{triggerDeviceSerial}}`.
-- **Surface designer (PRD V2):**
-  - Surfaces have a screen size (phone or tablet, upright or landscape)
-    and free-layout buttons, faders, labels and groups on an 8-point grid
-    (`Engine/SurfaceLayout.swift`).
-  - The layout rules: new items go in a free spot, moves snap and stay on
-    screen, moving a group moves what's inside it, and buttons and faders
-    can't shrink below 44 points. Changing the screen size rescales the
-    layout. A layout can start from a deck.
-  - The designer and lint report problems: a missing command, a target
-    smaller than 44 points, overlaps and items off the screen.
-  - Phones show each designed surface as a tab and scale it to fit.
-    Buttons follow state rules and flash on finish.
-  - Faders run their command with `{{surfaceValue}}` and
-    `{{surfaceValue127}}` and are throttled at both ends. The Mac keeps
-    each fader's position for every phone.
-  - The Mac app has a new **Surfaces** screen with a canvas, a palette of
-    item types, an inspector, drag to move and resize, arrow-key nudges,
-    and **Open on a device**, a QR code for `#surface=ID` that pairs the
-    phone too while a code is showing.
-  - The e2e test covers layout fit, a button press with state rules, a
-    fader drag and the keyboard, the fader position surviving a reload,
-    and the link.
-- **Starter deck icons (comparison item 3):** every key on the 10 starter
-  decks has an SF Symbol. Lint checks `sf:` names in pack decks against
-  `Engine/SFSymbols.swift` and suggests the closest name. Pro Tools
-  starter is now 1.7.1; the Logic and Live starters are 1.1.1.
-- **Microphone permission removed (comparison item 8):** it was listed in
-  Settings and Info.plist for voice commands, which don't exist. Add it
-  back with them.
-- **Phones:** an active key with its own colour now keeps its text
-  colour; the green outline shows it's active.
-- **Site (all 12 comparison fixes except the Help text, which the new
-  tour made true):**
-  - Logic and Live pack cards, generated from the packs, and a Logic and
-    Live FAQ.
-  - A Platforms row; current SoundFlow facts in the Stream Deck, Internet,
-    Team sharing, Ready-made commands, Runs inside Pro Tools and AI rows,
-    with source links.
-  - The surface designer row, "no plan to buy", and Stream Deck + XL.
-  - Anchors on the packs page.
-  - The released call to action now says "on your Stream Deck or phone".
-- **Design:** two new artboards on the Screens canvas, **Surface
-  designer** in the Studio and team row and **Mobile surface** in the
-  mobile row. The other artboards' sidebars don't list Surfaces yet.
-- **Evaluation and comparison:** a subagent re-read about 30 SoundFlow
-  pages (report:
-  `/tmp/claude-0/s/008875650499/scratchpad/round8-compare.md`).
-  - Done from its list: items 1 and 3, item 8's fallback, and the site
-    fixes.
-  - Corrected in `docs/research/soundflow-comparison.md`: the "Free tier"
-    line, which came from the old Avid Edition.
-
-### Checks at the end of the round
-- `swift build` ok, no warnings.
-- `swift test`: 216 tests, 0 failures.
-- 151 pack files lint clean.
-- `docs/actions.md` and `docs/compatibility.md` match.
-- Node: the prelude, SoundFlow compatibility, site, layout (19 pages at
-  390px) and phone surface e2e tests all pass; Surfaces type-checks.
-- Every file under App, Actions/Mac, Triggers/Mac and
-  ScriptAPI/JSRunner.swift passes `swiftc -parse`.
-- No GitHub repository in repo access yet, so nothing was pushed.
-
-### Next round: prioritized build list
-1. **Logic Pro starter 1.2 (M):** about 80 commands, each shortcut from
-   Apple's key-command pages, and a home deck with sub-decks.
-2. **Live DAW state on keys (M):** `Engine/StateWatch.swift` reads ticked
-   menu items such as Loop and Click into state keys that rules can
-   light. The engine and tests can be built here; reading the menus
-   needs a Mac.
-3. **Pro Tools starter 1.8 (M), carried from round 7:**
-   - One open-insert command with presets in place of the 10 scripts.
-   - Commit and Freeze.
-   - Colour by palette.
-   - Automation mode and show only selected tracks, after a Mac check.
-4. **Ableton Live starter 1.2 (M).**
-5. **Stream Deck + dials as two-way MIDI knobs, and the Stream Deck Pedal
-   (S/M).** The Pedal's USB ID needs checking.
-6. **Surfaces, next (S):**
-   - "Surfaces" in the other artboards' sidebars.
-   - Surfaces in pack files (`surfaces/` in a pack) and in the pack
-     preview.
-   - A surface key that opens a deck.
-7. **Voice commands on this Mac (M)**, with the microphone permission
-   back; or leave them out.
-8. **Universal build and real-Mac pass (needs a Mac).**
-
-### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
-- Point `sonicflow.nathanfennel.com` at a static host and publish
-  `Site/dist`, including `/packs/index.json` and `phone-deck.png`.
-- A public GitHub repository, then set `projectURL`.
-- Choose a license, add `LICENSE` and set `license`. Only then does the
-  site say "open source".
-- An Apple Developer ID ($99 a year) to sign and notarize; then set
-  `downloadURL` and `notarized: true`.
-- Build and test on a real Mac first, including a universal build.
-  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
-  been syntax-checked.
-- Before publishing, re-check the SoundFlow comparison rows by eye. This
-  round changed the Platforms, Stream Deck, Internet, Team sharing,
-  Ready-made commands, Runs inside Pro Tools and AI rows.
-
-### Unverified
-- The Surfaces screen in the Mac app: drag, resize, drop a command,
-  arrow keys, the QR popover. Only `swiftc -parse` has checked it.
-- Fader dragging on a real iPhone and iPad (Safari pointer capture,
-  `touch-action: none`).
-- That every starter SF Symbol name draws on macOS 14.
-- Setup's first-command card: the menu paths, and Put it on a deck
-  showing on real hardware.
-- MIDI Learn's mode guess with real encoders and faders.
-- Stream Deck serial matching on two real decks of one model.
-- SoundFlow: which plan includes Stream Deck and your own macros; what
-  Free includes.
-- Every round 7 item still listed as unverified.
-
-## Round 9 — Monday 14 December 2026
-
-Fired at 01:41 UTC. The session's worker restarted partway through, so the
-entry was written at 05:41.
-
-### Done
-- **Keys show app state** (round 8 list, item 2):
-  - Packs declare `stateWatches`, such as `protools.loop` for
-    Options > Loop Playback. While that app is in front, `StateWatcher`
-    reads each ticked menu item about once a second, through a new
-    read-only `Engine.query`, and sets the state key. `Engine.query`
-    refuses actions that change anything.
-  - A watch that fails three times in a row pauses. Troubleshooting lists
-    it under **Key lights**.
-  - Pro Tools starter 1.8.0 lights **Loop on** and **Click off**.
-  - The state rules editor has **Add app state**, and a **Now true** tag on
-    each rule that currently matches. Lint checks watches.
-- **Packs carry surfaces** (item 6):
-  - Export takes surfaces and the commands they use
-    (`pack-export --surface`). The pack review counts them and warns about
-    a missing command.
-  - Pro Tools starter ships a phone tracking surface.
-- **Surface buttons can open a deck or another surface** (`opens`), set
-  under **When pressed** in the designer. Lint and the designer flag a
-  missing target.
-- **Stream Deck Pedal** (0x0086, three keys, no screens; layout from
-  python-elgato-streamdeck), plus a Pro Tools Pedal deck.
-- **Fixed: deck keys landed in the wrong place on Stream Decks.** Found by
-  the comparison subagent reading the code. Key N showed deck slot N, so a
-  4-wide deck on a 5-wide Stream Deck shifted rows. Keys now keep their
-  row and column, and the deck designer names the keys a smaller device
-  leaves off.
-- **Fixed: phone faders shared one send timer**, so moving two at once
-  lost the first one's last value. The e2e test reproduces this: it fails
-  without the fix and passes with it.
-- **Fixed: a flaky e2e check.** Phones now scale a designed surface as
-  soon as it's on the page instead of a frame later.
-- **Logic Pro starter 1.2.0** (item 1):
-  - About 90 more commands, each Apple's U.S.-preset key, from the key
-    command tables in Apple's Logic Pro guide. Sources are in
-    `docs/research/logic-key-commands.md`.
-  - Go to marker, automation mode for all tracks and nudge value are
-    script commands with presets.
-  - Three 5 × 3 decks.
-  - Left out: keys that differ between Apple's 11.2 and 13.0 tables, and
-    one key Apple assigns to two commands.
-- **Design canvas** (version 1797212892-5771):
-  - Surfaces is in every sidebar.
-  - Troubleshooting has a Key lights check.
-  - New **Key state rules** artboard: the Loop key lit, and the Add app
-    state menu.
-- **Website:**
-  - The hero deck mock draws each key's icon.
-  - A second phone picture shows the Pro Tools tracking surface, captured
-    by the e2e test before any run.
-  - The surface designer comparison row says what SoundFlow's has that
-    ours lacks.
-  - Pedal FAQ.
-  - The research doc's stale rows are fixed.
-  - The site build warns when the local pack index is stale; the stale
-    index had been serving Pro Tools 1.2.0 for download.
-  - SoundFlow plan-tier prices were left off: the subagent read them from
-    pricing-page icons and asked for a check by eye first.
-
-### Checks
-- `swift build`: 0 warnings. 230 tests, 0 failures.
-- `lint Packs`: 244 files clean. The compatibility and actions docs match.
-- Surfaces build and check, e2e (10 runs, including 6 with screenshots),
-  prelude, soundflow, site and layout tests (19 pages) all pass.
-- No repository is available, so nothing was pushed.
-
-### Next round: prioritized build list
-From the round 9 comparison report (Surfaces, Logic, onboarding):
-1. **Logic keys that changed between versions (S):** a step that picks a
-   key by Logic's version, for Browser, Smart Controls, track zoom, region
-   loop and Show Flex.
-2. **Open a surface from a command (S/M):** `deck.show` takes a surface.
-   Later, surfaces on the Mac screen.
-3. **More surface items (M):**
-   - A label whose text follows a state key.
-   - An image.
-   - An XY pad.
-   - Layer order.
-4. **Faders (S):** value display formats (dB, %, 0–127) and a relative
-   mode.
-5. **Setup (S):** pair a phone without leaving setup, end with your DAW's
-   deck on it, and a Get started checklist.
-6. **Icon picker and paste (S)** for keys and surface items.
-7. **Two-way MIDI fader bank surface (S/M).**
-8. **Ableton Live starter 1.2 (M)** from Ableton's manual.
-9. **Pro Tools, carried:**
-   - One open-insert command with presets.
-   - Commit and Freeze.
-   - Automation mode, after a Mac check.
-10. **Universal build and real-Mac pass (needs a Mac).**
-
-### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
-- Point `sonicflow.nathanfennel.com` at a static host and publish
-  `Site/dist`: `/packs/index.json`, `phone-deck.png` and
-  `phone-surface.png`. Rebuild `.build/pack-index` first; the site build
-  now warns if it is stale.
-- A public GitHub repository, then set `projectURL`.
-- Choose a license, add `LICENSE` and set `license`.
-- An Apple Developer ID ($99 a year) to sign and notarize; then set
-  `downloadURL` and `notarized: true`.
-- Build and test on a real Mac first, including a universal build.
-- Re-check the SoundFlow comparison rows by eye. Also check the plan
-  tiers before using them: Pro at $12 a month for Stream Deck, phones and
-  your own macros.
-
-### Unverified
-- Whether Accessibility reads a menu item's checkmark without opening the
-  menu (state watches), and how often Pro Tools tolerates the reads.
-- The Pedal on real hardware: its report offset and serial read.
-- The row/column mapping on a real Stream Deck MK.2 and Stream Deck +.
-- Logic 1.2's keys in Logic 11 and 12. Only Apple's 11.2 and 13.0 tables
-  were compared.
-- Whether keypad keys (`num1`, `ctrl+num0`) reach Logic from a Mac with
-  no keypad.
-- Every round 8 item still listed as unverified.
+- AbletonOSC: whether `/live/test` really replies on `/live/test`, and
+  the e2e stand-in follows its README, not a real Live.
+- That Live's tempo range is 20–999.
+- Live's menu titles for the first-command items. They're only offered
+  when found, so a wrong guess means fewer items, not a broken command.
 
 ## Round 13 — Monday 14 December 2026
 
@@ -1712,3 +592,1186 @@ From the round 10 comparison report and round 9's list:
 - The decibel taper only roughly matches any real console. The reading is
   for display only.
 - Every round 9 item still listed as unverified.
+
+## Round 9 — Monday 14 December 2026
+
+Fired at 01:41 UTC. The session's worker restarted partway through, so the
+entry was written at 05:41.
+
+### Done
+- **Keys show app state** (round 8 list, item 2):
+  - Packs declare `stateWatches`, such as `protools.loop` for
+    Options > Loop Playback. While that app is in front, `StateWatcher`
+    reads each ticked menu item about once a second, through a new
+    read-only `Engine.query`, and sets the state key. `Engine.query`
+    refuses actions that change anything.
+  - A watch that fails three times in a row pauses. Troubleshooting lists
+    it under **Key lights**.
+  - Pro Tools starter 1.8.0 lights **Loop on** and **Click off**.
+  - The state rules editor has **Add app state**, and a **Now true** tag on
+    each rule that currently matches. Lint checks watches.
+- **Packs carry surfaces** (item 6):
+  - Export takes surfaces and the commands they use
+    (`pack-export --surface`). The pack review counts them and warns about
+    a missing command.
+  - Pro Tools starter ships a phone tracking surface.
+- **Surface buttons can open a deck or another surface** (`opens`), set
+  under **When pressed** in the designer. Lint and the designer flag a
+  missing target.
+- **Stream Deck Pedal** (0x0086, three keys, no screens; layout from
+  python-elgato-streamdeck), plus a Pro Tools Pedal deck.
+- **Fixed: deck keys landed in the wrong place on Stream Decks.** Found by
+  the comparison subagent reading the code. Key N showed deck slot N, so a
+  4-wide deck on a 5-wide Stream Deck shifted rows. Keys now keep their
+  row and column, and the deck designer names the keys a smaller device
+  leaves off.
+- **Fixed: phone faders shared one send timer**, so moving two at once
+  lost the first one's last value. The e2e test reproduces this: it fails
+  without the fix and passes with it.
+- **Fixed: a flaky e2e check.** Phones now scale a designed surface as
+  soon as it's on the page instead of a frame later.
+- **Logic Pro starter 1.2.0** (item 1):
+  - About 90 more commands, each Apple's U.S.-preset key, from the key
+    command tables in Apple's Logic Pro guide. Sources are in
+    `docs/research/logic-key-commands.md`.
+  - Go to marker, automation mode for all tracks and nudge value are
+    script commands with presets.
+  - Three 5 × 3 decks.
+  - Left out: keys that differ between Apple's 11.2 and 13.0 tables, and
+    one key Apple assigns to two commands.
+- **Design canvas** (version 1797212892-5771):
+  - Surfaces is in every sidebar.
+  - Troubleshooting has a Key lights check.
+  - New **Key state rules** artboard: the Loop key lit, and the Add app
+    state menu.
+- **Website:**
+  - The hero deck mock draws each key's icon.
+  - A second phone picture shows the Pro Tools tracking surface, captured
+    by the e2e test before any run.
+  - The surface designer comparison row says what SoundFlow's has that
+    ours lacks.
+  - Pedal FAQ.
+  - The research doc's stale rows are fixed.
+  - The site build warns when the local pack index is stale; the stale
+    index had been serving Pro Tools 1.2.0 for download.
+  - SoundFlow plan-tier prices were left off: the subagent read them from
+    pricing-page icons and asked for a check by eye first.
+
+### Checks
+- `swift build`: 0 warnings. 230 tests, 0 failures.
+- `lint Packs`: 244 files clean. The compatibility and actions docs match.
+- Surfaces build and check, e2e (10 runs, including 6 with screenshots),
+  prelude, soundflow, site and layout tests (19 pages) all pass.
+- No repository is available, so nothing was pushed.
+
+### Next round: prioritized build list
+From the round 9 comparison report (Surfaces, Logic, onboarding):
+1. **Logic keys that changed between versions (S):** a step that picks a
+   key by Logic's version, for Browser, Smart Controls, track zoom, region
+   loop and Show Flex.
+2. **Open a surface from a command (S/M):** `deck.show` takes a surface.
+   Later, surfaces on the Mac screen.
+3. **More surface items (M):**
+   - A label whose text follows a state key.
+   - An image.
+   - An XY pad.
+   - Layer order.
+4. **Faders (S):** value display formats (dB, %, 0–127) and a relative
+   mode.
+5. **Setup (S):** pair a phone without leaving setup, end with your DAW's
+   deck on it, and a Get started checklist.
+6. **Icon picker and paste (S)** for keys and surface items.
+7. **Two-way MIDI fader bank surface (S/M).**
+8. **Ableton Live starter 1.2 (M)** from Ableton's manual.
+9. **Pro Tools, carried:**
+   - One open-insert command with presets.
+   - Commit and Freeze.
+   - Automation mode, after a Mac check.
+10. **Universal build and real-Mac pass (needs a Mac).**
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`: `/packs/index.json`, `phone-deck.png` and
+  `phone-surface.png`. Rebuild `.build/pack-index` first; the site build
+  now warns if it is stale.
+- A public GitHub repository, then set `projectURL`.
+- Choose a license, add `LICENSE` and set `license`.
+- An Apple Developer ID ($99 a year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`.
+- Build and test on a real Mac first, including a universal build.
+- Re-check the SoundFlow comparison rows by eye. Also check the plan
+  tiers before using them: Pro at $12 a month for Stream Deck, phones and
+  your own macros.
+
+### Unverified
+- Whether Accessibility reads a menu item's checkmark without opening the
+  menu (state watches), and how often Pro Tools tolerates the reads.
+- The Pedal on real hardware: its report offset and serial read.
+- The row/column mapping on a real Stream Deck MK.2 and Stream Deck +.
+- Logic 1.2's keys in Logic 11 and 12. Only Apple's 11.2 and 13.0 tables
+  were compared.
+- Whether keypad keys (`num1`, `ctrl+num0`) reach Logic from a Mac with
+  no keypad.
+- Every round 8 item still listed as unverified.
+
+## Round 8 — Monday 14 December 2026
+
+The 21:41 firing was lost when the worker restarted. This round started
+at 23:41 UTC on 13 December.
+
+### Done
+- **First command in setup (round 7 item 1, comparison item 1):** the
+  tour's last screen has a "Make your own" card.
+  - Pick an app (Finder, or a DAW from setup) and a menu item that only
+    opens a window or folder. **Save and run** saves a two-step macro and
+    runs it (`Engine/FirstCommand.swift`).
+  - **Put it on a deck** puts it on a free key of the app's deck, or a
+    My commands deck, and shows that deck on every connected Stream Deck
+    and phone.
+- **MIDI Learn picks the mode (round 7 item 3):** after Learn it listens
+  to the same CC for 0.8 s. Small repeated steps set Endless encoder and
+  its encoding; a sweep sets Value (`MIDIInput.guessMode`).
+- **Stream Deck triggers by serial (round 7 item 4):** a Wake or device
+  trigger's name pattern also matches the serial number. When two decks
+  of one model are connected, the Triggers screen shows their serials.
+  The command gets `{{triggerDeviceSerial}}`.
+- **Surface designer (PRD V2):**
+  - Surfaces have a screen size (phone or tablet, upright or landscape)
+    and free-layout buttons, faders, labels and groups on an 8-point grid
+    (`Engine/SurfaceLayout.swift`).
+  - The layout rules: new items go in a free spot, moves snap and stay on
+    screen, moving a group moves what's inside it, and buttons and faders
+    can't shrink below 44 points. Changing the screen size rescales the
+    layout. A layout can start from a deck.
+  - The designer and lint report problems: a missing command, a target
+    smaller than 44 points, overlaps and items off the screen.
+  - Phones show each designed surface as a tab and scale it to fit.
+    Buttons follow state rules and flash on finish.
+  - Faders run their command with `{{surfaceValue}}` and
+    `{{surfaceValue127}}` and are throttled at both ends. The Mac keeps
+    each fader's position for every phone.
+  - The Mac app has a new **Surfaces** screen with a canvas, a palette of
+    item types, an inspector, drag to move and resize, arrow-key nudges,
+    and **Open on a device**, a QR code for `#surface=ID` that pairs the
+    phone too while a code is showing.
+  - The e2e test covers layout fit, a button press with state rules, a
+    fader drag and the keyboard, the fader position surviving a reload,
+    and the link.
+- **Starter deck icons (comparison item 3):** every key on the 10 starter
+  decks has an SF Symbol. Lint checks `sf:` names in pack decks against
+  `Engine/SFSymbols.swift` and suggests the closest name. Pro Tools
+  starter is now 1.7.1; the Logic and Live starters are 1.1.1.
+- **Microphone permission removed (comparison item 8):** it was listed in
+  Settings and Info.plist for voice commands, which don't exist. Add it
+  back with them.
+- **Phones:** an active key with its own colour now keeps its text
+  colour; the green outline shows it's active.
+- **Site (all 12 comparison fixes except the Help text, which the new
+  tour made true):**
+  - Logic and Live pack cards, generated from the packs, and a Logic and
+    Live FAQ.
+  - A Platforms row; current SoundFlow facts in the Stream Deck, Internet,
+    Team sharing, Ready-made commands, Runs inside Pro Tools and AI rows,
+    with source links.
+  - The surface designer row, "no plan to buy", and Stream Deck + XL.
+  - Anchors on the packs page.
+  - The released call to action now says "on your Stream Deck or phone".
+- **Design:** two new artboards on the Screens canvas, **Surface
+  designer** in the Studio and team row and **Mobile surface** in the
+  mobile row. The other artboards' sidebars don't list Surfaces yet.
+- **Evaluation and comparison:** a subagent re-read about 30 SoundFlow
+  pages (report:
+  `/tmp/claude-0/s/008875650499/scratchpad/round8-compare.md`).
+  - Done from its list: items 1 and 3, item 8's fallback, and the site
+    fixes.
+  - Corrected in `docs/research/soundflow-comparison.md`: the "Free tier"
+    line, which came from the old Avid Edition.
+
+### Checks at the end of the round
+- `swift build` ok, no warnings.
+- `swift test`: 216 tests, 0 failures.
+- 151 pack files lint clean.
+- `docs/actions.md` and `docs/compatibility.md` match.
+- Node: the prelude, SoundFlow compatibility, site, layout (19 pages at
+  390px) and phone surface e2e tests all pass; Surfaces type-checks.
+- Every file under App, Actions/Mac, Triggers/Mac and
+  ScriptAPI/JSRunner.swift passes `swiftc -parse`.
+- No GitHub repository in repo access yet, so nothing was pushed.
+
+### Next round: prioritized build list
+1. **Logic Pro starter 1.2 (M):** about 80 commands, each shortcut from
+   Apple's key-command pages, and a home deck with sub-decks.
+2. **Live DAW state on keys (M):** `Engine/StateWatch.swift` reads ticked
+   menu items such as Loop and Click into state keys that rules can
+   light. The engine and tests can be built here; reading the menus
+   needs a Mac.
+3. **Pro Tools starter 1.8 (M), carried from round 7:**
+   - One open-insert command with presets in place of the 10 scripts.
+   - Commit and Freeze.
+   - Colour by palette.
+   - Automation mode and show only selected tracks, after a Mac check.
+4. **Ableton Live starter 1.2 (M).**
+5. **Stream Deck + dials as two-way MIDI knobs, and the Stream Deck Pedal
+   (S/M).** The Pedal's USB ID needs checking.
+6. **Surfaces, next (S):**
+   - "Surfaces" in the other artboards' sidebars.
+   - Surfaces in pack files (`surfaces/` in a pack) and in the pack
+     preview.
+   - A surface key that opens a deck.
+7. **Voice commands on this Mac (M)**, with the microphone permission
+   back; or leave them out.
+8. **Universal build and real-Mac pass (needs a Mac).**
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`, including `/packs/index.json` and `phone-deck.png`.
+- A public GitHub repository, then set `projectURL`.
+- Choose a license, add `LICENSE` and set `license`. Only then does the
+  site say "open source".
+- An Apple Developer ID ($99 a year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`.
+- Build and test on a real Mac first, including a universal build.
+  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
+  been syntax-checked.
+- Before publishing, re-check the SoundFlow comparison rows by eye. This
+  round changed the Platforms, Stream Deck, Internet, Team sharing,
+  Ready-made commands, Runs inside Pro Tools and AI rows.
+
+### Unverified
+- The Surfaces screen in the Mac app: drag, resize, drop a command,
+  arrow keys, the QR popover. Only `swiftc -parse` has checked it.
+- Fader dragging on a real iPhone and iPad (Safari pointer capture,
+  `touch-action: none`).
+- That every starter SF Symbol name draws on macOS 14.
+- Setup's first-command card: the menu paths, and Put it on a deck
+  showing on real hardware.
+- MIDI Learn's mode guess with real encoders and faders.
+- Stream Deck serial matching on two real decks of one model.
+- SoundFlow: which plan includes Stream Deck and your own macros; what
+  Free includes.
+- Every round 7 item still listed as unverified.
+
+## Round 7 — Sunday 13 December 2026
+
+### Done
+- **Script autocomplete (round 6 item 1):** a tested completion index read
+  from `ScriptAPI/types/automation.d.ts` (`Engine/ScriptCompletion.swift`).
+  The editor (an NSTextView wrapper) suggests after a dot or on Esc, lists
+  the command's inputs after `input.`, and shows the signature and
+  description under the script.
+- **Script call check (comparison item 7):** `Engine/ScriptCheck.swift`
+  finds methods the API doesn't have (with "Did you mean"), unknown
+  `action("…")` names, and near misses of the command's inputs. Other
+  `input` names are left alone, since per-Mac variables live there too.
+  `sonicflow-cli lint` and the editor's **Check** run it.
+- **Pro Tools starter 1.6.0 and 1.7.0 (round 6 item 2 partly, comparison
+  item 8):**
+  - Bypass insert 1–10 and Go to memory location, each one command with
+    presets; Invert through AudioSuite.
+  - Edit modes, edit tools, track taller and shorter, and next and
+    previous track view, with a Tools deck. Every shortcut is from Avid's
+    Pro Tools Shortcuts guide 2025.10, with page numbers in
+    `docs/research/daw-shortcuts.md`. The guide has no shortcut for
+    automation modes or showing only the selected tracks, so those weren't
+    built.
+- **Show deck on phones and choices on the Stream Deck (round 6 item 3):**
+  `deck.show` also switches connected phones. `choose(…, { onStreamDeck:
+  true })` and the Choose step's option put choices on a Stream Deck's
+  keys, with page keys and Cancel (`Engine/HardwareChooser.swift`); with
+  no Stream Deck it asks on screen.
+- **Copy as script (round 6 item 4)** from a step's context menu.
+- **Keyboard map (round 6 item 5):** marks keys from pack shortcut sets,
+  and outlines an app or window shortcut that takes over a wider one
+  differently from a real clash.
+- **Pack tags (comparison item 3):** `tags` in pack.json and indexes, tag
+  filters and tag search in Browse packs, lint checks, and tags on the
+  site's packs page. The starter packs are tagged.
+- **Wake and device triggers (comparison item 6):** a **Wake or device**
+  trigger for this Mac waking, or a Stream Deck, MIDI device or phone
+  connecting or disconnecting, by name pattern. It passes
+  `{{triggerDevice}}`. Devices already there at launch don't count.
+- **MIDI modes (comparison item 2):** Press, Release (for hold-to-talk),
+  Value (`{{midiValue}}`, `{{midiValue01}}`) and Endless encoder, which
+  decodes three encodings into `{{dialSteps}}`/`{{dialDelta}}` and can
+  run a separate command for left turns. Within the debounce window, fader
+  moves and encoder turns are combined (last value, summed turns) instead
+  of dropped. Not done: Learn guessing the encoder mode from a burst.
+- **Pack update preview (comparison item 1):** `Engine/PackDiff.swift`
+  compares the installed pack with the new one: commands and decks added,
+  changed, renamed and removed; new permissions and label fixes; the
+  pack's `changes` notes since your version. It also lists your triggers,
+  deck keys, dials and presets that point at a removed command. The pack
+  review shows it, Browse packs shows the new version's notes next to
+  Update, the site shows them, and `sonicflow-cli pack-diff` prints it.
+  Lint wants a `changes` entry for the current version once a pack has
+  any.
+- **Phone keys (comparison item 5):** SF Symbol icons (drawn on the Mac
+  and used as a mask in the key's text colour) and image icons from inside
+  the library are sent with the snapshot as data URLs. Paths outside the
+  library are refused. A failed command's key gets a red outline. Icons
+  sit above the label. The e2e test covers an image icon, the symbol
+  fallback glyph, refused paths and the failed outline.
+- **Check my DAW:** reminds you to turn on Pro Tools' tool tips and warns
+  when "Displays have separate Spaces" is on with more than one display.
+  Known issues covers these, plus automatic time and Stream Deck power,
+  hubs and KVMs.
+- **Site:** "button decks" wording, a how-it-works strip, a DAW settings
+  FAQ, and "shortcuts and MIDI stay on each Mac". The comparison table
+  gains a Triggers row, plus SoundFlow's paid store and Pro-only tablet
+  app. Pro Tools pack copy and the Triggers row are updated for this
+  round.
+- **Fixed:**
+  - Lint treated deck files as commands, so it never checked them. It now
+    reads each deck and checks that keys fit the grid and don't share a
+    position.
+  - Hand-written decks that left out `stateRules` failed to load and were
+    dropped without a message; now they load.
+- **Evaluation and comparison:** a comparison subagent re-read SoundFlow's
+  pages and produced an 8-item build list and site fixes. Every build item
+  and site fix is done above, except the automation-mode and
+  show-selected parts of item 8.
+
+### Checks at the end of the round
+- `swift build` ok, no warnings.
+- `swift test`: 199 tests, 0 failures.
+- 151 pack files lint clean.
+- `docs/actions.md` and `docs/compatibility.md` match.
+- Node: the prelude, SoundFlow compatibility, site, layout (19 pages at
+  390px) and phone surface e2e tests all pass; Surfaces type-checks.
+- Every file under App, Actions/Mac, Triggers/Mac and
+  ScriptAPI/JSRunner.swift passes `swiftc -parse`.
+- No GitHub repository in repo access yet, so nothing was pushed.
+
+### Next round: prioritized build list
+1. **A first-command walkthrough in the tour (S).** Build and run a
+   two-step macro during setup.
+2. **Pro Tools pack, the rest (M):**
+   - Fold the 10 open-insert scripts into one command with an `insert`
+     input. The new update preview will list affected triggers and keys;
+     keep the old IDs as presets if commands can be aliased.
+   - Commit and Freeze; colour selected tracks by palette index.
+   - Automation mode and show-only-selected, through the Edit window's
+     controls. Check them on a Mac first.
+3. **MIDI Learn picks the mode (S):** guess Endless encoder from 1/127 or
+   63/65 bursts and Value from a sweep; show the incoming values while
+   learning.
+4. **Stream Deck triggers by serial (S)** as well as model name, so two
+   identical decks can be told apart.
+5. **Run a fresh SoundFlow comparison (subagent)** against this round's
+   features, and re-check the comparison rows.
+6. **Universal build and real-Mac pass (needs a Mac):** the NSTextView
+   completion, the Stream Deck chooser, symbol PNGs, wake notifications.
+7. **More Stream Deck models (needs hardware)**, live DAW state on keys,
+   surface designer, macro recorder.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`, including `/packs/index.json` and `phone-deck.png`.
+- A public GitHub repository, then set `projectURL`.
+- Choose a license, add `LICENSE` and set `license`. Only then does the
+  site say "open source".
+- An Apple Developer ID ($99 a year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`.
+- Build and test on a real Mac first, including a universal build.
+  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
+  been syntax-checked.
+- Before publishing, re-check the SoundFlow comparison rows by eye (store,
+  tablet app, triggers and Stream Deck plan rows especially).
+
+### Unverified
+- Pro Tools: insert bypass by Cmd-clicking "Insert Assignment X"; the
+  memory-location keypad sequence; AudioSuite Invert under "Other"; the
+  Option+number and Command+number keys from Avid's guide working through
+  synthetic key events; Control-Up/Down after Mission Control's keys are
+  turned off.
+- The NSTextView completion popup and hint line.
+- The Stream Deck chooser and wake and device events on real hardware.
+- Show deck on phones from a real Mac.
+- SF Symbol PNGs drawn by `ButtonRenderer.symbolPNG` and the CSS mask on
+  iOS Safari.
+- The meaning of the `com.apple.spaces` `spans-displays` default.
+- Every round 6 item still listed as unverified.
+
+## Round 6 — Sunday 13 December 2026
+
+### Done
+- **UI inspector (round 5 item 1):**
+  - Opens from Run > UI Inspector (Option-Cmd-I), the menu bar, Library >
+    New and a failed run.
+  - Lists the controls around the one under the pointer. Holding Option
+    freezes it; pointing at SonicFlow pauses it.
+  - Copies a step or a script line from a tested snippet generator
+    (`Engine/InspectorSnippet.swift`).
+  - Pick on screen and the inspector scope a control in a Pro Tools track
+    header to that track, and save Edit and Mix windows as `Edit: *` and
+    `Mix: *`.
+  - Troubleshooting's **Open the step** opens the command with the failed
+    step selected.
+- **Check my DAW (round 5 item 2):** setup's last step checks:
+  - whether the DAW is open, and its version;
+  - whether its menus are English;
+  - a dry run of its commands, summed up as found, partly checked and
+    missing.
+  - The logic is in a tested `Engine/SetupCheck.swift`. Nothing is clicked.
+- **Add to deck and shortcuts from the library (round 5 item 3):**
+  - A command's Test menu puts it on a deck's first free key, or gives it
+    a shortcut, warning about clashes.
+  - Shortcuts show under the name and in the palette.
+- **Copy report (round 5 item 4):** a run as Markdown for a bug report, the
+  command's steps only if chosen. `sonicflow-cli report` prints the last
+  failed run.
+- **Compatibility table (round 5 item 6):** generated from the packs into
+  Help and the site. `sonicflow-cli compatibility` prints it, and CI checks
+  it's current.
+- **Stream Deck (comparison items 1 and 2):**
+  - Sub-decks get a **Back** key: one you labelled Back, else the first
+    free key, else the last key.
+  - Key icons (SF Symbols, emoji, images) are drawn on the hardware.
+- **Your own presets on pack and team commands (comparison item 3):**
+  - Kept in `personal/my-presets.json`, merged on load, so pack updates
+    and team syncs leave them alone.
+  - Locked commands' Inputs tab shows the command's presets read-only and
+    **My presets** to edit.
+- **Show deck (comparison item 6, partly):**
+  - A `deck.show` step and `showDeck()` in scripts put a deck on every
+    Stream Deck or the one named.
+  - The step editor picks decks and connected Stream Decks from lists.
+  - Not done: phones, a chooser of options on the Stream Deck, and
+    SoundFlow's `sf.decks…show`.
+- **Keyboard map and Pause shortcuts (comparison item 7):**
+  - Triggers > **Keyboard map** draws shortcuts on a Mac keyboard by
+    modifier set, for every app or one. Keys used twice are outlined in
+    red; clicking a key opens its trigger. The logic is in a tested
+    `Engine/KeyboardMap.swift`.
+  - Ctrl-Option-Cmd-P (or Run > Pause Keyboard Shortcuts) lets keys reach
+    the DAW. MIDI, OSC, Stream Deck, panic and palette keep working. The
+    menu bar icon and menu show it; quitting turns shortcuts back on.
+- **Macro to script (comparison item 8):** **Make a script copy** in a
+  macro's Test menu, and `sonicflow-cli to-script`. Common steps become
+  readable lines; others become `action("name", {...})` with every setting
+  kept.
+- **Script editor (round 5 item 5, partly):** an **Insert** menu of common
+  lines and a line that clicks the control under the pointer; a console
+  with the last run's steps, `log()` lines and error; **Stop** while it
+  runs. Not done: autocomplete.
+- **Pro Tools starter 1.4.0 and 1.5.0 (round 5 items 7 and 8, comparison
+  item 5, partly):**
+  - Insert EQ3 and Insert Dyn3 put the plug-in on the first free insert,
+    A to E, mono then stereo.
+  - A `fixes.json` spells the plug-in menus "plug-in" before 2024.10.
+  - Clip gain up and down, also a Stream Deck + dial in place of Undo.
+  - Reverse clip and Normalize clip through AudioSuite.
+  - Pop-up paths work on plain buttons that open a menu.
+- **SoundFlow layer:** `trackScrollToView` uses Track > Scroll to Track
+  and types the track's name.
+- **Site (comparison site fixes 1–10, 12, 13):**
+  - The hero shows the Pro Tools pack's real Mixing deck with a caption,
+    and a second button to check a SoundFlow script.
+  - Packs is in the header nav, and a Pro Tools pack strip says what's in
+    it.
+  - The phone section uses a real screenshot from the e2e test
+    (`SCALE=2 SCREENSHOTS=dir node Tests/Surface/e2e.js`).
+  - There's an overnight-jobs card.
+  - The comparison has presets and touch-surface rows, and names the
+    SoundFlow pages it was checked against.
+- **Evaluation and comparison:** a comparison subagent re-read SoundFlow's
+  pages and produced an 8-item build list and 13 site fixes. Its build
+  items 1–4 and 6–8 are done or partly done above.
+- **Fixed:**
+  - Two duplicate cases in the step describer.
+  - An unused-result warning in a test.
+
+### Checks at the end of the round
+- `swift build` ok, no warnings.
+- `swift test`: 169 tests, 0 failures.
+- 132 pack files lint clean.
+- `docs/actions.md` and `docs/compatibility.md` match.
+- Node: the prelude, SoundFlow compatibility, site, layout (19 pages at
+  390px) and phone surface e2e tests all pass.
+- Every file under App, Actions/Mac, Triggers/Mac and ScriptAPI passes
+  `swiftc -parse`.
+
+### Next round: prioritized build list
+1. **Script autocomplete (M).** A tested completion index from
+   `ScriptAPI/types/automation.d.ts`, offered as you type, plus the
+   command's inputs.
+2. **Pro Tools pack, rest of comparison item 5 (L):**
+   - Memory locations 1–9 as one command with presets.
+   - Insert bypass by number. Fold the 10 open-insert scripts into one
+     command with an `insert` input, keeping the old IDs as presets.
+   - Commit and Freeze.
+   - Colour selected tracks by palette index.
+   - More AudioSuite presets.
+3. **Show deck on phones, and choices on the Stream Deck (M).** `deck.show`
+   on surfaces. `input.choose` can show its options on a Stream Deck with
+   paging. Map SoundFlow's `sf.decks…show`.
+4. **Copy a step as script (S)** from the step list, using
+   `MacroToScript`.
+5. **Keyboard map: mark pack-set keys (S),** and say which trigger wins
+   when an app trigger overrides a global one.
+6. **A first-command walkthrough in the tour (S).**
+   Build and run a two-step macro during setup.
+7. **Universal build (S, needs a Mac)**, then the Apple silicon and Intel
+   claim.
+8. **More Stream Deck models (S, needs hardware)**, live DAW state on keys,
+   surface designer, macro recorder.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`, including `/packs/index.json` and `phone-deck.png`.
+- A public GitHub repository, then set `projectURL`.
+- Choose a license, add `LICENSE` and set `license`. Only then does the
+  site say "open source".
+- An Apple Developer ID ($99 a year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`.
+- Build and test on a real Mac first, including a universal build.
+  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
+  been syntax-checked.
+- Before publishing, re-check the SoundFlow comparison rows by eye. The
+  table now lists the pages and date it was checked against. Which plan
+  includes Stream Deck is still unconfirmed, and the table says to see
+  their plans.
+
+### Unverified
+- The inspector's Option-freeze, and pausing on SonicFlow's own windows by
+  process ID.
+- The DAW check's English menu titles (Pro Tools: Track, Clip, Event;
+  Logic: Track, Navigate, Mix; Live: Create, Options).
+- Pro Tools plug-in menu paths and names ("plugin" / "plug-in", "EQ3
+  7-Band (mono)"), and the mono-then-stereo fallback.
+- Setting a value through a plain button that opens a menu.
+- Ctrl-Shift-Up and Down for clip gain; the AudioSuite menu categories
+  ("Other" for Reverse and Normalize) and the **Render** button label.
+- Track > Scroll to Track accepting a typed name, and the 250 ms wait
+  before typing.
+- Icon drawing on Stream Deck keys, and Back key placement on hardware.
+- That Elgato's app bundle ID is `com.elgato.StreamDeck`.
+- That the keyboard tap sees Ctrl-Option-Cmd-P while shortcuts are paused,
+  and passes other keys through.
+- Show deck from a command while the same Stream Deck is mid-press.
+- As before: every Pro Tools, Logic and Live title and shortcut.
+
+## Round 5 — Sunday 13 December 2026
+
+### Done
+- **An app's default deck (round 4 item 2):** tick **App's default deck**
+  on one of an app's decks with no window name, and it's the one shown
+  when the app comes forward. Each starter pack marks its first deck.
+- **Pro Tools helpers (round 4 item 5, partly):**
+  - New **Wait > No dialogs** step (`wait.noDialog`). It waits until the
+    app has no modal window, dialog or sheet open.
+  - SoundFlow scripts' `waitForNoModals` and `trackDeselectAll` now run.
+    `trackDeselectAll` Option-clicks the first selected track's name.
+  - `trackScrollToView` is still missing: Pro Tools' Scroll to Track
+    dialog wants a track number, and hidden tracks make that unreliable.
+- **"Will my SoundFlow script run?" page (round 4 item 7):**
+  - `check.html` on the site checks a pasted script in the browser.
+  - It reads its rules from `Engine/SoundFlowScript.swift` at build time,
+    so it can't drift from the app's import check.
+  - A site test runs the page's checker, and its answers matched the CLI's
+    `import-soundflow` on a sample.
+  - Linked from the home page's Switching section and the footer.
+- **Stream Deck setup (round 4 item 3, audit item 5):**
+  - SonicFlow notices when Elgato's app is open and offers to quit it,
+    with a note on Login Items. This shows on Connections, Settings and
+    during setup.
+  - Each device gets:
+    - a name (numbered by model when unnamed);
+    - **Identify**, which flashes it;
+    - its own brightness;
+    - a deck it **Starts on**.
+  - All four are kept per Mac by serial number. Before, brightness reset at
+    launch, applied to every device at once, and the chosen deck was lost
+    on restart.
+- **Failures show where you're looking (audit item 2):**
+  - After a real run fails, the floating indicator stays up for 8 seconds
+    over the DAW, with **Run again** and **Show log**.
+  - The command's keys turn red on Stream Deck and phones for the same 8
+    seconds. The engine sets `command.<id>.failed`, which overrides a key's
+    own rules, and the next run clears it.
+- **Docs:** new **Requirements and known issues** article:
+  - macOS 14 and English DAW menus;
+  - each permission;
+  - a stale Accessibility permission after a rebuild, with the `tccutil`
+    fix;
+  - Elgato's app holding the Stream Deck;
+  - renamed menu items.
+  - Pro Tools tool tips and Spaces are listed as not known yet.
+  - It appears in Help and the site's docs, and Troubleshooting links to it.
+- **Site wording (from the audit; SoundFlow's pages re-read this round):**
+  - The Internet and Price rows match SoundFlow's current pages: online
+    when opened, read-only offline mode, the Facility edition offline;
+    the free plan's 1,700+ Pro Tools commands in Pro Tools 2025.10+;
+    $10–$20 a month plus VAT; 30-day trial.
+  - "Follow progress" is now "Read the changelog".
+  - The track-helper claim now names what's covered.
+  - Screenshots are said to need Screen Recording.
+- **Evaluation and comparison:**
+  - An audit subagent checked the PRD and Screens design against the code
+    and compared SoundFlow's first-week experience. Its report is in
+    `docs/research/round5-audit.md`; its build list is folded in below.
+  - The largest PRD gaps it found are still open:
+    - The UI inspector window is never opened.
+    - The script editor has no autocomplete, console or Run/Stop.
+- **Fixed:** a pack-index test assumed the Logic pack was at 1.0.0.
+
+### Checks at the end of the round
+- `swift build` ok, no warnings.
+- `swift test`: 151 tests, 0 failures.
+- 125 pack files lint clean; `docs/actions.md` matches the catalog.
+- Node: the prelude, SoundFlow compatibility, site, layout (18 pages at
+  390px) and phone surface e2e tests all pass.
+- Every file under App, Actions/Mac, Triggers/Mac and ScriptAPI passes
+  `swiftc -parse`.
+
+### Next round: prioritized build list
+1. **Wire up the UI inspector (M).** Open it from Library, the menu bar
+   and the palette. Freeze on a hotkey and ignore SonicFlow's own windows.
+   Show the ancestor path, and infer `within` from a track header. Add
+   "Copy as script" through a tested snippet generator. "Open in
+   inspector" should select the failed step.
+2. **"Check my Pro Tools" step and a real tour (M).** Detect Pro Tools and
+   its version, check that the menu bar is English, dry-run the pack and
+   sum up what was found, then build and run a two-step macro. Logic goes
+   in a tested `Engine/SetupCheck.swift`.
+3. **Add to deck and shortcuts from the library (S).**
+   `Deck.firstFreePosition` and `Library.triggers(for:)` with tests. Add
+   "Add to deck…" and "Add shortcut…" in the command detail, and shortcuts
+   in the palette.
+4. **"Get help with this run" (S).** A tested `RunReport.markdown` with
+   steps, timings, failure, label fixes and versions; the script source is
+   opt-in. Copy it from a failed run, or with a CLI `report`.
+5. **Script editor V1 (M).** Console with the last run's log, Run/Stop,
+   and autocomplete from `ScriptAPI/types/automation.d.ts` through a
+   tested completion index.
+6. **Compatibility table (S).** Generate it from the packs' app,
+   `requires`, fixes ranges and "run on a real DAW: not yet". Link it from
+   Help and the site.
+7. **Pro Tools 2024.10 label fixes (S).** The Plug-in/Plugin rename and
+   the input monitor title, as a `fixes.json`.
+8. **Bigger Pro Tools library (L).** Memory locations 1–9, playlists,
+   named track presets, clip gain.
+9. **Universal build (S, needs a Mac)**, then the Apple silicon and Intel
+   claim.
+10. **More Stream Deck models (S, needs hardware)**, live DAW state on
+    keys, surface designer, macro recorder.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`, including `/packs/index.json`.
+- A public GitHub repository, then set `projectURL`.
+- Choose a license, add `LICENSE` and set `license`. Only then does the
+  site say "open source".
+- An Apple Developer ID ($99 a year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`.
+- Build and test on a real Mac first, including a universal build.
+  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
+  been syntax-checked.
+- Before publishing, re-check the SoundFlow comparison rows by eye. This
+  round checked prices and offline mode against SoundFlow's pages. Which
+  plan includes Stream Deck and your own scripts is still unconfirmed, and
+  the table says to see their plans.
+
+### Unverified
+- `wait.noDialog` relies on Pro Tools marking its dialogs `AXModal`, the
+  dialog subroles, or sheets.
+- That Option-clicking a selected track name deselects all tracks.
+- That Elgato's app bundle ID is `com.elgato.StreamDeck`, and that quitting
+  it frees the devices without unplugging.
+- **Identify** changes brightness quickly; untested on hardware.
+- **Show log** brings SonicFlow forward, but if the main window was closed
+  it may not reopen it.
+- The `tccutil` fix and the stale-permission diagnosis are standard macOS
+  behaviour, not tried with this app.
+- As before: every Pro Tools, Logic and Live title and shortcut.
+
+## Round 4 — Sunday 13 December 2026
+
+Started at 13:56 UTC, from the 13:41 scheduled start; round 3 was still
+finishing. No GitHub repository showed up in repo access, so everything is
+committed locally.
+
+### Done
+- **Pro Tools track helpers (build list item 1):**
+  - Targets gain `within`, which searches only inside a control whose label
+    matches, such as `Lead Vox - * Track`. The search rule sits in a portable
+    `TreeSearch` with tests; the Mac finder uses it.
+  - `ui.click` can click with the pointer while holding keys (`modifiers`),
+    at a point measured from the top-left corner (`offsetX`/`offsetY`).
+    The research notes say Pro Tools ignores held keys on a plain press, and
+    that pressing a track name opens Rename.
+  - In SoundFlow scripts:
+    - Track helpers: `visibleTrackNames`, `trackNames` (visible tracks only),
+      `selectedTrackNames`, `selectedTrack`, `selectedTrackHeaders`,
+      `selectedTrackCount`, `trackGetByName`, `trackSelectByName`,
+      `trackSetMuteByName`, `trackSetSoloByName`.
+    - On a track: `trackSelect`, `titleButton`, `muteButton`, `soloButton`,
+      `isMuted`, `isSoloed`.
+    - Names come from the Edit window's track headers. Selection comes from
+      Track List rows titled "Selected. …".
+    - `mouseClickElement` now passes `isShift`/`isCommand`/… and
+      `relativePosition`.
+  - **The comparison's most urgent finding is fixed.** A control's own
+    collections now search inside it. Before, `track.buttons…Solo` could
+    press Solo on the wrong track. Looking inside a control found without a
+    title, or inside the second or later item of `allItems`, now stops with
+    advice instead of searching the whole window, and the import flags those
+    lines.
+- **Pro Tools starter 1.2.0:**
+  - Open insert 1 to 10 opens a plug-in on the selected track, with an
+    Inserts deck. These are the pack's first script commands; the generator
+    now writes `.js` commands.
+- **Shortcut sets in packs (comparison item 3):**
+  - `pack.json` gains `shortcuts`. Triggers > Shortcuts from packs turns a
+    set on as ordinary triggers, skipping keys already used there, and off
+    again.
+  - The Pro Tools set maps 1 to 0 to Open insert 1 to 10 in the Edit
+    window, like SoundFlow's defaults.
+  - Lint checks that each shortcut parses and names a command in its pack.
+    Lint also says "1 problem" now, not "1 problems".
+- **Design iteration:**
+  - Decks can follow the focused window, so Pro Tools' Edit and Mix windows
+    can have different decks. Dialogs don't flip the deck, and the rule is
+    tested (`Deck.forContext`).
+  - Commands can now be dragged from a list onto deck keys. The migration
+    guide already said you could; before this, a drop only swapped keys.
+- **Marketing page:**
+  - Dropped "Apple silicon and Intel": `scripts/build-app.sh` makes a
+    single-architecture build.
+  - Source row: "To be published at release; license not chosen yet".
+  - The Stream Deck FAQ says it's untested on hardware and that there's no
+    Pedal, Neo or Studio support.
+  - Script claims say "built to run unchanged; not yet tried on a Mac", and
+    the track-helper wording is updated.
+  - SoundFlow's per-plan rows point at its plans instead of guessing.
+  - The packs page says what will ship and lists every command in each
+    pack.
+  - The shortcuts doc gets a real description.
+  - New site tests cover each of these.
+- **Comparison (task 5):** a subagent compared the build with soundflow.org
+  (home, pricing, docs, Stream Deck setup, system requirements, store,
+  keyboard triggers, pinning). Its build list is folded in below.
+- **Checks at the end of the round:**
+  - `swift build` ok; `swift test` 148 tests, 0 failures. The test host's
+    lock warnings are fixed, so test builds are warning-free.
+  - 125 pack files lint clean, and `docs/actions.md` matches the catalog.
+  - Node: the script prelude and SoundFlow compatibility tests pass. They
+    include the track helpers, scoped lookups and the pack's own insert
+    script.
+  - The site, site layout (16 pages at 390px) and surface e2e tests pass.
+    The e2e now expects the Inserts deck tab.
+  - Every file under App, Actions/Mac, Triggers/Mac and ScriptAPI passes
+    `swiftc -parse`.
+
+### Next round: prioritized build list
+1. **"Check my Pro Tools" setup step (M).** Replace the Finder test.
+   Detect Pro Tools and its version, warn if its menus aren't English (as
+   SoundFlow also requires), dry-run the pack and show what was and wasn't
+   found, then run one harmless command.
+2. **Plain-deck choice per app (S).** When an app has several decks with
+   no window name, the one shown follows name order (Pro Tools: Delivery).
+   Let one deck be marked as the app's default, and make Tracking the
+   default in the Pro Tools pack.
+3. **Stream Deck setup like SoundFlow's (S).** Offer to quit Elgato's app,
+   with a note on login items. Name each device so you can tell them apart,
+   and set brightness.
+4. **Pro Tools 2024.10 label fixes (S).** The Plug-in/Plugin rename and the
+   input monitor title. Inserts by plug-in name now have a way in through
+   `within`.
+5. **More Pro Tools helpers (M).** `trackDeselectAll`, `trackScrollToView`,
+   `waitForNoModals` (27 forum topics), memory locations.
+6. **Bigger Pro Tools library (L).** It's 57 commands against SoundFlow's
+   1,700+. Next: memory locations 1–9, named track-creation presets, clip
+   gain, AudioSuite, playlists.
+7. **"Will my SoundFlow script run?" checker on the site (S/M).** Export
+   the import report's rules as JSON at build time and check pasted scripts
+   in the browser, with nothing uploaded.
+8. **Universal build (S, needs a Mac).** Build for both architectures in
+   `scripts/build-app.sh`, then put the Apple silicon and Intel claim back.
+9. **More Stream Deck models (S, needs hardware).** Pedal, Mini mk2, Neo.
+   Use USB IDs from a reliable source, not guesses.
+10. **Live DAW state on keys (L)**, surface designer, macro recorder.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`, which includes `/packs/index.json` when CI builds it.
+- A public GitHub repository; then set `projectURL`.
+- Choose a license and add `LICENSE`; set `license`. Only then does the
+  site say "open source".
+- An Apple Developer ID ($99/year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`.
+- Build and test on a real Mac first, including a universal build.
+  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
+  been syntax-checked.
+- Before publishing, re-check the SoundFlow comparison rows on soundflow.org
+  by eye. Which plan includes Stream Deck and own scripts couldn't be
+  confirmed from page text.
+
+### Unverified
+- All the new Pro Tools titles are untested in Pro Tools. They come from
+  forum scripts (`docs/research/pro-tools-ax.md`):
+  - track headers `<name> - <Type> Track `;
+  - the Track List rows "Selected. …";
+  - "Insert Assignment A"–"J";
+  - "on state" for Mute and Solo.
+- Whether a pointer click with held keys reaches Pro Tools as the research
+  says.
+- The one-second focused-window poll's cost on the main thread. It uses a
+  0.25 s Accessibility timeout.
+- As before: round 3's Bounce and New Tracks fields, the Ableton bundle ID,
+  Logic's menu titles, and every Pro Tools shortcut.
+
+## Round 3 — Sunday 13 December 2026
+
+Started 11:41 UTC. A usage limit paused the round around 12:30 UTC; it resumed
+after the limit reset. No GitHub repository showed up in repo access, so
+everything is committed locally.
+
+### Done
+- **Pop-up submenu paths and `ui.list` (build list item 1, part):**
+  - `ui.setValue` on a pop-up takes a list of names and walks submenus, so
+    Pro Tools send, output and plug-in menus can be reached.
+  - `ui.list` returns every matching control.
+  - In SoundFlow scripts, `allItems` on controls and `popupMenuSelect` with
+    a multi-level `menuPath` now work.
+  - Label fixes apply to each name in a pop-up path, but never to typed text.
+- **Community pack indexes (item 5):**
+  - Library > New > Browse packs reads an `index.json` from any HTTPS
+    address (or a local file), searches it, downloads a pack, checks its
+    SHA-256 and opens the usual pack review. Get becomes Update for newer
+    versions.
+  - `sonicflow-cli pack-index` writes an index and the pack files;
+    `packs` and `pack-get` search and install from the command line.
+  - CI builds the index of the starter packs into the website at
+    `/packs/index.json`, and the packs page links each download.
+  - Fixed: adding a preference field no longer reset everyone's saved
+    preferences (saved JSON is now merged over the defaults).
+- **Evaluation and design iteration.** A reviewer subagent compared the build
+  with the PRD, the Screens design and SoundFlow. Its top findings were fixed
+  this round:
+  - **The website's claims now match the build.**
+    - Pre-release pages say "pre-release" and link progress rather than
+      a build guide.
+    - No "open source" claim appears until a repository and license exist;
+      a test checks every page for it.
+    - The comparison table gained Release and Pro Tools SDK rows, and
+      corrected the SoundFlow offline, Stream Deck and library-size rows.
+      Those rows were checked against soundflow.org by a fetch agent.
+    - Pack counts come from the packs.
+    - Doc summaries skip tables.
+    - The privacy page mentions Browse packs.
+  - **Dry runs are truthful.** A dry run doesn't click, so a dialog a step
+    would open never opens. Waits after a previewed change are skipped and
+    "not on screen" failures become **Not checked**, with the reason shown
+    in the editor and the CLI. The library update check no longer reports 11
+    Pro Tools commands as broken for this reason. Mac-only conditions that
+    can't be checked on the machine are taken as true in a dry run.
+  - **Pro Tools starter 1.1.0: commands do what their names say.**
+    - Loop on and Click off read the menu tick first.
+    - New vocal track names the track in the dialog.
+    - Print stems bounces each stem bus and waits for each bounce.
+    - Alt versions walks you through each version.
+    - Route to bus and Add send use the bus submenu, and say they act on the
+      first track shown.
+    - Send to RX explains that the menu path depends on the RX version.
+    - "Stop all" (it pressed Space) is now Play or stop, and "Color tracks"
+      (it clicked a button that doesn't exist) is now Color palette.
+  - **Setup screens.**
+    - The DAW question comes before the design question.
+    - No pack is preselected except studio utilities.
+    - A DAW note covers English menus and untested commands.
+    - The Batch bounce chip, which only installed the Pro Tools pack, became
+      "Bring my SoundFlow scripts".
+    - The name is optional.
+    - A warning appears before continuing without Accessibility.
+    - An Elgato-app hint appears when no Stream Deck is found.
+    - Fixed: the AppleScript import picked during setup never opened.
+  - **Migration guide** for SoundFlow users: Convert to Script, runCommand
+    IDs (the import now flags them), templates to presets, and what doesn't
+    come across.
+- **Marketing page:**
+  - The honesty pass above.
+  - Five docs pages were 536–784px wide on a 390px phone; fixed.
+  - Pack rows wrap.
+  - A new Playwright layout test in CI checks that all 16 pages fit 390px.
+- **Research:** a subagent collected how Pro Tools' Edit window looks to the
+  Accessibility API from public SoundFlow forum scripts and docs. This covers
+  track headers, the track list, the mute/solo/record buttons, inserts, the
+  2024.10 renames ("Plug-in" became "Plugin") and the 2024.10 selection
+  break. Notes are in `docs/research/pro-tools-ax.md`. Nothing in them is
+  checked against a running Pro Tools yet.
+- **Checks at the end of the round:**
+  - `swift build` ok; `swift test` 141 tests, 0 failures.
+  - 110 pack files lint clean.
+  - Node: the script prelude and SoundFlow compatibility tests pass.
+  - The site, site layout (16 pages at 390px) and surface e2e tests pass.
+  - The CLI dry runs of Print stems and Loop on read as expected.
+  - `pack-index`/`packs`/`pack-get` were run end to end.
+  - Every changed App, ScriptAPI and Mac file passes `swiftc -parse`.
+
+### Next round: prioritized build list
+1. **Pro Tools track helpers (M).**
+   - Use `docs/research/pro-tools-ax.md`.
+   - Add a `within` target field (search inside the group whose title
+     matches), so steps can act on a named track's header.
+   - Add a mouse-click option for ui.click (Pro Tools ignores modifiers on
+     AXPress, and AXPress on the name opens Rename).
+   - Read track names and selection from the Track List rows.
+   - Then back the SoundFlow calls `selectedTrackNames`, `trackNames`,
+     `trackSelectByName` and `trackGetByName`.
+   - Then make Route to bus and Add send act on the selected track rather
+     than the first one shown.
+2. **Pro Tools 2024.10 label fixes (S).** Add a fixes.json to the Pro Tools
+   pack for the Plug-in/Plugin rename and the input monitor title, once a
+   command uses them. Inserts need item 1.
+3. **Notarized download (M, needs money and a Mac).** See going live.
+4. **Live DAW state on keys (L).** Loop, click and record lit from the menu
+   tick, polled while a deck is showing.
+5. **Real app screenshots for the site and docs (S, needs a Mac).** Also
+   add a known-issues page.
+6. **Bigger Pro Tools library (L).** Memory locations, playlists,
+   AudioSuite, and Bounce dialog presets.
+7. **iZotope RX 11 pack (M).** Needs the RX 11 manual read first.
+8. **Pro Tools PTSL design (L).** Back `sf.app.proTools`.
+9. **Surface designer and macro recorder (L).** The recorder needs a Mac.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`. CI already builds the site and the pack index into it;
+  publishing `Site/dist` as it is also serves `/packs/index.json`, the
+  default address in Browse packs.
+- A public GitHub repository; then set `projectURL` in `Site/site.json`.
+  The site then switches to the "Build it for your Mac" stage.
+- Choose the license and add `LICENSE`; set `license`. Only then does the
+  site say "open source".
+- An Apple Developer ID ($99/year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`. The site then shows Download for Mac.
+- Build and test the Mac app on a real Mac first. Everything under `App/`,
+  `*/Mac/` and `ScriptAPI/JSRunner.swift` has only been syntax-checked.
+- Before publishing, re-check the SoundFlow comparison rows on
+  soundflow.org by eye. Per-plan checkmarks (Stream Deck, own macros and
+  scripts) couldn't be confirmed from page text.
+
+### Unverified
+- The new Pro Tools labels and dialog fields have not been tried in Pro Tools:
+  - the Bounce Source pop-up and File Name field;
+  - New Tracks' name as the second text field;
+  - `bus` as a submenu name.
+- Submenu walking, `ui.list` and Browse packs have only been syntax-checked
+  for macOS.
+- As before: the Ableton bundle ID, Logic's exact menu titles, and every
+  Pro Tools shortcut.
+
+## Round 2 — Sunday 13 December 2026
+
+Started 09:41 UTC. Rounds now start every 2 hours (asked for on 13 December).
+No GitHub repository showed up in repo access, so everything is committed locally.
+
+### Done
+- **Stream Deck + dials and touch strip (build list item 5):** a deck can map
+  each dial's left turn, right turn, press and touch to commands. Turns pass
+  `{{dialSteps}}`, and the new `{{name ?? fallback}}` template lets one command
+  serve both a dial and a key. The touch strip shows the dial labels. The deck
+  editor has a dial row and an inspector. The Pro Tools pack gained a Stream
+  Deck + deck (zoom, nudge, undo/redo, clip edges) and 7 commands. Fixed a
+  history-sort bug that sometimes kept the older of two same-millisecond saves.
+- **Version-aware label fixes (item 4):** a `fixes.json` in a pack, team or
+  personal folder renames menu items, control labels and window titles for an
+  app version range. The engine applies these per step, using the installed
+  app version, and the run log notes each swap. Lint checks these files, pack
+  review lists them, and pack export includes them.
+- **Logic Pro and Ableton Live 12 starter packs (item 3):** 28 and 22 commands,
+  with decks. Built only from Apple's Logic Pro guide (11.2 and 13.0 compared)
+  and the Live 12 manual. The Logic pack's fixes.json covers a real rename:
+  Edit > "Bounce and Join" in Logic 11 became "Bounce or Join" in 12. Picking
+  a DAW in onboarding now picks its pack. **iZotope RX was left out:** only
+  RX 9 docs are readable online, and nothing could be confirmed for RX 11.
+- **SoundFlow script compatibility (item 2):** `sf.*` scripts run as they are,
+  through a synchronous bridge, so they need no `await`.
+  - Covered: app, window and control lookups (`whoseTitle` and the other
+    filters, mapped to role, label and window targets), `menuClick` with
+    `targetValue`, `elementClick`, `elementWaitFor`, `checkboxSet`, one-level
+    `popupMenuSelect`, text fields, `sf.keyboard`, `sf.wait`/`waitFor`,
+    `sf.soundflow.runCommand`, dialogs, `sf.system.exec`, clipboard, files,
+    `globalState`, `event.props` and `throw 0`.
+  - Every action also accepts SoundFlow's `onError` and its error callback or
+    message argument.
+  - Unsupported calls (Pro Tools track helpers, `sf.app.proTools`,
+    `whoseValue`, …) fail with advice.
+  - To bring a script in: Library > New > Paste SoundFlow script, opening a
+    SoundFlow `.js` file, or `sonicflow-cli import-soundflow`. All three list
+    the lines that won't run yet before saving.
+  - In SonicFlow's own API, `confirm()` now returns right away and `log(...)`
+    is callable. New help page: `docs/soundflow-scripts.md`.
+- **Marketing page:** updated the "Coming from SoundFlow?" copy, the FAQ and
+  the comparison table (SoundFlow scripts row; packs for three DAWs), and
+  mentioned label fixes in the Pro Tools FAQ. Checked at 390px wide: no
+  overflow.
+- **Research:** two subagents. One read official Logic, Ableton and iZotope
+  docs for menus and shortcuts. The other measured SoundFlow's `sf.*` API
+  against its reference and 1,075 forum code samples. Notes are in
+  `docs/research/daw-shortcuts.md` and `docs/research/soundflow-script-api.md`.
+- **Checks at the end of the round:**
+  - `swift build` ok; `swift test` 135 tests, 0 failures.
+  - 102 pack files lint clean.
+  - Script prelude and SoundFlow compatibility tests pass (Node).
+  - Surface e2e and site tests pass.
+  - Every changed App, ScriptAPI and Mac file passes `swiftc -parse`.
+
+### Next round: prioritized build list
+1. **Fill the biggest SoundFlow-script gaps (M).** Pro Tools
+   `trackSelectByName`/`selectedTrackNames` through the Edit window's track
+   name buttons, `popupMenuSelect` with submenu paths (plug-in inserts need
+   this), and `allItems` on controls. The forum sample suggests these are the
+   most-used calls still missing.
+2. **Bigger Pro Tools library (L).** About 47 commands now. Add menu-driven
+   commands for colours, sends, AudioSuite, memory locations, playlists and
+   bounce-dialog filling.
+3. **Pro Tools PTSL design (L).** Design the action layer now; build it when
+   there's a Mac with Pro Tools. This would also back `sf.app.proTools`.
+4. **iZotope RX 11 pack (M).** Needs the RX 11 PDF manual (over 10 MB) read
+   to confirm menus and shortcuts first.
+5. **Community pack index (M).** A git-backed JSON index, no account. The
+   site's packs page reads it.
+6. **Surfaces with live state (L)**, then the surface designer.
+7. **Batch bounce and session setup (M)**, built on presets, forEach and file
+   triggers.
+8. **Macro recorder (L).** Needs a Mac.
+
+### What going live needs (unchanged; nothing done)
+No domain bought, DNS changed, page published, email sent or money spent.
+- Host `Site/dist` at sonicflow.nathanfennel.com (static host plus a DNS record).
+- A public GitHub repository, then set `projectURL`.
+- Choose a license and add `LICENSE`.
+- An Apple Developer ID to sign and notarize, then set `downloadURL`.
+- Build and test on a real Mac first.
+- Review the comparison table: it now also claims SoundFlow-script support,
+  which should be tried with real forum scripts on a Mac before publishing.
+
+### Where the build stands against the PRD (V2)
+| Feature | State |
+|---|---|
+| Stream Deck Plus knobs | Built in round 2 (Mac HID parts unverified) |
+| Starter packs | Pro Tools, Logic Pro, Ableton Live, studio utilities; RX missing |
+| Version-aware fixes | Built in round 2 |
+| Other rows | As in round 1 |
+
+### Unverified
+- Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
+  been syntax-checked. That includes the synchronous script bridge, which
+  blocks the script's own queue while a step runs.
+- Check these on a Mac:
+  - The Ableton bundle ID `com.ableton.live`.
+  - Logic's exact menu titles, including trailing "…".
+  - Every Pro Tools shortcut.
+
+## Round 1 — Sunday 13 December 2026
+
+### Done
+- Renamed the product from Patchbay (placeholder) to SonicFlow everywhere:
+  bundle IDs `com.nathanfennel.sonicflow.*`, CLI `sonicflow-cli`, OSC
+  `/sonicflow/run`, file types `.sonicflowpack` / `.sonicflowinvite`, invite
+  codes `SF1-`, surface storage keys `sf.*`. Repo moved to `/home/user/sonicflow`.
+- **Event triggers (PRD V2):** run a command when an app opens, quits or comes
+  forward, when a window opens or closes, when a file lands in a folder and
+  stops growing (finished bounces), or at a time ("weekdays 9:30",
+  "2026-12-24 03:00"). Missed schedule times are skipped, never run late.
+  Commands get `{{triggerFile}}`, `{{triggerApp}}`, `{{triggerWindow}}`.
+  Portable logic tested; the Mac window poller (`Triggers/Mac/AppEvents.swift`)
+  is unverified.
+- **Command presets (PRD V2 "templates and presets"):** `commandID#preset`
+  works on deck keys, triggers, OSC, palette, phone search,
+  `flow.runCommand` and the CLI. Editor on the command's Inputs tab; lint
+  checks presets.
+- **Marketing page for sonicflow.nathanfennel.com:** comparison with SoundFlow
+  (dated, sourced, with a not-affiliated note), "Coming from SoundFlow?"
+  section, FAQ, download details, canonical links, Open Graph and a social
+  card (`scripts/make-social-card.mjs`), sitemap, robots.txt, 404 page.
+  Fonts are now self-hosted, so the site makes no third-party requests,
+  matching the privacy page.
+- **Onboarding:** permissions list now matches the app (Input Monitoring
+  added; the microphone row for voice, which isn't built, removed). The tour's
+  first run clicks Finder's Go > Home menu instead of only writing to the log.
+- **Pro Tools starter pack:** 20 more commands (solo/mute/input monitor
+  selected, duplicate track, make inactive, split into mono, separate, heal,
+  duplicate, repeat and group with presets, rename clip, import audio and
+  session data, save, undo and more); the decks' empty keys are filled. 40
+  commands in all. Shortcuts and menu names are from Pro Tools' standard set
+  but haven't been run against a real Pro Tools yet.
+- **Research:** two subagents compared SonicFlow with SoundFlow on product,
+  utility, onboarding and marketing site. Notes in
+  `docs/research/soundflow-comparison.md`.
+- Checks at the end of the round: `swift build` ok; `swift test` 116 tests,
+  0 failures; 28 pack files lint clean; actions reference matches; Surfaces
+  build, script prelude, surface e2e and site tests pass; every App and Mac
+  file passes `swiftc -parse`.
+
+### Next round: prioritized build list
+From the research and the PRD, highest value first. S/M/L is rough size.
+1. **Bigger Pro Tools library (L).** SoundFlow's free tier ships 1,700 Pro
+   Tools macros; ours had 20. Grow the Pro Tools starter pack further (40 commands after round 1) with menu-driven
+   commands (menus survive updates best): track create/duplicate/delete,
+   colours, aux sends, AudioSuite render, memory locations, bounce dialog
+   filling, consolidate, playlists. Add matching decks.
+2. **SoundFlow script compatibility layer (L).** Make common `sf.*` calls
+   (`sf.ui.proTools.menuClick`, `sf.keyboard.press`, `sf.wait`,
+   `sf.ui.app(...)`, `sf.interaction.notify`, `sf.system.exec`, element
+   `whoseTitle...elementClick`) map to SonicFlow actions, with clear errors
+   for the rest, so forum scripts move over. Only public API names; no copied
+   code.
+3. **Logic Pro, iZotope RX and Ableton Live starter packs (M each).**
+4. **Version-aware element maps and update fixes (M).** Pair the existing
+   post-update dry run with per-version label fixes a pack can ship
+   ("Plug-in" became "Plugin").
+5. **Stream Deck + knobs and touch strip mapping (M).** The protocol already
+   parses dials; add triggers for dial turn/press and a mapping UI.
+6. **Pro Tools PTSL integration (L).** gRPC on localhost; needs protobuf
+   codegen and a Mac with Pro Tools to test. Design the action layer now,
+   implement when a Mac is available.
+7. **Community pack index (M).** A git-backed JSON index, no account; the
+   site's packs page reads it.
+8. **Surfaces with live state (L)**, then the surface designer (V2).
+9. **Batch bounce and session setup workflows (M)** as pack commands built
+   on presets, forEach and the new file trigger.
+10. **Macro recorder (L)** — needs a Mac to build and test event taps.
+
+### What going live needs (not done: no domain, DNS, publishing or spending)
+- Point `sonicflow.nathanfennel.com` at a static host (any of GitHub Pages,
+  Netlify, Cloudflare Pages, Vercel) and publish `Site/dist` from
+  `node scripts/build-site.mjs`. `Site/site.json` already has the siteURL.
+- A public GitHub repository; then set `projectURL` in `Site/site.json` and
+  push this repo (CI in `.github/workflows/ci.yml` builds and tests on macOS).
+- Choose the license (MIT or GPL, PRD open question) and add `LICENSE`; set
+  `license` in `Site/site.json`.
+- An Apple Developer ID ($99/year) to sign and notarize the app; build with
+  `scripts/build-app.sh` using `SIGN_ID`, notarize, staple, then set
+  `downloadURL` and `notarized: true`.
+- Build and test the Mac app on a real Mac first: everything under `App/` and
+  `*/Mac/` has only been syntax-checked here.
+- Review the SoundFlow comparison table and FAQ wording before publishing;
+  prices and plan details come from soundflow.org as of December 2026.
+- Optional: demo video or GIF for the hero, screenshots of the real app.
+
+### Where the build stands against the PRD
+V1 (Jeremy can switch): all rows are built — UI automation, smart waits,
+keys and mouse, files and shell, run log, macro editor, scripting, AppleScript
+import, UI inspector, variables and prompts, hotkeys, Stream Deck, MIDI and
+OSC, decks, phone surfaces, palette, packs, import and export.
+
+V2 status:
+| Feature | State |
+|---|---|
+| Context switching | Built (decks follow the frontmost app) |
+| App and window events, schedule, file arrival | Built in round 1 (Mac parts unverified) |
+| Templates and presets | Built in round 1 |
+| Stream Deck Plus knobs | Protocol parses dials and touch; no mapping UI yet |
+| Starter packs | Pro Tools and studio utilities only; Logic, Ableton, RX missing |
+| Community index | Site lists bundled packs; no public index yet |
+| Record a macro | Not built (needs a Mac to test event taps) |
+| Image and text matching | Actions exist in the catalog; Mac matcher unverified |
+| Batch bounce, session setup | Not built |
+| Surface designer | Not built |
+
+### Unverified
+Everything under `App/` and `*/Mac/` has only been syntax-checked. The first
+time this is opened on a Mac, run `scripts/build-app.sh` and fix what breaks.
