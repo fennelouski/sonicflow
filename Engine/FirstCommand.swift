@@ -18,7 +18,7 @@ public enum FirstCommand {
     /// Menu items that only show something. DAW items come from the starter packs' own commands.
     static let safe: [String: [[String]]] = [
         finder: [["Go", "Home"], ["Go", "Desktop"], ["Go", "Documents"], ["Go", "Downloads"], ["Go", "Applications"]],
-        "com.avid.ProTools": [["Window", "Memory Locations"], ["Window", "Color Palette"]],
+        "com.avid.ProTools": [["Window", "Memory Locations"], ["Window", "Color Palette"], ["Setup", "Playback Engine..."]],
         "com.apple.logic10": [["Window", "Open Mixer"]],
         "com.ableton.live": [["View", "Mixer"], ["Help", "Pack Overview"], ["Help", "Help View"]],
     ]
@@ -26,6 +26,10 @@ public enum FirstCommand {
     /// Apps whose item names aren't confirmed across versions: they're offered only when the running app's
     /// own menu bar shows them, never from the list alone.
     static let confirmOnly: Set<String> = ["com.ableton.live"]
+
+    /// Single items offered only when the running app's menu bar shows them. Playback Engine opens a dialog
+    /// whose settings change the session's audio, so it's offered only where its title is confirmed.
+    static let confirmOnlyItems: [String: [[String]]] = ["com.avid.ProTools": [["Setup", "Playback Engine..."]]]
 
     /// Apps to offer: the DAWs picked during setup that have safe items, then Finder, which is always there.
     /// `menus` holds each running app's menu paths, when they could be read.
@@ -43,7 +47,11 @@ public enum FirstCommand {
     /// the app has it, spelled as the app spells it. With no menu bar to check, apps in `confirmOnly` get none.
     public static func choices(app: String, menuPaths: [[String]]?) -> [Choice] {
         let items = safe[app] ?? []
-        guard let menuPaths else { return confirmOnly.contains(app) ? [] : items.map { Choice(app: app, path: $0) } }
+        guard let menuPaths else {
+            if confirmOnly.contains(app) { return [] }
+            let unconfirmed = confirmOnlyItems[app] ?? []
+            return items.filter { !unconfirmed.contains($0) }.map { Choice(app: app, path: $0) }
+        }
         return items.compactMap { want in
             menuPaths.first { have in
                 have.count == want.count && zip(want, have).allSatisfy { MenuMatch.loosely($0, $1) }

@@ -137,6 +137,7 @@ struct PermissionsStep: View {
                 }
                 .padding(.horizontal, 12)
             }
+            StopKeysCard().id(tick)
             Muted("\(AppInfo.displayName) collects no data and makes no network calls unless you turn on sync, browse packs, or a command of yours does.", size: 13)
             if warned && !Permission.accessibility.isGranted {
                 Text("Without Accessibility, commands can't click menus or buttons, so most of them will fail. You can turn it on later from Troubleshooting.")
@@ -151,6 +152,37 @@ struct PermissionsStep: View {
             }
         }
         .onReceive(timer) { _ in tick += 1 }
+    }
+}
+
+/// The two keys to know before anything runs: they work from any app once Input Monitoring is on.
+struct StopKeysCard: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+
+    var body: some View {
+        let stop = KeyChord(parsing: model.prefs.panicKey)?.display ?? "Ctrl Opt Cmd ."
+        let pause = KeyChord(parsing: model.prefs.pauseShortcutsKey)?.display ?? "Ctrl Opt Cmd P"
+        Card {
+            VStack(alignment: .leading, spacing: 8) {
+                MonoLabel("If a command goes wrong")
+                keyLine(stop, "stops every running command and lets go of any held keys.")
+                keyLine(pause, "pauses keyboard shortcuts, so keys reach your DAW while you type a name. Press it again to turn them back on.")
+                Muted(Permission.inputMonitoring.isGranted
+                      ? "Both work from any app."
+                      : "From any app once Input Monitoring is on. Until then, stop a command from the menu bar icon, where running commands show with Stop.",
+                      size: 13)
+            }
+        }
+    }
+
+    func keyLine(_ key: String, _ what: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(key).font(p.mono(12)).foregroundStyle(p.text)
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(RoundedRectangle(cornerRadius: 4).stroke(p.border))
+            Text(what).font(p.ui(13)).foregroundStyle(p.text).fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

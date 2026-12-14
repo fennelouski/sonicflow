@@ -22,6 +22,15 @@ final class FirstCommandTests: XCTestCase {
         XCTAssertTrue(FirstCommand.choices(app: "com.apple.logic10", menuPaths: []).isEmpty)
     }
 
+    func testPlaybackEngineNeedsProToolsOwnMenuBar() {
+        let pt = "com.avid.ProTools"
+        XCTAssertFalse(FirstCommand.choices(app: pt).map(\.menuTitle).contains { $0.hasPrefix("Setup") },
+                       "not offered from the list alone")
+        let picks = FirstCommand.choices(app: pt, menuPaths: [["Window", "Memory Locations"], ["Setup", "Playback Engine\u{2026}"]])
+        XCTAssertEqual(picks.map(\.path), [["Window", "Memory Locations"], ["Setup", "Playback Engine\u{2026}"]],
+                       "offered when the menu bar has it, with the app's own ellipsis")
+    }
+
     func testMakesAValidTwoStepMacro() throws {
         let c = FirstCommand.choices(app: "com.apple.finder")[3]
         let cmd = FirstCommand.make(c)
