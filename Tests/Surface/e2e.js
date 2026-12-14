@@ -20,11 +20,12 @@ fs.writeFileSync(path.join(lib, 'personal/icons/logo.png'), png);
 const outside = path.join(os.tmpdir(), 'sonicflow-e2e-outside.png');
 fs.writeFileSync(outside, png);
 fs.writeFileSync(path.join(lib, 'personal/decks/zz-icons.json'), JSON.stringify({
-  schemaVersion: 1, id: 'icons', name: 'Icons', rows: 2, columns: 2, buttons: [
+  schemaVersion: 1, id: 'icons', name: 'Icons', rows: 2, columns: 3, buttons: [
     { id: 'i0', position: 0, label: 'Logo', icon: 'personal/icons/logo.png', commandID: 'pt-print-mix' },
     { id: 'i1', position: 1, label: 'Play', icon: 'sf:play.fill' },
     { id: 'i2', position: 2, label: 'Outside', icon: outside },
     { id: 'i3', position: 3, label: 'Up', icon: '../../../etc/hosts.png' },
+    { id: 'i4', position: 4, label: 'Booth', commandID: 'e2e-booth' },
   ] }));
 
 // A surface made in the designer: a group, a label, a fader and two buttons whose looks follow state the others set.
@@ -33,6 +34,7 @@ fs.mkdirSync(path.join(lib, 'personal/surfaces'), { recursive: true });
 const cmd = (id, name, steps) => fs.writeFileSync(path.join(lib, `personal/commands/${id}.json`), JSON.stringify({ schemaVersion: 1, id, name, steps }));
 cmd('e2e-level', 'Set level', [{ action: 'state.set', key: 'e2e.level', value: '{{surfaceValue127}}' }, { action: 'state.set', key: 'e2e.faded', value: 'yes' }]);
 cmd('e2e-arm', 'Arm', [{ action: 'state.set', key: 'e2e.armed', value: 'yes' }]);
+cmd('e2e-booth', 'Open the booth', [{ action: 'deck.show', deck: 'Vocal booth' }]);
 fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify({
   schemaVersion: 1, id: 'vocal', name: 'Vocal booth', device: 'phone', items: [
     { id: 'g', kind: 'group', x: 16, y: 72, width: 360, height: 320, label: 'Vocal' },
@@ -107,6 +109,9 @@ function serve() {
     assert.strictEqual(await page.$$eval('.grid button:has-text("Outside") .ic, .grid button:has-text("Up") .ic', e => e.length), 0, 'files outside the library are not served');
     assert.ok(await page.$('.grid button.failed:has-text("Logo")'), 'a key on another deck that runs the failed command is outlined too');
     await shot(page, 'icons');
+    // A Show deck step can name a designed surface: the phone switches to it.
+    await page.click('.grid button:has-text("Booth")');
+    await page.waitForSelector('main.layout[aria-label="Vocal booth"]');
 
     // A pack's own surface: the Pro Tools tracking layout, eight big keys under a title.
     await page.click('.tabs button:has-text("Pro Tools tracking")');

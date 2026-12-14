@@ -83,6 +83,25 @@ public final class Workspace: @unchecked Sendable {
         server?.broadcastSnapshot()
     }
 
+    // MARK: Show deck on phones
+
+    /// Shows a deck, or a designed surface, on every connected phone or the one with this name.
+    /// The Mac app adds Stream Decks; `sonicflow-cli serve` has only phones.
+    public func showOnPhones(_ ref: String, device: String?) throws -> String {
+        let (id, name): (String, String)
+        if let deck = library.findDeck(ref) { (id, name) = (deck.id, deck.name) }
+        else if let surface = library.findSurface(ref) { (id, name) = ("surface:" + surface.id, surface.name) }
+        else { throw AutomationError.invalidStep("There's no deck or surface called \"\(ref)\".") }
+        var names: [String: String] = [:]
+        for phone in server?.connectedDevices ?? [] { names["phone:" + phone.id] = phone.name }
+        if names.isEmpty { return "No phone is connected, so \(name) wasn't shown." }
+        let ids: [String]
+        do { ids = try StreamDeckSetup.devices(named: device, in: names) }
+        catch let e as StreamDeckChoiceError { throw AutomationError.invalidStep(e.description.replacingOccurrences(of: "No Stream Deck called", with: "No phone called")) }
+        server?.send(event: ["type": "showDeck", "deckID": .string(id)], toDeviceIDs: Set(ids.map { String($0.dropFirst(6)) }))
+        return "Showed \(name) on " + Set(ids.compactMap { names[$0] }).sorted().joined(separator: ", ")
+    }
+
     // MARK: State watches
 
     /// Every installed pack's state watches. The first pack to claim a key keeps it.

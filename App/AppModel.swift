@@ -560,7 +560,9 @@ final class AppModel {
     /// For the Show deck step: shows a deck now (not each time it connects) on every Stream Deck and phone,
     /// or the one named as in Settings and Connections.
     func showDeck(_ ref: String, on device: String?) throws -> String {
-        guard let deck = library.findDeck(ref) else { throw AutomationError.invalidStep("There's no deck called \"\(ref)\".") }
+        // A designed surface shows on phones only; Stream Decks keep their deck.
+        if library.findDeck(ref) == nil, library.findSurface(ref) != nil { return try workspace.showOnPhones(ref, device: device) }
+        guard let deck = library.findDeck(ref) else { throw AutomationError.invalidStep("There's no deck or surface called \"\(ref)\".") }
         var names = Dictionary(uniqueKeysWithValues: streamDecks.map { ($0.id, name(of: $0)) })
         for phone in workspace.server?.connectedDevices ?? [] { names["phone:" + phone.id] = phone.name }
         if names.isEmpty { return "No Stream Deck or phone is connected, so \(deck.name) wasn't shown." }

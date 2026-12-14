@@ -165,3 +165,18 @@ final class SFSymbolTests: XCTestCase {
         XCTAssertNil(old?.opens)
     }
 }
+
+final class FindSurfaceTests: XCTestCase {
+    func testFindsBySurfacePrefixIDOrName() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("find-surface-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let lib = Library(root: root)
+        try lib.ensureLayout()
+        _ = try lib.save(Surface(id: "booth", name: "Vocal booth"))
+        lib.reload()
+        XCTAssertEqual(lib.findSurface("booth")?.id, "booth")
+        XCTAssertEqual(lib.findSurface("surface:booth")?.id, "booth")
+        XCTAssertEqual(lib.findSurface(" vocal BOOTH ")?.id, "booth")
+        XCTAssertNil(lib.findSurface("Mixing"))
+    }
+}

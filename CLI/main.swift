@@ -45,6 +45,12 @@ Options:
 """
 
 final class TerminalHost: AutomationHost, @unchecked Sendable {
+    /// Set once the workspace exists, so Show deck steps reach paired phones under `serve`.
+    var showOnPhones: ((String, String?) throws -> String)?
+    func showDeck(_ deck: String, on device: String?) async throws -> String {
+        guard let show = showOnPhones else { throw AutomationError.invalidStep("Decks can only be shown from the SonicFlow app or sonicflow-cli serve.") }
+        return try show(deck, device)
+    }
     func machineVariables() -> [String: JSONValue] {
         ["room": .string(ProcessInfo.processInfo.environment["SONICFLOW_ROOM"] ?? ProcessInfo.processInfo.hostName)]
     }
@@ -90,7 +96,9 @@ if verb == "actions" {
 }
 
 let workspace: Workspace
-do { workspace = try Workspace(root: root, host: TerminalHost()) } catch { fail("Can't open the library at \(root.path): \(error)") }
+let terminalHost = TerminalHost()
+do { workspace = try Workspace(root: root, host: terminalHost) } catch { fail("Can't open the library at \(root.path): \(error)") }
+terminalHost.showOnPhones = { [unowned workspace] ref, device in try workspace.showOnPhones(ref, device: device) }
 let library = workspace.library
 
 switch verb {

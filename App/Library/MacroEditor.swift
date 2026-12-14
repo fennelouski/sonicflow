@@ -379,6 +379,11 @@ struct ParamField: View {
                 let decks = model.library.decks.values.map(\.value).sorted { $0.name < $1.name }
                 if let cur = step[param.key]?.stringValue, !cur.isEmpty, !decks.contains(where: { $0.id == cur }) { Text("\(cur) (not found)").tag(cur) }
                 ForEach(decks, id: \.id) { d in Text(d.parentID == nil ? d.name : "  \(d.name)").tag(d.id) }
+                if step.action == "deck.show", !model.library.surfaces.isEmpty {
+                    Section("Surfaces, on phones") {
+                        ForEach(model.library.sortedSurfaces) { s in Text(s.name).tag("surface:" + s.id) }
+                    }
+                }
             }.labelsHidden()
         case .streamDeck:
             Picker("Stream Deck or phone", selection: Binding(get: { step[param.key]?.stringValue ?? "" }, set: { step[param.key] = $0.isEmpty ? nil : .string($0) })) {

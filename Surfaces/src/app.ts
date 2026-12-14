@@ -46,6 +46,8 @@ const state = {
   /** A fader being dragged: snapshots wait until it's let go, so the drag isn't redrawn away. */
   dragging: false,
   heldSnapshot: null as Snapshot | null,
+  /** Something asked to redraw during a fader drag; it happens when the finger lifts. */
+  renderPending: false,
   faders: new Map<string, number>(),
   settings: {
     awake: localStorage.getItem(KEYS.awake) !== 'false',
@@ -137,8 +139,10 @@ function onMessage(m: Record<string, any>): void {
       if (m.surfaceID !== undefined && m.itemID !== undefined) flash(`${SURFACE}${m.surfaceID}:${m.itemID}`, m.status === 'failed' ? 'flash-er' : 'flash-ok');
       break;
     case 'showDeck':
-      // A Show deck step on the Mac. Only decks this surface knows about.
-      if (state.snapshot?.decks.some((d) => d.id === m.deckID)) { state.view = 'deck'; selectDeck(m.deckID); }
+      // A Show deck step on the Mac: a deck, or "surface:" and a designed surface. Only ones this phone knows about.
+      if (state.snapshot?.decks.some((d) => d.id === m.deckID) || state.snapshot?.surfaces?.some((s) => SURFACE + s.id === m.deckID)) {
+        state.view = 'deck'; selectDeck(m.deckID);
+      }
       break;
     case 'searchResults':
       if (m.query === state.query) { state.results = m.results; renderResults(); }
@@ -227,6 +231,9 @@ async function updateWakeLock(): Promise<void> {
 // MARK: Views
 
 function render(): void {
+  // Redrawing would replace the fader under the finger and drop the drag, so wait until it lifts.
+  if (state.dragging) { state.renderPending = true; return; }
+  state.renderPending = false;
   const root = document.getElementById('app')!;
   root.classList.toggle('left-handed', state.settings.left);
   const focused = document.activeElement?.id;
@@ -421,6 +428,7 @@ function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>
     if (!state.dragging) return;
     state.dragging = false;
     const held = state.heldSnapshot; state.heldSnapshot = null;
+    if (!held && state.renderPending) render();
     // The Mac now has the value; drop the local copy so other phones' moves show here.
     window.setTimeout(() => state.faders.delete(key), 400);
     if (held) setSnapshot(held);

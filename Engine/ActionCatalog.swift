@@ -118,7 +118,7 @@ public enum ActionCatalog {
         .init("system.openURL", group: "System", title: "Open URL", summary: "Open a link or file in its default app", params: [P("url", "URL", .text, required: true)]),
         .init("system.log", group: "System", title: "Log", summary: "Write a line to the run log", params: [P("message", "Message", .text, required: true)], sideEffect: false),
         .init("system.setVariable", group: "System", title: "Set variable", summary: "Store a value for later steps", params: [P("name", "Name", .text, required: true), P("value", "Value", .text)], sideEffect: false),
-        .init("deck.show", group: "System", title: "Show deck", summary: "Show a deck on your Stream Decks and phones, or on one of them", params: [P("deck", "Deck", .deck, required: true), P("device", "Stream Deck or phone", .streamDeck, placeholder: "Every Stream Deck and phone")]),
+        .init("deck.show", group: "System", title: "Show deck", summary: "Show a deck on your Stream Decks and phones, or a surface on phones", params: [P("deck", "Deck or surface", .deck, required: true), P("device", "Stream Deck or phone", .streamDeck, placeholder: "Every Stream Deck and phone")]),
         .init("state.set", group: "System", title: "Set button state", summary: "Change a state key that deck buttons react to", params: [P("key", "State key", .text, required: true), P("value", "Value", .text)], sideEffect: false),
         // MIDI and OSC
         .init("midi.sendNote", group: "MIDI and OSC", title: "Send note", summary: "Send a MIDI note from the app's virtual port", params: [P("note", "Note", .number, required: true), P("velocity", "Velocity", .number), P("channel", "Channel", .number), P("durationMs", "Length (ms)", .number)], macOnly: true),

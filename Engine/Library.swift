@@ -243,6 +243,14 @@ public final class Library {
         return decks.values.map(\.value).sorted { $0.id < $1.id }.first { $0.name.compare(r, options: .caseInsensitive) == .orderedSame }
     }
 
+    /// A surface by ID, "surface:" and an ID, or name (case ignored).
+    public func findSurface(_ ref: String) -> Surface? {
+        var r = ref.trimmingCharacters(in: .whitespaces)
+        if r.hasPrefix("surface:") { r = String(r.dropFirst(8)) }
+        if let s = surfaces[r]?.value { return s }
+        return sortedSurfaces.first { $0.name.compare(r, options: .caseInsensitive) == .orderedSame }
+    }
+
     public var sortedCommands: [Command] {
         commands.values.map(\.value).sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
