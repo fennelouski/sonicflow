@@ -8,6 +8,24 @@ public struct OSCFeedback: Codable, Hashable, Sendable {
     public var rules: [Rule]
     /// Messages that ask the app to start sending its state, such as AbletonOSC's start_listen addresses.
     public var subscribe: Subscribe?
+    /// A message the app answers, to check that it's listening, such as AbletonOSC's /live/test.
+    /// It goes to the subscribe host and port.
+    public var test: Test?
+
+    public struct Test: Codable, Hashable, Sendable {
+        /// What's being checked, for setup: "AbletonOSC".
+        public var name: String
+        public var address: String
+        public var args: JSONValue?
+        /// The reply's address. `*` matches any run of characters.
+        public var reply: String
+        /// What to do when there's no reply, such as how to install it.
+        public var fix: String
+        public init(name: String, address: String, args: JSONValue? = nil, reply: String, fix: String) {
+            self.name = name; self.address = address; self.args = args; self.reply = reply; self.fix = fix
+        }
+        public var message: OSCMessage { OSCMessage(address, OSCMessage.arguments(from: args)) }
+    }
 
     public struct Subscribe: Codable, Hashable, Sendable {
         /// Where to send them: this Mac unless a pack says otherwise.
@@ -56,7 +74,9 @@ public struct OSCFeedback: Codable, Hashable, Sendable {
         }
     }
 
-    public init(port: Int, rules: [Rule], subscribe: Subscribe? = nil) { self.port = port; self.rules = rules; self.subscribe = subscribe }
+    public init(port: Int, rules: [Rule], subscribe: Subscribe? = nil, test: Test? = nil) {
+        self.port = port; self.rules = rules; self.subscribe = subscribe; self.test = test
+    }
 
     /// True when this reply means the subscription should be sent again.
     public func asksToResubscribe(_ message: OSCMessage) -> Bool {
@@ -109,6 +129,10 @@ public struct OSCFeedback: Codable, Hashable, Sendable {
             if !(1...65535).contains(sub.port) { out.append("oscFeedback subscribe port \(sub.port) must be between 1 and 65535.") }
             if sub.port == f.port { out.append("oscFeedback subscribe port is the port replies arrive on; it should be the app's own port.") }
             for m in sub.messages where !m.address.hasPrefix("/") { out.append("oscFeedback subscribe address \"\(m.address)\" must start with /.") }
+        }
+        if let t = f.test {
+            if f.subscribe == nil { out.append("oscFeedback test needs subscribe, which says where to send it.") }
+            if !t.address.hasPrefix("/") || !t.reply.hasPrefix("/") { out.append("oscFeedback test addresses must start with /.") }
         }
         let allowed = StateWatch.keyCharacters.union(CharacterSet(charactersIn: "$"))
         for r in f.rules {

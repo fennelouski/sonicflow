@@ -30,7 +30,7 @@ The **Ableton Live over OSC** pack works through [AbletonOSC](https://github.com
 
 1. Download AbletonOSC, rename its folder `AbletonOSC`, and copy it to `~/Music/Ableton/User Library/Remote Scripts/`.
 2. Restart Live. In Settings, Link, Tempo & MIDI (Tempo & MIDI from Live 12.4), choose **AbletonOSC** as a Control Surface. Live says it's listening on port 11000.
-3. Run **Check AbletonOSC**: Live's status bar says Received OSC OK.
+3. Choose **Check my DAW** in setup. It says whether AbletonOSC is answering. From Terminal: `sonicflow-cli osc-check`. The **Check AbletonOSC** command also makes Live's status bar say Received OSC OK.
 
 SonicFlow listens for Live's replies on port 11001, on this Mac only, and asks Live for its state when either app starts. If keys stop following Live, run **Listen to Live**. AbletonOSC accepts commands from any computer on your network, so use it on networks you trust. Tracks and scenes are counted from 0 in the commands' inputs; the presets say Track 1 and Scene 1.
 

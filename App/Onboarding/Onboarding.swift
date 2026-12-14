@@ -489,6 +489,8 @@ struct DAWCheckCard: View {
     @State private var summary: SetupCheck.Summary?
     @State private var note: String?
     @State private var settingNotes: [String] = []
+    /// Apps reached over OSC for this DAW, such as AbletonOSC, and whether they answered.
+    @State private var oscChecks: [Workspace.OSCCheck] = []
 
     var name: String { AppNames.display(app) }
 
@@ -508,6 +510,7 @@ struct DAWCheckCard: View {
                 Row { Tag("Menus", .error); Muted("\(name)'s menus don't look English. The starter commands find menu items by their English names, so switch \(name) to English for them to work.", size: 13) }
             }
             ForEach(settingNotes, id: \.self) { n in Row { Tag("Setting", .accent); Muted(n, size: 13) } }
+            ForEach(oscChecks, id: \.pack) { c in Row { Tag(c.answering ? "Answering" : "OSC", c.answering ? .ok : .accent); Muted("\(c.pack): \(c.message)", size: 13) } }
             if let summary {
                 let unchecked = summary.missing.isEmpty && summary.found.isEmpty && !summary.notCheckable.isEmpty
                 Row { Tag(unchecked ? "Not checked" : summary.missing.isEmpty ? "Ready" : "Check", summary.missing.isEmpty && !unchecked ? .ok : .accent); Text(summary.headline).font(p.ui(14)).foregroundStyle(p.text) }
@@ -549,6 +552,7 @@ struct DAWCheckCard: View {
                 progress.done += 1
             }
             summary = SetupCheck.summarize(runs)
+            oscChecks = await model.workspace.checkOSCFeedback(app: app)
             checking = false
             model.prefs.checkedDAW = true
         }

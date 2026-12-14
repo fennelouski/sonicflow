@@ -328,6 +328,39 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(listen.steps.filter { $0.action == "osc.send" }.count, feedback.subscribe?.messages.count, "Listen to Live sends the same messages")
     }
 
+    func testOSCCheckSaysWhetherTheAppAnswers() async throws {
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        let port = Int.random(in: 41000...48000)
+        // A stand-in for Live that answers /live/test on the feedback port, as AbletonOSC does.
+        let live = OSCListener(port: 0) { m, _ in
+            if m.address == "/live/test" { try? UDP.send(OSCMessage("/live/test", [.string("ok")]).encoded(), host: "127.0.0.1", port: UInt16(port)) }
+        }
+        try live.start(bindAddress: "127.0.0.1")
+        let dir = tempDir().appendingPathComponent("osc-check")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var m = PackManifest(id: "osc-check", name: "Live over OSC", app: "com.ableton.live")
+        m.oscFeedback = OSCFeedback(port: port, rules: [.init(address: "/live/song/get/is_playing", key: "live.playing")],
+                                    subscribe: .init(port: Int(live.boundPort), messages: []),
+                                    test: .init(name: "AbletonOSC", address: "/live/test", reply: "/live/test", fix: "Install it."))
+        try JSONEncoder().encode(m).write(to: dir.appendingPathComponent("pack.json"))
+        try PackIO.install(try await PackIO.preview(dir, library: w.library), into: w.library)
+        w.reload()
+        var checks = await w.checkOSCFeedback(app: "com.ableton.live", timeout: 2)
+        XCTAssertEqual(checks, [.init(pack: "Live over OSC", name: "AbletonOSC", answering: true, message: "AbletonOSC is answering.")],
+                       "with nothing listening on the feedback port yet, the check listens for itself")
+        let none = await w.checkOSCFeedback(app: "com.avid.ProTools")
+        XCTAssertTrue(none.isEmpty, "only packs for that app")
+        w.startOSCFeedback()
+        defer { w.stopOSCFeedback() }
+        checks = await w.checkOSCFeedback(app: nil, timeout: 2)
+        XCTAssertEqual(checks.first?.answering, true, "and through the running feedback listener")
+        live.stop()
+        // The stand-in's socket closes at its next wake-up, within a quarter of a second.
+        try await Task.sleep(nanoseconds: 400_000_000)
+        checks = await w.checkOSCFeedback(timeout: 0.3)
+        XCTAssertEqual(checks.first?.message, "AbletonOSC didn't answer. Install it.")
+    }
+
     func testUpdatePreviewShowsWhatChanges() async throws {
         let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
         let w = try Workspace(root: tempDir(), host: NullHost())

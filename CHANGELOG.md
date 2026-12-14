@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Check my DAW** says whether apps reached over OSC are answering, such as Live with AbletonOSC, and what to do if not. `sonicflow-cli osc-check` does the same. Packs say how with `oscFeedback.test`. Ableton Live over OSC 1.0.1 has the check.
+- `sonicflow-cli` says "1 deck", not "1 decks".
 - Logic Pro starter 1.3.0 and Ableton Live starter 1.3.0 have a phone surface each, Logic tracking and Live arrangement, which setup offers on a phone you pair.
 - New pack, **Ableton Live over OSC**: transport, scenes, arm, mute, solo and track volume through AbletonOSC, with a 5 × 3 deck and a phone surface whose keys light, and faders move, from what Live reports. Not yet tried with AbletonOSC.
 - Packs can turn OSC replies into state keys (`oscFeedback`), and ask the app to start sending them, again when it restarts. **Read button state** (`state.get`) reads a state key into a variable, for toggles. **Send OSC** takes argument types (`types`, such as `"if"`), so a fader at 1 still goes out as a float.

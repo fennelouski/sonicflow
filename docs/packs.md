@@ -75,11 +75,12 @@ An app that reports its state over OSC, such as Ableton Live with [AbletonOSC](h
       { "address": "/live/track/start_listen/arm", "args": ["*"] }
     ],
     "resendOn": ["/live/startup"]
-  }
+  },
+  "test": { "name": "AbletonOSC", "address": "/live/test", "reply": "/live/test", "fix": "Choose AbletonOSC as a Control Surface in Live." }
 }
 ```
 
-SonicFlow listens on that port on this Mac only, while the app runs and while `sonicflow-cli serve` does. A key takes the reply's last argument as its value, or `true` when there's none; `$1`, `$2` and so on put the reply's arguments into the key, so one rule gives a key per track. Addresses take `*` wildcards. The subscribe messages go out when listening starts, and again when a `resendOn` reply arrives, such as AbletonOSC's startup message. Replies also reach OSC triggers. Labelled keys that name one thing appear in the deck designer's **Add app state** menu. A surface fader's **Value key** can be one of these keys, so the fader follows the app. To toggle from what the app last reported, read the key with a **Read button state** step (`state.get`) and branch on it. When two packs listen on the same port, the first pack by ID keeps it.
+SonicFlow listens on that port on this Mac only, while the app runs and while `sonicflow-cli serve` does. A key takes the reply's last argument as its value, or `true` when there's none; `$1`, `$2` and so on put the reply's arguments into the key, so one rule gives a key per track. Addresses take `*` wildcards. The subscribe messages go out when listening starts, and again when a `resendOn` reply arrives, such as AbletonOSC's startup message. Replies also reach OSC triggers. Labelled keys that name one thing appear in the deck designer's **Add app state** menu. A surface fader's **Value key** can be one of these keys, so the fader follows the app. To toggle from what the app last reported, read the key with a **Read button state** step (`state.get`) and branch on it. `test` is a message the app answers. **Check my DAW** sends it to the subscribe port and says whether the reply came back within a second and a half, or what `fix` says; `sonicflow-cli osc-check` does the same. When two packs listen on the same port, the first pack by ID keeps it.
 
 ## Renamed labels
 

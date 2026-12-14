@@ -21,6 +21,8 @@ public final class Workspace: @unchecked Sendable {
     private var osc: OSCListener?
     /// Listeners for packs' OSC feedback, by port.
     private var feedbackListeners: [UInt16: OSCListener] = [:]
+    /// Checks waiting for a reply, by id: the reply address and what to call.
+    private var replyWaiters: [UUID: (pattern: String, call: @Sendable () -> Void)] = [:]
     private var feedbackBind: String?
     /// Schedules and file arrivals. Started by the app and by `sonicflow-cli serve`.
     public private(set) var events: EventSources!
@@ -242,6 +244,7 @@ public final class Workspace: @unchecked Sendable {
                 guard let self else { return }
                 for (key, value) in OSCFeedback.states(for: message, rules: rules) { self.engine.setState(key, value) }
                 if feedback.asksToResubscribe(message) { _ = Self.sendSubscription(feedback) }
+                self.notifyReplyWaiters(message)
                 self.router.handle(.osc(message))
             }
             do { try l.start(bindAddress: bindAddress); feedbackListeners[port] = l }
@@ -250,6 +253,68 @@ public final class Workspace: @unchecked Sendable {
             _ = Self.sendSubscription(feedback)
         }
         return problems
+    }
+
+    private func setReplyWaiter(_ id: UUID, _ waiter: (pattern: String, call: @Sendable () -> Void)?) {
+        lock.lock(); replyWaiters[id] = waiter; lock.unlock()
+    }
+
+    private func notifyReplyWaiters(_ message: OSCMessage) {
+        lock.lock()
+        let hits = replyWaiters.filter { Wildcard.matches($0.value.pattern, message.address) }
+        for id in hits.keys { replyWaiters[id] = nil }
+        lock.unlock()
+        for h in hits.values { h.call() }
+    }
+
+    public struct OSCCheck: Sendable, Equatable {
+        public var pack: String
+        public var name: String
+        public var answering: Bool
+        /// "AbletonOSC is answering.", or why not and what to do.
+        public var message: String
+    }
+
+    /// Sends each pack's OSC test, for packs for `app` (or every pack), and waits up to `timeout` seconds for
+    /// each reply. Listens on the feedback port for the check if nothing is listening there yet.
+    public func checkOSCFeedback(app: String? = nil, timeout: TimeInterval = 1.5) async -> [OSCCheck] {
+        let packs: [PackManifest] = {
+            lock.lock(); defer { lock.unlock() }
+            return library.packs.values.map(\.manifest).sorted { $0.id < $1.id }
+                .filter { $0.oscFeedback?.test != nil && (app == nil || $0.app == app) }
+        }()
+        var out: [OSCCheck] = []
+        for m in packs {
+            guard let feedback = m.oscFeedback, let test = feedback.test, let sub = feedback.subscribe,
+                  let port = UInt16(exactly: feedback.port), let to = UInt16(exactly: sub.port) else { continue }
+            final class Flag: @unchecked Sendable { let lock = NSLock(); var on = false
+                func set() { lock.lock(); on = true; lock.unlock() }
+                var value: Bool { lock.lock(); defer { lock.unlock() }; return on } }
+            let got = Flag()
+            let id = UUID()
+            setReplyWaiter(id, (test.reply, { got.set() }))
+            // Nothing listening there yet: listen just for this check.
+            var temporary: OSCListener?
+            if feedbackListeners[port] == nil {
+                let l = OSCListener(port: port) { [weak self] message, _ in self?.notifyReplyWaiters(message) }
+                do { try l.start(bindAddress: "127.0.0.1"); temporary = l }
+                catch {
+                    setReplyWaiter(id, nil)
+                    out.append(OSCCheck(pack: m.name, name: test.name, answering: false,
+                                        message: "Couldn't listen for \(test.name)'s reply: port \(port) is in use by another app."))
+                    continue
+                }
+            }
+            let sent = (try? UDP.send(test.message.encoded(), host: sub.host ?? "127.0.0.1", port: to)) != nil
+            let deadline = Date().addingTimeInterval(timeout)
+            while sent && !got.value && Date() < deadline { try? await Task.sleep(nanoseconds: 20_000_000) }
+            temporary?.stop()
+            setReplyWaiter(id, nil)
+            out.append(got.value
+                ? OSCCheck(pack: m.name, name: test.name, answering: true, message: "\(test.name) is answering.")
+                : OSCCheck(pack: m.name, name: test.name, answering: false, message: "\(test.name) didn't answer. \(test.fix)"))
+        }
+        return out
     }
 
     /// Sends a feedback's subscribe messages. Returns how many went out.

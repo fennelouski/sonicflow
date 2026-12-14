@@ -23,6 +23,7 @@ Commands:
   serve [--port N] [--pair] [--osc-port N] [--room NAME]
                              Serve phone and tablet surfaces. --pair prints a pairing code.
                              --osc-port also listens for OSC triggers.
+  osc-check [app]            Check that apps reached over OSC, such as Live with AbletonOSC, are answering
   themes                     List themes and contrast warnings
   pack-import <file>         Install a pack. Shows what it contains and the permissions it uses.
   pack-diff <file or folder> Show what installing this pack would change against the copy installed,
@@ -398,6 +399,14 @@ case "serve":
         fail("Can't start the server: \(error)")
     }
 
+case "osc-check":
+    let app = args.first
+    let ws = workspace
+    let checks = blocking { await ws.checkOSCFeedback(app: app) }
+    if checks.isEmpty { print("No installed pack checks an app over OSC\(app.map { " for \($0)" } ?? "").") }
+    for c in checks { print("\(c.answering ? "ok  " : "FAIL") \(c.pack): \(c.message)") }
+    if checks.contains(where: { !$0.answering }) { exit(1) }
+
 case "themes":
     for t in workspace.themes.themes {
         let warnings = Contrast.check(t)
@@ -408,7 +417,7 @@ case "themes":
 case "pack-diff":
     guard let file = args.first else { fail("Name a pack file or folder.") }
     let p: PackIO.Preview = blocking { try await PackIO.preview(URL(fileURLWithPath: file), library: library) }
-    guard let d = p.diff else { print("\(p.manifest.name) isn't installed, so everything in it is new: \(p.commands.count) commands, \(p.decks.count) decks."); exit(0) }
+    guard let d = p.diff else { print("\(p.manifest.name) isn't installed, so everything in it is new: \(count(p.commands.count, "command")), \(count(p.decks.count, "deck"))."); exit(0) }
     print(p.manifest.name)
     d.lines.forEach { print($0) }
 
@@ -424,7 +433,7 @@ case "pack-import":
     sem.wait()
     if let e = box.error { fail("\(e)") }
     let p = box.preview!
-    print("\(p.manifest.name) \(p.manifest.version): \(p.commands.count) commands, \(p.decks.count) decks" + (p.surfaces.isEmpty ? "" : ", \(p.surfaces.count) surfaces"))
+    print("\(p.manifest.name) \(p.manifest.version): \(count(p.commands.count, "command")), \(count(p.decks.count, "deck"))" + (p.surfaces.isEmpty ? "" : ", \(count(p.surfaces.count, "surface"))"))
     if !p.permissions.isEmpty { print("Uses: \(p.permissions.sorted().joined(separator: ", ")). Those commands ask for review before their first run.") }
     for w in p.warnings { print("Warning: \(w)") }
     if let d = p.diff { d.lines.forEach { print($0) } } else if !p.updates.isEmpty { print("Updates \(p.updates.count) installed commands.") }
@@ -474,7 +483,7 @@ case "pack-index":
     do {
         try JSONEncoder.pretty.encode(index).write(to: outDir.appendingPathComponent("index.json"))
     } catch { fail("Couldn't write the index: \(error)") }
-    for e in index.packs { print("\(e.id) \(e.version)  \(e.commands) commands, \(e.decks) decks  \(e.url)") }
+    for e in index.packs { print("\(e.id) \(e.version)  \(count(e.commands, "command")), \(count(e.decks, "deck"))  \(e.url)") }
     print("Wrote \(outDir.appendingPathComponent("index.json").path). Publish the folder as it is; pack urls are relative to the index.")
 
 case "packs", "pack-get":
@@ -502,7 +511,7 @@ case "packs", "pack-get":
         guard let id = args.first, let entry = index.packs.first(where: { $0.id == id }) else { fail("The index has no pack with that ID. List them with `packs`.") }
         let file: URL = blocking { try await PackIndexClient.download(entry, indexURL: indexURL) }
         let p: PackIO.Preview = blocking { try await PackIO.preview(file, library: library) }
-        print("\(p.manifest.name) \(p.manifest.version): \(p.commands.count) commands, \(p.decks.count) decks. The download matches the index.")
+        print("\(p.manifest.name) \(p.manifest.version): \(count(p.commands.count, "command")), \(count(p.decks.count, "deck")). The download matches the index.")
         if !p.permissions.isEmpty { print("Uses: \(p.permissions.sorted().joined(separator: ", ")). Those commands ask for review before their first run.") }
         for w in p.warnings { print("Warning: \(w)") }
         p.diff?.lines.forEach { print($0) }
@@ -525,6 +534,9 @@ default:
     print(usage)
     exit(1)
 }
+
+/// "1 deck", "2 decks".
+func count(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n == 1 ? "" : "s")" }
 
 final class ResultBox: @unchecked Sendable { var record: RunRecord? }
 

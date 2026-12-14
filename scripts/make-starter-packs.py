@@ -842,6 +842,8 @@ SONG = [("is_playing", "live.playing", "Live is playing"), ("metronome", "live.m
 TRACK_PROPS = [("arm", "armed"), ("mute", "muted"), ("solo", "soloed"), ("volume", None)]
 aosc_feedback = {
     "port": 11001,
+    "test": {"name": "AbletonOSC", "address": "/live/test", "reply": "/live/test",
+             "fix": "Open Live, then check that AbletonOSC is in Live's Remote Scripts folder and chosen as a Control Surface in Settings, Link, Tempo & MIDI (Tempo & MIDI from Live 12.4)."},
     "rules": [{"address": f"/live/song/get/{p}", "key": k, "label": l} for p, k, l in SONG]
            + [{"address": f"/live/track/get/{p}", "key": f"live.track.$1.{p}"} for p, _ in TRACK_PROPS]
            + [{"address": "/live/startup", "key": "live.connected", "label": "AbletonOSC has started"}],
@@ -893,10 +895,11 @@ for n in range(4):
 aosc_phone = {"schemaVersion": 1, "id": "aosc-phone", "name": "Live over OSC (phone)", "deckIDs": [], "showTransport": False, "showMixer": False,
               "device": "phone", "app": LIVE, "items": items}
 
-write("ableton-live-osc", {"schemaVersion": 1, "id": "ableton-live-osc", "name": "Ableton Live over OSC", "app": LIVE, "version": "1.0.0",
+write("ableton-live-osc", {"schemaVersion": 1, "id": "ableton-live-osc", "name": "Ableton Live over OSC", "app": LIVE, "version": "1.0.1",
       "author": "SonicFlow", "description": "Transport, scenes, arm, mute, solo and track volume for Ableton Live 11 and 12 through AbletonOSC, with keys and phone faders that follow Live. Needs AbletonOSC installed in Live.",
       "permissions": ["network"], "tags": ["live", "osc", "session", "mixing"], "oscFeedback": aosc_feedback,
-      "changes": [{"version": "1.0.0", "date": "2026-12-14", "notes": ["First version: 18 commands, a 5 x 3 deck and a phone surface with four track faders, all lit from what Live reports over AbletonOSC."]}]},
+      "changes": [{"version": "1.0.1", "date": "2026-12-14", "notes": ["Check my DAW and `sonicflow-cli osc-check` say whether AbletonOSC is answering."]},
+                  {"version": "1.0.0", "date": "2026-12-14", "notes": ["First version: 18 commands, a 5 x 3 deck and a phone surface with four track faders, all lit from what Live reports over AbletonOSC."]}]},
       aosc_cmds, [("live-osc", aosc_deck)], surfaces=[aosc_phone])
 
 print("ok")
