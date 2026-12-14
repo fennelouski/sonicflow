@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-screensets",
+  "name": "Screensets",
+  "rows": 1,
+  "columns": 5,
+  "app": "com.apple.logic10",
+  "buttons": [
+    {
+      "id": "logic-screensets-0",
+      "position": 0,
+      "label": "Screenset 1",
+      "stateRules": [
+        {
+          "key": "command.logic-screenset#1.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:rectangle.3.group",
+      "commandID": "logic-screenset#1"
+    },
+    {
+      "id": "logic-screensets-1",
+      "position": 1,
+      "label": "Screenset 2",
+      "stateRules": [
+        {
+          "key": "command.logic-screenset#2.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:rectangle.3.group",
+      "commandID": "logic-screenset#2"
+    },
+    {
+      "id": "logic-screensets-2",
+      "position": 2,
+      "label": "Screenset 3",
+      "stateRules": [
+        {
+          "key": "command.logic-screenset#3.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:rectangle.3.group",
+      "commandID": "logic-screenset#3"
+    },
+    {
+      "id": "logic-screensets-3",
+      "position": 3,
+      "label": "Screenset 4",
+      "stateRules": [
+        {
+          "key": "command.logic-screenset#4.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:rectangle.3.group",
+      "commandID": "logic-screenset#4"
+    },
+    {
+      "id": "logic-screensets-4",
+      "position": 4,
+      "label": "Screenset 5",
+      "stateRules": [
+        {
+          "key": "command.logic-screenset#5.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:rectangle.3.group",
+      "commandID": "logic-screenset#5"
+    }
+  ]
+}

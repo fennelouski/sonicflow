@@ -1,6 +1,6 @@
 # Getting started with Logic Pro
 
-SonicFlow drives Logic Pro from outside, through its menus and key commands. The Logic Pro starter pack has commands for tracking, editing, comping and mixing, and 5 decks. None of it has been run against a real Logic yet, so tell us what doesn't work.
+SonicFlow drives Logic Pro from outside, through its menus and key commands. The Logic Pro starter pack has commands for tracking, editing, comping and mixing, and 6 decks. None of it has been run against a real Logic yet, so tell us what doesn't work.
 
 ## Before you start
 
@@ -22,6 +22,7 @@ SonicFlow drives Logic Pro from outside, through its menus and key commands. The
 - **Go to marker** moves to marker 1 to 19 and sets the locators.
 - **Autopunch on or off** and **Cycle on or off** toggle from a key.
 - **Automation mode for all tracks** sets every track to Off, Read, Touch or Latch.
+- The **Screensets** deck recalls screensets 1 to 5, as Logic's number keys do. Make each screenset first from the Screenset menu.
 
 ## What isn't checked yet
 

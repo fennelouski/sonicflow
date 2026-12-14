@@ -284,6 +284,7 @@ pt_fixes = [{"app": PT, "versions": "<2024.10", "from": f"{w}plugin", "to": f"{w
 # SF Symbols for starter deck keys, by label. Names from SF Symbols 1 to 3, so they draw on macOS 14.
 # Lint checks deck icons in packs against Engine/SFSymbols.swift, which lists every name used here.
 ICONS = {
+    **{f"Screenset {n}": "rectangle.3.group" for n in range(1, 6)},
     "Hide floating windows": "macwindow.on.rectangle", "Move to new folder": "folder", "Scroll to track": "arrow.down",
     "Commit track": "square.stack", "Rename clips": "pencil", "Layout 1": "rectangle.3.group", "Layout 2": "rectangle.3.group",
     "Layout 3": "rectangle.3.group", "Layout 4": "rectangle.3.group", "Memory Locations": "flag",
@@ -534,6 +535,19 @@ if (!(Number.isInteger(n) && n >= 1 && n <= 19)) throw new Error("Choose a marke
 await app("com.apple.logic10").press(n < 10 ? "num" + n : "ctrl+num" + (n - 10));
 """))
 
+# Screensets: Apple's global key commands recall screenset 1 to 9 with the number keys, and 11 to 99 with Control and
+# the first digit. https://support.apple.com/guide/logicpro/create-recall-and-switch-screensets-lgcp9bbbcb23/mac
+logic.append(cmd("logic-screenset", "Screenset", [], app=LOGIC, tags=["editing", "mixing"],
+    desc="Recalls screenset 1 to 9 with its number key, as Logic's global key commands do. Make a screenset first: arrange the windows, "
+         "then choose it from the Screenset menu. " + APPLE,
+    inputs=[{"key": "screenset", "type": "number", "prompt": "Screenset number (1 to 9)", "default": 1}],
+    presets=[{"id": str(n), "name": f"Screenset {n}", "inputs": {"screenset": n}} for n in range(1, 6)],
+    script="""
+const n = Number(input.screenset);
+if (!(Number.isInteger(n) && n >= 1 && n <= 9)) throw new Error("Choose a screenset from 1 to 9.");
+await app("com.apple.logic10").press(String(n));
+"""))
+
 # Every track's automation mode at once: Control-Shift-Command with O, R, T or L.
 logic.append(cmd("logic-all-automation", "Automation mode for all tracks", [], app=LOGIC, tags=["mixing"],
     desc="Sets every track's automation to Off, Read, Touch or Latch. " + APPLE,
@@ -581,6 +595,8 @@ logic_decks = [
                                                  "Groups on or off", "Copy channel strip setting", "Paste channel strip setting", "Next channel strip setting", "Previous channel strip setting",
                                                  "Unmute all", "Clear or recall solo", "Input monitoring", "Show plug-in windows", "Track on or off"],
                       rows=3, columns=5, commands=logic, app=LOGIC)),
+    ("6-screensets", deck("logic-screensets", "Screensets", [f"Screenset {n}" for n in range(1, 6)], rows=1, columns=5,
+                          commands=logic + [{"name": f"Screenset {n}", "id": f"logic-screenset#{n}"} for n in range(1, 6)], app=LOGIC)),
 ]
 
 # Ableton Live 12: Mac shortcuts and menu items from the Live 12 Reference Manual.
@@ -800,10 +816,11 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.3.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.4.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.3.0", "date": "2026-12-14", "notes": ["A Logic tracking surface for phones: play, record, cycle, click, count-in, marker, undo and save as big keys, and a key that shows the Mixing deck. Setup offers it on a phone you pair."]},
+      "changes": [{"version": "1.4.0", "date": "2026-12-14", "notes": ["Screenset recalls screenset 1 to 9 with its number key, with presets for 1 to 5 and a Screensets deck."]},
+        {"version": "1.3.0", "date": "2026-12-14", "notes": ["A Logic tracking surface for phones: play, record, cycle, click, count-in, marker, undo and save as big keys, and a key that shows the Mixing deck. Setup offers it on a phone you pair."]},
         {"version": "1.2.0", "date": "2026-12-14", "notes": [
             "About 90 more commands from Apple's default key commands: transport and locators, markers (Go to marker has presets for 1 to 9), take folders and comping, track alternatives, automation modes (one command with presets for every track), channel strip settings, stacks, region edits and nudge values.",
             "Three 5 x 3 decks, the size of a Stream Deck MK.2: Transport and markers, Comping and alternatives, and Mixing.",
