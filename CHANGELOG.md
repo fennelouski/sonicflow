@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Calculate** (`system.calculate`) works out a number and keeps it in a variable: `tempo + 1`, `surfaceValue * 2 - 1`, with + - * / %, brackets, min, max, round, floor, ceil, abs and clamp. Ableton Live over OSC 1.1.0 uses it for Tempo up, Tempo down and Track pan, and counts tracks and scenes from 1.
 - **Check my DAW** says whether apps reached over OSC are answering, such as Live with AbletonOSC, and what to do if not. `sonicflow-cli osc-check` does the same. Packs say how with `oscFeedback.test`. Ableton Live over OSC 1.0.1 has the check.
 - `sonicflow-cli` says "1 deck", not "1 decks".
 - Logic Pro starter 1.3.0 and Ableton Live starter 1.3.0 have a phone surface each, Logic tracking and Live arrangement, which setup offers on a phone you pair.

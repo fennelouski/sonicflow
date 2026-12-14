@@ -663,6 +663,16 @@ Example: Write `Bounced {{name}}` to the run log while you test a command.
 |---|---|---|
 | `message` | text | Message, required |
 
+### `system.calculate` Calculate (read-only)
+
+Work out a number, such as tempo + 1, and keep it in a variable. + - * / %, brackets, min, max, round, floor, ceil, abs and clamp. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Work out `tempo + 1` after reading Live's tempo, save it as `tempo`, and send it back.
+
+| Setting | Kind | |
+|---|---|---|
+| `expression` | text | Calculation, required |
+
 ### `system.setVariable` Set variable (read-only)
 
 Store a value for later steps. Default timeout 5000 ms. Runs in a dry run too: it only reads.

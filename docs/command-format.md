@@ -94,7 +94,7 @@ Menu paths (`menu.click`, and a list given to `ui.setValue` on a pop-up) match t
 
 ## Variables
 
-`{{name}}` in any text setting is replaced at run time. Names come from inputs, `saveAs`, per-Mac variables set in Settings (such as `{{bounceFolder}}`), and `{{room}}`.
+`{{name}}` in any text setting is replaced at run time. Names come from inputs, `saveAs`, per-Mac variables set in Settings (such as `{{bounceFolder}}`), and `{{room}}`. A `system.calculate` step works out a number from them, such as `{ "action": "system.calculate", "expression": "tempo + 1", "saveAs": "tempo" }`.
 
 ## Scripts
 

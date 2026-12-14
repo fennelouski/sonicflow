@@ -1,0 +1,130 @@
+import Foundation
+
+/// The arithmetic behind the Calculate step: numbers, variables, + - * / %, parentheses, and
+/// min, max, round, floor, ceil, abs and clamp. Small on purpose: anything more is a script.
+public enum Calculation {
+    public struct Failure: Error, Equatable, CustomStringConvertible {
+        public var description: String
+    }
+
+    /// Evaluates `text`. `value` gives a variable's number, such as `tempo` or `surfaceValue`, or nil if it has none.
+    public static func evaluate(_ text: String, value: @escaping (String) -> Double?) throws -> Double {
+        var p = Parser(chars: Array(text), value: value)
+        p.skipSpace()
+        guard !p.atEnd else { throw Failure(description: "The calculation is empty.") }
+        let v = try p.sum()
+        p.skipSpace()
+        guard p.atEnd else { throw Failure(description: "Didn't understand \"\(String(p.chars[p.i...]))\" in \(text).") }
+        guard v.isFinite else { throw Failure(description: "\(text) doesn't give a number.") }
+        return v
+    }
+
+    /// A variable's value as a number: numbers, numeric text such as "120.5", and true (1) or false (0).
+    public static func number(_ v: JSONValue?) -> Double? {
+        switch v {
+        case .number(let n)?: return n
+        case .string(let s)?: return Double(s.trimmingCharacters(in: .whitespaces))
+        case .bool(let b)?: return b ? 1 : 0
+        default: return nil
+        }
+    }
+
+    struct Parser {
+        let chars: [Character]
+        var i = 0
+        let value: (String) -> Double?
+
+        init(chars: [Character], value: @escaping (String) -> Double?) { self.chars = chars; self.value = value }
+
+        var atEnd: Bool { i >= chars.count }
+        mutating func skipSpace() { while !atEnd && chars[i].isWhitespace { i += 1 } }
+        mutating func take(_ c: Character) -> Bool {
+            skipSpace()
+            if !atEnd && chars[i] == c { i += 1; return true }
+            return false
+        }
+
+        mutating func sum() throws -> Double {
+            var v = try product()
+            while true {
+                if take("+") { v += try product() }
+                else if take("-") { v -= try product() }
+                else { return v }
+            }
+        }
+
+        mutating func product() throws -> Double {
+            var v = try unary()
+            while true {
+                if take("*") { v *= try unary() }
+                else if take("/") {
+                    let d = try unary()
+                    guard d != 0 else { throw Failure(description: "Can't divide by zero.") }
+                    v /= d
+                } else if take("%") {
+                    let d = try unary()
+                    guard d != 0 else { throw Failure(description: "Can't divide by zero.") }
+                    v = v.truncatingRemainder(dividingBy: d)
+                } else { return v }
+            }
+        }
+
+        mutating func unary() throws -> Double {
+            if take("-") { return -(try unary()) }
+            if take("+") { return try unary() }
+            return try primary()
+        }
+
+        mutating func primary() throws -> Double {
+            skipSpace()
+            guard !atEnd else { throw Failure(description: "The calculation ends too soon.") }
+            if take("(") {
+                let v = try sum()
+                guard take(")") else { throw Failure(description: "A ( has no matching ).") }
+                return v
+            }
+            let c = chars[i]
+            if c.isNumber || c == "." {
+                let start = i
+                while !atEnd && (chars[i].isNumber || chars[i] == ".") { i += 1 }
+                let s = String(chars[start..<i])
+                guard let v = Double(s) else { throw Failure(description: "\(s) isn't a number.") }
+                return v
+            }
+            if c.isLetter || c == "_" {
+                let start = i
+                while !atEnd && (chars[i].isLetter || chars[i].isNumber || chars[i] == "_" || chars[i] == ".") { i += 1 }
+                let name = String(chars[start..<i])
+                if take("(") { return try call(name) }
+                guard let v = value(name) else { throw Failure(description: "\(name) has no number. Set it in an earlier step, or check its spelling.") }
+                return v
+            }
+            throw Failure(description: "Didn't understand \"\(c)\".")
+        }
+
+        mutating func call(_ name: String) throws -> Double {
+            var args: [Double] = []
+            if !take(")") {
+                repeat { args.append(try sum()) } while take(",")
+                guard take(")") else { throw Failure(description: "\(name)( has no matching ).") }
+            }
+            func need(_ n: Int) throws {
+                guard args.count == n else { throw Failure(description: "\(name) takes \(n) number\(n == 1 ? "" : "s").") }
+            }
+            switch name.lowercased() {
+            case "min": guard let m = args.min() else { throw Failure(description: "min needs numbers.") }; return m
+            case "max": guard let m = args.max() else { throw Failure(description: "max needs numbers.") }; return m
+            case "round":
+                // round(x) to a whole number, round(x, 2) to two decimal places.
+                guard args.count == 1 || args.count == 2 else { throw Failure(description: "round takes a number and, if you like, how many decimal places.") }
+                let scale = pow(10, args.count == 2 ? args[1].rounded() : 0)
+                return (args[0] * scale).rounded() / scale
+            case "floor": try need(1); return args[0].rounded(.down)
+            case "ceil": try need(1); return args[0].rounded(.up)
+            case "abs": try need(1); return abs(args[0])
+            case "clamp": try need(3); return Swift.min(Swift.max(args[0], args[1]), args[2])
+            default: throw Failure(description: "There's no \(name)(). Use min, max, round, floor, ceil, abs or clamp.")
+            }
+        }
+    }
+}

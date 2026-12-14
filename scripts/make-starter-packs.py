@@ -797,15 +797,18 @@ def osc(address, args=None, types=None):
     if types: s["types"] = types
     return s
 def aosc(id, name, steps, tags, desc, **kw): return cmd(id, name, steps, app=LIVE, tags=tags, desc=desc + " " + AOSC_SRC, **kw)
+def calc(expression, save_as): return {"action": "system.calculate", "expression": expression, "saveAs": save_as}
+# Track and scene numbers count from 1 in inputs and presets; AbletonOSC counts from 0.
+TRACK_INDEX = calc("track - 1", "index")
 def toggle(state_key, address, index=None):
     """Reads what Live last reported and sends the opposite."""
     on = ["{{index}}", 0] if index else [0]
     off = ["{{index}}", 1] if index else [1]
-    return [{"action": "state.get", "key": state_key, "saveAs": "on"},
+    return ([TRACK_INDEX] if index else []) + [{"action": "state.get", "key": state_key, "saveAs": "on"},
             {"action": "flow.if", "condition": {"var": "on"}, "then": [osc(address, on, "ii" if index else "i")],
              "else": [osc(address, off, "ii" if index else "i")]}]
-TRACKS = [{"key": "index", "type": "number", "prompt": "Track index (0 is the first track)", "default": 0}]
-track_presets = [{"id": str(n), "name": f"Track {n}", "inputs": {"index": n - 1}} for n in range(1, 9)]
+TRACKS = [{"key": "track", "type": "number", "prompt": "Track number (1 is the first track)", "default": 1}]
+track_presets = [{"id": str(n), "name": f"Track {n}", "inputs": {"track": n}} for n in range(1, 9)]
 aosc_cmds = [
     aosc("aosc-play", "Play", [osc("/live/song/start_playing")], ["transport"], "Starts playback."),
     aosc("aosc-stop", "Stop", [osc("/live/song/stop_playing")], ["transport"], "Stops playback."),
@@ -819,17 +822,25 @@ aosc_cmds = [
     aosc("aosc-stop-clips", "Stop all clips", [osc("/live/song/stop_all_clips")], ["session"], "Stops every playing clip."),
     aosc("aosc-undo", "Undo", [osc("/live/song/undo")], ["editing"], "Undoes the last change."),
     aosc("aosc-redo", "Redo", [osc("/live/song/redo")], ["editing"], "Redoes the last undone change."),
-    aosc("aosc-scene", "Launch scene", [osc("/live/scene/fire", ["{{index}}"], "i")], ["session"], "Launches a scene.",
-         inputs=[{"key": "index", "type": "number", "prompt": "Scene index (0 is the first scene)", "default": 0}],
-         presets=[{"id": str(n), "name": f"Scene {n}", "inputs": {"index": n - 1}} for n in range(1, 9)]),
+    aosc("aosc-scene", "Launch scene", [calc("scene - 1", "index"), osc("/live/scene/fire", ["{{index}}"], "i")], ["session"], "Launches a scene.",
+         inputs=[{"key": "scene", "type": "number", "prompt": "Scene number (1 is the first scene)", "default": 1}],
+         presets=[{"id": str(n), "name": f"Scene {n}", "inputs": {"scene": n}} for n in range(1, 9)]),
+    aosc("aosc-tempo-up", "Tempo up", [{"action": "state.get", "key": "live.tempo", "default": 120, "saveAs": "tempo"},
+                                       calc("clamp(round(tempo) + 1, 20, 999)", "tempo"), osc("/live/song/set/tempo", ["{{tempo}}"], "f")],
+         ["transport"], "Raises the tempo by 1 BPM from what Live last reported."),
+    aosc("aosc-tempo-down", "Tempo down", [{"action": "state.get", "key": "live.tempo", "default": 120, "saveAs": "tempo"},
+                                           calc("clamp(round(tempo) - 1, 20, 999)", "tempo"), osc("/live/song/set/tempo", ["{{tempo}}"], "f")],
+         ["transport"], "Lowers the tempo by 1 BPM from what Live last reported."),
     aosc("aosc-arm", "Arm track", toggle("live.track.{{index}}.arm", "/live/track/set/arm", index=True), ["recording"],
          "Arms or disarms a track, from what Live last reported.", inputs=TRACKS, presets=track_presets),
     aosc("aosc-mute", "Mute track", toggle("live.track.{{index}}.mute", "/live/track/set/mute", index=True), ["mixing"],
          "Mutes or unmutes a track.", inputs=TRACKS, presets=track_presets),
     aosc("aosc-solo", "Solo track", toggle("live.track.{{index}}.solo", "/live/track/set/solo", index=True), ["mixing"],
          "Solos or unsolos a track.", inputs=TRACKS, presets=track_presets),
-    aosc("aosc-volume", "Track volume", [osc("/live/track/set/volume", ["{{index}}", "{{surfaceValue}}"], "if")], ["mixing"],
+    aosc("aosc-volume", "Track volume", [TRACK_INDEX, osc("/live/track/set/volume", ["{{index}}", "{{surfaceValue}}"], "if")], ["mixing"],
          "Sets a track's volume from a phone fader, 0 to 1 as Live's own fader runs.", inputs=TRACKS, presets=track_presets),
+    aosc("aosc-pan", "Track pan", [TRACK_INDEX, calc("surfaceValue * 2 - 1", "pan"), osc("/live/track/set/panning", ["{{index}}", "{{pan}}"], "if")], ["mixing"],
+         "Pans a track from a phone fader: the left end is hard left, the middle is centre.", inputs=TRACKS, presets=track_presets),
     aosc("aosc-test", "Check AbletonOSC", [osc("/live/test")], ["setup"],
          "Sends AbletonOSC's test message. Live's status bar says Received OSC OK when AbletonOSC is running."),
     aosc("aosc-listen", "Listen to Live", [{"action": "osc.send", "host": "127.0.0.1", "port": 11000, "address": "/live/song/start_listen/is_playing"},
@@ -895,10 +906,11 @@ for n in range(4):
 aosc_phone = {"schemaVersion": 1, "id": "aosc-phone", "name": "Live over OSC (phone)", "deckIDs": [], "showTransport": False, "showMixer": False,
               "device": "phone", "app": LIVE, "items": items}
 
-write("ableton-live-osc", {"schemaVersion": 1, "id": "ableton-live-osc", "name": "Ableton Live over OSC", "app": LIVE, "version": "1.0.1",
+write("ableton-live-osc", {"schemaVersion": 1, "id": "ableton-live-osc", "name": "Ableton Live over OSC", "app": LIVE, "version": "1.1.0",
       "author": "SonicFlow", "description": "Transport, scenes, arm, mute, solo and track volume for Ableton Live 11 and 12 through AbletonOSC, with keys and phone faders that follow Live. Needs AbletonOSC installed in Live.",
       "permissions": ["network"], "tags": ["live", "osc", "session", "mixing"], "oscFeedback": aosc_feedback,
-      "changes": [{"version": "1.0.1", "date": "2026-12-14", "notes": ["Check my DAW and `sonicflow-cli osc-check` say whether AbletonOSC is answering."]},
+      "changes": [{"version": "1.1.0", "date": "2026-12-14", "notes": ["Tempo up, Tempo down and Track pan.", "Track and scene numbers count from 1, as Live shows them."]},
+                  {"version": "1.0.1", "date": "2026-12-14", "notes": ["Check my DAW and `sonicflow-cli osc-check` say whether AbletonOSC is answering."]},
                   {"version": "1.0.0", "date": "2026-12-14", "notes": ["First version: 18 commands, a 5 x 3 deck and a phone surface with four track faders, all lit from what Live reports over AbletonOSC."]}]},
       aosc_cmds, [("live-osc", aosc_deck)], surfaces=[aosc_phone])
 

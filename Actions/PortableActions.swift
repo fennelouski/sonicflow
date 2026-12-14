@@ -55,6 +55,18 @@ public enum PortableActions {
             ctx.set(name, v)
             return v
         }
+        r.register("system.calculate") { step, ctx in
+            guard let text = step["expression"]?.stringValue, !text.trimmingCharacters(in: .whitespaces).isEmpty else {
+                throw AutomationError.invalidStep("Write what to calculate, such as tempo + 1.")
+            }
+            let vars = ctx.variables
+            do {
+                let v = try Calculation.evaluate(text) { Calculation.number(Template.lookup($0, vars)) }
+                return .number(v)
+            } catch let e as Calculation.Failure {
+                throw AutomationError.invalidStep(e.description)
+            }
+        }
         r.register("state.set") { step, ctx in
             guard let key = step["key"]?.stringValue, !key.isEmpty else { throw AutomationError.invalidStep("Name the state key.") }
             let v = step["value"] ?? .bool(true)

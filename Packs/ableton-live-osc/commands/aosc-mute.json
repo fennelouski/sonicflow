@@ -9,6 +9,11 @@
   ],
   "steps": [
     {
+      "action": "system.calculate",
+      "expression": "track - 1",
+      "saveAs": "index"
+    },
+    {
       "action": "state.get",
       "key": "live.track.{{index}}.mute",
       "saveAs": "on"
@@ -50,10 +55,10 @@
   "description": "Mutes or unmutes a track. Needs AbletonOSC chosen as a Control Surface in Live. From AbletonOSC's README and source.",
   "inputs": [
     {
-      "key": "index",
+      "key": "track",
       "type": "number",
-      "prompt": "Track index (0 is the first track)",
-      "default": 0
+      "prompt": "Track number (1 is the first track)",
+      "default": 1
     }
   ],
   "presets": [
@@ -61,56 +66,56 @@
       "id": "1",
       "name": "Track 1",
       "inputs": {
-        "index": 0
+        "track": 1
       }
     },
     {
       "id": "2",
       "name": "Track 2",
       "inputs": {
-        "index": 1
+        "track": 2
       }
     },
     {
       "id": "3",
       "name": "Track 3",
       "inputs": {
-        "index": 2
+        "track": 3
       }
     },
     {
       "id": "4",
       "name": "Track 4",
       "inputs": {
-        "index": 3
+        "track": 4
       }
     },
     {
       "id": "5",
       "name": "Track 5",
       "inputs": {
-        "index": 4
+        "track": 5
       }
     },
     {
       "id": "6",
       "name": "Track 6",
       "inputs": {
-        "index": 5
+        "track": 6
       }
     },
     {
       "id": "7",
       "name": "Track 7",
       "inputs": {
-        "index": 6
+        "track": 7
       }
     },
     {
       "id": "8",
       "name": "Track 8",
       "inputs": {
-        "index": 7
+        "track": 8
       }
     }
   ]
