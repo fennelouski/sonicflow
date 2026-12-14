@@ -14,7 +14,7 @@ interface Snapshot {
   surfaces?: SurfaceView[];
 }
 interface LayoutItem {
-  id: string; kind: 'button' | 'fader' | 'label' | 'group'; x: number; y: number; width: number; height: number; label: string;
+  id: string; kind: 'button' | 'fader' | 'label' | 'group' | 'image'; x: number; y: number; width: number; height: number; label: string;
   color?: string; textColor?: string; icon?: string; active?: boolean; failed?: boolean; value?: number;
   /** A deck ID, or "surface:" and a surface ID, shown when pressed instead of running a command. */
   opens?: string;
@@ -371,6 +371,10 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
       return h('div', { class: 'li label', style: { ...place, color: it.textColor ?? '', background: it.color ?? '' } }, it.label);
     case 'fader':
       return faderView(v, it, place);
+    case 'image':
+      // A picture from the Mac (a library image or an SF Symbol). Its label, if any, is what a screen reader hears.
+      return h('div', { class: 'li image', role: it.label ? 'img' : undefined, 'aria-label': it.label || undefined, 'aria-hidden': it.label ? undefined : 'true',
+        style: { ...place, color: it.textColor ?? '', background: it.color ?? '' } }, iconFor(it.icon));
     default: {
       const flashCls = state.flashes.get(`${SURFACE}${v.id}:${it.id}`) ?? '';
       return h('button', {

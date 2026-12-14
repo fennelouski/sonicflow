@@ -47,7 +47,8 @@ fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify(
     { id: 'seen', kind: 'button', x: 256, y: 104, width: 104, height: 120, label: 'Not moved', commandID: 'util-hello',
       stateRules: [{ key: 'e2e.faded', equals: 'yes', label: 'Fader ran' }] },
     { id: 'jog', kind: 'fader', x: 16, y: 408, width: 360, height: 64, label: 'Jog', commandID: 'e2e-jog', relative: true },
-    { id: 'jogged', kind: 'label', x: 16, y: 480, width: 360, height: 40, label: 'Last jog {{e2e.jog ?? none}}' },
+    { id: 'jogged', kind: 'label', x: 16, y: 480, width: 280, height: 40, label: 'Last jog {{e2e.jog ?? none}}' },
+    { id: 'logo', kind: 'image', x: 304, y: 480, width: 72, height: 72, label: 'Studio logo', icon: 'personal/icons/logo.png' },
   ] }));
 
 const cli = path.join(repo, '.build/debug/sonicflow-cli');
@@ -130,7 +131,9 @@ function serve() {
     // The designed surface: items where the designer put them, scaled to this screen.
     await page.click('.tabs button:has-text("Vocal booth")');
     await page.waitForSelector('main.layout .fader');
-    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 8);
+    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 9);
+    // An image item shows the library picture, sent by the Mac, and names it for screen readers.
+    assert.ok(await page.$('main.layout .image[role=img][aria-label="Studio logo"] img.ic[src^="data:image/"]'));
     const box = await (await page.$('main.layout .canvas')).boundingBox();
     const main = await (await page.$('main.layout')).boundingBox();
     assert.ok(box.width <= main.width + 1 && box.height <= main.height + 1, 'the layout fits the screen');

@@ -39,6 +39,9 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
         case label
         /// A titled frame. Moving a group moves what's inside it.
         case group
+        /// A picture: an image file in the library, or an SF Symbol. Drawn behind buttons and faders, so it can
+        /// be a logo, a diagram of the booth or a background.
+        case image
 
         public var display: String { rawValue.capitalized }
         /// The size a new item starts at.
@@ -48,6 +51,7 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
             case .fader: return (72, 256)
             case .label: return (176, 40)
             case .group: return (296, 208)
+            case .image: return (120, 120)
             }
         }
         /// The smallest size the designer allows. Buttons and faders keep a 44-point touch target.
@@ -57,6 +61,7 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
             case .fader: return (48, 96)
             case .label: return (48, 24)
             case .group: return (96, 64)
+            case .image: return (24, 24)
             }
         }
         public var runsCommand: Bool { self == .button || self == .fader }
@@ -275,7 +280,9 @@ extension Surface {
     }
 
     /// Items in drawing order: groups behind, then the rest in file order.
-    public var drawOrder: [SurfaceItem] { items.filter { $0.kind == .group } + items.filter { $0.kind != .group } }
+    public var drawOrder: [SurfaceItem] {
+        items.filter { $0.kind == .group } + items.filter { $0.kind == .image } + items.filter { $0.kind != .group && $0.kind != .image }
+    }
 
     /// A layout made from a deck: its keys as buttons in the same grid, with a title label above.
     public static func fromDeck(_ deck: Deck, device: SurfaceDevice = .phone) -> Surface {
@@ -307,6 +314,7 @@ extension Surface {
             let name = it.label.isEmpty ? "A \(it.kind.rawValue)" : "\"\(it.label)\""
             if !seen.insert(it.id).inserted { out.append("\(name) has the same id as another item (\(it.id)).") }
             if it.x < 0 || it.y < 0 || it.maxX > w || it.maxY > h { out.append("\(name) is partly off the \(device.display.lowercased()) screen.") }
+            if it.kind == .image, (it.icon ?? "").isEmpty { out.append("\(name == "A image" ? "An image" : name) has no picture yet.") }
             if it.kind == .button, let o = it.opens, !o.isEmpty {
                 if o == "surface:\(id)" { out.append("\(name) opens this surface, which is already showing.") }
                 else if !opensExists(o) { out.append("\(name) opens \(o.hasPrefix("surface:") ? "a surface" : "a deck") that isn't in the library (\(o)).") }
@@ -320,7 +328,7 @@ extension Surface {
                 if min(it.width, it.height) < 44 { out.append("\(name) is smaller than 44 points, which is hard to hit with a finger.") }
             }
         }
-        let solid = items.filter { $0.kind != .group }
+        let solid = items.filter { $0.kind != .group && $0.kind != .image }
         for (i, a) in solid.enumerated() {
             for b in solid[(i + 1)...] where a.overlaps(b) {
                 out.append("\(a.label.isEmpty ? "A \(a.kind.rawValue)" : "\"\(a.label)\"") overlaps \(b.label.isEmpty ? "a \(b.kind.rawValue)" : "\"\(b.label)\"").")

@@ -168,6 +168,7 @@ struct SurfaceDesignerScreen: View {
         case .fader: return "slider.vertical.3"
         case .label: return "textformat"
         case .group: return "rectangle.dashed"
+        case .image: return "photo"
         }
     }
 
@@ -404,6 +405,18 @@ struct SurfaceItemPreview: View {
         let outline = RoundedRectangle(cornerRadius: p.radius)
         let ring = selected ? p.accent : p.border
         switch item.kind {
+        case .image:
+            Group {
+                if let icon = item.icon, !icon.isEmpty {
+                    DeckIcon(name: icon, base: model?.library.root, size: CGFloat(min(item.width, item.height)) * 0.8)
+                        .foregroundStyle(item.textColor.map { Color(hex: $0) } ?? p.text)
+                } else {
+                    Image(systemName: "photo").foregroundStyle(p.muted)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(item.color.map { Color(hex: $0) } ?? .clear, in: outline)
+            .overlay(outline.strokeBorder(selected ? p.accent : (item.icon == nil ? p.border : .clear), lineWidth: selected ? 2 : 1))
         case .group:
             VStack(alignment: .leading) {
                 if !item.label.isEmpty { MonoLabel(item.label) }
@@ -504,9 +517,9 @@ struct SurfaceItemInspector: View {
                         .labelsHidden()
                     }
                 }
-                if it.wrappedValue.kind == .button {
-                    FieldLabel("Icon")
-                    PBTextField("sf:mic, an emoji, or a file path", text: Binding(get: { it.wrappedValue.icon ?? "" }, set: { it.wrappedValue.icon = $0.isEmpty ? nil : $0 }), mono: true)
+                if it.wrappedValue.kind == .button || it.wrappedValue.kind == .image {
+                    FieldLabel(it.wrappedValue.kind == .image ? "Picture" : "Icon")
+                    PBTextField(it.wrappedValue.kind == .image ? "A file path in the library, such as personal/icons/booth.png, or sf:mic" : "sf:mic, an emoji, or a file path", text: Binding(get: { it.wrappedValue.icon ?? "" }, set: { it.wrappedValue.icon = $0.isEmpty ? nil : $0 }), mono: true)
                 }
                 HStack {
                     colorPicker(it.wrappedValue.kind == .group ? "Outline" : it.wrappedValue.kind == .fader ? "Fill" : "Color",

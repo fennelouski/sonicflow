@@ -401,13 +401,15 @@ struct DeckIcon: View {
     let name: String
     /// The library folder, for icons stored inside it.
     var base: URL? = nil
+    /// Points across: keys use 24; surface images pass their own size.
+    var size: CGFloat = 24
     var body: some View {
         if name.hasPrefix("sf:") {
-            Image(systemName: String(name.dropFirst(3))).font(.system(size: 18))
+            Image(systemName: String(name.dropFirst(3))).font(.system(size: size * 0.75))
         } else if name.count <= 2 {
-            Text(name).font(.system(size: 20))
+            Text(name).font(.system(size: size * 0.83))
         } else if let img = NSImage(contentsOfFile: name.hasPrefix("/") ? name : base.map { $0.appendingPathComponent(name).path } ?? name) {
-            Image(nsImage: img).resizable().scaledToFit().frame(width: 24, height: 24)
+            Image(nsImage: img).resizable().scaledToFit().frame(width: size, height: size)
         }
     }
 }

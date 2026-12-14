@@ -97,3 +97,9 @@ video.scan { width: 100%; border-radius: 10px; background: #000; }
 .layout .fader.horizontal .thumb { top: 50%; width: 22px; height: 40px; margin: -20px 0 0 0; }
 .layout .fader:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .layout .fader .val { font-variant-numeric: tabular-nums; }
+
+/* Surface images fill their box, keeping their shape. */
+.layout .image { display: flex; align-items: center; justify-content: center; border-radius: var(--radius, 8px); overflow: hidden; }
+.layout .image .ic { width: 100%; height: 100%; margin: 0; }
+.layout .image img.ic { object-fit: contain; }
+.layout .image .ic.sym { -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; background: currentColor; }

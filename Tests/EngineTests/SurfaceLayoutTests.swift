@@ -218,6 +218,16 @@ final class SFSymbolTests: XCTestCase {
         let old = try? JSONDecoder().decode(SurfaceItem.self, from: Data(#"{"id":"x","kind":"button","x":0,"y":0,"width":60,"height":60,"label":"X"}"#.utf8))
         XCTAssertNil(old?.opens)
     }
+
+    func testImagesNeedAPictureAndSitBehind() {
+        var s = Surface(id: "s1", name: "Booth")
+        s.items = [SurfaceItem(id: "k", kind: .button, x: 16, y: 16, width: 120, height: 64, label: "Talk", commandID: "talk"),
+                   SurfaceItem(id: "bg", kind: .image, x: 0, y: 0, width: 200, height: 200, icon: "personal/icons/booth.png"),
+                   SurfaceItem(id: "empty", kind: .image, x: 200, y: 0, width: 80, height: 80)]
+        let problems = s.problems(commandExists: { _ in true })
+        XCTAssertEqual(problems, ["An image has no picture yet."], "an image under a button doesn't count as overlapping")
+        XCTAssertEqual(s.drawOrder.map(\.id), ["bg", "empty", "k"])
+    }
 }
 
 final class FindSurfaceTests: XCTestCase {

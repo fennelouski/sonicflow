@@ -369,7 +369,7 @@ extension Workspace: SurfaceBackend {
                 // Labels can follow state too: a rule's look, and {{key}} in the text.
                 let shown = it.asDeckButton.resolvedIgnoringFailure(with: state)
                 view.label = SurfaceItem.liveText(shown.label, state: state); view.color = shown.color; view.textColor = shown.textColor
-            case .group: break
+            case .group, .image: break
             }
             return view
         }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Surfaces have an **Image** item: a library picture or SF Symbol, drawn behind buttons and faders and sent to phones by the Mac.
 - Relative faders (**Springs back to the middle**, `relative` in surface files): they rest in the middle, return there when let go, and pass `{{surfaceDelta}}` and `{{surfaceDelta127}}`, how far they moved, for nudging and jog. Arrow keys nudge them too.
 - Setup's first-command card can give the new command a keyboard shortcut, only while its app is in front if you like, and warns about a key already in use.
 - Setup pairs a phone in place, then offers to show your DAW's main deck on the Stream Deck or phone you connected. The Help screen has a Get started checklist that ticks itself as you go.
