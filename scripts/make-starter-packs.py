@@ -278,6 +278,8 @@ ICONS = {
     "Undo": "arrow.uturn.backward",
     **{f"Open insert {n}": f"{n}.square" for n in range(1, 11)},
 }
+# Logic Pro starter 1.2 keys.
+ICONS.update({'Play from selection': 'play', 'Go to beginning': 'backward.end.fill', 'Set cycle to selection': 'repeat', 'Autopunch on or off': 'record.circle', 'Previous marker': 'chevron.left', 'Next marker': 'chevron.right', 'Marker from selection': 'flag', 'Rename marker': 'pencil', 'Open or close take folder': 'folder', 'Flatten take folder': 'square.stack', 'New track alternative': 'plus.square.on.square', 'Duplicate track alternative': 'square.on.square', 'Flex on or off': 'waveform', 'Crop outside locators': 'crop', 'Automation off or read': 'eye', 'Groups on or off': 'link', 'Copy channel strip setting': 'doc.on.doc', 'Next channel strip setting': 'chevron.right', 'Previous channel strip setting': 'chevron.left', 'Clear or recall solo': 'headphones', 'Rewind': 'backward.fill', 'Forward': 'forward.fill', 'Go to left locator': 'arrow.left.to.line', 'Go to right locator': 'arrow.right.to.line', 'Capture as recording': 'clock.arrow.circlepath', 'Quick swipe comping': 'hand.draw', 'Previous take': 'chevron.up', 'Next take': 'chevron.down', 'Flatten and merge takes': 'square.stack.3d.down.right', 'Next track alternative': 'arrow.up', 'Previous track alternative': 'arrow.down', 'Convert to new audio files': 'waveform.badge.plus', 'Remove overlaps': 'rectangle.split.3x1', 'Default crossfade': 'arrow.left.arrow.right', 'Show automation': 'point.topleft.down.curvedto.point.bottomright.up', 'Automation latch or read': 'pencil.and.outline', 'Create group': 'rectangle.3.group', 'Paste channel strip setting': 'doc.on.clipboard', 'Unmute all': 'speaker.wave.2', 'Input monitoring': 'ear', 'Show plug-in windows': 'macwindow.on.rectangle', 'Track on or off': 'power'})
 
 # Keys that show app state read by the pack's state watches. The first matching rule wins, so a running
 # command still shows as running.
@@ -390,6 +392,135 @@ logic = [
 ]
 logic_fixes = [{"app": LOGIC, "versions": "<12", "from": "Bounce or Join", "to": "Bounce and Join",
                 "note": "Logic Pro 11 calls this submenu Bounce and Join"}]
+# Logic Pro starter 1.2: Apple's default key commands (U.S. preset), from the Logic Pro User Guide's key
+# command tables. Keys that differ between Apple's 11.2 and 13.0 tables, or that Apple gives to two
+# commands, are left out. See docs/research/logic-key-commands.md.
+APPLE = "From Apple's Logic Pro key commands (U.S. preset)."
+def ak(id, name, k, tags, desc=None): return lk(id, name, k, tags, (desc + " " if desc else "") + APPLE)
+logic += [
+    ak("logic-play-from-selection", "Play from selection", "shift+space", ["transport"]),
+    ak("logic-rewind", "Rewind", ",", ["transport"]),
+    ak("logic-forward", "Forward", ".", ["transport"]),
+    ak("logic-go-to-start", "Go to beginning", "return", ["transport"]),
+    ak("logic-left-locator", "Go to left locator", "ctrl+shift+,", ["transport"]),
+    ak("logic-right-locator", "Go to right locator", "ctrl+shift+.", ["transport"]),
+    ak("logic-cycle-to-selection", "Set cycle to selection", "u", ["editing", "transport"], "Sets the cycle area to the selected regions and turns cycle on."),
+    ak("logic-autopunch", "Autopunch on or off", "ctrl+opt+cmd+p", ["tracking"]),
+    ak("logic-capture-recording", "Capture as recording", "shift+r", ["tracking"], "Keeps what you just played while Logic wasn't recording."),
+    ak("logic-previous-marker", "Previous marker", "opt+,", ["editing", "transport"]),
+    ak("logic-next-marker", "Next marker", "opt+.", ["editing", "transport"]),
+    ak("logic-marker-from-selection", "Marker from selection", "opt+shift+'", ["editing"]),
+    ak("logic-delete-marker", "Delete marker", "opt+delete", ["editing"]),
+    ak("logic-rename-marker", "Rename marker", "shift+'", ["editing"]),
+    ak("logic-unmute-all", "Unmute all", "ctrl+shift+m", ["mixing"]),
+    ak("logic-clear-solo", "Clear or recall solo", "opt+s", ["mixing"]),
+    ak("logic-input-monitoring", "Input monitoring", "ctrl+i", ["tracking"], "Turns input monitoring on or off for the selected track."),
+    ak("logic-piano-roll", "Show piano roll", "p", ["editing"]),
+    ak("logic-plugin-windows", "Show plug-in windows", "v", ["mixing"], "Shows or hides every open plug-in window."),
+    ak("logic-audio-file-editor", "Show audio file editor", "w", ["editing"]),
+    ak("logic-score-editor", "Show score editor", "n", ["editing"]),
+    ak("logic-colors", "Show colors", "opt+c", ["editing", "mixing"]),
+    ak("logic-settings", "Logic settings", "cmd+,", ["setup"]),
+    ak("logic-project-settings", "Project settings", "opt+p", ["setup"]),
+    ak("logic-key-commands", "Key commands", "opt+k", ["setup"], "Opens Key Command Assignments, to check or change these keys."),
+    ak("logic-tempo-list", "Tempo list", "opt+shift+t", ["editing"]),
+    ak("logic-show-automation", "Show automation", "a", ["mixing"]),
+    ak("logic-automation-off-read", "Automation off or read", "ctrl+cmd+o", ["mixing"], "Toggles the selected tracks between Off and Read."),
+    ak("logic-automation-latch-read", "Automation latch or read", "ctrl+cmd+a", ["mixing"], "Toggles the selected tracks between Latch and Read."),
+    ak("logic-create-group", "Create group", "ctrl+cmd+g", ["mixing"], "Makes a group of the selected tracks."),
+    ak("logic-groups-on-off", "Groups on or off", "shift+g", ["mixing"]),
+    ak("logic-redo", "Redo", "shift+cmd+z", ["editing"]),
+    ak("logic-copy-channel-strip", "Copy channel strip setting", "opt+cmd+c", ["mixing"]),
+    ak("logic-paste-channel-strip", "Paste channel strip setting", "opt+cmd+v", ["mixing"]),
+    ak("logic-next-channel-strip", "Next channel strip setting", "shift+]", ["mixing"]),
+    ak("logic-previous-channel-strip", "Previous channel strip setting", "shift+[", ["mixing"]),
+    ak("logic-new-midi-track", "New external MIDI track", "opt+cmd+x", ["tracking"]),
+    ak("logic-new-track-duplicate", "New track with same content", "opt+shift+cmd+d", ["tracking"], "A new track with the selected track's settings and regions."),
+    ak("logic-delete-track", "Delete track", "cmd+delete", ["editing"], "Deletes the selected tracks. Undo brings them back."),
+    ak("logic-find-track", "Find track", "ctrl+cmd+t", ["editing", "mixing"], "Search and select a track by name."),
+    ak("logic-rename-track", "Rename track", "shift+return", ["tracking", "editing"]),
+    ak("logic-hide-selected", "Hide selected tracks", "ctrl+h", ["editing"]),
+    ak("logic-hide-view", "Hidden tracks on or off", "h", ["editing"]),
+    ak("logic-unhide-all", "Unhide all tracks", "ctrl+shift+h", ["editing"]),
+    ak("logic-track-on-off", "Track on or off", "opt+m", ["mixing"], "Turns the selected track off to free the CPU, or back on."),
+    ak("logic-folder-stack", "Create folder stack", "shift+cmd+f", ["mixing"]),
+    ak("logic-summing-stack", "Create summing stack", "shift+cmd+g", ["mixing"]),
+    ak("logic-flatten-stack", "Flatten stack", "shift+cmd+u", ["mixing"]),
+    ak("logic-open-stack", "Open track stack", "ctrl+cmd+right", ["editing", "mixing"]),
+    ak("logic-close-stack", "Close track stack", "ctrl+cmd+left", ["editing", "mixing"]),
+    ak("logic-waveform-taller", "Waveform zoom in", "cmd+=", ["editing"]),
+    ak("logic-waveform-shorter", "Waveform zoom out", "cmd+-", ["editing"]),
+    ak("logic-select-following", "Select all following", "shift+f", ["editing"]),
+    ak("logic-select-in-locators", "Select inside locators", "shift+l", ["editing"]),
+    ak("logic-split-at-locators", "Split at locators", "opt+cmd+t", ["editing"], "Splits regions at the locators or the marquee selection."),
+    ak("logic-mute-regions", "Mute regions", "ctrl+m", ["editing"]),
+    ak("logic-reverse", "Reverse on or off", "ctrl+shift+r", ["editing"]),
+    ak("logic-dequantize", "Dequantize", "opt+cmd+q", ["editing"]),
+    ak("logic-nudge-right", "Nudge right", "opt+right", ["editing"], "Moves the selection right by the nudge value."),
+    ak("logic-nudge-left", "Nudge left", "opt+left", ["editing"], "Moves the selection left by the nudge value."),
+    ak("logic-start-to-playhead", "Start to playhead", "cmd+[", ["editing"], "Moves the selected regions' start to the playhead."),
+    ak("logic-end-to-playhead", "End to playhead", "cmd+]", ["editing"], "Moves the selected regions' end to the playhead."),
+    ak("logic-move-to-playhead", "Move to playhead", ";", ["editing"]),
+    ak("logic-snap", "Snap to grid on or off", "cmd+g", ["editing"]),
+    ak("logic-shuffle-left", "Shuffle left", "opt+[", ["editing"]),
+    ak("logic-shuffle-right", "Shuffle right", "opt+]", ["editing"]),
+    ak("logic-remove-overlaps", "Remove overlaps", "\\", ["editing"]),
+    ak("logic-crop-outside", "Crop outside locators", "cmd+\\", ["editing"]),
+    ak("logic-crossfade", "Default crossfade", "ctrl+opt+x", ["editing"]),
+    ak("logic-color-by-track", "Color regions by track", "opt+shift+c", ["editing"]),
+    ak("logic-rename-regions", "Rename regions", "shift+n", ["editing"]),
+    ak("logic-name-by-track", "Name regions by track", "opt+shift+n", ["editing"]),
+    ak("logic-flex", "Flex on or off", "ctrl+f", ["editing"]),
+    ak("logic-new-audio-files", "Convert to new audio files", "opt+cmd+f", ["editing"]),
+    ak("logic-take-folder", "Open or close take folder", "opt+f", ["tracking", "editing"]),
+    ak("logic-flatten-takes", "Flatten take folder", "opt+shift+u", ["editing"]),
+    ak("logic-flatten-merge-takes", "Flatten and merge takes", "opt+u", ["editing"]),
+    ak("logic-quick-swipe", "Quick swipe comping", "opt+q", ["editing"]),
+    ak("logic-previous-take", "Previous take", "shift+cmd+up", ["tracking", "editing"]),
+    ak("logic-next-take", "Next take", "shift+cmd+down", ["tracking", "editing"]),
+    ak("logic-new-alternative", "New track alternative", "ctrl+opt+cmd+n", ["editing"]),
+    ak("logic-duplicate-alternative", "Duplicate track alternative", "ctrl+opt+cmd+d", ["editing"]),
+    ak("logic-next-alternative", "Next track alternative", "ctrl+opt+up", ["editing"]),
+    ak("logic-previous-alternative", "Previous track alternative", "ctrl+opt+down", ["editing"]),
+    ak("logic-time-signature", "Time signature change", "ctrl+opt+shift+t", ["editing"]),
+]
+
+# Go to marker 1 to 19: Apple's keys are 1-9 on the numeric keypad, and Control with keypad 0-9 for 10-19.
+logic.append(cmd("logic-go-to-marker", "Go to marker", [], app=LOGIC, tags=["editing", "transport"],
+    desc="Moves the playhead to marker 1 to 19 and sets the locators, using the numeric keypad keys Apple gives. " + APPLE,
+    inputs=[{"key": "marker", "type": "number", "prompt": "Marker number (1 to 19)", "default": 1}],
+    presets=[{"id": str(n), "name": f"Marker {n}", "inputs": {"marker": n}} for n in range(1, 10)],
+    script="""
+const n = Number(input.marker);
+if (!(Number.isInteger(n) && n >= 1 && n <= 19)) throw new Error("Choose a marker from 1 to 19.");
+await app("com.apple.logic10").press(n < 10 ? "num" + n : "ctrl+num" + (n - 10));
+"""))
+
+# Every track's automation mode at once: Control-Shift-Command with O, R, T or L.
+logic.append(cmd("logic-all-automation", "Automation mode for all tracks", [], app=LOGIC, tags=["mixing"],
+    desc="Sets every track's automation to Off, Read, Touch or Latch. " + APPLE,
+    inputs=[{"key": "mode", "type": "choice", "prompt": "Automation mode", "default": "Read", "options": ["Off", "Read", "Touch", "Latch"]}],
+    presets=[{"id": m.lower(), "name": m, "inputs": {"mode": m}} for m in ["Off", "Read", "Touch", "Latch"]],
+    script="""
+const keys = { Off: "o", Read: "r", Touch: "t", Latch: "l" };
+const k = keys[String(input.mode)];
+if (!k) throw new Error("Choose Off, Read, Touch or Latch.");
+await app("com.apple.logic10").press("ctrl+shift+cmd+" + k);
+"""))
+
+# Nudge value: Control-Option with M, B, D, T, F, S, 1 or 0.
+NUDGE = [("Bar", "m"), ("Beat", "b"), ("Division", "d"), ("Tick", "t"), ("Frame", "f"), ("Sample", "s"), ("1 ms", "1"), ("10 ms", "0")]
+logic.append(cmd("logic-nudge-value", "Set nudge value", [], app=LOGIC, tags=["editing"],
+    desc="Sets how far Nudge left and Nudge right move: a bar, beat, division, tick, SMPTE frame, sample, 1 ms or 10 ms. " + APPLE,
+    inputs=[{"key": "value", "type": "choice", "prompt": "Nudge by", "default": "Beat", "options": [n for n, _ in NUDGE]}],
+    presets=[{"id": n.lower().replace(" ", "-"), "name": f"Nudge by {n.lower()}" if " " not in n else f"Nudge by {n}", "inputs": {"value": n}} for n, _ in NUDGE],
+    script="""
+const keys = { "Bar": "m", "Beat": "b", "Division": "d", "Tick": "t", "Frame": "f", "Sample": "s", "1 ms": "1", "10 ms": "0" };
+const k = keys[String(input.value)];
+if (!k) throw new Error("Choose Bar, Beat, Division, Tick, Frame, Sample, 1 ms or 10 ms.");
+await app("com.apple.logic10").press("ctrl+opt+" + k);
+"""))
+
 logic_decks = [
     ("1-tracking", deck("logic-tracking", "Tracking", ["New audio track", "New instrument track", "Record enable track", "Record",
                                                        "Cycle on or off", "Click on or off", "Count-in on or off", "Marker",
@@ -399,6 +530,19 @@ logic_decks = [
                                                                "Bounce regions in place", "Bounce track in place", "Create track stack", "Show mixer",
                                                                "Show editors", "Bounce project", "Save project", "Undo"],
                        commands=logic, app=LOGIC)),
+    # 5 x 3, the size of a Stream Deck MK.2.
+    ("3-transport", deck("logic-transport", "Transport and markers", ["Play from selection", "Rewind", "Forward", "Go to beginning", "Play or stop",
+                                                                    "Previous marker", "Next marker", "Marker", "Marker from selection", "Rename marker",
+                                                                    "Go to left locator", "Go to right locator", "Set cycle to selection", "Autopunch on or off", "Capture as recording"],
+                         rows=3, columns=5, commands=logic, app=LOGIC)),
+    ("4-comping", deck("logic-comping", "Comping and alternatives", ["Open or close take folder", "Quick swipe comping", "Previous take", "Next take", "Flatten take folder",
+                                                                   "Flatten and merge takes", "New track alternative", "Duplicate track alternative", "Next track alternative", "Previous track alternative",
+                                                                   "Flex on or off", "Convert to new audio files", "Remove overlaps", "Crop outside locators", "Default crossfade"],
+                       rows=3, columns=5, commands=logic, app=LOGIC)),
+    ("5-mixing", deck("logic-mixing", "Mixing", ["Show mixer", "Show automation", "Automation off or read", "Automation latch or read", "Create group",
+                                                 "Groups on or off", "Copy channel strip setting", "Paste channel strip setting", "Next channel strip setting", "Previous channel strip setting",
+                                                 "Unmute all", "Clear or recall solo", "Input monitoring", "Show plug-in windows", "Track on or off"],
+                      rows=3, columns=5, commands=logic, app=LOGIC)),
 ]
 
 # Ableton Live 12: Mac shortcuts and menu items from the Live 12 Reference Manual.
@@ -512,10 +656,14 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.1.1",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.2.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Logic Pro shows when it comes forward."]}]}, logic, logic_decks, logic_fixes)
+      "changes": [{"version": "1.2.0", "date": "2026-12-14", "notes": [
+            "About 90 more commands from Apple's default key commands: transport and locators, markers (Go to marker has presets for 1 to 9), take folders and comping, track alternatives, automation modes (one command with presets for every track), channel strip settings, stacks, region edits and nudge values.",
+            "Three 5 x 3 decks, the size of a Stream Deck MK.2: Transport and markers, Comping and alternatives, and Mixing.",
+            "Keys that differ between Apple's Logic Pro 11.2 and 13.0 tables are left out for now: Browser, Smart Controls, track zoom, region loop and Show Flex."]},
+        {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Logic Pro shows when it comes forward."]}]}, logic, logic_decks, logic_fixes)
 write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.1.1",
       "author": "SonicFlow", "description": "Arrangement, editing and export commands for Ableton Live 12, using its default shortcuts.",
       "permissions": [], "tags": ["arrangement", "editing", "export"],

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-create-group",
+  "name": "Create group",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+cmd+g"
+    }
+  ],
+  "onError": "stop",
+  "description": "Makes a group of the selected tracks. From Apple's Logic Pro key commands (U.S. preset)."
+}

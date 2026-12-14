@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-previous-channel-strip",
+  "name": "Previous channel strip setting",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+["
+    }
+  ],
+  "onError": "stop",
+  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-plugin-windows",
+  "name": "Show plug-in windows",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "v"
+    }
+  ],
+  "onError": "stop",
+  "description": "Shows or hides every open plug-in window. From Apple's Logic Pro key commands (U.S. preset)."
+}

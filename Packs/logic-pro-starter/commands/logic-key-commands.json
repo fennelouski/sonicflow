@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-key-commands",
+  "name": "Key commands",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "setup"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "opt+k"
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens Key Command Assignments, to check or change these keys. From Apple's Logic Pro key commands (U.S. preset)."
+}

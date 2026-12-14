@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-cycle-to-selection",
+  "name": "Set cycle to selection",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing",
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "u"
+    }
+  ],
+  "onError": "stop",
+  "description": "Sets the cycle area to the selected regions and turns cycle on. From Apple's Logic Pro key commands (U.S. preset)."
+}

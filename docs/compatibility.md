@@ -7,7 +7,7 @@ Which apps each starter pack drives, and the renamed menu items and controls it 
 | Pack | App | Pack version | Commands | Renamed labels it knows | Tried on a real Mac |
 | --- | --- | --- | --- | --- | --- |
 | Ableton Live starter | Ableton Live | 1.1.1 | 22 | 0 | Not yet |
-| Logic Pro starter | Logic Pro | 1.1.1 | 28 | 1 | Not yet |
+| Logic Pro starter | Logic Pro | 1.2.0 | 116 | 1 | Not yet |
 | Pro Tools starter | Pro Tools | 1.8.0 | 81 | 3 | Not yet |
 | Studio utilities | Finder and the system | 1.0.0 | 4 | 0 | Not yet |
 

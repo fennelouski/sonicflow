@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-snap",
+  "name": "Snap to grid on or off",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+g"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+}

@@ -16,7 +16,9 @@ public enum SFSymbols {
     "s.circle", "scissors", "scope", "shuffle", "slider.horizontal.3", "slider.vertical.3", "speaker.slash", "speaker.slash.fill",
     "speaker.wave.2.fill", "speaker.wave.3", "square.and.arrow.down", "square.and.arrow.down.on.square", "square.and.arrow.up",
     "square.and.pencil", "square.on.square", "square.stack", "square.stack.3d.up", "squareshape.split.2x2", "star", "star.fill", "stop",
-    "stop.fill", "timer", "trash", "tuningfork", "wand.and.stars", "waveform", "waveform.circle", "waveform.path", "xmark"
+    "stop.fill", "timer", "trash", "tuningfork", "wand.and.stars", "waveform", "waveform.circle", "waveform.path", "xmark",
+    // Logic Pro starter 1.2.
+    "backward.fill", "forward.fill", "arrow.left.to.line", "arrow.right.to.line", "clock.arrow.circlepath", "hand.draw", "chevron.up", "chevron.down", "square.stack.3d.down.right", "arrow.up", "arrow.down", "waveform.badge.plus", "rectangle.split.3x1", "arrow.left.arrow.right", "point.topleft.down.curvedto.point.bottomright.up", "pencil.and.outline", "rectangle.3.group", "doc.on.clipboard", "speaker.wave.2", "ear", "macwindow.on.rectangle", "power"
     ]
 
     /// The closest known name, for "did you mean".

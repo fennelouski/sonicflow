@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-flatten-merge-takes",
+  "name": "Flatten and merge takes",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "opt+u"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+}

@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-transport",
+  "name": "Transport and markers",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.apple.logic10",
+  "buttons": [
+    {
+      "id": "logic-transport-0",
+      "position": 0,
+      "label": "Play from selection",
+      "stateRules": [
+        {
+          "key": "command.logic-play-from-selection.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:play",
+      "commandID": "logic-play-from-selection"
+    },
+    {
+      "id": "logic-transport-1",
+      "position": 1,
+      "label": "Rewind",
+      "stateRules": [
+        {
+          "key": "command.logic-rewind.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:backward.fill",
+      "commandID": "logic-rewind"
+    },
+    {
+      "id": "logic-transport-2",
+      "position": 2,
+      "label": "Forward",
+      "stateRules": [
+        {
+          "key": "command.logic-forward.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:forward.fill",
+      "commandID": "logic-forward"
+    },
+    {
+      "id": "logic-transport-3",
+      "position": 3,
+      "label": "Go to beginning",
+      "stateRules": [
+        {
+          "key": "command.logic-go-to-start.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:backward.end.fill",
+      "commandID": "logic-go-to-start"
+    },
+    {
+      "id": "logic-transport-4",
+      "position": 4,
+      "label": "Play or stop",
+      "stateRules": [
+        {
+          "key": "command.logic-play-stop.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:playpause",
+      "commandID": "logic-play-stop"
+    },
+    {
+      "id": "logic-transport-5",
+      "position": 5,
+      "label": "Previous marker",
+      "stateRules": [
+        {
+          "key": "command.logic-previous-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.left",
+      "commandID": "logic-previous-marker"
+    },
+    {
+      "id": "logic-transport-6",
+      "position": 6,
+      "label": "Next marker",
+      "stateRules": [
+        {
+          "key": "command.logic-next-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.right",
+      "commandID": "logic-next-marker"
+    },
+    {
+      "id": "logic-transport-7",
+      "position": 7,
+      "label": "Marker",
+      "stateRules": [
+        {
+          "key": "command.logic-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:flag",
+      "commandID": "logic-marker"
+    },
+    {
+      "id": "logic-transport-8",
+      "position": 8,
+      "label": "Marker from selection",
+      "stateRules": [
+        {
+          "key": "command.logic-marker-from-selection.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:flag",
+      "commandID": "logic-marker-from-selection"
+    },
+    {
+      "id": "logic-transport-9",
+      "position": 9,
+      "label": "Rename marker",
+      "stateRules": [
+        {
+          "key": "command.logic-rename-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:pencil",
+      "commandID": "logic-rename-marker"
+    },
+    {
+      "id": "logic-transport-10",
+      "position": 10,
+      "label": "Go to left locator",
+      "stateRules": [
+        {
+          "key": "command.logic-left-locator.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.left.to.line",
+      "commandID": "logic-left-locator"
+    },
+    {
+      "id": "logic-transport-11",
+      "position": 11,
+      "label": "Go to right locator",
+      "stateRules": [
+        {
+          "key": "command.logic-right-locator.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.right.to.line",
+      "commandID": "logic-right-locator"
+    },
+    {
+      "id": "logic-transport-12",
+      "position": 12,
+      "label": "Set cycle to selection",
+      "stateRules": [
+        {
+          "key": "command.logic-cycle-to-selection.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:repeat",
+      "commandID": "logic-cycle-to-selection"
+    },
+    {
+      "id": "logic-transport-13",
+      "position": 13,
+      "label": "Autopunch on or off",
+      "stateRules": [
+        {
+          "key": "command.logic-autopunch.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:record.circle",
+      "commandID": "logic-autopunch"
+    },
+    {
+      "id": "logic-transport-14",
+      "position": 14,
+      "label": "Capture as recording",
+      "stateRules": [
+        {
+          "key": "command.logic-capture-recording.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:clock.arrow.circlepath",
+      "commandID": "logic-capture-recording"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-previous-alternative",
+  "name": "Previous track alternative",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+opt+down"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+}

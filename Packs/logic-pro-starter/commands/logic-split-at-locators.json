@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-split-at-locators",
+  "name": "Split at locators",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "opt+cmd+t"
+    }
+  ],
+  "onError": "stop",
+  "description": "Splits regions at the locators or the marquee selection. From Apple's Logic Pro key commands (U.S. preset)."
+}

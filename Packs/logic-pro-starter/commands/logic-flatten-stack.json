@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-flatten-stack",
+  "name": "Flatten stack",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+cmd+u"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+}

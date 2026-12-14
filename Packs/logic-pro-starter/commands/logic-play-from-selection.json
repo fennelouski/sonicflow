@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-play-from-selection",
+  "name": "Play from selection",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+space"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+}

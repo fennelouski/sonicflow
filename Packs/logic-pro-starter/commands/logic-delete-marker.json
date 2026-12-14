@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-delete-marker",
+  "name": "Delete marker",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "opt+delete"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+}

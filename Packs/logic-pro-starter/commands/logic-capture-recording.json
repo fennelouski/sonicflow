@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-capture-recording",
+  "name": "Capture as recording",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+r"
+    }
+  ],
+  "onError": "stop",
+  "description": "Keeps what you just played while Logic wasn't recording. From Apple's Logic Pro key commands (U.S. preset)."
+}

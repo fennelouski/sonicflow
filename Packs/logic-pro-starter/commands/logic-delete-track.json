@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-delete-track",
+  "name": "Delete track",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+delete"
+    }
+  ],
+  "onError": "stop",
+  "description": "Deletes the selected tracks. Undo brings them back. From Apple's Logic Pro key commands (U.S. preset)."
+}

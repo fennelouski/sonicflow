@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-find-track",
+  "name": "Find track",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing",
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+cmd+t"
+    }
+  ],
+  "onError": "stop",
+  "description": "Search and select a track by name. From Apple's Logic Pro key commands (U.S. preset)."
+}

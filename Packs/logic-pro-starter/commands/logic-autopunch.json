@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-autopunch",
+  "name": "Autopunch on or off",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+opt+cmd+p"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+}

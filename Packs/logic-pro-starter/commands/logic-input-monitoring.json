@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-input-monitoring",
+  "name": "Input monitoring",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+i"
+    }
+  ],
+  "onError": "stop",
+  "description": "Turns input monitoring on or off for the selected track. From Apple's Logic Pro key commands (U.S. preset)."
+}

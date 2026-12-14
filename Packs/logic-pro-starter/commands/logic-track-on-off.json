@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-track-on-off",
+  "name": "Track on or off",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "opt+m"
+    }
+  ],
+  "onError": "stop",
+  "description": "Turns the selected track off to free the CPU, or back on. From Apple's Logic Pro key commands (U.S. preset)."
+}

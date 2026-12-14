@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-open-stack",
+  "name": "Open track stack",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing",
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+cmd+right"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+}

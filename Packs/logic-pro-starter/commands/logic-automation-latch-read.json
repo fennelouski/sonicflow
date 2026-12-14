@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-automation-latch-read",
+  "name": "Automation latch or read",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+cmd+a"
+    }
+  ],
+  "onError": "stop",
+  "description": "Toggles the selected tracks between Latch and Read. From Apple's Logic Pro key commands (U.S. preset)."
+}

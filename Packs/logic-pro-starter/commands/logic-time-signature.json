@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-time-signature",
+  "name": "Time signature change",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+opt+shift+t"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+}

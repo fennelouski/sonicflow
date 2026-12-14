@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Logic Pro starter 1.2.0: about 90 more commands from Apple's default key commands (transport and locators, markers with Go to marker presets, take folders and comping, track alternatives, automation modes for every track, channel strip settings, stacks, region edits and nudge values), and three 5 × 3 decks: Transport and markers, Comping and alternatives, and Mixing. Keys that differ between Apple's Logic Pro 11.2 and 13.0 tables are left out for now. Sources are in docs/research/logic-key-commands.md.
 - Website: the hero deck shows its keys' icons; a second phone picture shows a designed surface; the comparison's surface designer row lists what SoundFlow's has that SonicFlow's doesn't yet. Phones scale a designed surface before it first shows, so it never flashes at full size.
 - Fixed: moving two faders on a phone surface at once could lose the first fader's last position. Each fader now keeps its own.
 - Fixed: a deck with a different width from its Stream Deck put keys in the wrong place (a 4-wide deck on a 5-wide Stream Deck shifted each row). Keys now keep their row and column, and the deck designer says which keys a smaller device, such as a Stream Deck +, leaves off.
