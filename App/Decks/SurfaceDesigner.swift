@@ -504,7 +504,7 @@ struct SurfaceItemInspector: View {
                     if it.wrappedValue.kind == .fader {
                         CheckRow("Springs back to the middle", isOn: Binding(get: { it.wrappedValue.relative == true }, set: { it.wrappedValue.relative = $0 ? true : nil }))
                         if it.wrappedValue.relative == true {
-                            Muted("For nudging and jog. The command gets how far the fader moved since it last ran: {{surfaceDelta}}, from -1 to 1, and {{surfaceDelta127}}, in steps of 1/127. It runs about 15 times a second while it moves.", size: 12)
+                            Muted("For nudging and jog. The command gets how far the fader moved since it last ran: {{surfaceDelta}}, from -1 to 1, and {{surfaceDelta127}}, in whole steps of 1/127 (a tiny move can be 0; the rest carries over). It runs about 15 times a second while it moves.", size: 12)
                         } else {
                             Muted("The command gets {{surfaceValue}}, from 0 to 1, and {{surfaceValue127}}, from 0 to 127. While the fader moves it runs about 15 times a second, and the last position always runs.", size: 12)
                         }

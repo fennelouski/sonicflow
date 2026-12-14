@@ -223,6 +223,8 @@ public final class Workspace: @unchecked Sendable {
     let faderGate = LatestValueGate<Double>()
     /// Moves of relative faders not yet passed to their command, by surface and item.
     private var faderNudges: [String: Double] = [:]
+    /// The part of a 1/127 step each relative fader moved but hasn't yet passed on.
+    private var faderCarry: [String: Double] = [:]
 
     /// Hands the current list of one kind of device to device triggers. The first list of each kind is taken as
     /// what was already there.
@@ -453,18 +455,23 @@ extension Workspace: SurfaceBackend {
         let key = "relative:" + surfaceID + "/" + itemID
         let trigger = "Surface: \(device.name)"
         lock.lock(); faderNudges[key, default: 0] += max(-1, min(1, delta)); lock.unlock()
-        let take: () -> Double? = { [weak self] in
+        // The moves so far, as inputs, carrying any part of a step over to the next run.
+        let take: () -> [String: JSONValue]? = { [weak self] in
             guard let self else { return nil }
             self.lock.lock(); defer { self.lock.unlock() }
-            return self.faderNudges.removeValue(forKey: key)
+            guard let d = self.faderNudges.removeValue(forKey: key) else { return nil }
+            var carry = self.faderCarry[key] ?? 0
+            let inputs = SurfaceItem.relativeInputs(d, carry: &carry)
+            self.faderCarry[key] = carry
+            return inputs
         }
         switch faderGate.submit(key, 0) {
-        case .runNow: if let d = take() { run(commandID: id, trigger: trigger, inputs: SurfaceItem.relativeInputs(d)) }
+        case .runNow: if let inputs = take() { run(commandID: id, trigger: trigger, inputs: inputs) }
         case .merged: break
         case .wait(let t):
             DispatchQueue.global().asyncAfter(deadline: .now() + t) { [weak self] in
-                guard let self, self.faderGate.flush(key) != nil, let d = take() else { return }
-                self.run(commandID: id, trigger: trigger, inputs: SurfaceItem.relativeInputs(d))
+                guard let self, self.faderGate.flush(key) != nil, let inputs = take() else { return }
+                self.run(commandID: id, trigger: trigger, inputs: inputs)
             }
         }
     }

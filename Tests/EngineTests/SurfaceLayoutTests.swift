@@ -160,9 +160,23 @@ final class FaderFormatTests: XCTestCase {
     }
 
     func testRelativeInputs() {
-        XCTAssertEqual(SurfaceItem.relativeInputs(0.5), ["surfaceDelta": .number(0.5), "surfaceDelta127": .number(64)])
-        XCTAssertEqual(SurfaceItem.relativeInputs(-0.002)["surfaceDelta127"], .number(-1), "a small move is still one step")
-        XCTAssertEqual(SurfaceItem.relativeInputs(3)["surfaceDelta"], .number(1), "clamped")
+        var carry = 0.0
+        XCTAssertEqual(SurfaceItem.relativeInputs(0.5, carry: &carry), ["surfaceDelta": .number(0.5), "surfaceDelta127": .number(63)])
+        XCTAssertEqual(carry, 0.5, accuracy: 1e-9)
+        carry = 0
+        XCTAssertEqual(SurfaceItem.relativeInputs(3, carry: &carry)["surfaceDelta"], .number(1), "clamped")
+    }
+
+    func testSlowDragAddsUpLikeAQuickOne() {
+        // 0.05 of the travel as 33 tiny moves, then as one move: the same 6 steps either way.
+        var carry = 0.0, slow = 0.0
+        for _ in 0..<33 { slow += SurfaceItem.relativeInputs(0.05 / 33, carry: &carry)["surfaceDelta127"]?.doubleValue ?? 0 }
+        var c2 = 0.0
+        XCTAssertEqual(slow, SurfaceItem.relativeInputs(0.05, carry: &c2)["surfaceDelta127"]?.doubleValue ?? 0)
+        XCTAssertEqual(slow, 6)
+        // Back the other way cancels out.
+        for _ in 0..<33 { slow += SurfaceItem.relativeInputs(-0.05 / 33, carry: &carry)["surfaceDelta127"]?.doubleValue ?? 0 }
+        XCTAssertEqual(slow, 0, accuracy: 1)
     }
 
     func testSurfaceFileKeepsFormat() throws {

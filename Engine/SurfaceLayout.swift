@@ -173,11 +173,13 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
     public static func faderStateKey(surfaceID: String, itemID: String) -> String { "surface.\(surfaceID).\(itemID)" }
 
     /// What a relative fader hands its command: how far it moved since the last run, from -1 (the whole travel
-    /// down or left) to 1, and the same in steps of 1/127. A small move still counts as one step.
-    public static func relativeInputs(_ delta: Double) -> [String: JSONValue] {
+    /// down or left) to 1, and the same in whole steps of 1/127. `carry` keeps the part of a step left over, so
+    /// a slow drag made of many tiny moves adds up to the same steps as one quick one.
+    public static func relativeInputs(_ delta: Double, carry: inout Double) -> [String: JSONValue] {
         let d = min(1, max(-1, delta))
-        var steps = (d * 127).rounded()
-        if steps == 0 && d != 0 { steps = d > 0 ? 1 : -1 }
+        let total = d * 127 + carry
+        let steps = total.rounded(.towardZero)
+        carry = total - steps
         return ["surfaceDelta": .number((d * 1000).rounded() / 1000), "surfaceDelta127": .number(steps)]
     }
 
