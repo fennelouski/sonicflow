@@ -12,6 +12,152 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 15 — Monday 14 December 2026
+
+Fired at 17:41 UTC. The 15:41 firing was delivered at the same time, because
+the usage limit had paused work, so this is one round. Entry written at about
+18:10 UTC.
+
+### Done
+- **Calculate:**
+  - Fixed: `{{tempo}} + 1` gave 1 when `tempo` wasn't set. Calculate now
+    reads names in braces itself. An unset name stops the step with "tempo
+    has no number", and `{{tempo ?? 120}}` gives a default.
+  - **Pad to digits:** 7 becomes `07`.
+  - The editor's unset-variable warning and lint now check the names
+    Calculate reads without braces too, with "Did you mean".
+- **For each:** fixed `iteration` (1, 2, 3), which the variable list
+  promised but only Repeat set.
+- **Next number** (`text.nextNumber`) adds one to the last number in a name
+  and keeps its zeros and any extension: Mix v12 becomes Mix v13.
+  - **Save as next version** in all three starters. It reads the name the
+    Save window suggests, from the field labelled Save As:, or else the
+    first text field of a window titled Save, which is how Pro Tools shows
+    it.
+  - Fixed: dry runs no longer count a Next number or Calculate step as
+    broken when its input comes from a window that was only previewed.
+    Check my DAW says that part isn't checked.
+- **Pro Tools starter 1.9.0:** a Session deck, from Avid's 2025.10 guides:
+  - Hide floating windows, which is a toggle in Pro Tools, so the command
+    only chooses it when the windows are showing;
+  - Move to new folder, Scroll to track, Commit track and Rename clips;
+  - window layouts 1–4, from Window layout with presets 1–5.
+
+  The pack test now checks preset references such as
+  `pt-window-config#1`, and covers the Live OSC pack too.
+- **Logic Pro starter 1.4.0:** Screenset 1–9 by number key, and a
+  Screensets deck.
+- **Ableton Live starter 1.4.0:** Save as next version.
+- **Phones follow the app in front**, as Stream Decks do: a phone showing a
+  deck switches to the app's deck. A phone on a designed surface, Search or
+  Mixer stays put.
+- **Stream Deck MK.2 with scissor keys** (product ID 0x00A5) is recognised
+  as an MK.2.
+- **Setup:**
+  - **Run setup again** on the Help screen.
+  - Check my DAW links the DAW's getting-started page, and Help lists all
+    three pages.
+  - Fixed: help links during setup did nothing until setup ended. They now
+    open over setup.
+- **Website:**
+  - Round 14's edits E1–E6: a shorter hero; the hero deck is labelled a
+    drawing; Calculate in the macro card; fairer credit for SoundFlow's
+    macro editor; a sourced "Counting and sums" row; and "Has anyone used it
+    yet?" in the FAQ.
+  - Round 15's F1, F3, F4 and F5: the Pro Tools card lists the new
+    commands, the comparison credits the number steps, and the Stream Deck
+    models are named in the table and FAQ. F2 wasn't needed, since phones
+    now follow the app.
+  - A **changelog Atom feed** (`changelog.xml`), linked from every page and
+    from the pre-release call to action: "There's no mailing list".
+- **Design canvas:** a new board, **Check my DAW (Ableton Live)**, in
+  Getting started. It shows the dry-run counts, AbletonOSC answering and
+  not answering, and the first-command card offering only Live's own menu
+  items.
+- **Research:** round 14's report is in
+  `docs/research/round14-calculate-onboarding-site.md`, and round 15's
+  verification and surfaces report in
+  `docs/research/round15-verify-surfaces-site.md`.
+
+### Checks (run at about 18:00 UTC)
+- `swift build`: no warnings.
+- `swift test`: 284 tests, 0 failures.
+- Lint: 340 pack files, no problems.
+- Surfaces: build and check pass. `e2e.js` and `e2e-osc.js` pass.
+- Script prelude and SoundFlow compatibility tests pass.
+- Site: tests pass, including the feed's entries and anchors. Layout passes
+  on 22 pages at 390px.
+- Docs regenerated and the pack index rebuilt.
+- All 26 app and Mac action files parse. The app itself can't be built
+  here.
+- No GitHub repository in repo access, so nothing was pushed.
+
+### Next round: prioritized build list
+1. **Save as next version, harder (S):**
+   - read the name back after setting it, and type it if it didn't take;
+   - for Live, fall back to the window title;
+   - try the first text field of a sheet as well as a window.
+2. **Stream Deck Modules (S):** 6, 15 and 32 keys (0x00B8, 0x00B9,
+   0x00BA), only after checking their rotation and image format against
+   python-elgato-streamdeck.
+3. **Pro Tools clean-up (S):**
+   - Select Unused Clips (Cmd+Shift+U) and Clear Clip Gain (Ctrl+Shift+B),
+     marked destructive;
+   - a Window > Configurations fallback for window layouts.
+4. **Plug-in menus with `ui.popUpFind` (M):** carried.
+5. **Insert-any-plug-in commands and a Plugins deck per DAW (M):** carried.
+6. **Buffer size, Tracking 64 and Mixing 1024 (S):** confirm-only first
+   run; the titles aren't verified.
+7. **What's left of setup (S):**
+   - Playback Engine as a Pro Tools first command;
+   - Stop and Pause keys on the Permissions step.
+8. **Decks and surfaces in a Mac window (M):** a panel on the local phone
+   page.
+9. **Icon from the clipboard or an app, and the icon picker (S/M).**
+10. **Home decks with sub-decks (M):** decide first how sub-decks show as
+    phone tabs and which deck is the app's default.
+11. **Carried (L):**
+    - data-driven decks;
+    - surface variables and presets;
+    - `sf.surfaces`;
+    - the Live 12 Shift+letter keys;
+    - the Live view check;
+    - Logic keys by version;
+    - copying inserts and sends, AudioSuite by name, and Freeze;
+    - the real-Mac pass and universal build.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- **Publish the site:** point `sonicflow.nathanfennel.com` at a static
+  host and publish `Site/dist`, with `/packs/index.json`, `changelog.xml`,
+  `phone-deck.png` and `phone-surface.png`. Rebuild `.build/pack-index`
+  first.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+- **License:** choose one, add `LICENSE` and set `license`.
+- **Signing:** an Apple Developer ID ($99 a year) to sign and notarize.
+  Then set `downloadURL` and `notarized: true`.
+- **Real-Mac testing:** build and test on a real Mac first, including a
+  universal build. Also try:
+  - the Save as next version commands in each DAW;
+  - Live over OSC with AbletonOSC;
+  - a scissor-key MK.2 if one is at hand.
+- **The changelog feed** needs the site at its real address. Its entry
+  dates come from git, so publish from the repository.
+- **AbletonOSC:** linked, not bundled.
+- **SoundFlow comparison:** re-check the rows by eye. SonicFlow is free
+  forever, with no tiers.
+
+### Unverified
+- The Save panel's "Save As:" label in each DAW and on macOS 26. The
+  fallback covers Pro Tools' "Save" window; Live's Save window may not be
+  reachable through Accessibility at all.
+- Logic 11's screenset keys: main number keys, from older pages.
+- Phones following the app: the Mac side is parse-checked only. The phone
+  side type-checks; no e2e test reaches it, because the CLI server doesn't
+  track the front app.
+- The scissor-key MK.2's product ID, from python-elgato-streamdeck as the
+  research read it.
+- Every earlier item still listed as unverified.
+
 ## Round 14 — Monday 14 December 2026
 
 Fired at 13:41 UTC. Work stopped at about 13:51, when the usage limit was
