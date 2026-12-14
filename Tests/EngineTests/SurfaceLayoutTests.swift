@@ -177,6 +177,19 @@ final class FaderFormatTests: XCTestCase {
         XCTAssertEqual(SurfaceItem.relativeInputs(3, carry: &carry)["surfaceDelta"], .number(1), "clamped")
     }
 
+    func testRelativeStepsPerTravel() {
+        var carry = 0.0, stepCarry = 0.0
+        let half = SurfaceItem.relativeInputs(0.5, carry: &carry, stepsPerTravel: 24, stepCarry: &stepCarry)
+        XCTAssertEqual(half["surfaceSteps"], .number(12))
+        XCTAssertEqual(half["surfaceDelta127"], .number(63), "the other inputs are unchanged")
+        // Small moves add up to whole steps.
+        carry = 0; stepCarry = 0
+        var total = 0.0
+        for _ in 0..<10 { total += SurfaceItem.relativeInputs(-0.01, carry: &carry, stepsPerTravel: 24, stepCarry: &stepCarry)["surfaceSteps"]?.doubleValue ?? 0 }
+        XCTAssertEqual(total, -2, "ten moves of 1% are 2.4 steps: two now, the rest carried")
+        XCTAssertEqual(stepCarry, -0.4, accuracy: 1e-9)
+    }
+
     func testXYInputs() {
         XCTAssertEqual(SurfaceItem.xyInputs(x: 1, y: 0.5), ["surfaceX": .number(1), "surfaceY": .number(0.5), "surfaceX127": .number(127), "surfaceY127": .number(64)])
         XCTAssertEqual(SurfaceItem.xyInputs(x: -1, y: 2)["surfaceY127"], .number(127), "clamped")

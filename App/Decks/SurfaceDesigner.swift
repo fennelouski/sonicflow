@@ -522,7 +522,12 @@ struct SurfaceItemInspector: View {
                     if it.wrappedValue.kind == .fader {
                         CheckRow("Springs back to the middle", isOn: Binding(get: { it.wrappedValue.relative == true }, set: { it.wrappedValue.relative = $0 ? true : nil }))
                         if it.wrappedValue.relative == true {
-                            Muted("For nudging and jog. The command gets how far the fader moved since it last ran: {{surfaceDelta}}, from -1 to 1, and {{surfaceDelta127}}, in whole steps of 1/127 (a tiny move can be 0; the rest carries over). It runs about 15 times a second while it moves.", size: 12)
+                            Muted("For nudging and jog. The command gets how far the fader moved since it last ran: {{surfaceDelta}}, from -1 to 1, {{surfaceDelta127}}, in whole steps of 1/127, and {{surfaceSteps}}, in whole steps of the count below (a tiny move can be 0; the rest carries over). It runs about 15 times a second while it moves, never twice at once: moves made while it runs add up for the next run.", size: 12)
+                            HStack {
+                                number("Steps across the whole fader", it.wrappedValue.stepsPerTravel ?? SurfaceItem.defaultStepsPerTravel) {
+                                    it.wrappedValue.stepsPerTravel = $0 == SurfaceItem.defaultStepsPerTravel ? nil : min(1000, max(1, $0))
+                                }
+                            }
                         } else {
                             Muted("The command gets {{surfaceValue}}, from 0 to 1, and {{surfaceValue127}}, from 0 to 127. While the fader moves it runs about 15 times a second, and the last position always runs.", size: 12)
                         }

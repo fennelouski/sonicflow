@@ -214,6 +214,28 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(problems.contains { $0.contains("isn't a usable state key") }, "\(problems)")
     }
 
+    func testRelativeFaderWaitsForItsRunAndAddsUpSteps() async throws {
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        // A slow command: each run takes 400 ms, far longer than the gate window.
+        _ = try w.library.save(Command(id: "nudge", name: "Nudge", steps: [Step(action: "wait.time", ["ms": .number(400)]),
+                                                                         Step(action: "state.set", ["key": "last", "value": "{{surfaceSteps}}"])]))
+        var s = Surface(id: "s", name: "Edit")
+        s.items = [SurfaceItem(id: "j", kind: .fader, x: 16, y: 40, width: 300, height: 64, label: "Nudge", commandID: "nudge", relative: true)]
+        s.items[0].stepsPerTravel = 16
+        _ = try w.library.save(s)
+        w.reload()
+        let phone = PairedDevice(id: "p", name: "iPhone", tokenHash: "", pairedAt: Date())
+        // Ten moves of 1/16 over 200 ms: the first runs at once, the other nine wait for it and run as one.
+        for _ in 0..<10 {
+            w.nudgeFader(surfaceID: "s", itemID: "j", delta: 0.0625, device: phone)
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        for _ in 0..<150 where w.engine.state["last"]?.doubleValue != 9 { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertEqual(w.engine.state["last"]?.doubleValue, 9, "the second run gets all nine waiting moves as 9 steps")
+        try await Task.sleep(nanoseconds: 600_000_000)
+        XCTAssertEqual(w.engine.state["last"]?.doubleValue, 9, "and no third run follows")
+    }
+
     func testUpdatePreviewShowsWhatChanges() async throws {
         let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
         let w = try Workspace(root: tempDir(), host: NullHost())

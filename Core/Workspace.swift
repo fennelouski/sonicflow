@@ -226,6 +226,10 @@ public final class Workspace: @unchecked Sendable {
     private var faderNudges: [String: Double] = [:]
     /// The part of a 1/127 step each relative fader moved but hasn't yet passed on.
     private var faderCarry: [String: Double] = [:]
+    /// The same for `{{surfaceSteps}}`.
+    private var faderStepCarry: [String: Double] = [:]
+    /// Relative faders whose command is running now; their moves wait and add up.
+    private var relativeRunning: Set<String> = []
 
     /// Hands the current list of one kind of device to device triggers. The first list of each kind is taken as
     /// what was already there.
@@ -465,8 +469,9 @@ extension Workspace: SurfaceBackend {
             guard let self else { return }
             let inputs: [String: JSONValue]
             if item.relative == true {
-                var carry = 0.0
-                inputs = SurfaceItem.relativeInputs((total ?? 0).isFinite ? total ?? 0 : 0, carry: &carry)
+                var carry = 0.0, stepCarry = 0.0
+                inputs = SurfaceItem.relativeInputs((total ?? 0).isFinite ? total ?? 0 : 0, carry: &carry,
+                                                    stepsPerTravel: item.stepsPerTravel ?? SurfaceItem.defaultStepsPerTravel, stepCarry: &stepCarry)
             } else {
                 inputs = SurfaceItem.faderInputs(min(1, max(0, self.engine.state[item.valueStateKey(surfaceID: surfaceID)]?.doubleValue ?? 0)))
             }
@@ -474,32 +479,51 @@ extension Workspace: SurfaceBackend {
         }
     }
 
-    /// A relative fader moved. Moves that arrive within one gate window add up, so none are lost, and the
-    /// command gets the total.
+    /// A relative fader moved. Moves that arrive within one gate window, or while the fader's last run is still
+    /// going, add up, so none are lost and a slow command never falls behind: the next run gets the total.
     public func nudgeFader(surfaceID: String, itemID: String, delta: Double, device: PairedDevice) {
         lock.lock(); let item = library.surfaces[surfaceID]?.value.item(itemID); lock.unlock()
         guard let item, item.kind == .fader, item.relative == true, delta.isFinite, delta != 0, let id = item.commandID else { return }
         let key = "relative:" + surfaceID + "/" + itemID
         let trigger = "Surface: \(device.name)"
-        lock.lock(); faderNudges[key, default: 0] += max(-1, min(1, delta)); lock.unlock()
-        // The moves so far, as inputs, carrying any part of a step over to the next run.
-        let take: () -> [String: JSONValue]? = { [weak self] in
-            guard let self else { return nil }
-            self.lock.lock(); defer { self.lock.unlock() }
-            guard let d = self.faderNudges.removeValue(forKey: key) else { return nil }
-            var carry = self.faderCarry[key] ?? 0
-            let inputs = SurfaceItem.relativeInputs(d, carry: &carry)
-            self.faderCarry[key] = carry
-            return inputs
-        }
+        let steps = item.stepsPerTravel ?? SurfaceItem.defaultStepsPerTravel
+        lock.lock()
+        faderNudges[key, default: 0] += max(-1, min(1, delta))
+        let busy = relativeRunning.contains(key)
+        lock.unlock()
+        // The run in flight picks these moves up when it finishes.
+        if busy { return }
         switch faderGate.submit(key, 0) {
-        case .runNow: if let inputs = take() { run(commandID: id, trigger: trigger, inputs: inputs) }
+        case .runNow: runRelative(key: key, commandID: id, trigger: trigger, steps: steps)
         case .merged: break
         case .wait(let t):
             DispatchQueue.global().asyncAfter(deadline: .now() + t) { [weak self] in
-                guard let self, self.faderGate.flush(key) != nil, let inputs = take() else { return }
-                self.run(commandID: id, trigger: trigger, inputs: inputs)
+                guard let self, self.faderGate.flush(key) != nil else { return }
+                self.runRelative(key: key, commandID: id, trigger: trigger, steps: steps)
             }
+        }
+    }
+
+    private func relativeRunFinished(key: String, commandID: String, trigger: String, steps: Int) {
+        lock.lock(); relativeRunning.remove(key); lock.unlock()
+        runRelative(key: key, commandID: commandID, trigger: trigger, steps: steps)
+    }
+
+    /// Runs a relative fader's command with the moves so far, unless a run is in flight, then again as long as
+    /// moves came in while it ran.
+    private func runRelative(key: String, commandID: String, trigger: String, steps: Int) {
+        lock.lock()
+        guard !relativeRunning.contains(key), let d = faderNudges.removeValue(forKey: key) else { lock.unlock(); return }
+        var carry = faderCarry[key] ?? 0, stepCarry = faderStepCarry[key] ?? 0
+        let inputs = SurfaceItem.relativeInputs(d, carry: &carry, stepsPerTravel: steps, stepCarry: &stepCarry)
+        faderCarry[key] = carry; faderStepCarry[key] = stepCarry
+        relativeRunning.insert(key)
+        lock.unlock()
+        let task = run(commandID: commandID, trigger: trigger, inputs: inputs)
+        Task { [weak self] in
+            _ = await task.value
+            guard let self else { return }
+            self.relativeRunFinished(key: key, commandID: commandID, trigger: trigger, steps: steps)
         }
     }
 

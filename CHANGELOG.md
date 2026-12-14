@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Spring-back faders pass `{{surfaceSteps}}`, whole steps where the whole fader is worth **Steps across the whole fader** (24 unless set, `stepsPerTravel`), and never run twice at once: moves made while the command runs add up for its next run.
 - Surface faders can run a second command when the finger lifts (**When let go, runs**, `releaseCommandID`), with the final value, or for spring-back faders how far the whole drag went. A fader's position can live in a state key you name (**Value key**, `valueKey`), so a script that sets it moves the fader on every phone. Lint flags a missing release command and a value key with spaces.
 - Surface faders can **move from where they are** (`touch: "drag"` in surface files): a touch leaves the fader where it is and it moves by as much as the finger does, so touching a level never makes it jump. Left out, a touch jumps to the finger as before.
 - Surfaces have an **XY pad**: one finger sets two values, passed as `{{surfaceX}}`, `{{surfaceY}}`, `{{surfaceX127}}` and `{{surfaceY127}}`. Arrow keys move the point. Relative faders now show a centre line in place of a fill.

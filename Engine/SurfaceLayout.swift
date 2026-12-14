@@ -96,6 +96,9 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
     /// Faders only: what a touch does. Jump, when left out, moves the fader to the finger; drag leaves it
     /// where it is and moves it by as much as the finger moves, so touching it never makes the level jump.
     public var touch: Touch?
+    /// Relative faders only: how many `{{surfaceSteps}}` the whole travel is worth, for commands that press a
+    /// key once per step, such as nudge or scroll. 24 when left out.
+    public var stepsPerTravel: Int?
     /// Faders only: a command to run once when the finger lifts, with the final `{{surfaceValue}}`, or for a
     /// relative fader `{{surfaceDelta}}`, how far the whole drag moved. For a write-once step after a move.
     public var releaseCommandID: String?
@@ -207,6 +210,21 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
         let steps = total.rounded(.towardZero)
         carry = total - steps
         return ["surfaceDelta": .number((d * 1000).rounded() / 1000), "surfaceDelta127": .number(steps)]
+    }
+
+    /// Steps a relative fader's whole travel is worth when the item doesn't say.
+    public static let defaultStepsPerTravel = 24
+
+    /// The same, plus `{{surfaceSteps}}`: whole steps where the whole travel is `stepsPerTravel`, for a command
+    /// that presses a key once per step (repeat a step `{{surfaceSteps}}` times). `stepCarry` keeps its part step.
+    public static func relativeInputs(_ delta: Double, carry: inout Double, stepsPerTravel: Int, stepCarry: inout Double) -> [String: JSONValue] {
+        var out = relativeInputs(delta, carry: &carry)
+        let n = Double(min(1000, max(1, stepsPerTravel)))
+        let total = min(1, max(-1, delta)) * n + stepCarry
+        let steps = total.rounded(.towardZero)
+        stepCarry = total - steps
+        out["surfaceSteps"] = .number(steps)
+        return out
     }
 
     /// The state keys that remember an XY pad's point, so every phone shows the same one.
