@@ -1,6 +1,6 @@
 # SonicFlow
 
-Macros, decks and control surfaces for your DAW and every other Mac app. Free and open source, with no account, no subscription and nothing that stops working when you're offline.
+Macros, decks and control surfaces for your DAW and every other Mac app. Free for everyone, forever: no paid tiers, no account, no subscription and nothing that stops working when you're offline. Every feature is in the one free version.
 
 *SonicFlow is a working name.*
 

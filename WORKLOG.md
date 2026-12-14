@@ -6,6 +6,12 @@ Wednesday 16 December 2026, 10:00 UTC (11:00 Amsterdam).
 
 There is no GitHub repository yet, so every round commits locally only.
 
+**Standing decision (from the owner, 14 December 2026):** SonicFlow is free
+for everyone, forever. There are no paid tiers, plans, trials, add-ons or
+paywalled features, and none should be proposed. Every feature, team sharing
+and sync included, is in the one free version. SoundFlow's prices appear only
+as facts in the comparison.
+
 ## Round 1 — Sunday 13 December 2026
 
 ### Done
@@ -1301,11 +1307,8 @@ From the round 10 comparison report and round 9's list:
   version number.
 - **Real-Mac testing:** build and test on a real Mac first, including a
   universal build.
-- **SoundFlow comparison:** re-check the rows by eye. The plan tiers are
-  still unused. The report read them from icon colours: Stream Deck,
-  phones, your own macros and scripts, Store installs and app/window
-  triggers are in Pro ($12) and Pro AI ($20) only. Check that by eye
-  before it goes on the site.
+- **SoundFlow comparison:** re-check the rows by eye. SoundFlow's plan
+  tiers aren't needed: the page says SonicFlow has none and is free forever.
 
 ### Unverified
 - The System Settings links for Local Network and Login Items.

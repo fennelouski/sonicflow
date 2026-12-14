@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- SonicFlow is free for everyone, forever, with no paid tiers: the website and README say so plainly.
 - Troubleshooting: while the phone server is on and no phone has connected, a **Local Network** button opens that privacy setting, which macOS doesn't let apps read. The Elgato notice has a **Login Items** button, to stop Elgato's app opening at login.
 - `sonicflow-cli lint` flags commands in a pack that press the same key in the same app, unless each says which view or mode it's for.
 - The menu bar icon turns to a warning sign while SonicFlow lacks Accessibility or a key light can't read its menu, and the menu bar window says why with a Troubleshoot button. Setup's tour lists the pause-shortcuts key.
