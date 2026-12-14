@@ -348,6 +348,52 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(w.engine.state["went"]?.stringValue, "Chorus #3")
     }
 
+    func testProbesRecordWhatStandInActionsReport() async throws {
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        // Stand-ins for the Mac's actions: a Playback Engine window and a Window > Configurations menu.
+        let engineWindow = UIDumpNode(role: "AXWindow", title: "Playback Engine", children: [
+            UIDumpNode(role: "AXPopUpButton", label: "H/W Buffer Size", value: "1024 Samples"),
+            UIDumpNode(role: "AXButton", title: "Cancel"), UIDumpNode(role: "AXButton", title: "OK", enabled: false)])
+        for name in ["app.activate", "menu.click", "wait.window", "ui.click", "keys.press", "keys.type"] {
+            w.registry.register(name) { _, _ in .bool(true) }
+        }
+        w.registry.register("ui.dump") { step, _ in
+            step["window"]?.stringValue == "*" ? .array([engineWindow.json]) : engineWindow.json
+        }
+        w.registry.register("menu.list") { step, _ in
+            let path = step["path"]?.arrayValue?.compactMap(\.stringValue) ?? []
+            if path.isEmpty { return .array(["Window > Pro Tools Search", "Setup > Playback Engine..."]) }
+            return .array([MenuListing(title: "New Configuration..."), MenuListing(title: "1: Mix", checked: true)].compactMap { try? JSONBridge.toJSON($0) })
+        }
+        func report(_ id: String) async -> ProbeReport {
+            let probe = Probe.named(id)!
+            let r = await w.engine.run(probe.command, options: RunOptions(trigger: "Probe", reviewed: true, returnVariables: true))
+            XCTAssertEqual(r.status, .passed, "\(id): \(r.failure?.message ?? "")")
+            return ProbeReport(probe: probe, variables: r.variables ?? [:])
+        }
+
+        let engine = await report("pt-playback-engine")
+        XCTAssertEqual(engine.captures.map(\.name), ["playbackEngine"])
+        let md = engine.markdown()
+        XCTAssertTrue(md.contains("- Window \"Playback Engine\""), md)
+        XCTAssertTrue(md.contains("  - PopUpButton desc \"H/W Buffer Size\" = \"1024 Samples\""), md)
+        XCTAssertTrue(md.contains("  - Button \"OK\" (disabled)"), md)
+
+        let menus = await report("pt-menus").markdown()
+        XCTAssertTrue(menus.contains("- Window > Pro Tools Search"), menus)
+        XCTAssertTrue(menus.contains("- ✓ 1: Mix"), menus)
+
+        let search = await report("pt-search")
+        XCTAssertTrue(search.markdown().contains("### Window 1"), "every window is listed")
+        XCTAssertEqual(search.json["captures"]?["searchWindows"]?.arrayValue?.count, 1)
+
+        for p in Probe.all {
+            XCTAssertFalse(p.steps.isEmpty, "\(p.id)'s steps read")
+            XCTAssertTrue(p.steps.allSatisfy { ActionCatalog.spec($0.action) != nil }, "\(p.id) uses only catalogued actions")
+            XCTAssertFalse(p.steps.contains { ["menu.click", "keys.press"].contains($0.action) && ($0["path"]?.arrayValue?.contains("Save") ?? false) })
+        }
+    }
+
     func testOSCFeedbackSetsStateKeys() async throws {
         let w = try Workspace(root: tempDir(), host: NullHost())
         let port = Int.random(in: 41000...48000)

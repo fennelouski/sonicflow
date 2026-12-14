@@ -41,6 +41,7 @@ Commands:
                              Make a script command from a SoundFlow script and list calls that won't run yet
   actions [--markdown]       List every built-in action and its settings
   to-script <command ID>     Print a macro as a script that runs the same steps
+  probe [id|all] [--out dir]  Record what a DAW's menus and windows show, for the first run on a real Mac; with no id, list the probes
   compatibility [packs dir]  Print the compatibility table for a folder of packs (default: ./Packs)
 
 Options:
@@ -190,6 +191,44 @@ case "run":
     print("\(r.commandName): \(r.status.rawValue). \(r.headline). \(r.durationMs)ms")
     if let f = r.failure { print(f.message); print(f.suggestion) }
     exit(ok ? 0 : 2)
+
+case "probe":
+    let outDir = URL(fileURLWithPath: (option("--out") ?? "probes") as String)
+    let ids = args.filter { !$0.hasPrefix("--") }
+    if ids.isEmpty {
+        print("Probes record what a DAW shows, for the first run on a real Mac. Each opens, reads and closes; none changes a session.")
+        for p in Probe.all {
+            print("\(p.id.padding(toLength: 22, withPad: " ", startingAt: 0)) \(p.title)")
+            for a in p.answers { print(String(repeating: " ", count: 23) + a) }
+        }
+        print("\nRun one with: sonicflow-cli probe <id> [--out folder], or all of them with: sonicflow-cli probe all")
+        exit(0)
+    }
+    let chosen = ids == ["all"] ? Probe.all : ids.map { id in Probe.named(id) ?? { fail("No probe called \(id). Run sonicflow-cli probe to list them.") }() }
+    do { try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true) } catch { fail("Can't make \(outDir.path): \(error)") }
+    var anyRecorded = false
+    for probe in chosen {
+        let sem = DispatchSemaphore(value: 0)
+        let box = ResultBox()
+        Task {
+            box.record = await workspace.engine.run(probe.command, options: RunOptions(trigger: "Probe", reviewed: true, returnVariables: true))
+            sem.signal()
+        }
+        sem.wait()
+        let r = box.record!
+        let problems = r.steps.filter { $0.status == .failed }.map { "\($0.index). \($0.summary): \($0.message ?? "stopped")" }
+        let report = ProbeReport(probe: probe, appVersion: terminalHost.appVersion(probe.app), variables: r.variables ?? [:], problems: problems)
+        let json = outDir.appendingPathComponent("\(probe.id).json"), md = outDir.appendingPathComponent("\(probe.id).md")
+        try? JSONValue.encode(report.json).write(to: json)
+        try? report.markdown().write(to: md, atomically: true, encoding: .utf8)
+        anyRecorded = anyRecorded || !report.captures.isEmpty
+        print("\(probe.id): \(report.captures.count) of \(probe.steps.compactMap { $0["saveAs"] }.count) recorded\(problems.isEmpty ? "" : ", \(problems.count) step\(problems.count == 1 ? "" : "s") stopped"). \(md.path)")
+    }
+    if !anyRecorded {
+        print("Nothing was recorded. Probes read the DAW's windows and menus, so they need a Mac with the app open and Accessibility allowed for SonicFlow.")
+        exit(2)
+    }
+    exit(0)
 
 case "lint":
     var urls: [URL] = args.map { URL(fileURLWithPath: $0) }

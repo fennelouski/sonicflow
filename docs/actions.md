@@ -69,6 +69,18 @@ Example: Check that Edit > Consolidate Clip can be chosen before choosing it, an
 | `path` | menu path | Menu path, required |
 | `app` | bundle ID | App |
 
+### `menu.list` List menu items (Mac app, read-only)
+
+The items in a menu or submenu, with whether each can be chosen, is ticked or opens a submenu; with no path, every item in the app's menus. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: List the saved layouts under Window > Configurations, to offer them in a Choose step.
+
+| Setting | Kind | |
+|---|---|---|
+| `path` | menu path | Menu path |
+| `app` | bundle ID | App |
+| `saveAs` | text | Save as |
+
 ### `menu.isChecked` Is checked (Mac app, read-only)
 
 True if the menu item has a checkmark. Default timeout 5000 ms. Runs in a dry run too: it only reads.
@@ -172,6 +184,20 @@ Example: Scroll a long plug-in list until the one you want is on screen, then cl
 | Setting | Kind | |
 |---|---|---|
 | `target` | control target | Control, required |
+
+### `ui.dump` Dump controls (Mac app, read-only)
+
+A window's controls as a tree, with roles, titles, descriptions and values, for working out a target or reporting what an app shows. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Record every control in Playback Engine, to find the buffer size pop-up's name.
+
+| Setting | Kind | |
+|---|---|---|
+| `window` | text | Window title, e.g. `Playback Engine, or * for every window` |
+| `depth` | number | Levels |
+| `limit` | number | Most controls |
+| `app` | bundle ID | App |
+| `saveAs` | text | Save as |
 
 ### `ui.list` List (Mac app, read-only)
 

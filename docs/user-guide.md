@@ -136,4 +136,4 @@ Members use everything and propose changes; editors change team commands; admins
 
 ## Command line
 
-`sonicflow-cli` runs, lints and serves the same library from Terminal. Run it with no arguments for help.
+`sonicflow-cli` runs, lints and serves the same library from Terminal. Run it with no arguments for help. `sonicflow-cli probe` records what a DAW's menus and windows show, as Markdown and JSON, to check commands against your version or to attach to a bug report; it only opens, reads and closes.

@@ -133,6 +133,20 @@ public enum MacActions {
             guard item.perform(kAXPressAction) else { throw AutomationError.actionFailed("The menu item didn't respond.") }
             return .bool(true)
         }
+        // The items of one menu, or with no path every item path in the app's menus, for probes and the update check.
+        r.register("menu.list") { step, ctx in
+            let (app, _) = try appNode(step, ctx)
+            let path = step["path"]?.arrayValue?.compactMap(\.stringValue) ?? []
+            if path.isEmpty { return .array(AXMenu.allPaths(in: app).map { .string($0.joined(separator: " > ")) }) }
+            guard let item = try await ctx.poll(intervalMs: 80, { AXMenu.item(path, in: app) }) else { throw AutomationError.menuItemNotFound(path) }
+            ctx.matchedTarget = "Menu " + path.joined(separator: " > ")
+            let items = item.children.flatMap { $0.role == kAXMenuRole ? $0.children : [$0] }
+            return .array(items.compactMap { n in
+                guard let t = n.title, !t.isEmpty else { return nil }  // separators have no title
+                let listing = MenuListing(title: t, enabled: n.isEnabled, checked: AXMenu.isChecked(n), submenu: n.children.contains { $0.role == kAXMenuRole })
+                return try? JSONBridge.toJSON(listing)
+            })
+        }
         r.register("menu.isEnabled") { step, ctx in
             let (app, _) = try appNode(step, ctx)
             return .bool(AXMenu.item(try menuPath(step), in: app)?.isEnabled ?? false)
@@ -225,6 +239,30 @@ public enum MacActions {
                 if n.value != .null { o["value"] = n.value }
                 return .object(o)
             })
+        }
+        // A window's controls as a tree, cut off at `depth` levels and `limit` controls so a big window stays readable.
+        r.register("ui.dump") { step, ctx in
+            let (app, _) = try appNode(step, ctx)
+            let depth = max(1, step["depth"]?.intValue ?? 8), pattern = step["window"]?.stringValue ?? ""
+            var budget = max(1, step["limit"]?.intValue ?? 2000)
+            func dump(_ n: AXNode, _ level: Int) -> UIDumpNode {
+                budget -= 1
+                var out = UIDumpNode(role: n.role, subrole: n.subrole, title: n.title, label: n.label,
+                                     value: n.value.stringValue ?? n.value.doubleValue.map { String($0) }, identifier: n.identifier,
+                                     enabled: n.isEnabled ? nil : false)
+                if level < depth, budget > 0 {
+                    var kids: [UIDumpNode] = []
+                    for c in n.children { guard budget > 0 else { break }; kids.append(dump(c, level + 1)) }
+                    if !kids.isEmpty { out.children = kids }
+                }
+                return out
+            }
+            if pattern == "*" { return .array(app.windows.map { dump($0, 0).json }) }
+            let found: AXNode? = pattern.isEmpty ? app.node(kAXFocusedWindowAttribute)
+                : try await ctx.poll(intervalMs: 100, { app.windows.first { Wildcard.matches(pattern, $0.title ?? "") } })
+            guard let window = found else { throw AutomationError.windowNotFound(pattern.isEmpty ? "the focused window" : pattern, timeoutMs: ctx.timeoutMs) }
+            ctx.matchedTarget = "Window " + (window.title ?? pattern)
+            return dump(window, 0).json
         }
         r.register("ui.exists") { step, ctx in
             let t = try target(step)

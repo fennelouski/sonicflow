@@ -199,6 +199,10 @@ public enum StepDescriber {
         case "ui.getValue": return "Read \(tl)"
         case "ui.select": return "Select \(s("value")) in \(tl)"
         case "ui.exists": return "Check \(tl) exists"
+        case "ui.dump": return s("window") == "*" ? "Record every window's controls" : s("window").isEmpty ? "Record the front window's controls" : "Record the controls in \(s("window"))"
+        case "menu.list":
+            let path = step["path"]?.arrayValue?.compactMap(\.stringValue) ?? []
+            return path.isEmpty ? "List every menu item" : "List the items in " + path.joined(separator: " > ")
         case "keys.press": return "Press \(s("key"))"
         case "keys.type": return s("text").contains("{{") ? "Type \(s("text").replacingOccurrences(of: "{{", with: "").replacingOccurrences(of: "}}", with: ""))" : "Type \"\(s("text"))\""
         case "keys.hold": return "Hold \(s("key"))"

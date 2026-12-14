@@ -1,0 +1,152 @@
+import Foundation
+
+/// Recipes for the first real-Mac pass: each opens one part of a DAW, records what it shows with `ui.dump` and
+/// `menu.list`, and closes it again, so the questions the packs leave open (menu titles, control names, what a
+/// pop-up holds) can be answered from a report rather than by hand. `sonicflow-cli probe` runs them.
+/// They only open, read and close: none changes a session.
+public struct Probe: Identifiable, Sendable {
+    public var id: String
+    public var title: String
+    public var app: String
+    /// What the report answers, for the person reading it.
+    public var answers: [String]
+    public var steps: [Step]
+
+    /// The probe as a command the engine can run.
+    public var command: Command {
+        Command(id: "probe-" + id, name: "Probe: " + title, app: app, steps: steps, onError: .continue)
+    }
+
+    static func make(_ id: String, _ title: String, _ app: String, _ answers: [String], _ json: String) -> Probe {
+        // Steps name the app, so the run log says which one, and a probe works whatever its command's app is.
+        let steps = ((try? JSONValue.decode(json))?.arrayValue ?? []).map { v -> Step in
+            var o = v.objectValue ?? [:]
+            if o["app"] == nil, let a = o["action"]?.stringValue, ["app.activate", "menu.list", "menu.click", "ui.dump", "wait.window"].contains(a) { o["app"] = .string(app) }
+            return Step(json: .object(o))
+        }
+        return Probe(id: id, title: title, app: app, answers: answers, steps: steps)
+    }
+
+    static let pt = "com.avid.ProTools", logic = "com.apple.logic10", live = "com.ableton.live"
+
+    public static let all: [Probe] = [
+        make("pt-menus", "Pro Tools menu titles", pt, [
+            "The exact titles of Window > Pro Tools Search, Setup > Playback Engine and the AudioSuite categories.",
+            "Every menu path the Pro Tools starter uses, for `sonicflow-cli compatibility`."], """
+            [{"action": "app.activate"},
+             {"action": "menu.list", "saveAs": "menus"},
+             {"action": "menu.list", "path": ["Window", "Configurations"], "saveAs": "windowConfigurations"}]
+            """),
+        make("pt-search", "Pro Tools Search pop-up", pt, [
+            "What the Pro Tools Search pop-up is in Accessibility, and whether the first result is highlighted.",
+            "How the results list an AudioSuite plug-in."], """
+            [{"action": "app.activate"},
+             {"action": "flow.try", "steps": [{"action": "menu.click", "path": ["Window", "Pro Tools Search"]}],
+              "catch": [{"action": "keys.press", "key": "ctrl+shift+s"}]},
+             {"action": "wait.time", "ms": 600},
+             {"action": "keys.type", "text": "Normalize"},
+             {"action": "wait.time", "ms": 800},
+             {"action": "ui.dump", "window": "*", "depth": 8, "saveAs": "searchWindows"},
+             {"action": "keys.press", "key": "escape"}]
+            """),
+        make("pt-playback-engine", "Pro Tools Playback Engine", pt, [
+            "The H/W Buffer Size pop-up's name and its item titles, such as 1024 Samples, for Buffer size."], """
+            [{"action": "app.activate"},
+             {"action": "menu.click", "path": ["Setup", "Playback Engine..."]},
+             {"action": "wait.window", "title": "Playback Engine", "timeoutMs": 4000},
+             {"action": "ui.dump", "window": "Playback Engine", "depth": 8, "saveAs": "playbackEngine"},
+             {"action": "flow.try", "steps": [{"action": "ui.click", "target": {"role": "button", "label": "Cancel", "window": "Playback Engine"}}],
+              "catch": [{"action": "keys.press", "key": "escape"}]}]
+            """),
+        make("pt-edit-window", "Pro Tools Edit window", pt, [
+            "The counters and the selection Start, End and Length fields, for selection and counter helpers.",
+            "Track headers and the Track List, for For each selected clip and track lists."], """
+            [{"action": "app.activate"},
+             {"action": "ui.dump", "window": "Edit: *", "depth": 7, "limit": 4000, "saveAs": "editWindow"}]
+            """),
+        make("pt-mix-window", "Pro Tools Mix window", pt, [
+            "Insert and send buttons on a track, for Insert plug-in and copying inserts and sends."], """
+            [{"action": "app.activate"},
+             {"action": "ui.dump", "window": "Mix: *", "depth": 7, "limit": 4000, "saveAs": "mixWindow"}]
+            """),
+        make("logic-menus", "Logic Pro menu titles", logic, [
+            "Mix > Search and Add Plug-in's title, and every menu path the Logic Pro starter uses."], """
+            [{"action": "app.activate"},
+             {"action": "menu.list", "saveAs": "menus"}]
+            """),
+        make("logic-audio-settings", "Logic Pro audio settings", logic, [
+            "Settings > Audio > Devices: the I/O Buffer Size pop-up and whether changing it needs Apply."], """
+            [{"action": "app.activate"},
+             {"action": "keys.press", "key": "cmd+,"},
+             {"action": "wait.time", "ms": 1200},
+             {"action": "ui.dump", "window": "*", "depth": 9, "saveAs": "settingsWindows"},
+             {"action": "keys.press", "key": "cmd+w"}]
+            """),
+        make("live-menus", "Ableton Live menu titles", live, [
+            "Every menu path the Ableton Live starter uses."], """
+            [{"action": "app.activate"},
+             {"action": "menu.list", "saveAs": "menus"}]
+            """),
+        make("live-audio-settings", "Ableton Live audio settings", live, [
+            "Settings > Audio: the buffer size control's name, for Buffer size in Live."], """
+            [{"action": "app.activate"},
+             {"action": "keys.press", "key": "cmd+,"},
+             {"action": "wait.time", "ms": 1200},
+             {"action": "ui.dump", "window": "*", "depth": 9, "saveAs": "settingsWindows"},
+             {"action": "keys.press", "key": "escape"}]
+            """),
+    ]
+
+    public static func named(_ id: String) -> Probe? { all.first { $0.id == id } }
+}
+
+/// What a probe found, written as JSON (everything) and Markdown (to read and paste into an issue).
+public struct ProbeReport: Sendable {
+    public var probe: Probe
+    public var date: Date
+    public var appVersion: String?
+    public var captures: [(name: String, value: JSONValue)]
+    /// Steps that stopped, with why: the rest of the probe still ran.
+    public var problems: [String]
+
+    public init(probe: Probe, date: Date = Date(), appVersion: String? = nil, variables: [String: JSONValue], problems: [String] = []) {
+        self.probe = probe; self.date = date; self.appVersion = appVersion; self.problems = problems
+        let names = probe.steps.compactMap { $0["saveAs"]?.stringValue }
+        captures = names.compactMap { n in variables[n].map { (n, $0) } }
+    }
+
+    public var json: JSONValue {
+        var o: [String: JSONValue] = ["probe": .string(probe.id), "title": .string(probe.title), "app": .string(probe.app),
+                                      "date": .string(ISO8601DateFormatter().string(from: date)),
+                                      "problems": .array(problems.map(JSONValue.string))]
+        if let v = appVersion { o["appVersion"] = .string(v) }
+        o["captures"] = .object(Dictionary(captures.map { ($0.name, $0.value) }) { a, _ in a })
+        return .object(o)
+    }
+
+    public func markdown(maxLines: Int = 1500) -> String {
+        var out = ["# \(probe.title)", "",
+                   "Probe `\(probe.id)` for \(probe.app)\(appVersion.map { " \($0)" } ?? ""), \(ISO8601DateFormatter().string(from: date)).", "",
+                   "It answers:"] + probe.answers.map { "- \($0)" }
+        if !problems.isEmpty { out += ["", "## Steps that stopped"] + problems.map { "- \($0)" } }
+        for (name, value) in captures {
+            out += ["", "## \(name)", ""]
+            if let items = MenuListing.list(json: value) {
+                out += items.prefix(maxLines).map(\.line)
+                if items.count > maxLines { out.append("- … \(items.count - maxLines) more") }
+            } else if let node = UIDumpNode(json: value) {
+                out += node.outline(maxLines: maxLines)
+            } else if case .array(let a) = value, a.allSatisfy({ UIDumpNode(json: $0) != nil }) {
+                for (i, w) in a.enumerated() {
+                    out += ["### Window \(i + 1)", ""] + (UIDumpNode(json: w)?.outline(maxLines: maxLines) ?? [])
+                }
+            } else if case .array(let a) = value, a.allSatisfy({ $0.stringValue != nil }) {
+                out += a.prefix(maxLines).map { "- " + ($0.stringValue ?? "") }
+            } else {
+                out.append("```json\n\((try? JSONValue.encodeString(value)) ?? "")\n```")
+            }
+        }
+        if captures.isEmpty { out += ["", "Nothing was recorded."] }
+        return out.joined(separator: "\n") + "\n"
+    }
+}
