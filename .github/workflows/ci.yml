@@ -64,5 +64,6 @@ jobs:
           npm install --no-save playwright@1
           npx playwright install --with-deps chromium
           node Tests/Surface/e2e.js
+          node Tests/Surface/e2e-osc.js
       - name: Website fits a phone screen
         run: node scripts/build-site.mjs && node Tests/Site/layout.test.js

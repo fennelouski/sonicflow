@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Phone and tablet keys shrink a long word, such as Metronome, to fit the key, rather than splitting it over two lines.
 - Setup's **Make your own** card offers Ableton Live too, with View > Mixer and Help items, but only those Live's own menu bar has when it's open. With a DAW open, every app's list is checked against its menus first.
 - **Calculate** (`system.calculate`) works out a number and keeps it in a variable: `tempo + 1`, `surfaceValue * 2 - 1`, with + - * / %, brackets, min, max, round, floor, ceil, abs and clamp. Ableton Live over OSC 1.1.0 uses it for Tempo up, Tempo down and Track pan, and counts tracks and scenes from 1.
 - **Check my DAW** says whether apps reached over OSC are answering, such as Live with AbletonOSC, and what to do if not. `sonicflow-cli osc-check` does the same. Packs say how with `oscFeedback.test`. Ableton Live over OSC 1.0.1 has the check.

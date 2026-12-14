@@ -401,12 +401,26 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
       return h('button', {
         id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}`, type: 'button', 'aria-pressed': it.active ? 'true' : undefined,
         'aria-description': it.failed ? 'Failed just now' : undefined,
-        style: { ...place, background: it.color ?? '', borderColor: it.failed ? 'var(--error)' : it.active ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (it.active && !it.color ? 'var(--ok)' : '') },
+        style: { ...place, fontSize: keyFontSize(it.label, it.width), background: it.color ?? '', borderColor: it.failed ? 'var(--error)' : it.active ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (it.active && !it.color ? 'var(--ok)' : '') },
         'aria-haspopup': it.opens ? 'true' : undefined,
         onclick: () => { tap(); if (it.opens) selectDeck(it.opens); else send({ type: 'pressItem', surfaceID: v.id, itemID: it.id }); },
       }, iconFor(it.icon), it.label, it.opens ? h('span', { class: 'opens', 'aria-hidden': 'true' }, '›') : null);
     }
   }
+}
+
+/** A smaller font for a key whose longest word wouldn't fit its width, so "Metronome" isn't split over two
+ * lines on a narrow phone key. Measured in the page's own font; down to 11 points, past which the word breaks. */
+let measurer: CanvasRenderingContext2D | null = null;
+function keyFontSize(label: string | undefined, width: number): string {
+  const words = (label ?? '').split(/\s+/).filter(Boolean);
+  if (!words.length) return '';
+  measurer ??= document.createElement('canvas').getContext('2d');
+  if (!measurer) return '';
+  measurer.font = `600 15px ${getComputedStyle(document.querySelector(".r") ?? document.body).fontFamily}`;
+  const widest = Math.max(...words.map((w) => measurer!.measureText(w).width));
+  const room = width - 14; // 6 points of padding and a 1-point border each side
+  return widest <= room ? '' : `${Math.max(11, Math.floor((15 * room / widest) * 2) / 2)}px`;
 }
 
 /** A text field: type, then Go (or Return) sends the text, and the Mac runs the field's command with it. */

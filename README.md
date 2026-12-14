@@ -40,6 +40,7 @@ scripts/build-app.sh       # build/SonicFlow.app (macOS)
 cd Surfaces && npm ci && npm run build
 node Tests/ScriptAPI/prelude.test.js
 node Tests/Surface/e2e.js  # needs Playwright
+node Tests/Surface/e2e-osc.js  # a stand-in Live over OSC, with the phone surface
 node scripts/build-site.mjs   # website into Site/dist
 node Tests/Site/site.test.js
 ```
