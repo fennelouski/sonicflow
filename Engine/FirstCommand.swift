@@ -46,4 +46,20 @@ public enum FirstCommand {
                        steps: [Step(action: "app.activate", ["app": .string(c.app)]),
                                Step(action: "menu.click", ["app": .string(c.app), "path": .array(c.path.map { .string($0) })])])
     }
+
+    /// The deck to put a first command on: the app's own deck, as it shows when the app comes forward, if it
+    /// has a free key; else a "My commands" deck, made if there isn't one. Returns the deck with the command
+    /// on its first free key, ready to save, or nil when it's already on a deck.
+    public static func placeOnDeck(_ command: Command, decks: [Deck]) -> Deck? {
+        if decks.contains(where: { $0.buttons.contains { $0.commandID == command.id } }) { return nil }
+        let top = decks.filter { $0.parentID == nil }
+        let appDeck = command.app.flatMap { app in Deck.forContext(top, bundleID: app, windowTitle: nil) }
+        var deck = [appDeck, top.first { $0.name == myDeckName }].compactMap { $0 }.first { $0.firstFreePosition != nil }
+            ?? Deck(name: myDeckName, rows: 3, columns: 5)
+        guard let pos = deck.firstFreePosition else { return nil }
+        deck.assign(commandID: command.id, label: command.name, at: pos)
+        return deck
+    }
+
+    public static let myDeckName = "My commands"
 }

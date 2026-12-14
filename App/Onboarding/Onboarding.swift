@@ -391,6 +391,8 @@ struct MakeFirstCommandCard: View {
     @State private var choice: FirstCommand.Choice?
     @State private var name = ""
     @State private var made: Command?
+    /// What happened when the command went on a deck: which deck, and where it's showing.
+    @State private var shown: String?
 
     var body: some View {
         let apps = FirstCommand.apps(daws: model.prefs.daws.compactMap(AppNames.bundleID(forName:)))
@@ -424,10 +426,37 @@ struct MakeFirstCommandCard: View {
             if let made {
                 HStack(spacing: 8) {
                     Tag("Saved", .ok)
-                    Muted("\u{201C}\(made.name)\u{201D} is in your library. Its Test menu can give it a shortcut or put it on a deck; the editor adds more steps.", size: 13)
+                    Muted("\u{201C}\(made.name)\u{201D} is in your library. Its Test menu can give it a shortcut; the editor adds more steps.", size: 13)
+                }
+                HStack(spacing: 10) {
+                    Button(shown == nil ? "Put it on a deck" : "Show the deck again") { putOnDeck(made) }.buttonStyle(.pb)
+                    if let shown { Muted(shown, size: 13) }
+                    else { Muted("It goes on a free key of your \(AppNames.display(made.app ?? "")) deck, or a My commands deck, and shows on your Stream Deck and phones.", size: 13) }
                 }
             }
         }
+    }
+}
+
+extension MakeFirstCommandCard {
+    /// Puts the new command on a key and shows that deck on every connected Stream Deck and phone, so the
+    /// first thing made in setup ends up on the hardware.
+    func putOnDeck(_ command: Command) {
+        let decks = model.library.decks.values.map(\.value)
+        var deck = decks.first { $0.buttons.contains { $0.commandID == command.id } }
+        if deck == nil, let placed = FirstCommand.placeOnDeck(command, decks: decks) {
+            model.save(placed)
+            deck = placed
+        }
+        guard let deck else { return }
+        let key = (deck.buttons.first { $0.commandID == command.id }?.position).map { "key \($0 + 1)" } ?? "a key"
+        do {
+            let result = try model.showDeck(deck.id, on: nil)
+            shown = "On \(key) of \(deck.name). " + (result.hasPrefix("No Stream Deck") ? "Connect a Stream Deck, or pair a phone in Connections, to press it there." : result + ".")
+        } catch {
+            shown = "On \(key) of \(deck.name)."
+        }
+        model.selectedDeckID = deck.id
     }
 }
 

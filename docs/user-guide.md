@@ -16,7 +16,7 @@ Every file is plain JSON (or JavaScript for scripts), so you can read, diff and 
 
 ## Making a macro
 
-Setup's last screen makes one with you: pick an app (Finder, or your DAW if a starter pack covers it) and a menu item that opens a window or folder, and **Save and run** saves a two-step macro (bring the app forward, choose the item) to your library and runs it. Open it in the Library to add steps.
+Setup's last screen makes one with you: pick an app (Finder, or your DAW if a starter pack covers it) and a menu item that opens a window or folder, and **Save and run** saves a two-step macro (bring the app forward, choose the item) to your library and runs it. **Put it on a deck** then puts it on a free key of the app's deck (or a My commands deck) and shows that deck on your Stream Deck and phones, so you can press it there. Open it in the Library to add steps.
 
 1. Press **New command** in the Library, or Cmd-N.
 2. Add steps with **Add step**. Each step is one action: click a menu item, click a button, type text, wait for a window, run a shell command and so on. The action reference lists them all.

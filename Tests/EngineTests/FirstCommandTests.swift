@@ -26,3 +26,29 @@ final class FirstCommandTests: XCTestCase {
         XCTAssertEqual(again.steps.map(\.json), cmd.steps.map(\.json))
     }
 }
+
+final class FirstCommandDeckTests: XCTestCase {
+    func testAFirstCommandGoesOnItsAppsDeckOrMyCommands() {
+        let pt = "com.avid.ProTools"
+        let c = FirstCommand.make(FirstCommand.Choice(app: pt, path: ["Window", "Memory Locations"]))
+        let tracking = Deck(id: "t", name: "Tracking", rows: 1, columns: 2, app: pt, buttons: [DeckButton(position: 0, label: "Rec", commandID: "rec")])
+        let placed = FirstCommand.placeOnDeck(c, decks: [tracking])
+        XCTAssertEqual(placed?.id, "t", "the app's own deck, which shows when the app comes forward")
+        XCTAssertEqual(placed?.button(at: 1)?.commandID, c.id)
+        XCTAssertNil(FirstCommand.placeOnDeck(c, decks: [placed!]), "already there")
+
+        // A full app deck: a new My commands deck.
+        var full = tracking
+        full.assign(commandID: "other", label: "Other", at: 1)
+        let mine = FirstCommand.placeOnDeck(c, decks: [full])
+        XCTAssertEqual(mine?.name, FirstCommand.myDeckName)
+        XCTAssertEqual(mine?.button(at: 0)?.label, c.name)
+        XCTAssertNotEqual(mine?.id, "t")
+
+        // Finder has no deck: an existing My commands deck takes it.
+        let finder = FirstCommand.make(FirstCommand.Choice(app: FirstCommand.finder, path: ["Go", "Home"]))
+        let again = FirstCommand.placeOnDeck(finder, decks: [full, mine!])
+        XCTAssertEqual(again?.id, mine?.id)
+        XCTAssertEqual(again?.button(at: 1)?.commandID, finder.id)
+    }
+}
