@@ -545,7 +545,9 @@ public final class Engine: @unchecked Sendable {
         if Task.isCancelled { throw StepFailed(error: AutomationError.stoppedByPanic, index: index) }
         let vars = ctx.variables
         let rendered: Step = {
-            let r = Step(json: Template.render(.object(step.json), vars, skipKeys: Set(Step.nestedKeys + ["condition"])))
+            // Calculate reads its own names, so a name that isn't set is an error there, not an empty gap.
+            let own = step.action == "system.calculate" ? ["expression"] : []
+            let r = Step(json: Template.render(.object(step.json), vars, skipKeys: Set(Step.nestedKeys + ["condition"] + own)))
             guard LabelFixer.covers(r.action) else { return r }
             let (fixedStep, notes) = LabelFixer.apply(activeFixes(app: r["app"]?.stringValue ?? ctx.command.app, ctx: ctx), to: r)
             for n in notes { ctx.log("Step \(index): " + n) }

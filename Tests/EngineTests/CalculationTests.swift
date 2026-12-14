@@ -56,4 +56,23 @@ final class CalculationTests: XCTestCase {
         XCTAssertEqual(failed.status, .failed)
         XCTAssertTrue(failed.failure?.message.contains("nope has no number") ?? false, failed.failure?.message ?? "")
     }
+
+    func testBracedNamesAreReadByCalculateItself() async throws {
+        XCTAssertEqual(try eval("{{tempo}} + 1", ["tempo": 120]), 121)
+        XCTAssertEqual(try eval("{{ tempo ?? 100 }} + 1"), 101, "a default stands in for a name that isn't set")
+        XCTAssertThrowsError(try eval("{{tempo + 1"))
+        // An unset {{name}} used to be filled in as nothing before Calculate saw it, so "{{tempo}} + 1" gave 1.
+        let c = Command(id: "U", name: "Unset", steps: [Step(action: "system.calculate", ["expression": "{{tempo}} + 1", "saveAs": "t"])])
+        let (engine, _, _) = makeEngine([c])
+        let run = await engine.run(commandID: "U")
+        XCTAssertEqual(run.status, .failed)
+        XCTAssertTrue(run.failure?.message.contains("tempo has no number") ?? false, run.failure?.message ?? "")
+        // An expression that is only a name works, braced or not.
+        let one = Command(id: "O", name: "One", steps: [Step(action: "system.calculate", ["expression": "{{surfaceValue}}", "saveAs": "v"]),
+                                                       Step(action: "test.record", ["value": "{{v}}"])])
+        let (e2, r2, _) = makeEngine([one])
+        let ok = await e2.run(commandID: "O", options: RunOptions(inputs: ["surfaceValue": "0.5"]))
+        XCTAssertEqual(ok.status, .passed, ok.failure?.message ?? "")
+        XCTAssertEqual(r2.all, ["0.5"])
+    }
 }

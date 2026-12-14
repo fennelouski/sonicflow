@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: Calculate with `{{tempo}} + 1` gave 1 when `tempo` wasn't set. Calculate now reads names in braces itself, and stops with "tempo has no number" instead; `{{tempo ?? 120}}` gives a default.
 - Phone and tablet keys shrink a long word, such as Metronome, to fit the key, rather than splitting it over two lines.
 - Setup's **Make your own** card offers Ableton Live too, with View > Mixer and Help items, but only those Live's own menu bar has when it's open. With a DAW open, every app's list is checked against its menus first.
 - **Calculate** (`system.calculate`) works out a number and keeps it in a variable: `tempo + 1`, `surfaceValue * 2 - 1`, with + - * / %, brackets, min, max, round, floor, ceil, abs and clamp. Ableton Live over OSC 1.1.0 uses it for Tempo up, Tempo down and Track pan, and counts tracks and scenes from 1.

@@ -83,6 +83,23 @@ public enum Calculation {
                 guard take(")") else { throw Failure(description: "A ( has no matching ).") }
                 return v
             }
+            // {{name}} reads the same as name, as in other steps; {{name ?? 1}} gives 1 when name isn't set.
+            if chars[i] == "{", i + 1 < chars.count, chars[i + 1] == "{" {
+                let start = i + 2
+                var end = start
+                while end + 1 < chars.count && !(chars[end] == "}" && chars[end + 1] == "}") { end += 1 }
+                guard end + 1 < chars.count else { throw Failure(description: "A {{ has no matching }}.") }
+                i = end + 2
+                let inner = String(chars[start..<end])
+                let parts = inner.components(separatedBy: "??").map { $0.trimmingCharacters(in: .whitespaces) }
+                let name = parts[0]
+                if let v = value(name) { return v }
+                if parts.count > 1 {
+                    guard let d = Double(parts[1]) else { throw Failure(description: "\(parts[1]) isn't a number, so it can't stand in for \(name).") }
+                    return d
+                }
+                throw Failure(description: "\(name.isEmpty ? "{{}}" : name) has no number. Set it in an earlier step, or check its spelling.")
+            }
             let c = chars[i]
             if c.isNumber || c == "." {
                 let start = i

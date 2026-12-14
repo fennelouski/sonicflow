@@ -39,7 +39,7 @@ Steps can retry, be optional, save their result with **Save as** for later steps
 
 A `{{name}}` that nothing sets (no input, Save as, Set variable, For each, trigger or this Mac's variables) shows a warning above the steps, with "Did you mean" when it's close to one that is set, so a typo doesn't type an empty name into your DAW. Add `?? fallback` to use a value when it isn't set: `{{take ?? 1}}`. `sonicflow-cli lint` checks the same.
 
-For numbers, add a **Calculate** step and **Save as** a name: `tempo + 1`, `round(level * 100)` or `clamp(bar + 4, 1, 999)`. It takes + - * / %, brackets, min, max, round, floor, ceil, abs and clamp, and names of earlier variables without braces. **Read button state** puts a state key, such as one a pack's OSC feedback sets, into a variable first.
+For numbers, add a **Calculate** step and **Save as** a name: `tempo + 1`, `round(level * 100)` or `clamp(bar + 4, 1, 999)`. It takes + - * / %, brackets, min, max, round, floor, ceil, abs and clamp, and names of earlier variables, with or without braces. A name that isn't set stops the step and says so; `{{tempo ?? 120}}` uses 120 instead. **Read button state** puts a state key, such as one a pack's OSC feedback sets, into a variable first.
 
 **Inputs** ask for values when the command runs, such as a track name. Presets save a set of input values under a name, like "Backing vocal".
 
