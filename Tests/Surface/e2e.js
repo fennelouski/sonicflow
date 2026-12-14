@@ -84,6 +84,10 @@ function serve() {
     await page.waitForSelector('.grid button');
     assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Icons', 'Pro Tools tracking (phone)', 'Vocal booth']);
     assert.match(await page.textContent('header.top'), /Room A.*Connected/);
+    // For the website: the pack's phone surface before anything has run, so no run result shows.
+    await page.click('.tabs button:has-text("Pro Tools tracking")');
+    await page.waitForSelector('main.layout .li');
+    await shot(page, 'site-surface');
 
     await page.click('.tabs button:has-text("Mixing")');
     assert.strictEqual(await page.$$eval('.grid button:not(.empty)', b => b.length), 12);

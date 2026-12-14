@@ -232,6 +232,8 @@ function render(): void {
   const focused = document.activeElement?.id;
   root.replaceChildren(...(state.token && state.view !== 'macs' ? appView() : [pairView()]), ...(state.token ? [bottomNav()] : [pairNavPlaceholder()]));
   if (state.toast) root.append(h('div', { class: `c toast f`, role: 'status' }, h('span', { class: `t ${state.toastKind}` }, state.toastTag), h('span', { class: 'g' }, state.toast)));
+  // Scale a designed surface now it's on the page, so it never shows a frame at full size.
+  fitLayout();
   if (focused) (document.getElementById(focused) as HTMLElement | null)?.focus();
 }
 

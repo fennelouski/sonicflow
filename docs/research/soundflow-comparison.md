@@ -10,12 +10,12 @@ was signed up for, downloaded or submitted. Forum posts are anecdotal and span
 |---|---|---|---|
 | Visual macros | Drag-and-drop actions, return values as variables, "Copy as JavaScript" | Yes | Parity |
 | Scripting | JavaScript `sf.*` API, AppleScript, Apple Shortcuts, Chrome DOM | JavaScriptCore with the same actions as macros | No Shortcuts or Chrome DOM |
-| Parameterised commands | Command Templates: typed properties, presets each with their own trigger | Variables and prompts | **Gap** |
+| Parameterised commands | Command Templates: typed properties, presets each with their own trigger | Variables, prompts and presets (saved answers, each usable on a key, trigger or OSC address) | No typed template properties |
 | Pro Tools SDK (PTSL) | Timeline selection, markers, track mute/solo/create, session info, clip export | UI automation only | **Major gap** |
 | In-Pro-Tools integration (SFX) | Built into Pro Tools 2025.10+, runs without focusing the window | None | Probably needs Avid |
-| Ready-made content | 1,700+ Pro Tools macros, 1,400+ Logic, 900+ Sibelius | Two packs | **Major gap** |
-| Triggers | Keyboard, MIDI, OSC, app/window, Stream Deck incl. Plus knobs, EUCON, voice | Keyboard, MIDI, OSC, Stream Deck, phone, app/window/file/schedule events | No voice, EUCON or knobs mapping |
-| Surfaces | Native iOS/Android apps, Surface Designer with live data | Browser surface over local Wi-Fi with TLS | No designer, no live data |
+| Ready-made content | 1,700+ Pro Tools macros, 1,400+ Logic, 900+ Sibelius | Four starter packs (Pro Tools 81 commands, Logic 28, Live 22, utilities 4) | **Major gap** |
+| Triggers | Keyboard, MIDI, OSC, app/window, Stream Deck incl. Plus knobs, EUCON, voice | Keyboard, MIDI, OSC, Stream Deck incl. + dials and Pedal, phone, app/window/file/schedule/wake/device events | No voice or EUCON |
+| Surfaces | iOS/Android app (Pro), Mac-screen surfaces, designer with buttons, faders, XY pads, text fields, tables, images, scriptable state | Browser surface over local Wi-Fi with TLS; designer with buttons, faders, labels and groups; keys light from app state | Fewer element types; no Mac-screen surfaces |
 | AI | Session Assistant, transcription | None | Lower priority |
 | Debugging | Error window, element debug, "Get help" posts logs to forum | Dry run, step-through, run log with screenshots, post-update check | **SonicFlow ahead** |
 | Sharing | Public store; team sharing on Business only; triggers don't travel | Packs with permission review, shared folder or git, roles, proposals | Ahead on teams, behind on discovery |

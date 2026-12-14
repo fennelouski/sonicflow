@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Website: the hero deck shows its keys' icons; a second phone picture shows a designed surface; the comparison's surface designer row lists what SoundFlow's has that SonicFlow's doesn't yet. Phones scale a designed surface before it first shows, so it never flashes at full size.
 - Fixed: moving two faders on a phone surface at once could lose the first fader's last position. Each fader now keeps its own.
 - Fixed: a deck with a different width from its Stream Deck put keys in the wrong place (a 4-wide deck on a 5-wide Stream Deck shifted each row). Keys now keep their row and column, and the deck designer says which keys a smaller device, such as a Stream Deck +, leaves off.
 - Stream Deck Pedal: its three pedals work as a three-key deck (not yet tried on real hardware). The Pro Tools starter has a Pedal deck: play or stop, quick punch and marker.
