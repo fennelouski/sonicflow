@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stream Deck Modules: the 15- and 32-key Modules work as an MK.2 and an XL do, images included, and the 6-key Module and the Mini Discord edition as a Mini (keys, no images yet). From Elgato's HID documentation; not yet tried on one.
 - Setup's Permissions step shows the Stop everything and Pause shortcuts keys before anything runs, and says how to stop a command from the menu bar until Input Monitoring is on.
 - Setup's **Make your own** card offers Pro Tools' Setup > Playback Engine, but only when Pro Tools' own menu bar shows it.
 - A target's window can be `@dialog`: whichever dialog or sheet is open, whatever its title. **Save as next version** uses it last, after the Save As: label and Pro Tools' Save window, so it finds Save sheets in Logic and Live too.

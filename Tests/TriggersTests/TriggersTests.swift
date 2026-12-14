@@ -167,3 +167,25 @@ final class TriggersTests: XCTestCase {
         XCTAssertEqual(box.all, ["/sonicflow/run", "/a", "/b"])
     }
 }
+
+final class StreamDeckModuleTests: XCTestCase {
+    func testModulesUseTheirParentModelsProtocol() {
+        let m32 = StreamDeckModel.model(productID: 0x00BA)!
+        XCTAssertEqual(m32.keyCount, 32)
+        XCTAssertTrue(m32.supportsImages)
+        var report = [UInt8](repeating: 0, count: 4 + 32); report[0] = 0x01; report[4 + 9] = 1
+        XCTAssertEqual(m32.parse(report), .keys((0..<32).map { $0 == 9 }), "keys from byte 4, as on the XL")
+
+        let m15 = StreamDeckModel.model(productID: 0x00B9)!
+        XCTAssertEqual(m15.imageSize, 72)
+        XCTAssertTrue(m15.rotate180)
+        XCTAssertTrue(m15.name.hasPrefix("Stream Deck"), "device triggers match Stream Deck*")
+
+        for id in [0x00B8, 0x00B3] {
+            let m6 = StreamDeckModel.model(productID: id)!
+            XCTAssertEqual(m6.keyCount, 6)
+            XCTAssertFalse(m6.supportsImages, "Mini protocol: no images yet")
+            XCTAssertEqual(m6.parse([0x01, 0, 1, 0, 0, 0, 0]), .keys([false, true, false, false, false, false]))
+        }
+    }
+}

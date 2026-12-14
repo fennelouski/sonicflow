@@ -32,6 +32,15 @@ public struct StreamDeckModel: Hashable, Sendable {
         .init(name: "Stream Deck MK.2", productID: 0x0080, rows: 3, columns: 5, imageSize: 72, generation: .v2, rotate180: true, dials: 0),
         // The MK.2 with scissor keys: python-elgato-streamdeck drives it as an MK.2. Not yet tried on one.
         .init(name: "Stream Deck MK.2", productID: 0x00A5, rows: 3, columns: 5, imageSize: 72, generation: .v2, rotate180: true, dials: 0),
+        // Elgato's Modules, from its HID docs (docs.elgato.com/streamdeck/hid) and python-elgato-streamdeck, which drives
+        // each one as its parent model. Not yet tried on one.
+        // The 15-key Module: the MK.2 protocol.
+        .init(name: "Stream Deck Module 15", productID: 0x00B9, rows: 3, columns: 5, imageSize: 72, generation: .v2, rotate180: true, dials: 0),
+        // The 32-key Module: the XL protocol.
+        .init(name: "Stream Deck Module 32", productID: 0x00BA, rows: 4, columns: 8, imageSize: 96, generation: .v2, rotate180: true, dials: 0),
+        // The 6-key Module and the Mini Discord edition: the Mini protocol, so keys work and images don't yet.
+        .init(name: "Stream Deck Module 6", productID: 0x00B8, rows: 2, columns: 3, imageSize: 80, generation: .v1, rotate180: false, dials: 0),
+        .init(name: "Stream Deck Mini", productID: 0x00B3, rows: 2, columns: 3, imageSize: 80, generation: .v1, rotate180: false, dials: 0),
         .init(name: "Stream Deck +", productID: 0x0084, rows: 2, columns: 4, imageSize: 120, generation: .v2, rotate180: false, dials: 4),
         // Left, middle and right pedal. Key states start at byte 4, as on the v2 decks (from python-elgato-streamdeck).
         .init(name: "Stream Deck Pedal", productID: 0x0086, rows: 1, columns: 3, imageSize: 0, generation: .v2, rotate180: false, dials: 0, hasDisplay: false),
