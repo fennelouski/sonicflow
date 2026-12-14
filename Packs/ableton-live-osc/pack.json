@@ -77,6 +77,11 @@
         "list": true
       },
       {
+        "address": "/live/view/get/selected_track",
+        "key": "live.selectedTrack",
+        "label": "Live's selected track, from 0"
+      },
+      {
         "address": "/live/startup",
         "key": "live.connected",
         "label": "AbletonOSC has started"
@@ -182,6 +187,9 @@
         },
         {
           "address": "/live/song/get/track_names"
+        },
+        {
+          "address": "/live/view/start_listen/selected_track"
         }
       ]
     }
@@ -191,7 +199,7 @@
       "version": "1.2.0",
       "date": "2026-12-14",
       "notes": [
-        "A Tracks deck: a key for each of Live's tracks, by name, that selects it, with More when there are more tracks than keys. Refresh track names asks Live again after you add or rename tracks."
+        "A Tracks deck: a key for each of Live's tracks, by name, that selects it and lights while it's selected, with More when there are more tracks than keys. Refresh track names asks Live again after you add or rename tracks."
       ]
     },
     {

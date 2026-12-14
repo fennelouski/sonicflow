@@ -1161,18 +1161,19 @@ aosc_feedback = {
              "fix": "Open Live, then check that AbletonOSC is in Live's Remote Scripts folder and chosen as a Control Surface in Settings, Link, Tempo & MIDI (Tempo & MIDI from Live 12.4)."},
     "rules": [{"address": f"/live/song/get/{p}", "key": k, "label": l} for p, k, l in SONG]
            + [{"address": f"/live/track/get/{p}", "key": f"live.track.$1.{p}"} for p, _ in TRACK_PROPS]
-           + [{"address": "/live/song/get/track_names", "key": "live.trackNames", "label": "Live's track names", "list": True}]
+           + [{"address": "/live/song/get/track_names", "key": "live.trackNames", "label": "Live's track names", "list": True},
+              {"address": "/live/view/get/selected_track", "key": "live.selectedTrack", "label": "Live's selected track, from 0"}]
            + [{"address": "/live/startup", "key": "live.connected", "label": "AbletonOSC has started"}],
     "subscribe": {"port": 11000, "resendOn": ["/live/startup"], "messages":
         [{"address": f"/live/song/start_listen/{p}"} for p, _, _ in SONG]
         + [{"address": f"/live/track/start_listen/{p}", "args": ["*"]} for p in ("arm", "mute", "solo")]
         + [{"address": "/live/track/start_listen/volume", "args": [n], "types": "i"} for n in range(8)]
-        + [{"address": "/live/song/get/track_names"}]},
+        + [{"address": "/live/song/get/track_names"}, {"address": "/live/view/start_listen/selected_track"}]},
 }
 # Rebuild the subscribe list in Listen to Live from the same messages, so the two never differ.
 aosc_cmds[-1]["steps"] = [dict(osc(m["address"], m.get("args"), m.get("types"))) for m in aosc_feedback["subscribe"]["messages"]] + [aosc_cmds[-1]["steps"][-1]]
 aosc_cmds[-1]["desc"] = None
-aosc_cmds[-1]["description"] = "Asks Live to send its state again: playing, record, metronome, loop, tempo, each track's arm, mute, solo and volume, and the track names. Use it if keys stop following Live, such as after opening another Set. " + AOSC_SRC
+aosc_cmds[-1]["description"] = "Asks Live to send its state again: playing, record, metronome, loop, tempo, each track's arm, mute, solo and volume, the track names and the selected track. Use it if keys stop following Live, such as after opening another Set. " + AOSC_SRC
 del aosc_cmds[-1]["desc"]
 
 ON = {"color": "#1F3B35", "textColor": "#4FD1B5"}
@@ -1197,7 +1198,8 @@ aosc_deck = {"schemaVersion": 1, "id": "aosc-main", "name": "Live over OSC", "ro
 aosc_tracks = {"schemaVersion": 1, "id": "aosc-tracks", "name": "Tracks", "rows": 3, "columns": 5, "app": LIVE,
                "buttons": [aosc_button("aosc-tracks", 0, "Refresh", "aosc-track-names", "arrow.clockwise")],
                "list": {"stateKey": "live.trackNames", "commandID": "aosc-select-track", "icon": "sf:music.note.list",
-                        "inputs": {"track": "{{itemIndex}}"}, "emptyLabel": "No tracks yet: press Refresh"}}
+                        "inputs": {"track": "{{itemIndex}}"}, "emptyLabel": "No tracks yet: press Refresh",
+                        "selectedKey": "live.selectedTrack", "selectedValue": "{{itemIndex0}}"}}
 
 # Phone: transport across the top, then four tracks, each a fader that follows Live's own, with arm, mute and solo under it.
 items = [{"id": "aosc-phone-title", "kind": "label", "x": 16, "y": 16, "width": 358, "height": 40, "label": "Live"}]
@@ -1221,7 +1223,7 @@ aosc_phone = {"schemaVersion": 1, "id": "aosc-phone", "name": "Live over OSC (ph
 write("ableton-live-osc", {"schemaVersion": 1, "id": "ableton-live-osc", "name": "Ableton Live over OSC", "app": LIVE, "version": "1.2.0",
       "author": "SonicFlow", "description": "Transport, scenes, arm, mute, solo and track volume for Ableton Live 11 and 12 through AbletonOSC, with keys and phone faders that follow Live. Needs AbletonOSC installed in Live.",
       "permissions": ["network"], "tags": ["live", "osc", "session", "mixing"], "oscFeedback": aosc_feedback,
-      "changes": [{"version": "1.2.0", "date": "2026-12-14", "notes": ["A Tracks deck: a key for each of Live's tracks, by name, that selects it, with More when there are more tracks than keys. Refresh track names asks Live again after you add or rename tracks."]},
+      "changes": [{"version": "1.2.0", "date": "2026-12-14", "notes": ["A Tracks deck: a key for each of Live's tracks, by name, that selects it and lights while it's selected, with More when there are more tracks than keys. Refresh track names asks Live again after you add or rename tracks."]},
                   {"version": "1.1.0", "date": "2026-12-14", "notes": ["Tempo up, Tempo down and Track pan.", "Track and scene numbers count from 1, as Live shows them."]},
                   {"version": "1.0.1", "date": "2026-12-14", "notes": ["Check my DAW and `sonicflow-cli osc-check` say whether AbletonOSC is answering."]},
                   {"version": "1.0.0", "date": "2026-12-14", "notes": ["First version: 18 commands, a 5 x 3 deck and a phone surface with four track faders, all lit from what Live reports over AbletonOSC."]}]},

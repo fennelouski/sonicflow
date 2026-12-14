@@ -158,10 +158,16 @@
       "address": "/live/song/get/track_names"
     },
     {
+      "action": "osc.send",
+      "host": "127.0.0.1",
+      "port": 11000,
+      "address": "/live/view/start_listen/selected_track"
+    },
+    {
       "action": "system.log",
       "message": "Asked Live to send its state again. SonicFlow also asks when it starts and when AbletonOSC starts."
     }
   ],
   "onError": "stop",
-  "description": "Asks Live to send its state again: playing, record, metronome, loop, tempo, each track's arm, mute, solo and volume, and the track names. Use it if keys stop following Live, such as after opening another Set. Needs AbletonOSC chosen as a Control Surface in Live. From AbletonOSC's README and source."
+  "description": "Asks Live to send its state again: playing, record, metronome, loop, tempo, each track's arm, mute, solo and volume, the track names and the selected track. Use it if keys stop following Live, such as after opening another Set. Needs AbletonOSC chosen as a Control Surface in Live. From AbletonOSC's README and source."
 }

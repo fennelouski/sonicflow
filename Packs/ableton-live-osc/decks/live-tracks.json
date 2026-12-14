@@ -22,6 +22,8 @@
     "inputs": {
       "track": "{{itemIndex}}"
     },
-    "emptyLabel": "No tracks yet: press Refresh"
+    "emptyLabel": "No tracks yet: press Refresh",
+    "selectedKey": "live.selectedTrack",
+    "selectedValue": "{{itemIndex0}}"
   }
 }

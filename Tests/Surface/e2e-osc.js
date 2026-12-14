@@ -148,6 +148,13 @@ const shots = process.env.SCREENSHOTS;
     await page.click('.grid button:has-text("Bass")');
     const chose = await waitHeard('a track selection', (m) => m.address === '/live/view/set/selected_track');
     assert.deepStrictEqual([chose.types, chose.args], ['i', [1]], 'Bass is track index 1');
+    // Live says Vox (index 2) is selected: its key lights, the others don't.
+    const vox = () => page.$eval('.grid button:has-text("Vox")', (b) => getComputedStyle(b).backgroundColor);
+    const plain = await vox();
+    tell('/live/view/get/selected_track', 2);
+    await page.waitForFunction((was) => getComputedStyle([...document.querySelectorAll('.grid button')].find((b) => b.textContent.includes('Vox'))).backgroundColor !== was, plain);
+    assert.strictEqual(await page.$eval('.grid button:has-text("Drums")', (b) => getComputedStyle(b).backgroundColor), plain, 'only the selected track lights');
+    assert.ok(heard.some((m) => m.address === '/live/view/start_listen/selected_track'), 'the server asks Live to say which track is selected');
     tell('/live/song/get/track_names', ...Array.from({ length: 16 }, (_, i) => `Track ${i + 1}`));
     await page.waitForSelector('.grid button:has-text("More 1/2")');
     assert.ok(await page.$('.grid button:has-text("Track 13")'));

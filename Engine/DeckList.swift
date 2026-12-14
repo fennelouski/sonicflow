@@ -8,7 +8,7 @@ public struct DeckList: Codable, Hashable, Sendable {
     /// The state key holding the list: an array of strings or numbers, or of objects with a title or name.
     public var stateKey: String
     /// What each item's key runs. It gets `{{item}}` (the item: a string, or an object's id, value or title),
-    /// `{{itemTitle}}`, `{{itemIndex}}` (from 1) and, for an object, each of its fields.
+    /// `{{itemTitle}}`, `{{itemIndex}}` (from 1), `{{itemIndex0}}` (from 0) and, for an object, each of its fields.
     public var commandID: String
     public var icon: String?
     public var color: String?
@@ -18,12 +18,20 @@ public struct DeckList: Codable, Hashable, Sendable {
     /// More inputs for each key's command, filled from the item: `{"track": "{{itemIndex}}"}` gives a command that
     /// takes a track number the item's place in the list. A value that is only `{{name}}` keeps its kind, so a number stays a number.
     public var inputs: [String: JSONValue]?
+    /// Lights the key whose item is the one a state key names, such as the selected track. `selectedValue` says
+    /// what to compare with the key's value: `{{itemTitle}}` unless set, or `{{itemIndex0}}` for an app that
+    /// numbers from 0, as AbletonOSC does.
+    public var selectedKey: String?
+    public var selectedValue: JSONValue?
 
     public init(stateKey: String, commandID: String, icon: String? = nil, color: String? = nil, textColor: String? = nil, emptyLabel: String? = nil,
                 inputs: [String: JSONValue]? = nil) {
         self.stateKey = stateKey; self.commandID = commandID; self.icon = icon; self.color = color; self.textColor = textColor; self.emptyLabel = emptyLabel
         self.inputs = inputs
     }
+
+    /// How a selected item's key looks: the accent, as a lit key on a deck.
+    public static let selectedColor = "#4A3A12", selectedTextColor = "#F2A93B"
 
     /// One entry of the list, as a key shows and runs it.
     public struct Item: Hashable, Sendable {
@@ -53,6 +61,7 @@ public struct DeckList: Codable, Hashable, Sendable {
             inputs["item"] = item
             inputs["itemTitle"] = .string(title)
             inputs["itemIndex"] = .number(Double(index + 1))
+            inputs["itemIndex0"] = .number(Double(index))
             for (k, template) in self.inputs ?? [:] { inputs[k] = Self.fill(template, inputs) }
             out.append(Item(title: title, inputs: inputs))
         }
@@ -110,6 +119,10 @@ extension Deck {
             var b = DeckButton(id: "list-\(page * perPage + slot)", position: free[slot], label: item.title, commandID: list.commandID,
                                icon: list.icon, color: list.color, textColor: list.textColor)
             b.inputs = item.inputs
+            if let key = list.selectedKey, !key.isEmpty {
+                let value = DeckList.fill(list.selectedValue ?? "{{itemTitle}}", item.inputs)
+                b.stateRules = [StateRule(key: key, equals: value, color: DeckList.selectedColor, textColor: DeckList.selectedTextColor)]
+            }
             d.buttons.append(b)
         }
         if pages > 1 {

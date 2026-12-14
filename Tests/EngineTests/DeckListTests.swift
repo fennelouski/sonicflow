@@ -65,6 +65,19 @@ final class DeckListTests: XCTestCase {
         XCTAssertEqual(item.inputs["fixed"], 3)
     }
 
+    func testTheSelectedItemsKeyLights() {
+        var d = deck(rows: 1, columns: 3)
+        d.list?.selectedKey = "live.selectedTrack"
+        d.list?.selectedValue = "{{itemIndex0}}"
+        let state: [String: JSONValue] = ["pt.markers": .array(["Drums", "Bass", "Vox"]), "live.selectedTrack": 1]
+        let shown = d.expanded(state: state)
+        XCTAssertEqual(shown.buttons.map { $0.resolved(with: state).color }, [nil, DeckList.selectedColor, nil])
+        d.list?.selectedValue = nil
+        d.list?.selectedKey = "pt.marker"
+        let byName = d.expanded(state: ["pt.markers": .array(["Drums", "Bass", "Vox"]), "pt.marker": "Vox"])
+        XCTAssertEqual(byName.button(at: 2)?.resolved(with: ["pt.marker": "Vox"]).textColor, DeckList.selectedTextColor, "by title unless told otherwise")
+    }
+
     func testSubDeckKeepsItsBackKey() {
         var d = deck(rows: 1, columns: 3)
         d.parentID = "home"
