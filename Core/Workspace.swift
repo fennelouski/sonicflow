@@ -221,6 +221,8 @@ public final class Workspace: @unchecked Sendable {
     public var renderSymbol: (@Sendable (String) -> Data?)?
     var iconCache: [String: String] = [:]
     let faderGate = LatestValueGate<Double>()
+    /// Moves of relative faders not yet passed to their command, by surface and item.
+    private var faderNudges: [String: Double] = [:]
 
     /// Hands the current list of one kind of device to device triggers. The first list of each kind is taken as
     /// what was already there.
@@ -360,8 +362,9 @@ extension Workspace: SurfaceBackend {
                 view.failed = failed ? true : nil
                 view.opens = it.opens.flatMap { $0.isEmpty ? nil : $0 }
             case .fader:
-                view.value = state[SurfaceItem.faderStateKey(surfaceID: surface.id, itemID: it.id)]?.doubleValue ?? 0
+                view.value = it.relative == true ? 0.5 : state[SurfaceItem.faderStateKey(surfaceID: surface.id, itemID: it.id)]?.doubleValue ?? 0
                 view.format = it.valueFormat?.rawValue
+                view.relative = it.relative
             case .label:
                 // Labels can follow state too: a rule's look, and {{key}} in the text.
                 let shown = it.asDeckButton.resolvedIgnoringFailure(with: state)
@@ -425,7 +428,7 @@ extension Workspace: SurfaceBackend {
     /// with it, at most once per gate window.
     public func moveFader(surfaceID: String, itemID: String, value: Double, device: PairedDevice) {
         lock.lock(); let item = library.surfaces[surfaceID]?.value.item(itemID); lock.unlock()
-        guard let item, item.kind == .fader, value.isFinite else { return }
+        guard let item, item.kind == .fader, item.relative != true, value.isFinite else { return }
         let v = min(1, max(0, value))
         engine.setState(SurfaceItem.faderStateKey(surfaceID: surfaceID, itemID: itemID), .number((v * 1000).rounded() / 1000))
         guard let id = item.commandID else { return }
@@ -438,6 +441,30 @@ extension Workspace: SurfaceBackend {
             DispatchQueue.global().asyncAfter(deadline: .now() + t) { [weak self] in
                 guard let self, let latest = self.faderGate.flush(key) else { return }
                 self.run(commandID: id, trigger: trigger, inputs: SurfaceItem.faderInputs(latest))
+            }
+        }
+    }
+
+    /// A relative fader moved. Moves that arrive within one gate window add up, so none are lost, and the
+    /// command gets the total.
+    public func nudgeFader(surfaceID: String, itemID: String, delta: Double, device: PairedDevice) {
+        lock.lock(); let item = library.surfaces[surfaceID]?.value.item(itemID); lock.unlock()
+        guard let item, item.kind == .fader, item.relative == true, delta.isFinite, delta != 0, let id = item.commandID else { return }
+        let key = "relative:" + surfaceID + "/" + itemID
+        let trigger = "Surface: \(device.name)"
+        lock.lock(); faderNudges[key, default: 0] += max(-1, min(1, delta)); lock.unlock()
+        let take: () -> Double? = { [weak self] in
+            guard let self else { return nil }
+            self.lock.lock(); defer { self.lock.unlock() }
+            return self.faderNudges.removeValue(forKey: key)
+        }
+        switch faderGate.submit(key, 0) {
+        case .runNow: if let d = take() { run(commandID: id, trigger: trigger, inputs: SurfaceItem.relativeInputs(d)) }
+        case .merged: break
+        case .wait(let t):
+            DispatchQueue.global().asyncAfter(deadline: .now() + t) { [weak self] in
+                guard let self, self.faderGate.flush(key) != nil, let d = take() else { return }
+                self.run(commandID: id, trigger: trigger, inputs: SurfaceItem.relativeInputs(d))
             }
         }
     }

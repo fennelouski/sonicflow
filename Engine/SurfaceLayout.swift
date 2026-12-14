@@ -80,6 +80,9 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
     public var opens: String?
     /// Faders only: how the value under the fader reads. Percent when left out.
     public var valueFormat: ValueFormat?
+    /// Faders only: springs back to the middle when let go and passes how far it moved, like an endless
+    /// encoder, in place of a position. For nudging, scrolling and jog.
+    public var relative: Bool?
 
     /// How a fader shows its value. Only what's shown changes: the command still gets 0 to 1 and 0 to 127.
     public enum ValueFormat: String, Codable, CaseIterable, Sendable {
@@ -114,11 +117,11 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
 
     public init(id: String = IDGenerator.make(), kind: Kind, x: Int = 0, y: Int = 0, width: Int? = nil, height: Int? = nil,
                 label: String = "", commandID: String? = nil, icon: String? = nil, color: String? = nil, textColor: String? = nil,
-                stateRules: [StateRule]? = nil, opens: String? = nil, valueFormat: ValueFormat? = nil) {
+                stateRules: [StateRule]? = nil, opens: String? = nil, valueFormat: ValueFormat? = nil, relative: Bool? = nil) {
         self.id = id; self.kind = kind; self.x = x; self.y = y
         self.width = width ?? kind.defaultSize.width; self.height = height ?? kind.defaultSize.height
         self.label = label; self.commandID = commandID; self.icon = icon; self.color = color; self.textColor = textColor; self.stateRules = stateRules
-        self.opens = opens; self.valueFormat = valueFormat
+        self.opens = opens; self.valueFormat = valueFormat; self.relative = relative
     }
 
     public var maxX: Int { x + width }
@@ -163,6 +166,15 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// The state key that remembers a fader's position, so every phone shows the same value.
     public static func faderStateKey(surfaceID: String, itemID: String) -> String { "surface.\(surfaceID).\(itemID)" }
+
+    /// What a relative fader hands its command: how far it moved since the last run, from -1 (the whole travel
+    /// down or left) to 1, and the same in steps of 1/127. A small move still counts as one step.
+    public static func relativeInputs(_ delta: Double) -> [String: JSONValue] {
+        let d = min(1, max(-1, delta))
+        var steps = (d * 127).rounded()
+        if steps == 0 && d != 0 { steps = d > 0 ? 1 : -1 }
+        return ["surfaceDelta": .number((d * 1000).rounded() / 1000), "surfaceDelta127": .number(steps)]
+    }
 
     /// What a fader hands its command.
     public static func faderInputs(_ value: Double) -> [String: JSONValue] {

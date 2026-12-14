@@ -33,6 +33,7 @@ fs.mkdirSync(path.join(lib, 'personal/commands'), { recursive: true });
 fs.mkdirSync(path.join(lib, 'personal/surfaces'), { recursive: true });
 const cmd = (id, name, steps) => fs.writeFileSync(path.join(lib, `personal/commands/${id}.json`), JSON.stringify({ schemaVersion: 1, id, name, steps }));
 cmd('e2e-level', 'Set level', [{ action: 'state.set', key: 'e2e.level', value: '{{surfaceValue127}}' }, { action: 'state.set', key: 'e2e.faded', value: 'yes' }]);
+cmd('e2e-jog', 'Jog', [{ action: 'state.set', key: 'e2e.jog', value: '{{surfaceDelta127}}' }]);
 cmd('e2e-arm', 'Arm', [{ action: 'state.set', key: 'e2e.armed', value: 'yes' }]);
 cmd('e2e-booth', 'Open the booth', [{ action: 'deck.show', deck: 'Vocal booth' }]);
 fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify({
@@ -45,6 +46,8 @@ fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify(
       stateRules: [{ key: 'e2e.armed', equals: 'yes', color: '#B3261E', label: 'Armed' }] },
     { id: 'seen', kind: 'button', x: 256, y: 104, width: 104, height: 120, label: 'Not moved', commandID: 'util-hello',
       stateRules: [{ key: 'e2e.faded', equals: 'yes', label: 'Fader ran' }] },
+    { id: 'jog', kind: 'fader', x: 16, y: 408, width: 360, height: 64, label: 'Jog', commandID: 'e2e-jog', relative: true },
+    { id: 'jogged', kind: 'label', x: 16, y: 480, width: 360, height: 40, label: 'Last jog {{e2e.jog ?? none}}' },
   ] }));
 
 const cli = path.join(repo, '.build/debug/sonicflow-cli');
@@ -127,7 +130,7 @@ function serve() {
     // The designed surface: items where the designer put them, scaled to this screen.
     await page.click('.tabs button:has-text("Vocal booth")');
     await page.waitForSelector('main.layout .fader');
-    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 6);
+    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 8);
     const box = await (await page.$('main.layout .canvas')).boundingBox();
     const main = await (await page.$('main.layout')).boundingBox();
     assert.ok(box.width <= main.width + 1 && box.height <= main.height + 1, 'the layout fits the screen');
@@ -167,6 +170,24 @@ function serve() {
     assert.strictEqual(await page.textContent('main.layout .fader[aria-label="Pan"] .val'), 'R100', 'a pan fader reads L to R');
     assert.strictEqual(await page.getAttribute('main.layout .fader[aria-label="Pan"]', 'aria-valuetext'), 'R100');
     assert.match(await page.textContent('main.layout .fader[aria-label="Level"] .val'), /^\d+%$/);
+    // A relative fader starts in the middle, sends how far it moved, and springs back when let go.
+    const jog = '.fader[aria-label="Jog"]';
+    assert.strictEqual(await page.getAttribute(`main.layout ${jog}`, 'aria-valuenow'), '50');
+    assert.ok(await page.$('main.layout .li:has-text("Last jog none")'));
+    const jt = await (await page.$(`main.layout ${jog} .track`)).boundingBox();
+    await page.mouse.move(jt.x + jt.width / 2, jt.y + jt.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(jt.x + jt.width * 0.6, jt.y + jt.height / 2, { steps: 2 });
+    await page.mouse.move(jt.x + jt.width * 0.75, jt.y + jt.height / 2, { steps: 2 });
+    await page.waitForSelector('main.layout .li:has-text("Last jog")');
+    await page.mouse.up();
+    await page.waitForFunction(() => /Last jog [1-9]/.test(document.querySelector('main.layout').textContent));
+    assert.strictEqual(await page.getAttribute(`main.layout ${jog}`, 'aria-valuenow'), '50', 'it springs back');
+    // Let the drag's last moves land first: moves within one throttle window add up.
+    await page.waitForTimeout(300);
+    await page.focus(`main.layout ${jog}`);
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(() => /Last jog -[1-9]/.test(document.querySelector('main.layout').textContent));
     // The designer's QR link opens straight to the surface.
     await page.click('.tabs button:has-text("Tracking")');
     await page.waitForSelector('.grid button');

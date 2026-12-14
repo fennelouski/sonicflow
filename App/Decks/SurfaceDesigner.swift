@@ -418,7 +418,7 @@ struct SurfaceItemPreview: View {
                 .background(l.color.map { Color(hex: $0) } ?? .clear, in: outline)
                 .overlay(outline.strokeBorder(selected ? p.accent : .clear, lineWidth: 2))
         case .fader:
-            let value = state[SurfaceItem.faderStateKey(surfaceID: surfaceID, itemID: item.id)]?.doubleValue ?? 0.7
+            let value = item.relative == true ? 0.5 : state[SurfaceItem.faderStateKey(surfaceID: surfaceID, itemID: item.id)]?.doubleValue ?? 0.7
             VStack(spacing: 4) {
                 Text(item.label.isEmpty ? "Fader" : item.label).font(p.ui(11, .semibold)).foregroundStyle(p.text).lineLimit(1)
                 GeometryReader { g in
@@ -428,7 +428,7 @@ struct SurfaceItemPreview: View {
                     }
                     .frame(width: 10).frame(maxWidth: .infinity)
                 }
-                Text((item.valueFormat ?? .percent).text(value)).font(p.mono(9)).foregroundStyle(p.muted).lineLimit(1)
+                Text(item.relative == true ? "Springs back" : (item.valueFormat ?? .percent).text(value)).font(p.mono(9)).foregroundStyle(p.muted).lineLimit(1)
                 if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
             }
             .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -489,9 +489,14 @@ struct SurfaceItemInspector: View {
                         if it.wrappedValue.label.isEmpty, let title { it.wrappedValue.label = title }
                     }
                     if it.wrappedValue.kind == .fader {
-                        Muted("The command gets {{surfaceValue}}, from 0 to 1, and {{surfaceValue127}}, from 0 to 127. While the fader moves it runs about 15 times a second, and the last position always runs.", size: 12)
+                        CheckRow("Springs back to the middle", isOn: Binding(get: { it.wrappedValue.relative == true }, set: { it.wrappedValue.relative = $0 ? true : nil }))
+                        if it.wrappedValue.relative == true {
+                            Muted("For nudging and jog. The command gets how far the fader moved since it last ran: {{surfaceDelta}}, from -1 to 1, and {{surfaceDelta127}}, in steps of 1/127. It runs about 15 times a second while it moves.", size: 12)
+                        } else {
+                            Muted("The command gets {{surfaceValue}}, from 0 to 1, and {{surfaceValue127}}, from 0 to 127. While the fader moves it runs about 15 times a second, and the last position always runs.", size: 12)
+                        }
                     }
-                    if it.wrappedValue.kind == .fader {
+                    if it.wrappedValue.kind == .fader && it.wrappedValue.relative != true {
                         FieldLabel("Value reads as")
                         Picker("Value reads as", selection: Binding(get: { it.wrappedValue.valueFormat ?? .percent }, set: { it.wrappedValue.valueFormat = $0 == .percent ? nil : $0 })) {
                             ForEach(SurfaceItem.ValueFormat.allCases, id: \.self) { f in Text("\(f.display) (\(f.text(0.75)))").tag(f) }

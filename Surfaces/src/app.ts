@@ -20,6 +20,8 @@ interface LayoutItem {
   opens?: string;
   /** Faders: percent (the default), midi, decibels or pan. */
   format?: string;
+  /** Faders that spring back to the middle and send how far they moved. */
+  relative?: boolean;
 }
 /** A surface laid out in the Mac's surface designer, in points of the screen it was drawn for. */
 interface SurfaceView { id: string; name: string; width: number; height: number; items: LayoutItem[] }
@@ -408,10 +410,14 @@ const faderTimer = new Map<string, number>();
 function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>): HTMLElement {
   const key = `${v.id}:${it.id}`;
   const vertical = it.height >= it.width;
-  const value = state.faders.get(key) ?? it.value ?? 0;
+  const relative = it.relative === true;
+  const value = relative ? 0.5 : state.faders.get(key) ?? it.value ?? 0;
+  // Relative faders: where the finger was when the last move was counted, and moves not yet sent.
+  let lastX: number | null = null, dragStart = 0.5, unsent = 0;
+  const readoutText = (x: number) => relative ? (Math.abs(x - dragStart) < 0.005 ? '0' : `${x > dragStart ? '+' : '−'}${Math.round(Math.abs(x - dragStart) * 100)}`) : faderText(it.format, x);
   const fill = h('div', { class: 'fill' });
   const thumb = h('div', { class: 'thumb' });
-  const readout = h('span', { class: 'm val' }, faderText(it.format, value));
+  const readout = h('span', { class: 'm val' }, readoutText(value));
   const track = h('div', { class: 'track' }, fill, thumb);
   const el = h('div', {
     id: `fader-${key}`, class: `li fader${vertical ? '' : ' horizontal'}`, role: 'slider', tabindex: '0', 'aria-label': it.label || 'Fader',
@@ -423,13 +429,32 @@ function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>
     const at = `calc(${x} * (100% - 22px))`, filled = `calc(${x} * (100% - 22px) + 11px)`;
     if (vertical) { fill.style.height = filled; thumb.style.bottom = at; } else { fill.style.width = filled; thumb.style.left = at; }
     el.setAttribute('aria-valuenow', String(Math.round(x * 100)));
-    el.setAttribute('aria-valuetext', faderText(it.format, x));
-    readout.textContent = faderText(it.format, x);
+    el.setAttribute('aria-valuetext', relative ? `Moved ${readoutText(x)}` : faderText(it.format, x));
+    readout.textContent = readoutText(x);
   };
   if (it.color) fill.style.background = it.color;
   show(value);
+  // A relative fader sends how far it moved, adding up moves held back by the throttle.
+  const nudge = (d: number) => {
+    unsent += d;
+    const now = Date.now(), wait = 33 - (now - (faderSent.get(key) ?? 0));
+    clearTimeout(faderTimer.get(key));
+    const go = () => {
+      faderSent.set(key, Date.now()); faderTimer.delete(key);
+      const delta = Math.round(unsent * 1000) / 1000; unsent = 0;
+      if (delta !== 0) send({ type: 'fader', surfaceID: v.id, itemID: it.id, delta });
+    };
+    if (wait <= 0) go(); else faderTimer.set(key, window.setTimeout(go, wait));
+  };
   const set = (x: number) => {
     x = Math.min(1, Math.max(0, x));
+    if (relative) {
+      show(x);
+      if (lastX === null) { lastX = x; dragStart = x; show(x); return; }
+      const d = x - lastX; lastX = x;
+      if (d !== 0) nudge(d);
+      return;
+    }
     state.faders.set(key, x); show(x);
     // About 30 messages a second at most; the last value always goes.
     const now = Date.now(), wait = 33 - (now - (faderSent.get(key) ?? 0));
@@ -448,6 +473,8 @@ function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>
   const end = () => {
     if (!state.dragging) return;
     state.dragging = false;
+    // Spring back to the middle, ready for the next move.
+    if (relative) { lastX = null; dragStart = 0.5; show(0.5); }
     const held = state.heldSnapshot; state.heldSnapshot = null;
     if (!held && state.renderPending) render();
     // The Mac now has the value; drop the local copy so other phones' moves show here.
@@ -458,6 +485,11 @@ function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>
   el.addEventListener('pointercancel', end);
   el.addEventListener('keydown', (e) => {
     const step = e.shiftKey ? 0.1 : 0.02;
+    if (relative) {
+      const d: Record<string, number> = { ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step };
+      if (e.key in d) { e.preventDefault(); nudge(d[e.key]); }
+      return;
+    }
     const cur = state.faders.get(key) ?? value;
     const map: Record<string, number> = { ArrowUp: cur + step, ArrowRight: cur + step, ArrowDown: cur - step, ArrowLeft: cur - step, Home: 0, End: 1 };
     if (e.key in map) { e.preventDefault(); set(map[e.key]); }

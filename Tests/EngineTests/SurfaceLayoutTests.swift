@@ -159,6 +159,12 @@ final class FaderFormatTests: XCTestCase {
         XCTAssertEqual(F.percent.text(2), "100%", "values outside 0 to 1 are clamped")
     }
 
+    func testRelativeInputs() {
+        XCTAssertEqual(SurfaceItem.relativeInputs(0.5), ["surfaceDelta": .number(0.5), "surfaceDelta127": .number(64)])
+        XCTAssertEqual(SurfaceItem.relativeInputs(-0.002)["surfaceDelta127"], .number(-1), "a small move is still one step")
+        XCTAssertEqual(SurfaceItem.relativeInputs(3)["surfaceDelta"], .number(1), "clamped")
+    }
+
     func testSurfaceFileKeepsFormat() throws {
         let item = SurfaceItem(kind: .fader, label: "Pan", valueFormat: .pan)
         let back = try JSONDecoder().decode(SurfaceItem.self, from: JSONEncoder().encode(item))
