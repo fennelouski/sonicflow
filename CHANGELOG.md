@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The action picker shows help for the highlighted action: its settings, what a dry run does with it and an example. Arrow keys move through the list and Return adds the action. The action reference has the same examples and dry-run notes.
 - **Check my DAW** no longer counts commands that only press keys as found: it says they aren't checked, and suggests trying one from the deck. Logic gets notes on default key commands and Enable Complete Features; Live gets one on default shortcuts.
 - Surfaces have a **Text field**: type, then Go runs its command with `{{surfaceText}}`. It can show a number or timecode keyboard. Phones keep what you're typing when the page redraws.
 - Setup offers your DAW's designed phone surface, such as Pro Tools tracking, on a phone you pair, as well as its deck. Surfaces can say which app they're for (`app`). Pro Tools starter 1.8.1 marks its tracking surface.

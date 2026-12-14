@@ -158,6 +158,8 @@ struct ActionPicker: View {
     @Environment(\.palette) var p
     let choose: (String) -> Void
     @State private var query = ""
+    /// The action whose help shows on the right: the one under the pointer, or picked with the arrow keys.
+    @State private var highlighted: String?
 
     static func newStep(_ name: String) -> Step {
         var s = Step(action: name)
@@ -182,7 +184,35 @@ struct ActionPicker: View {
         }
     }
 
+    /// Every action shown, in order, for the arrow keys.
+    var shown: [ActionSpec] { groups.flatMap(\.1).filter { $0.release == "V1" } }
+
+    func move(_ by: Int) -> KeyPress.Result {
+        let list = shown
+        guard !list.isEmpty else { return .ignored }
+        let i = list.firstIndex { $0.name == highlighted }.map { $0 + by } ?? (by > 0 ? 0 : list.count - 1)
+        highlighted = list[min(list.count - 1, max(0, i))].name
+        return .handled
+    }
+
     var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            list
+            Divider()
+            ActionHelp(spec: (highlighted.flatMap(ActionCatalog.spec) ?? shown.first))
+                .frame(width: 260)
+        }
+        .frame(width: 640, height: 460)
+        .background(p.background)
+        .onKeyPress(.downArrow) { move(1) }
+        .onKeyPress(.upArrow) { move(-1) }
+        .onKeyPress(.return) {
+            guard let name = highlighted ?? shown.first?.name else { return .ignored }
+            choose(name); return .handled
+        }
+    }
+
+    var list: some View {
         VStack(alignment: .leading, spacing: 10) {
             PBTextField("Search actions", text: $query)
             ScrollView {
@@ -201,10 +231,12 @@ struct ActionPicker: View {
                                         Spacer()
                                         if spec.release != "V1" { Tag(spec.release) }
                                     }
-                                    .padding(.vertical, 4).contentShape(Rectangle())
+                                    .padding(.vertical, 4).padding(.horizontal, 4).contentShape(Rectangle())
+                                    .background(highlighted == spec.name ? p.surface : .clear, in: RoundedRectangle(cornerRadius: 6))
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(spec.release != "V1")
+                                .onHover { if $0 { highlighted = spec.name } }
                             }
                         }
                     }
@@ -212,8 +244,46 @@ struct ActionPicker: View {
             }
         }
         .padding(14)
-        .frame(width: 380, height: 460)
-        .background(p.background)
+        .frame(width: 380)
+    }
+}
+
+/// What an action does, its settings, what a dry run does with it and an example, beside the action picker.
+struct ActionHelp: View {
+    @Environment(\.palette) var p
+    let spec: ActionSpec?
+
+    var body: some View {
+        ScrollView {
+            if let spec {
+                VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(spec.title).font(p.ui(15, .semibold)).foregroundStyle(p.text)
+                        Text(spec.name).font(p.mono(11)).foregroundStyle(p.muted).textSelection(.enabled)
+                    }
+                    Text(spec.summary.hasSuffix(".") ? spec.summary : spec.summary + ".").font(p.ui(13)).foregroundStyle(p.text)
+                    if !spec.params.isEmpty {
+                        MonoLabel("Settings")
+                        ForEach(spec.params, id: \.key) { param in
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(param.label + (param.required ? ", required" : "")).font(p.ui(12, .semibold)).foregroundStyle(p.text)
+                                Text(ActionReference.kindName(param.kind) + (param.placeholder.map { ", such as \($0)" } ?? ""))
+                                    .font(p.ui(11)).foregroundStyle(p.muted)
+                            }
+                        }
+                    }
+                    MonoLabel("Dry run")
+                    Muted(ActionExamples.dryRun(spec), size: 12)
+                    if let ex = ActionExamples.byName[spec.name] {
+                        MonoLabel("Example")
+                        Muted(ex, size: 12)
+                    }
+                    Muted("Gives up after \(spec.defaultTimeoutMs / 1000 > 0 ? "\(spec.defaultTimeoutMs / 1000) s" : "\(spec.defaultTimeoutMs) ms") unless the step says otherwise.\(spec.macOnly ? " Mac app only." : "")", size: 11)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
 }
 

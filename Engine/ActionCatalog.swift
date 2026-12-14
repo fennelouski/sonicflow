@@ -155,7 +155,8 @@ public enum ActionReference {
                 if a.release != "V1" { tags.append(a.release) }
                 out.append("### `\(a.name)` \(a.title)" + (tags.isEmpty ? "" : " (\(tags.joined(separator: ", ")))"))
                 out.append("")
-                out.append(a.summary + ". Default timeout \(a.defaultTimeoutMs) ms.")
+                out.append((a.summary.hasSuffix(".") ? a.summary : a.summary + ".") + " Default timeout \(a.defaultTimeoutMs) ms. " + ActionExamples.dryRun(a))
+                if let ex = ActionExamples.byName[a.name] { out.append(""); out.append("Example: " + ex) }
                 if !a.params.isEmpty {
                     out.append("")
                     out.append("| Setting | Kind | |")
@@ -170,7 +171,7 @@ public enum ActionReference {
         return out.joined(separator: "\n")
     }
 
-    static func kindName(_ k: ActionSpec.ParamKind) -> String {
+    public static func kindName(_ k: ActionSpec.ParamKind) -> String {
         switch k {
         case .text: return "text"
         case .multiline: return "text"
