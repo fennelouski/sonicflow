@@ -914,6 +914,18 @@ def all_commands(prefix, commands, app, rows=3, columns=5):
             out.append((f"z-all-{gi}-{g}-{pi + 1}", d))
     return out
 
+def preset_surface(id, name, title, keys, presets, app, columns=2, width=176, height=96):
+    """A phone layout whose keys act on the preset chosen above it: keys are (label, command ref, icon), and
+    {{name}} in a label or a command's input takes the chosen preset's value."""
+    items = [{"id": f"{id}-title", "kind": "label", "x": 16, "y": 16, "width": 360, "height": 48, "label": title}]
+    for i, (label, ref, icon) in enumerate(keys):
+        base = ref.split("#")[0]
+        items.append({"id": f"{id}-{i}", "kind": "button", "x": 16 + (i % columns) * (width + 8), "y": 72 + (i // columns) * (height + 8),
+                      "width": width, "height": height, "label": label, "commandID": ref, "icon": "sf:" + icon,
+                      "stateRules": [{"key": f"command.{base}.running", "equals": True, "color": "#1F3B35", "textColor": "#4FD1B5"}]})
+    return {"schemaVersion": 1, "id": id, "name": name, "deckIDs": [], "showTransport": False, "showMixer": False, "device": "phone",
+            "items": items, "app": app, "presets": [{"name": n, "values": v} for n, v in presets]}
+
 def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     base = os.path.join(ROOT, pack_id)
     shutil.rmtree(base, ignore_errors=True)
@@ -939,13 +951,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.11.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.12.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.12.0", "date": "2026-12-14", "notes": ["A Pro Tools inserts surface for phones: choose Insert A to E at the top, then bypass it or put EQ3, Dyn3, Channel Strip, D-Verb, Mod Delay or Trim on it."]},
         {"version": "1.11.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs. Commands that weren't on a deck before have icons of their own."]},
         {"version": "1.10.0", "date": "2026-12-14", "notes": ["Buffer size sets Playback Engine's H/W Buffer Size, with Tracking (64) and Mixing (1024) presets.",
             "Insert plug-in puts any plug-in on the first free insert, or one you choose, finding it by name however your insert menu is organised. Presets and a Plug-ins deck for EQ3 7-Band, Dyn3 Compressor/Limiter, Channel Strip, D-Verb, Mod Delay III and Trim. Insert EQ3 and Insert Dyn3 compressor find their plug-in the same way.",
@@ -978,7 +991,17 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
       pro_tools, decks + all_commands("pt", pro_tools, PT), pt_fixes,
       [surface("pt-tracking-phone", "Pro Tools tracking (phone)", "Tracking",
                ["Play or stop", "Record arm selected", "Loop on", "Click off", "Marker", "New playlist", "Undo", "Save session"], pro_tools,
-               opens=[("Mixing deck", "pt-mixing", "slider.vertical.3")], app=PT)])
+               opens=[("Mixing deck", "pt-mixing", "slider.vertical.3")], app=PT),
+       # One layout for inserts A to E: choose the insert above the keys, and every key acts on it.
+       preset_surface("pt-inserts-phone", "Pro Tools inserts (phone)", "Insert {{slot}} on the selected track",
+                      [("Bypass {{slot}}", "pt-bypass-insert", "power"),
+                       ("EQ3 on {{slot}}", "pt-insert-plugin#eq3", "slider.horizontal.3"),
+                       ("Dyn3 on {{slot}}", "pt-insert-plugin#dyn3", "waveform.path"),
+                       ("Channel Strip on {{slot}}", "pt-insert-plugin#channel-strip", "slider.vertical.3"),
+                       ("D-Verb on {{slot}}", "pt-insert-plugin#d-verb", "waveform"),
+                       ("Mod Delay on {{slot}}", "pt-insert-plugin#mod-delay", "repeat"),
+                       ("Trim on {{slot}}", "pt-insert-plugin#trim", "speaker.wave.2")],
+                      [(f"Insert {l}", {"insert": n, "slot": l}) for n, l in enumerate("ABCDE", start=1)], PT)])
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],

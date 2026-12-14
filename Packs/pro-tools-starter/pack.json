@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -36,6 +36,13 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.12.0",
+      "date": "2026-12-14",
+      "notes": [
+        "A Pro Tools inserts surface for phones: choose Insert A to E at the top, then bypass it or put EQ3, Dyn3, Channel Strip, D-Verb, Mod Delay or Trim on it."
+      ]
+    },
     {
       "version": "1.11.0",
       "date": "2026-12-14",

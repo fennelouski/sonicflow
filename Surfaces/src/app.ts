@@ -30,7 +30,7 @@ interface LayoutItem {
   valueY?: number;
 }
 /** A surface laid out in the Mac's surface designer, in points of the screen it was drawn for. */
-interface SurfaceView { id: string; name: string; width: number; height: number; items: LayoutItem[] }
+interface SurfaceView { id: string; name: string; width: number; height: number; items: LayoutItem[]; presets?: string[]; preset?: string }
 interface SearchHit { id: string; title: string; subtitle: string }
 type View = 'deck' | 'mixer' | 'search' | 'macs';
 
@@ -313,7 +313,10 @@ function deckView(): HTMLElement[] {
   const deck = layout ? undefined : s.decks.find((d) => d.id === state.deckID) ?? topDecks[0];
   const out: HTMLElement[] = [roomHeader(statusTag())];
   if (layout) {
-    out.push(tabBar(topDecks, surfaces, undefined, layout), layoutView(layout));
+    out.push(tabBar(topDecks, surfaces, undefined, layout));
+    const presets = presetBar(layout);
+    if (presets) out.push(presets);
+    out.push(layoutView(layout));
     return out;
   }
   if (!deck) {
@@ -363,6 +366,16 @@ function tabBar(topDecks: DeckView[], surfaces: SurfaceView[], deck: DeckView | 
   for (const d of deck?.parentID ? [deck] : topDecks) tab(d.id, d.name, d.id === deck?.id);
   if (!deck?.parentID) for (const v of surfaces) tab(SURFACE + v.id, v.name, v.id === layout?.id, ' layout-tab');
   return tabs;
+}
+
+/** A surface's presets, such as Insert A to E: choosing one changes what its keys act on, on every phone. */
+function presetBar(v: SurfaceView): HTMLElement | null {
+  if (!v.presets?.length) return null;
+  return h('div', { class: 'f presets', role: 'radiogroup', 'aria-label': `${v.name}: preset` },
+    ...v.presets.map((name) => h('button', {
+      class: `b${name === v.preset ? ' sel' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(name === v.preset),
+      onclick: () => { if (name !== v.preset) send({ type: 'preset', surfaceID: v.id, name }); },
+    }, name)));
 }
 
 /** A designed surface: items placed in points of the designer's screen, scaled to fit this one. */

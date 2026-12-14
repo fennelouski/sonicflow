@@ -104,12 +104,25 @@ function serve() {
     await page.fill('#pc', code);
     await page.click('button[type=submit]:has-text("Pair")');
     await page.waitForSelector('.grid button');
-    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'All commands', 'Icons', 'Pro Tools tracking (phone)', 'Vocal booth']);
+    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools tracking (phone)', 'Vocal booth']);
     assert.match(await page.textContent('header.top'), /Room A.*Connected/);
     // For the website: the pack's phone surface before anything has run, so no run result shows.
     await page.click('.tabs button:has-text("Pro Tools tracking")');
     await page.waitForSelector('main.layout .li');
     await shot(page, 'site-surface');
+
+    // Surface presets: one inserts layout, Insert A to E chosen above it; labels and the keys' inputs follow the choice.
+    await page.click('.tabs button:has-text("Pro Tools inserts")');
+    await page.waitForSelector('.presets [role=radio][aria-checked=true]:has-text("Insert A")');
+    assert.deepStrictEqual(await page.$$eval('.presets button', b => b.map(x => x.textContent)), ['Insert A', 'Insert B', 'Insert C', 'Insert D', 'Insert E']);
+    assert.ok(await page.$('main.layout .li:has-text("Insert A on the selected track")'));
+    await page.click('.presets button:has-text("Insert C")');
+    await page.waitForSelector('main.layout button:has-text("Bypass C")');
+    await page.waitForSelector('.presets [role=radio][aria-checked=true]:has-text("Insert C")');
+    await shot(page, 'surface-presets');
+    await page.click('main.layout button:has-text("Bypass C")');
+    assert.match(await (await page.waitForSelector('.toast')).textContent(), /Bypass insert: .*only works in the Mac app/);
+    await page.waitForSelector('.toast', { state: 'detached', timeout: 10000 });
 
     // All commands: a key per kind of command opens its sub-decks, which aren't tabs; More pages on, Back goes up.
     const tabNames = () => page.$$eval('.tabs button', b => b.map(x => x.textContent));

@@ -12,6 +12,7 @@ struct SurfaceDesignerScreen: View {
     @State private var selectedID: String?
     @State private var dirty = false
     @State private var showLink = false
+    @State private var showPresets = false
     /// The item being dragged and where it started, in surface points.
     @State private var dragStart: (id: String, x: Int, y: Int, width: Int, height: Int)?
 
@@ -113,6 +114,9 @@ struct SurfaceDesignerScreen: View {
                             Button("\(d.display) (\(d.size.width) × \(d.size.height))") { s.wrappedValue.changeDevice(to: d) }
                         }
                     }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Screen size")
+                    Button(s.wrappedValue.presets.isEmpty ? "Presets" : "Presets (\(s.wrappedValue.presets.count))") { showPresets = true }.buttonStyle(.pb)
+                        .popover(isPresented: $showPresets) { SurfacePresetsEditor(surface: s).environment(\.palette, p) }
+                        .help("One layout for several inserts, tracks or sends: phones choose a preset above the layout, and {{key}} in labels and command inputs takes its value.")
                     Button("Open on a device") { showLink = true }.buttonStyle(.pb)
                         .popover(isPresented: $showLink) { linkPopover }
                     if dirty {
@@ -628,5 +632,81 @@ struct SurfaceItemInspector: View {
                 if hex.wrappedValue != nil { Button("Reset") { hex.wrappedValue = nil }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent) }
             }
         }
+    }
+}
+
+/// The presets a phone chooses between above the layout: a table of names and the values each sets. A label of
+/// "Bypass {{slot}}", or a command input of {{insert}}, takes the chosen preset's value.
+struct SurfacePresetsEditor: View {
+    @Environment(\.palette) var p
+    @Binding var surface: Surface
+    @State private var newKey = ""
+
+    var body: some View {
+        let keys = surface.presetKeys
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Presets for \(surface.name.isEmpty ? "this surface" : surface.name)").font(p.ui(15, .semibold)).foregroundStyle(p.text)
+            Muted("Phones show the presets as buttons above the layout. Write {{key}} in a label, or in a command's input, and it takes the chosen preset's value: \"Bypass {{slot}}\" reads Bypass B under Insert B.", size: 12)
+            if surface.presets.isEmpty {
+                Muted("No presets yet: the layout always does the same thing.", size: 12)
+            } else {
+                ScrollView([.horizontal, .vertical]) {
+                    Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+                        GridRow {
+                            MonoLabel("Name")
+                            ForEach(keys, id: \.self) { k in
+                                HStack(spacing: 4) {
+                                    MonoLabel(k)
+                                    Button { surface.removePresetKey(k) } label: { Image(systemName: "xmark.circle") }
+                                        .buttonStyle(.plain).foregroundStyle(p.muted).accessibilityLabel("Remove \(k) from every preset")
+                                }
+                            }
+                            Color.clear.frame(width: 1, height: 1)
+                        }
+                        ForEach(surface.presets.indices, id: \.self) { i in
+                            GridRow {
+                                PBTextField("Name", text: Binding(get: { surface.presets.indices.contains(i) ? surface.presets[i].name : "" },
+                                                            set: { if surface.presets.indices.contains(i) { surface.presets[i].name = $0 } }))
+                                    .frame(width: 130)
+                                ForEach(keys, id: \.self) { k in
+                                    PBTextField(k, text: Binding(get: { surface.presets.indices.contains(i) ? surface.presets[i].values[k].map(SurfacePreset.text) ?? "" : "" },
+                                                                 set: { if surface.presets.indices.contains(i) { surface.presets[i].values[k] = SurfacePreset.value(typed: $0) } }), mono: true)
+                                        .frame(width: 96)
+                                }
+                                HStack(spacing: 4) {
+                                    Button { if i > 0 { surface.presets.swapAt(i, i - 1) } } label: { Image(systemName: "arrow.up") }
+                                        .disabled(i == 0).accessibilityLabel("Move \(surface.presets[i].name) up")
+                                    Button { surface.presets.remove(at: i) } label: { Image(systemName: "trash") }
+                                        .accessibilityLabel("Remove \(surface.presets[i].name)")
+                                }.buttonStyle(.plain).foregroundStyle(p.muted)
+                            }
+                        }
+                    }
+                }
+                .frame(maxHeight: 320)
+            }
+            HStack(spacing: 8) {
+                Button("Add preset") { surface.addPreset() }.buttonStyle(.pbSmall)
+                if !surface.presets.isEmpty {
+                    PBTextField("New key, such as slot", text: $newKey, mono: true).frame(width: 170)
+                        .onSubmit(addKey)
+                    Button("Add key", action: addKey).buttonStyle(.pbSmall)
+                        .disabled(newKey.trimmingCharacters(in: .whitespaces).isEmpty || keys.contains(newKey.trimmingCharacters(in: .whitespaces)))
+                }
+            }
+            ForEach(surface.presetProblems, id: \.self) { line in
+                Label(line, systemImage: "exclamationmark.triangle").font(p.ui(12)).foregroundStyle(p.error)
+            }
+            Muted("A phone starts on the first preset, and every phone shows the same choice. Commands get the values as inputs, so a key with the same name as a command's input fills it.", size: 12)
+        }
+        .padding(20)
+        .frame(minWidth: 460, maxWidth: 760)
+    }
+
+    func addKey() {
+        let k = newKey.trimmingCharacters(in: .whitespaces)
+        guard !k.isEmpty, !surface.presetKeys.contains(k) else { return }
+        surface.addPresetKey(k)
+        newKey = ""
     }
 }

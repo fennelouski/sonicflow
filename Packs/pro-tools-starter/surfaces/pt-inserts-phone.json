@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-inserts-phone",
+  "name": "Pro Tools inserts (phone)",
+  "deckIDs": [],
+  "showTransport": false,
+  "showMixer": false,
+  "device": "phone",
+  "items": [
+    {
+      "id": "pt-inserts-phone-title",
+      "kind": "label",
+      "x": 16,
+      "y": 16,
+      "width": 360,
+      "height": 48,
+      "label": "Insert {{slot}} on the selected track"
+    },
+    {
+      "id": "pt-inserts-phone-0",
+      "kind": "button",
+      "x": 16,
+      "y": 72,
+      "width": 176,
+      "height": 96,
+      "label": "Bypass {{slot}}",
+      "commandID": "pt-bypass-insert",
+      "icon": "sf:power",
+      "stateRules": [
+        {
+          "key": "command.pt-bypass-insert.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "pt-inserts-phone-1",
+      "kind": "button",
+      "x": 200,
+      "y": 72,
+      "width": 176,
+      "height": 96,
+      "label": "EQ3 on {{slot}}",
+      "commandID": "pt-insert-plugin#eq3",
+      "icon": "sf:slider.horizontal.3",
+      "stateRules": [
+        {
+          "key": "command.pt-insert-plugin.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "pt-inserts-phone-2",
+      "kind": "button",
+      "x": 16,
+      "y": 176,
+      "width": 176,
+      "height": 96,
+      "label": "Dyn3 on {{slot}}",
+      "commandID": "pt-insert-plugin#dyn3",
+      "icon": "sf:waveform.path",
+      "stateRules": [
+        {
+          "key": "command.pt-insert-plugin.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "pt-inserts-phone-3",
+      "kind": "button",
+      "x": 200,
+      "y": 176,
+      "width": 176,
+      "height": 96,
+      "label": "Channel Strip on {{slot}}",
+      "commandID": "pt-insert-plugin#channel-strip",
+      "icon": "sf:slider.vertical.3",
+      "stateRules": [
+        {
+          "key": "command.pt-insert-plugin.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "pt-inserts-phone-4",
+      "kind": "button",
+      "x": 16,
+      "y": 280,
+      "width": 176,
+      "height": 96,
+      "label": "D-Verb on {{slot}}",
+      "commandID": "pt-insert-plugin#d-verb",
+      "icon": "sf:waveform",
+      "stateRules": [
+        {
+          "key": "command.pt-insert-plugin.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "pt-inserts-phone-5",
+      "kind": "button",
+      "x": 200,
+      "y": 280,
+      "width": 176,
+      "height": 96,
+      "label": "Mod Delay on {{slot}}",
+      "commandID": "pt-insert-plugin#mod-delay",
+      "icon": "sf:repeat",
+      "stateRules": [
+        {
+          "key": "command.pt-insert-plugin.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "pt-inserts-phone-6",
+      "kind": "button",
+      "x": 16,
+      "y": 384,
+      "width": 176,
+      "height": 96,
+      "label": "Trim on {{slot}}",
+      "commandID": "pt-insert-plugin#trim",
+      "icon": "sf:speaker.wave.2",
+      "stateRules": [
+        {
+          "key": "command.pt-insert-plugin.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    }
+  ],
+  "app": "com.avid.ProTools",
+  "presets": [
+    {
+      "name": "Insert A",
+      "values": {
+        "insert": 1,
+        "slot": "A"
+      }
+    },
+    {
+      "name": "Insert B",
+      "values": {
+        "insert": 2,
+        "slot": "B"
+      }
+    },
+    {
+      "name": "Insert C",
+      "values": {
+        "insert": 3,
+        "slot": "C"
+      }
+    },
+    {
+      "name": "Insert D",
+      "values": {
+        "insert": 4,
+        "slot": "D"
+      }
+    },
+    {
+      "name": "Insert E",
+      "values": {
+        "insert": 5,
+        "slot": "E"
+      }
+    }
+  ]
+}

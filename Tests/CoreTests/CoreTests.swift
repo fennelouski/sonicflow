@@ -288,6 +288,41 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(s.problems(commandExists: { _ in true }).isEmpty, "\(s.problems(commandExists: { _ in true }))")
     }
 
+    func testSurfacePresetsFeedCommandsAndLabels() async throws {
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        _ = try w.library.save(Command(id: "byp", name: "Bypass", inputs: [CommandInput(key: "insert", type: .number, prompt: "Insert")],
+                                       steps: [Step(action: "state.set", ["key": "bypassed", "value": "{{insert}}/{{slot}}"])]))
+        var s = Surface(id: "s", name: "Inserts")
+        s.items = [SurfaceItem(id: "b", kind: .button, x: 16, y: 40, label: "Bypass {{slot}}", commandID: "byp"),
+                   SurfaceItem(id: "l", kind: .label, x: 16, y: 120, label: "On insert {{slot}}")]
+        s.presets = [SurfacePreset(name: "Insert A", values: ["insert": .number(1), "slot": "A"]),
+                     SurfacePreset(name: "Insert B", values: ["insert": .number(2), "slot": "B"])]
+        _ = try w.library.save(s)
+        w.reload()
+        let view = { w.snapshot().surfaces?.first { $0.id == "s" } }
+        XCTAssertEqual(view()?.presets, ["Insert A", "Insert B"])
+        XCTAssertEqual(view()?.preset, "Insert A", "the first preset until one is chosen")
+        XCTAssertEqual(view()?.items.first { $0.id == "b" }?.label, "Bypass A")
+        XCTAssertEqual(view()?.items.first { $0.id == "l" }?.label, "On insert A")
+
+        let phone = PairedDevice(id: "p", name: "iPhone", tokenHash: "", pairedAt: Date())
+        w.choosePreset(surfaceID: "s", name: "Insert C", device: phone)
+        XCTAssertEqual(view()?.preset, "Insert A", "a name the surface doesn't have is ignored")
+        w.choosePreset(surfaceID: "s", name: "Insert B", device: phone)
+        XCTAssertEqual(view()?.preset, "Insert B")
+        XCTAssertEqual(view()?.items.first { $0.id == "b" }?.label, "Bypass B")
+
+        w.pressItem(surfaceID: "s", itemID: "b", device: phone)
+        for _ in 0..<100 where w.engine.state["bypassed"] == nil { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertEqual(w.engine.state["bypassed"]?.stringValue, "2/B", "the chosen preset's values are the command's inputs")
+
+        // A surface file with presets reads back the same, and one without stays without.
+        let back = try JSONDecoder().decode(Surface.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(back.presets, s.presets)
+        let plain = String(data: try JSONEncoder().encode(Surface(id: "x", name: "X")), encoding: .utf8)!
+        XCTAssertFalse(plain.contains("presets"))
+    }
+
     func testOSCFeedbackSetsStateKeys() async throws {
         let w = try Workspace(root: tempDir(), host: NullHost())
         let port = Int.random(in: 41000...48000)

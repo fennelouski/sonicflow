@@ -509,6 +509,8 @@ extension Workspace: SurfaceBackend {
 
     /// A free-layout surface as phones draw it: buttons with their state rules applied, faders with their last value.
     static func surfaceView(_ surface: Surface, state: [String: JSONValue]) -> SurfaceSnapshot.SurfaceView {
+        // {{name}} in a label reads the chosen preset's value first, such as {{slot}} for "B".
+        let labelState = surface.labelState(state)
         let items = surface.drawOrder.map { it -> SurfaceSnapshot.LayoutItem in
             var view = SurfaceSnapshot.LayoutItem(id: it.id, kind: it.kind.rawValue, x: it.x, y: it.y, width: it.width, height: it.height,
                                                   label: it.label, color: it.color, textColor: it.textColor, icon: it.icon)
@@ -519,7 +521,7 @@ extension Workspace: SurfaceBackend {
                 let failed = commandID.map { state["command.\($0).failed"]?.isTruthy ?? false } ?? false
                 let running = commandID.map { state["command.\($0).running"]?.isTruthy ?? false } ?? false
                 let shown = raw.resolvedIgnoringFailure(with: state)
-                view.label = SurfaceItem.liveText(shown.label, state: state); view.color = shown.color; view.textColor = shown.textColor; view.icon = shown.icon
+                view.label = SurfaceItem.liveText(shown.label, state: labelState); view.color = shown.color; view.textColor = shown.textColor; view.icon = shown.icon
                 view.active = running || shown.color != raw.color ? true : nil
                 view.failed = failed ? true : nil
                 view.opens = it.opens.flatMap { $0.isEmpty ? nil : $0 }
@@ -532,7 +534,7 @@ extension Workspace: SurfaceBackend {
             case .label:
                 // Labels can follow state too: a rule's look, and {{key}} in the text.
                 let shown = it.asDeckButton.resolvedIgnoringFailure(with: state)
-                view.label = SurfaceItem.liveText(shown.label, state: state); view.color = shown.color; view.textColor = shown.textColor
+                view.label = SurfaceItem.liveText(shown.label, state: labelState); view.color = shown.color; view.textColor = shown.textColor
             case .xyPad:
                 let keys = SurfaceItem.xyStateKeys(surfaceID: surface.id, itemID: it.id)
                 view.value = state[keys.x]?.doubleValue ?? 0.5
@@ -544,7 +546,22 @@ extension Workspace: SurfaceBackend {
             return view
         }
         let (w, h) = surface.size
-        return .init(id: surface.id, name: surface.name, width: w, height: h, items: items)
+        return .init(id: surface.id, name: surface.name, width: w, height: h, items: items,
+                     presets: surface.presets.isEmpty ? nil : surface.presets.map(\.name), preset: surface.chosenPreset(state: state)?.name)
+    }
+
+    /// What a command run from a surface gets: the chosen preset's values, under the item's own inputs.
+    func surfaceInputs(_ surfaceID: String, _ own: [String: JSONValue] = [:]) -> [String: JSONValue] {
+        lock.lock(); let surface = library.surfaces[surfaceID]?.value; lock.unlock()
+        guard let surface, !surface.presets.isEmpty else { return own }
+        return surface.inputs(own, state: engine.state)
+    }
+
+    /// Chooses a surface's preset for every phone. Names the surface doesn't have are ignored.
+    public func choosePreset(surfaceID: String, name: String, device: PairedDevice) {
+        lock.lock(); let surface = library.surfaces[surfaceID]?.value; lock.unlock()
+        guard let surface, surface.presets.contains(where: { $0.name == name }) else { return }
+        engine.setState(surface.presetStateKey, .string(name))
     }
 
     // MARK: Icons for phones
@@ -591,7 +608,7 @@ extension Workspace: SurfaceBackend {
         lock.lock(); let item = library.surfaces[surfaceID]?.value.item(itemID); lock.unlock()
         guard let item, item.kind == .button, let id = item.commandID else { return }
         lock.lock(); recentRuns["pending:" + id] = ["surfaceID": .string(surfaceID), "itemID": .string(itemID)]; lock.unlock()
-        run(commandID: id, trigger: "Surface: \(device.name)")
+        run(commandID: id, trigger: "Surface: \(device.name)", inputs: surfaceInputs(surfaceID))
     }
 
     /// A fader moved on a phone. Remembers the value for every phone at once, then runs the fader's command
@@ -605,12 +622,12 @@ extension Workspace: SurfaceBackend {
         let key = surfaceID + "/" + itemID
         let trigger = "Surface: \(device.name)"
         switch faderGate.submit(key, v) {
-        case .runNow: run(commandID: id, trigger: trigger, inputs: SurfaceItem.faderInputs(v))
+        case .runNow: run(commandID: id, trigger: trigger, inputs: surfaceInputs(surfaceID, SurfaceItem.faderInputs(v)))
         case .merged: break
         case .wait(let t):
             DispatchQueue.global().asyncAfter(deadline: .now() + t) { [weak self] in
                 guard let self, let latest = self.faderGate.flush(key) else { return }
-                self.run(commandID: id, trigger: trigger, inputs: SurfaceItem.faderInputs(latest))
+                self.run(commandID: id, trigger: trigger, inputs: self.surfaceInputs(surfaceID, SurfaceItem.faderInputs(latest)))
             }
         }
     }
@@ -632,7 +649,7 @@ extension Workspace: SurfaceBackend {
             } else {
                 inputs = SurfaceItem.faderInputs(min(1, max(0, self.engine.state[item.valueStateKey(surfaceID: surfaceID)]?.doubleValue ?? 0)))
             }
-            self.run(commandID: id, trigger: trigger, inputs: inputs)
+            self.run(commandID: id, trigger: trigger, inputs: self.surfaceInputs(surfaceID, inputs))
         }
     }
 
@@ -676,7 +693,9 @@ extension Workspace: SurfaceBackend {
         faderCarry[key] = carry; faderStepCarry[key] = stepCarry
         relativeRunning.insert(key)
         lock.unlock()
-        let task = run(commandID: commandID, trigger: trigger, inputs: inputs)
+        // The key is "relative:<surface>/<item>".
+        let surfaceID = String(key.dropFirst("relative:".count).split(separator: "/").first ?? "")
+        let task = run(commandID: commandID, trigger: trigger, inputs: surfaceInputs(surfaceID, inputs))
         Task { [weak self] in
             _ = await task.value
             guard let self else { return }
@@ -693,7 +712,7 @@ extension Workspace: SurfaceBackend {
         guard !t.isEmpty else { return }
         engine.setState(SurfaceItem.faderStateKey(surfaceID: surfaceID, itemID: itemID), .string(t))
         guard let id = item.commandID, !id.isEmpty else { return }
-        run(commandID: id, trigger: "Surface: \(device.name)", inputs: ["surfaceText": .string(t)])
+        run(commandID: id, trigger: "Surface: \(device.name)", inputs: surfaceInputs(surfaceID, ["surfaceText": .string(t)]))
     }
 
     /// An XY pad moved on a phone. Remembers the point for every phone, then runs the pad's command with it,
@@ -709,12 +728,12 @@ extension Workspace: SurfaceBackend {
         let key = "xy:" + surfaceID + "/" + itemID
         let trigger = "Surface: \(device.name)"
         switch xyGate.submit(key, [px, py]) {
-        case .runNow: run(commandID: id, trigger: trigger, inputs: SurfaceItem.xyInputs(x: px, y: py))
+        case .runNow: run(commandID: id, trigger: trigger, inputs: surfaceInputs(surfaceID, SurfaceItem.xyInputs(x: px, y: py)))
         case .merged: break
         case .wait(let t):
             DispatchQueue.global().asyncAfter(deadline: .now() + t) { [weak self] in
                 guard let self, let p = self.xyGate.flush(key), p.count == 2 else { return }
-                self.run(commandID: id, trigger: trigger, inputs: SurfaceItem.xyInputs(x: p[0], y: p[1]))
+                self.run(commandID: id, trigger: trigger, inputs: self.surfaceInputs(surfaceID, SurfaceItem.xyInputs(x: p[0], y: p[1])))
             }
         }
     }

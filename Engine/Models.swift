@@ -514,14 +514,44 @@ public struct Surface: Codable, Identifiable, Hashable, Sendable {
     public var items: [SurfaceItem]
     /// The app this surface is for, by bundle ID, such as a pack's DAW. Setup offers it for that app's phones.
     public var app: String?
+    /// Named sets of values, such as Insert A to Insert E, chosen on the phone. The chosen one's values go to every
+    /// command the surface runs, as inputs, and fill `{{name}}` in its labels, so one layout serves several tracks.
+    public var presets: [SurfacePreset]
 
     public init(id: String = IDGenerator.make(), name: String, deckIDs: [String] = [], showTransport: Bool = true, showMixer: Bool = true,
-                device: SurfaceDevice = .phone, items: [SurfaceItem] = [], app: String? = nil) {
+                device: SurfaceDevice = .phone, items: [SurfaceItem] = [], app: String? = nil, presets: [SurfacePreset] = []) {
         self.id = id; self.name = name; self.deckIDs = deckIDs; self.showTransport = showTransport; self.showMixer = showMixer
-        self.device = device; self.items = items; self.app = app
+        self.device = device; self.items = items; self.app = app; self.presets = presets
     }
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, id, name, deckIDs, showTransport, showMixer, device, items, app }
+    enum CodingKeys: String, CodingKey { case schemaVersion, id, name, deckIDs, showTransport, showMixer, device, items, app, presets }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(schemaVersion, forKey: .schemaVersion); try c.encode(id, forKey: .id); try c.encode(name, forKey: .name)
+        try c.encode(deckIDs, forKey: .deckIDs); try c.encode(showTransport, forKey: .showTransport); try c.encode(showMixer, forKey: .showMixer)
+        try c.encode(device, forKey: .device); try c.encode(items, forKey: .items); try c.encodeIfPresent(app, forKey: .app)
+        if !presets.isEmpty { try c.encode(presets, forKey: .presets) }
+    }
+
+    /// The state key holding the name of the preset chosen on phones. Every phone shows the same one.
+    public var presetStateKey: String { "surface.\(id).preset" }
+
+    /// The chosen preset: the one named in state, else the first. Nil when the surface has none.
+    public func chosenPreset(state: [String: JSONValue]) -> SurfacePreset? {
+        if case .string(let name)? = state[presetStateKey], let p = presets.first(where: { $0.name == name }) { return p }
+        return presets.first
+    }
+
+    /// Inputs for a command this surface runs: the chosen preset's values, under what the item itself passes.
+    public func inputs(_ own: [String: JSONValue], state: [String: JSONValue]) -> [String: JSONValue] {
+        (chosenPreset(state: state)?.values ?? [:]).merging(own) { _, mine in mine }
+    }
+
+    /// State for drawing labels: the chosen preset's values first, so `{{slot}}` reads "A", then live state.
+    public func labelState(_ state: [String: JSONValue]) -> [String: JSONValue] {
+        (chosenPreset(state: state)?.values ?? [:]).merging(state) { preset, _ in preset }
+    }
 
     /// Lenient, so a hand-written surface file needs only an id and a name.
     public init(from decoder: Decoder) throws {
@@ -535,7 +565,15 @@ public struct Surface: Codable, Identifiable, Hashable, Sendable {
         device = try c.decodeIfPresent(SurfaceDevice.self, forKey: .device) ?? .phone
         items = try c.decodeIfPresent([SurfaceItem].self, forKey: .items) ?? []
         app = try c.decodeIfPresent(String.self, forKey: .app)
+        presets = try c.decodeIfPresent([SurfacePreset].self, forKey: .presets) ?? []
     }
+}
+
+/// One of a surface's presets: a name for its button on the phone, and the values it gives.
+public struct SurfacePreset: Codable, Hashable, Sendable {
+    public var name: String
+    public var values: [String: JSONValue]
+    public init(name: String, values: [String: JSONValue]) { self.name = name; self.values = values }
 }
 
 // MARK: Packs

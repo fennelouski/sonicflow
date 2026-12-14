@@ -92,8 +92,12 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         public var width: Int
         public var height: Int
         public var items: [LayoutItem]
-        public init(id: String, name: String, width: Int, height: Int, items: [LayoutItem]) {
+        /// The surface's preset names, in order, and the one chosen. Nil when it has none.
+        public var presets: [String]?
+        public var preset: String?
+        public init(id: String, name: String, width: Int, height: Int, items: [LayoutItem], presets: [String]? = nil, preset: String? = nil) {
             self.id = id; self.name = name; self.width = width; self.height = height; self.items = items
+            self.presets = presets; self.preset = preset
         }
     }
 
@@ -140,6 +144,8 @@ public protocol SurfaceBackend: AnyObject, Sendable {
     func submitText(surfaceID: String, itemID: String, text: String, device: PairedDevice)
     /// An XY pad moved to (x, y), each 0 to 1.
     func moveXY(surfaceID: String, itemID: String, x: Double, y: Double, device: PairedDevice)
+    /// A surface preset was chosen on a phone, such as Insert B.
+    func choosePreset(surfaceID: String, name: String, device: PairedDevice)
 }
 
 extension SurfaceBackend {
@@ -149,6 +155,7 @@ extension SurfaceBackend {
     public func releaseFader(surfaceID: String, itemID: String, total: Double?, device: PairedDevice) {}
     public func submitText(surfaceID: String, itemID: String, text: String, device: PairedDevice) {}
     public func moveXY(surfaceID: String, itemID: String, x: Double, y: Double, device: PairedDevice) {}
+    public func choosePreset(surfaceID: String, name: String, device: PairedDevice) {}
 }
 
 /// A connection's bytes, whichever transport carries them.
@@ -345,6 +352,8 @@ public final class SurfaceServer: @unchecked Sendable {
             if let sid = msg["surfaceID"]?.stringValue, let iid = msg["itemID"]?.stringValue, let x = msg["x"]?.doubleValue, let y = msg["y"]?.doubleValue {
                 backend.moveXY(surfaceID: sid, itemID: iid, x: x, y: y, device: device)
             }
+        case "preset":
+            if let sid = msg["surfaceID"]?.stringValue, let name = msg["name"]?.stringValue { backend.choosePreset(surfaceID: sid, name: name, device: device) }
         case "run":
             if let id = msg["commandID"]?.stringValue { backend.run(commandID: id, device: device) }
         case "transport":

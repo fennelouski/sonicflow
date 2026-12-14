@@ -420,10 +420,75 @@ extension Surface {
                 out.append("\(name) keeps its value in \"\(k)\", which isn't a usable state key: use letters, digits and dots, such as mix.vocal.")
             }
         }
+        out += presetProblems
         let solid = items.filter { $0.kind != .group && $0.kind != .image }
         for (i, a) in solid.enumerated() {
             for b in solid[(i + 1)...] where a.overlaps(b) {
                 out.append("\(a.label.isEmpty ? "A \(a.kind.rawValue)" : "\"\(a.label)\"") overlaps \(b.label.isEmpty ? "a \(b.kind.rawValue)" : "\"\(b.label)\"").")
+            }
+        }
+        return out
+    }
+}
+
+// MARK: Presets
+
+extension SurfacePreset {
+    /// What a value typed in the designer means: a number, true or false as such; anything else as text.
+    public static func value(typed: String) -> JSONValue {
+        let t = typed.trimmingCharacters(in: .whitespaces)
+        if t == "true" { return .bool(true) }
+        if t == "false" { return .bool(false) }
+        if let n = Double(t), !t.isEmpty, t.first != "+", !t.lowercased().contains("e"), !t.contains("n") { return .number(n) }
+        return .string(typed)
+    }
+
+    /// A value as the designer shows it in a text field.
+    public static func text(_ value: JSONValue) -> String { value.stringValue ?? value.description }
+}
+
+extension Surface {
+    /// The keys the presets set, in the order they first appear: the columns of the designer's preset table.
+    public var presetKeys: [String] {
+        var seen = Set<String>(), out: [String] = []
+        for p in presets { for k in p.values.keys.sorted() where seen.insert(k).inserted { out.append(k) } }
+        return out
+    }
+
+    /// Adds a preset after the others, named "Preset n" with the first free n, with the last preset's values to edit.
+    @discardableResult public mutating func addPreset() -> String {
+        var n = presets.count + 1
+        while presets.contains(where: { $0.name == "Preset \(n)" }) { n += 1 }
+        presets.append(SurfacePreset(name: "Preset \(n)", values: presets.last?.values ?? [:]))
+        return "Preset \(n)"
+    }
+
+    /// Sets a key in every preset that doesn't have it yet, so a new column starts filled.
+    public mutating func addPresetKey(_ key: String, value: JSONValue = .string("")) {
+        for i in presets.indices where presets[i].values[key] == nil { presets[i].values[key] = value }
+    }
+
+    public mutating func removePresetKey(_ key: String) {
+        for i in presets.indices { presets[i].values[key] = nil }
+    }
+
+    /// Names a phone can't tell apart, and keys only some presets set: on the others, {{key}} shows as typed.
+    public var presetProblems: [String] {
+        var out: [String] = [], names = Set<String>()
+        for p in presets {
+            let name = p.name.trimmingCharacters(in: .whitespaces)
+            if name.isEmpty { out.append("A preset has no name, so phones show a blank button for it.") }
+            else if !names.insert(name).inserted { out.append("Two presets are called \(name): phones can't tell them apart.") }
+        }
+        let keys = presetKeys
+        for p in presets {
+            let name = p.name.trimmingCharacters(in: .whitespaces)
+            let missing = keys.filter { p.values[$0] == nil }
+            if !missing.isEmpty, !name.isEmpty {
+                out.append("\(name) doesn't set \(missing.joined(separator: ", ")), so labels and inputs that use \(missing.count == 1 ? "it" : "them") get nothing from this preset.")
+            }
+            for k in p.values.keys where k.isEmpty || k.contains(where: { $0.isWhitespace || $0 == "{" || $0 == "}" }) {
+                out.append("\(name.isEmpty ? "A preset" : name) sets \"\(k)\", which {{…}} can't name: use letters, digits and dots.")
             }
         }
         return out
