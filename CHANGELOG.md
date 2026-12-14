@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Pinned presets**: pin a preset from its card under the command's Inputs tab. Pinned presets show first in search and the command palette, and under Pinned presets in the menu bar. Pins are kept in your personal folder, so presets on pack and team commands can be pinned too.
 - **Deck window** (Run > Deck Window, Option-Command-D, or the menu bar): your decks and surfaces in a Mac window, as a phone shows them. It's the phone page served to this Mac only, over loopback, and it pairs itself as This Mac, without disturbing a phone that's pairing. It has no Macs tab, and never asks for a pairing code. Needs phones and tablets turned on. Not yet tried on a Mac.
 - `sonicflow-cli run --json` prints one JSON object with the run's status, steps, log, failure and the command's variables, so a shell script can use what a command worked out. Variables are returned only when asked for, and never kept in the run log.
 - Logic Pro starter 1.5.0: **Insert plug-in** adds a plug-in by name through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), with a Plug-ins deck. Ableton Live starter 1.5.0: **Load device** loads a device by name from the browser's search onto the selected track, with a Devices deck. Neither is tried in the app yet.

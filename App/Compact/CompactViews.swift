@@ -78,6 +78,11 @@ private struct MenuBarContent: View {
             }
             PBTextField("Search commands", text: $query)
             if query.isEmpty {
+                let _ = model.libraryVersion
+                if !model.library.pinnedListings.isEmpty {
+                    MonoLabel("Pinned presets")
+                    VStack(spacing: 0) { ForEach(model.library.pinnedListings.prefix(4), id: \.id) { c in commandRow(c) } }
+                }
                 MonoLabel("Recent")
                 VStack(spacing: 0) {
                     ForEach(model.recentCommands(limit: 4), id: \.id) { c in commandRow(c) }

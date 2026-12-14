@@ -445,6 +445,11 @@ final class AppModel {
         do { _ = try library.save(deck, to: layer); reload(); afterTeamSave(layer) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
     }
 
+    /// Pins a preset to the top of search and the menu bar. Pins are kept in your personal folder.
+    func setPinned(_ ref: String, _ on: Bool) {
+        do { try library.setPinned(ref, on); libraryVersion += 1 } catch { toast = "Couldn't pin the preset: \(error.localizedDescription)" }
+    }
+
     /// Your own presets on a pack or team command, kept beside it so updates don't wipe them.
     func saveMyPresets(_ presets: [CommandPreset], for commandID: String) {
         do { try library.saveMyPresets(presets, for: commandID); reload() } catch { toast = "Couldn't save presets: \(error.localizedDescription)" }

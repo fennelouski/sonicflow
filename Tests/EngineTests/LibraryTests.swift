@@ -197,6 +197,39 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(lib.command("VOX")?.presets.map(\.name), ["Backing vocal"])
     }
 
+    func testPinnedPresetsRiseInSearchAndSurviveAReload() throws {
+        let lib = try makeLibrary()
+        var c = Command(id: "VOX", name: "New vocal track", inputs: [CommandInput(key: "n", prompt: "Name")])
+        c.presets = [CommandPreset(id: "bv", name: "Backing vocal", inputs: ["n": "BV"]),
+                     CommandPreset(id: "lead", name: "Lead vocal", inputs: ["n": "LD"])]
+        try lib.save(c)
+        lib.reload()
+        func score(_ ref: String) -> Int? { lib.search("vocal").first { $0.id == ref }?.score }
+        let before = try XCTUnwrap(score("VOX#lead"))
+
+        try lib.setPinned("VOX#lead", true)
+        XCTAssertTrue(lib.isPinned("VOX#lead"))
+        XCTAssertEqual(score("VOX#lead"), before + 5)
+        XCTAssertEqual(lib.search("vocal").filter { $0.kind == .preset }.first?.id, "VOX#lead")
+        XCTAssertEqual(lib.pinnedListings.map(\.id), ["VOX#lead"])
+        XCTAssertEqual(lib.pinnedListings.first?.name, "New vocal track: Lead vocal")
+
+        // A pin on a bare command isn't kept: commands have their own favourite.
+        try lib.setPinned("VOX", true)
+        XCTAssertEqual(lib.pinnedPresets, ["VOX#lead"])
+
+        let fresh = Library(root: lib.root); fresh.reload()
+        XCTAssertEqual(fresh.pinnedPresets, ["VOX#lead"])
+
+        // A pin whose preset went away is kept on disk but not listed, so it comes back if the preset does.
+        c.presets.removeLast(); try fresh.save(c); fresh.reload()
+        XCTAssertTrue(fresh.pinnedListings.isEmpty)
+        XCTAssertEqual(fresh.pinnedPresets, ["VOX#lead"])
+
+        try fresh.setPinned("VOX#lead", false)
+        XCTAssertFalse(fresh.isPinned("VOX#lead"))
+    }
+
     func testFindDeckByIDThenName() throws {
         let lib = try makeLibrary()
         _ = try lib.save(Deck(id: "pt-mix", name: "Mixing"))

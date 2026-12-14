@@ -169,7 +169,29 @@ public final class Library {
             item.value.presets += mine.filter { !taken.contains($0.key) }
             commands[id] = item
         }
+        pinnedPresets = (try? JSONDecoder().decode([String].self, from: Data(contentsOf: pinnedPresetsURL))) ?? []
     }
+
+    // MARK: Pinned presets
+
+    /// Presets you pinned, as references like `cmd#preset`, in the order you pinned them. Commands have
+    /// `favorite`; presets live inside commands you may not be able to edit, so pins are kept here instead.
+    public private(set) var pinnedPresets: [String] = []
+    public var pinnedPresetsURL: URL { personalURL.appendingPathComponent("pinned-presets.json") }
+
+    public func isPinned(_ ref: String) -> Bool { pinnedPresets.contains(ref) }
+
+    /// Pins or unpins a preset. Only references that name a preset are kept.
+    public func setPinned(_ ref: String, _ on: Bool) throws {
+        guard CommandRef(ref).presetKey != nil else { return }
+        var all = pinnedPresets.filter { $0 != ref }
+        if on { all.append(ref) }
+        try Self.encoder.encode(all).write(to: pinnedPresetsURL, options: .atomic)
+        pinnedPresets = all
+    }
+
+    /// Pinned presets that still exist, ready to run or show: each carries its reference as its ID.
+    public var pinnedListings: [Command] { pinnedPresets.compactMap(listing) }
 
     /// Presets you added to pack and team commands, by command ID. Kept in your personal folder, so they
     /// survive pack updates and team syncs.
@@ -483,8 +505,9 @@ public final class Library {
             }
             for p in c.presets {
                 guard let s = FuzzyMatch.best(q, [p.name, "\(c.name) \(p.name)"]) else { continue }
-                out.append(SearchResult(kind: .preset, id: CommandRef(commandID: c.id, presetKey: p.key).string, title: c.applying(p).name,
-                                        subtitle: "Preset of \(c.name)", score: s))
+                let ref = CommandRef(commandID: c.id, presetKey: p.key).string
+                out.append(SearchResult(kind: .preset, id: ref, title: c.applying(p).name,
+                                        subtitle: "Preset of \(c.name)", score: s + (pinnedPresets.contains(ref) ? 5 : 0)))
             }
         }
         for d in decks.values.map(\.value) {

@@ -252,6 +252,7 @@ struct LockedInputsView: View {
 /// Cards for a list of presets, each with its values for the command's inputs.
 struct PresetCards: View {
     @Environment(\.palette) var p
+    @Environment(AppModel.self) var model
     var inputs: [CommandInput]
     @Binding var presets: [CommandPreset]
     var commandID: String
@@ -276,6 +277,7 @@ struct PresetCards: View {
                                     NSPasteboard.general.clearContents()
                                     NSPasteboard.general.setString(CommandRef(commandID: commandID, presetKey: preset.key).string, forType: .string)
                                 }.buttonStyle(.pbSmall)
+                                pinButton(CommandRef(commandID: commandID, presetKey: preset.key).string)
                             }
                         }.frame(width: 220, alignment: .leading)
                     }
@@ -303,6 +305,21 @@ struct PresetCards: View {
                     presets.append(CommandPreset(id: Self.newPresetID(name, existing: presets + taken), name: name))
                 } label: { Label("Add preset", systemImage: "plus") }.buttonStyle(.pb)
             }
+        }
+    }
+
+    /// Pins the preset to the top of search and the menu bar. Shown once the preset is saved, since a pin
+    /// names the preset by its reference.
+    @ViewBuilder func pinButton(_ ref: String) -> some View {
+        let _ = model.libraryVersion
+        if model.library.listing(ref) != nil {
+            let pinned = model.library.isPinned(ref)
+            Button { model.setPinned(ref, !pinned) } label: {
+                Image(systemName: pinned ? "pin.fill" : "pin").foregroundStyle(pinned ? p.accent : p.muted)
+            }
+            .buttonStyle(.pbSmall)
+            .help(pinned ? "Unpin: stop showing this preset first" : "Pin: show this preset first in search and the menu bar")
+            .accessibilityLabel(pinned ? "Unpin preset" : "Pin preset")
         }
     }
 
