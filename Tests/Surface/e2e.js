@@ -260,7 +260,19 @@ function serve() {
     await page.reload();
     await page.waitForSelector('main.layout .fader'); // the tab chosen last time stays chosen
 
+    // The Mac's own deck window (#mac) has no Macs tab.
+    await page.goto(base + '#mac');
+    await page.reload();
+    await page.waitForSelector('nav.bottom button:has-text("Deck")');
+    assert.deepStrictEqual(await page.$$eval('nav.bottom button', b => b.map(x => x.textContent)), ['Deck', 'Mixer', 'Search']);
+    // Signed out there, it says to reopen the window rather than asking for a code.
+    await page.evaluate(() => localStorage.setItem('sf.token', 'bogus'));
+    await page.reload();
+    await page.waitForSelector('text=Run > Deck Window');
+    assert.strictEqual(await page.$('#pc'), null);
+
     // Revoked or unknown tokens go back to pairing.
+    await page.goto(base);
     await page.evaluate(() => localStorage.setItem('sf.token', 'bogus'));
     await page.reload();
     await page.waitForSelector('#pc');

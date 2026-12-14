@@ -69,6 +69,8 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15
     certificate needs trusting;
   - it pairs itself as "This Mac" with `PairingStore.pairLocal`, which
     leaves a phone's pending code alone;
+  - in the window the page has no Macs tab and never asks for a pairing
+    code (e2e-tested);
   - pairing and the listener are tested; the window itself is
     parse-checked only.
 - **`sonicflow-cli run --json`** prints status, steps, log, failure and the
@@ -103,10 +105,10 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15
 - No GitHub repository in repo access, so nothing was pushed.
 
 ### Next round: prioritized build list
-1. **Deck window follow-ups (S):**
-   - hide the phone page's pairing and Macs tabs when it's the Mac's own
-     window;
-   - choose which deck the window opens on.
+1. **Deck window follow-up (S):** choose which deck the window opens on.
+   (Done this round: the page opened with `#mac` has no Macs tab, and if
+   it's signed out it says to reopen the window rather than asking for a
+   code; e2e covers both.)
 2. **Pro Tools Search and AudioSuite by name (S):** Window > Pro Tools
    Search (Ctrl+Shift+S) can open AudioSuite plug-ins by name. Check what
    Return picks before wiring it.

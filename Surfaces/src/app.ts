@@ -34,6 +34,9 @@ interface SurfaceView { id: string; name: string; width: number; height: number;
 interface SearchHit { id: string; title: string; subtitle: string }
 type View = 'deck' | 'mixer' | 'search' | 'macs';
 
+/** The Mac's own deck window opens this page with #mac: it has no Macs tab and never asks for a pairing code. */
+const IN_MAC_WINDOW = /(^#|&)mac(&|$)/.test(location.hash);
+
 const KEYS = { token: 'sf.token', device: 'sf.deviceName', awake: 'sf.awake', haptic: 'sf.haptic', left: 'sf.left', deck: 'sf.deck' };
 
 const state = {
@@ -736,6 +739,11 @@ function renderResults(): void {
 }
 
 function pairView(): HTMLElement {
+  if (IN_MAC_WINDOW) {
+    return h('main', { class: 'k pair' },
+      h('h1', {}, 'Not signed in'),
+      h('p', { class: 's' }, 'This window was removed from paired devices. Close it and open Run > Deck Window again.'));
+  }
   const paired = !!state.token;
   const s = state.snapshot;
   const codeInput = h('input', { id: 'pc', class: 'i code', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '7', placeholder: '6 digits' });
@@ -809,7 +817,9 @@ async function scanQR(): Promise<void> {
 function bottomNav(): HTMLElement {
   const item = (v: View, label: string) => h('button', { class: 'b g', type: 'button', 'aria-current': state.view === v ? 'page' : undefined,
     onclick: () => { state.view = v; state.roomMenu = false; render(); if (v === 'search') (document.getElementById('q') as HTMLInputElement | null)?.focus(); } }, label);
-  return h('nav', { class: 'f bottom', 'aria-label': 'Sections' }, item('deck', 'Deck'), item('mixer', 'Mixer'), item('search', 'Search'), item('macs', 'Macs'));
+  const items = [item('deck', 'Deck'), item('mixer', 'Mixer'), item('search', 'Search')];
+  if (!IN_MAC_WINDOW) items.push(item('macs', 'Macs'));
+  return h('nav', { class: 'f bottom', 'aria-label': 'Sections' }, ...items);
 }
 
 // MARK: Start

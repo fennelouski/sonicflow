@@ -530,7 +530,8 @@ final class AppModel {
             token = workspace.pairing.pairLocal().token
             UserDefaults.standard.set(token, forKey: key)
         }
-        return (URL(string: "http://127.0.0.1:\(port)/")!, token!)
+        // #mac tells the page it's this window: no Macs tab, and no pairing code.
+        return (URL(string: "http://127.0.0.1:\(port)/#mac")!, token!)
     }
 
     func startPairing() {
