@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The menu bar icon turns to a warning sign while SonicFlow lacks Accessibility or a key light can't read its menu, and the menu bar window says why with a Troubleshoot button. Setup's tour lists the pause-shortcuts key.
 - Ableton Live starter 1.2.0: about 55 more commands from the Live 12 manual's keyboard shortcuts (transport, locators and loop, views, zoom and grid, launch quantization, Session clips and scenes, Arrangement time edits, arm and solo, and Track on or off with presets for tracks 1 to 8), and three 5 × 3 decks: Arrangement, Session, and Mix and views. Show mixer is now Mixer on or off. Sources are in docs/research/live-key-commands.md.
 - Check my DAW has two notes for Live: Tab switches views only while Use Tab to Move Focus is off, and letter-key commands need the Computer MIDI Keyboard off.
 - Website: the dry-run, key-light and Logic and Live answers say plainly what hasn't been tried on a Mac yet; the comparison adds Macs per account, SoundFlow's exact macOS versions and that its Logic and Live sets need Pro; before release the page says "Not released yet" in place of a version number.

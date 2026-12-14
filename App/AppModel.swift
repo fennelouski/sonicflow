@@ -217,8 +217,19 @@ final class AppModel {
         }
         // Window titles change without an app switch, as between Pro Tools' Edit and Mix windows.
         windowTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.frontmostChanged(nil, windowOnly: true) }
+            Task { @MainActor in self?.frontmostChanged(nil, windowOnly: true); self?.checkAttention() }
         }
+    }
+
+    /// Why the menu bar icon shows a warning, or nil when nothing needs attention. Checked once a second.
+    var attention: String?
+
+    func checkAttention() {
+        let now: String?
+        if !AXIsProcessTrusted() { now = "SonicFlow needs Accessibility to press keys and menus." }
+        else if !workspace.stateWatcher.paused.isEmpty { now = "A key light can't read its menu. See Troubleshooting." }
+        else { now = nil }
+        if now != attention { attention = now }
     }
 
     func startTriggers() {

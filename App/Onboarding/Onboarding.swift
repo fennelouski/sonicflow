@@ -378,7 +378,8 @@ struct TourStep: View {
         [("Run a command", "Press Open my home folder. SonicFlow clicks Finder's Go menu for you, the same way commands click menus in your DAW. If it can't, the run log says why."),
          ("Open the palette", "Press \(KeyChord(parsing: model.prefs.paletteHotkey)?.display ?? "Ctrl Opt Space") in any app and type part of a command name."),
          ("Put it on a deck", "Decks hold buttons for Stream Deck, the menu bar and your phone."),
-         ("Stop everything", "\(KeyChord(parsing: model.prefs.panicKey)?.display ?? "Ctrl Opt Cmd .") stops every running command and releases held keys.")]
+         ("Stop everything", "\(KeyChord(parsing: model.prefs.panicKey)?.display ?? "Ctrl Opt Cmd .") stops every running command and releases held keys."),
+         ("Pause shortcuts", "\(KeyChord(parsing: model.prefs.pauseShortcutsKey)?.display ?? "Ctrl Opt Cmd P") lets keys reach the front app, for typing names. Press it again to turn shortcuts back on. The menu bar icon shows a pause sign meanwhile.")]
     }
 }
 

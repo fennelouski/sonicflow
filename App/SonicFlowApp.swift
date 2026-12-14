@@ -38,8 +38,9 @@ struct SonicFlowApp: App {
             MenuBarPopover()
                 .environment(delegate.model)
         } label: {
-            Image(systemName: !delegate.model.running.isEmpty ? "play.square.fill" : delegate.model.shortcutsPaused ? "pause.rectangle" : "square.grid.3x3.fill")
-                .accessibilityLabel(AppInfo.displayName)
+            Image(systemName: !delegate.model.running.isEmpty ? "play.square.fill" : delegate.model.shortcutsPaused ? "pause.rectangle"
+                  : delegate.model.attention != nil ? "exclamationmark.triangle.fill" : "square.grid.3x3.fill")
+                .accessibilityLabel(delegate.model.attention.map { "\(AppInfo.displayName): \($0)" } ?? AppInfo.displayName)
         }
         .menuBarExtraStyle(.window)
     }

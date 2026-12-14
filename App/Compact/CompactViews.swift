@@ -68,6 +68,14 @@ private struct MenuBarContent: View {
                     Button("Turn on") { model.toggleShortcutsPaused() }.buttonStyle(.pbSmall)
                 }
             }
+            if let why = model.attention {
+                HStack {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(p.accent)
+                    Text(why).font(p.ui(13)).foregroundStyle(p.text).fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("Troubleshoot") { open(.troubleshooting) }.buttonStyle(.pbSmall)
+                }
+            }
             PBTextField("Search commands", text: $query)
             if query.isEmpty {
                 MonoLabel("Recent")
