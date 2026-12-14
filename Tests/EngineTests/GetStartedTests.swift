@@ -21,4 +21,13 @@ final class GetStartedTests: XCTestCase {
         XCTAssertNil(GetStarted.deck(forApp: "com.apple.logic10", in: [big, other]))
         XCTAssertEqual(GetStarted.deck(forApp: "com.ableton.live", in: [big, sub, small], fitting: (rows: 3, columns: 5))?.id, "b", "a deck the Stream Deck's size first")
     }
+
+    func testSameSizeDecksPreferTheOneLikeTheMainDeck() {
+        func key(_ i: Int, _ c: String) -> DeckButton { DeckButton(position: i, label: c, commandID: c) }
+        var main = Deck(id: "main", name: "Tracking", rows: 3, columns: 4, app: "com.apple.logic10", buttons: [key(0, "play"), key(1, "record"), key(2, "cycle")])
+        main.isAppDefault = true
+        let comping = Deck(id: "comp", name: "Comping", rows: 3, columns: 5, app: "com.apple.logic10", buttons: [key(0, "take")])
+        let transport = Deck(id: "tr", name: "Transport", rows: 3, columns: 5, app: "com.apple.logic10", buttons: [key(0, "play"), key(1, "record")])
+        XCTAssertEqual(GetStarted.deck(forApp: "com.apple.logic10", in: [main, comping, transport], fitting: (rows: 3, columns: 5))?.id, "tr")
+    }
 }

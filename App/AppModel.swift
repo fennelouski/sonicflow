@@ -240,7 +240,8 @@ final class AppModel {
     /// The deck setup offers to show on a new Stream Deck or phone: the first chosen DAW's main deck.
     var setupDeck: Deck? {
         let decks = library.decks.values.map(\.value)
-        let size = streamDecks.first.map { (rows: $0.model.rows, columns: $0.model.columns) }
+        // A Stream Deck's own size; phones show any grid, so they get the common 5 × 3.
+        let size = streamDecks.first.map { (rows: $0.model.rows, columns: $0.model.columns) } ?? (rows: 3, columns: 5)
         for daw in prefs.daws { if let id = AppNames.bundleID(forName: daw), let d = GetStarted.deck(forApp: id, in: decks, fitting: size) { return d } }
         return nil
     }

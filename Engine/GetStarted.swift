@@ -33,13 +33,20 @@ public enum GetStarted {
          Item(id: "surface", title: "Design a phone surface", detail: "Buttons, faders and labels where you want them, under Surfaces.", done: f.madeSurface)]
     }
 
-    /// The deck to show on a new device for a DAW: one the size of the Stream Deck, if one is given, else the one
-    /// its pack shows when the app comes forward, else its biggest top-level deck.
+    /// The deck to show on a new device for a DAW: one the size of the device, if one is given, else the one
+    /// its pack shows when the app comes forward, else its biggest top-level deck. Among decks of the right size,
+    /// the app's own deck wins, then the one sharing the most commands with it (Logic's Transport and markers
+    /// rather than Comping), then the name.
     public static func deck(forApp app: String, in decks: [Deck], fitting size: (rows: Int, columns: Int)? = nil) -> Deck? {
         let top = decks.filter { $0.app == app && $0.parentID == nil }
+        let main = top.first { $0.isAppDefault == true }
+        let mainCommands = Set(main?.buttons.compactMap(\.commandID) ?? [])
+        let shared = { (d: Deck) in d.buttons.compactMap(\.commandID).filter(mainCommands.contains).count }
         if let size, let exact = top.filter({ $0.rows == size.rows && $0.columns == size.columns })
-            .sorted(by: { ($0.isAppDefault == true ? 0 : 1, $0.name) < ($1.isAppDefault == true ? 0 : 1, $1.name) }).first { return exact }
-        return top.first { $0.isAppDefault == true }
+            .sorted(by: { ($0.isAppDefault == true ? 0 : 1, -shared($0), $0.name) < ($1.isAppDefault == true ? 0 : 1, -shared($1), $1.name) }).first {
+            return exact
+        }
+        return main
             ?? top.max { ($0.rows * $0.columns, $1.name) < ($1.rows * $1.columns, $0.name) }
     }
 }

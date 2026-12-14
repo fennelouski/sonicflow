@@ -5,7 +5,7 @@
 - Surfaces have an **Image** item: a library picture or SF Symbol, drawn behind buttons and faders and sent to phones by the Mac.
 - Relative faders (**Springs back to the middle**, `relative` in surface files): they rest in the middle, return there when let go, and pass `{{surfaceDelta}}` and `{{surfaceDelta127}}`, how far they moved, for nudging and jog. Arrow keys nudge them too.
 - Setup's first-command card can give the new command a keyboard shortcut, only while its app is in front if you like, and warns about a key already in use.
-- Setup pairs a phone in place, then offers to show your DAW's main deck on the Stream Deck or phone you connected. The Help screen has a Get started checklist that ticks itself as you go.
+- Setup pairs a phone in place, then offers to show your DAW's main deck on the Stream Deck or phone you connected: one the Stream Deck's size (5 × 3 on phones), most like the app's own deck, such as Logic's Transport and markers or Live's Arrangement. The Help screen has a Get started checklist that ticks itself as you go.
 - Fixed: the app never learned which phones were connected, so Troubleshooting said none were.
 - SonicFlow is free for everyone, forever, with no paid tiers: the website and README say so plainly.
 - Troubleshooting: while the phone server is on and no phone has connected, a **Local Network** button opens that privacy setting, which macOS doesn't let apps read. The Elgato notice has a **Login Items** button, to stop Elgato's app opening at login.
