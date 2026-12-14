@@ -12,6 +12,165 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 16 — Monday 14 December 2026
+
+Fired at 19:41 UTC. Entry written at about 20:05 UTC.
+
+### Done
+- **Try:** a failure that Try caught, with its other steps working, no
+  longer makes the run "passed with errors". Check my DAW no longer counts
+  such a command as missing. The caught step shows as skipped, with what
+  went wrong.
+- **Save as next version, harder:**
+  - it reads the name back after setting it, and types it if it didn't
+    take;
+  - a third fallback, the first text field of whatever dialog or sheet is
+    open, via a new target window name, `@dialog`;
+  - tests run the real pack commands against a stand-in Save window:
+    labelled, Pro Tools' Save window, a Logic or Live sheet, a field that
+    only takes typing, and no field at all.
+- **Targets match a control's value** (`"value": "* Samples"`). This finds
+  a control with no label and checks its state before acting. SoundFlow
+  scripts' `whoseValue` filters now work through it.
+- **Find in pop-up menu** (`ui.popUpFind`, and `find()` in scripts):
+  - chooses an item by name however the menu nests;
+  - reads one submenu at a time, preferred levels first, within a budget;
+  - prefers the width asked for;
+  - says "Did you mean" when nothing matches;
+  - answers Pro Tools' Change dialog only with Replace on.
+
+  The search (`Engine/MenuSearch.swift`) is portable and tested. The Mac
+  side is parse-checked only.
+- **Pro Tools starter 1.10.0:**
+  - **Insert plug-in**, with six presets and a Plug-ins deck;
+  - Insert EQ3 and Insert Dyn3 now use the finder, so they work with any
+    Organize Plugin Menus setting;
+  - **Buffer size**, with Tracking (64) and Mixing (1024) presets;
+  - **Select unused clips**;
+  - **Clear clip gain**, marked destructive.
+- **Logic Pro starter 1.5.0:** Insert plug-in through Mix > Search and Add
+  Plug-in, for Logic 11.1 and later, with a Plug-ins deck.
+- **Ableton Live starter 1.5.0:** Load device through the browser's search,
+  with a Devices deck.
+- **Stream Deck Modules:**
+  - 15- and 32-key, as an MK.2 and an XL;
+  - 6-key and the Mini Discord edition, as a Mini: keys work, no images
+    yet;
+  - from Elgato's HID docs and python-elgato-streamdeck.
+- **Setup:**
+  - the Permissions step shows the Stop everything and Pause shortcuts
+    keys, and how to stop a command until Input Monitoring is on;
+  - Pro Tools' Setup > Playback Engine is a first-command choice, offered
+    only when Pro Tools' own menu bar shows it.
+- **`sonicflow-cli run --json`** prints status, steps, log, failure and the
+  command's variables. Variables are returned only when asked for, and are
+  never kept in the run log.
+- **Website:**
+  - the Stream Deck table and FAQ list the Modules;
+  - the FAQ says which models don't show key images yet;
+  - the Pro Tools card lists the new commands;
+  - the Logic and Live FAQ says how each adds a plug-in.
+- **Design canvas:**
+  - Onboarding permissions now matches the app: Input Monitoring, no
+    Microphone, the new privacy line, and the Stop and Pause card;
+  - a new board, **Insert plug-in**, next to the Macro editor. It shows the
+    inputs and presets, the Plug-ins deck, the Find in pop-up menu step's
+    settings, and its passed, not-found and insert-in-use results.
+  - Canvas version 1797278606-7b46.
+- **Research:** `docs/research/round16-modules-buffer-plugins.md`.
+
+### Checks (run at about 20:04 UTC)
+- `swift build`: no warnings.
+- `swift test`: 303 tests, 0 failures.
+- Lint: 349 pack files, no problems.
+- Surfaces: build and check pass. `e2e.js` (with the new Plug-ins tab) and
+  `e2e-osc.js` pass.
+- Script prelude and SoundFlow compatibility tests pass, including Insert
+  plug-in run through the compatibility layer.
+- Site: tests pass. Layout passes on 22 pages at 390px.
+- Docs regenerated and the pack index rebuilt.
+- All 26 app and Mac action files parse. The app itself can't be built
+  here.
+- No GitHub repository in repo access, so nothing was pushed.
+
+### Next round: prioritized build list
+1. **Decks and surfaces in a Mac window (M):**
+   - add a loopback-only plain-HTTP listener to the surface server, so a
+     WKWebView needn't trust the self-signed certificate;
+   - add `Pairing.pairLocal`, so the window pairs itself without replacing
+     a phone's code;
+   - a Deck window in the Run menu and the menu bar.
+2. **Pro Tools Search and AudioSuite by name (S):** Window > Pro Tools
+   Search (Ctrl+Shift+S) can open AudioSuite plug-ins by name. Check what
+   Return picks before wiring it.
+3. **Buffer size for Logic and Live (S):** wait until the Settings item and
+   control names are checked; the research left them unverified.
+4. **Window configurations fallback through Window > Configurations (S):**
+   wait until the item titles are checked.
+5. **Editor tabs (M):** SoundFlow 6.1 has them.
+6. **Interactive editor tutorial (M):** highlight Add step, the inspector
+   and Dry run.
+7. **Pinned presets (S):** commands already have favourites at the top of
+   the library, palette and menu bar; presets don't.
+8. **For each selected clip (L):** SoundFlow scripts'
+   `clipDoForEachSelectedClip`. The mechanism isn't known yet.
+9. **Icon from the clipboard or an app, and the icon picker (S/M).**
+10. **Home decks with sub-decks (M).**
+11. **Carried (L):**
+    - data-driven decks;
+    - surface variables and presets;
+    - `sf.surfaces`;
+    - the Live 12 Shift+letter keys;
+    - the Live view check;
+    - Logic keys by version;
+    - copying inserts and sends, and Freeze;
+    - the real-Mac pass and universal build.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- **Publish the site:** point `sonicflow.nathanfennel.com` at a static
+  host and publish `Site/dist`, with `/packs/index.json`, `changelog.xml`,
+  `phone-deck.png` and `phone-surface.png`. Rebuild `.build/pack-index`
+  first.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+- **License:** choose one, add `LICENSE` and set `license`.
+- **Signing:** an Apple Developer ID ($99 a year) to sign and notarize.
+  Then set `downloadURL` and `notarized: true`.
+- **Real-Mac testing:** build and test on a real Mac first, including a
+  universal build. Also try:
+  - Find in pop-up menu on Pro Tools' insert menus, in each Organize
+    Plugin Menus setting;
+  - Buffer size, Insert plug-in in Logic and Load device in Live;
+  - Save as next version in each DAW;
+  - Live over OSC with AbletonOSC;
+  - the Stream Deck Modules and a scissor-key MK.2, if one is at hand.
+- **The changelog feed** needs the site at its real address. Its entry
+  dates come from git, so publish from the repository.
+- **AbletonOSC:** linked, not bundled.
+- **SoundFlow comparison:** re-check the rows by eye. SonicFlow is free
+  forever, with no tiers.
+
+### Unverified
+- **Pro Tools:**
+  - the width-level menu titles (`plugin`, `multichannel plugin`,
+    `multi-mono plugin`), which come from forum scripts;
+  - whether Accessibility shows a submenu before it's opened;
+  - the Change dialog's button titles;
+  - "1024 Samples" and the other buffer item titles on current versions,
+    and the HDX layout.
+- **Logic:**
+  - whether Return in Search and Add Plug-in adds the first result;
+  - the menu title on versions after 11.1.
+- **Live:**
+  - whether Down then Return in the browser loads onto the selected track
+    in every view.
+- **Stream Deck Modules:**
+  - not tried on hardware;
+  - whether some MK.2 units also report 0x00B9;
+  - the 32-key Module's image size, 96 px from Elgato's docs.
+- **Save sheets:** whether `@dialog` finds a Save sheet's field in each
+  DAW.
+- Every earlier item still listed as unverified.
+
 ## Round 15 — Monday 14 December 2026
 
 Fired at 17:41 UTC. The 15:41 firing was delivered at the same time, because
