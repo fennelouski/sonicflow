@@ -1195,6 +1195,136 @@ From the round 9 comparison report (Surfaces, Logic, onboarding):
   no keypad.
 - Every round 8 item still listed as unverified.
 
+## Round 11 — Monday 14 December 2026
+
+Fired at 07:41 UTC.
+
+### Done
+- **Setup ends on a device:**
+  - Setup pairs a phone in place, with the pairing card from Connections.
+  - Setup ends by offering your DAW's main deck on the Stream Deck or phone
+    you connected. It picks a deck of the device's size (5 × 3 on phones),
+    and among those the app's default first, then the one sharing the most
+    commands with the app's main deck. Simulated picks: Logic → Transport
+    and markers, Live → Arrangement, Pro Tools → Tracking.
+  - Help has a **Get started** checklist that ticks itself: SonicFlow
+    running, DAW checked, a device connected, a first command, a shortcut
+    and a surface. Engine logic is in `Engine/GetStarted.swift`, with tests.
+- **Fixed:** the app never learned which phones were connected (the
+  server's hook was never wired), so Troubleshooting always said none.
+- **First-command card:** a **Give it a shortcut** button opens the add
+  shortcut sheet, limited to that app if you like, and warns about a key
+  already in use.
+- **Relative faders** (**Springs back to the middle**, `relative`):
+  - they rest in the middle, spring back on release and pass
+    `{{surfaceDelta}}` and `{{surfaceDelta127}}`;
+  - moves within one gate window add up;
+  - part steps carry over, so a slow drag gives the same steps as a quick
+    one;
+  - arrow keys nudge them;
+  - they show a centre line in place of a fill.
+- **Faders that move from where they are** (`touch: "drag"`, **Moves from
+  where it is**): a touch no longer makes the level jump. The default is
+  unchanged (jump to the finger). Covered by a unit test and an e2e drag.
+- **Image items:** a library picture or SF Symbol, drawn behind buttons and
+  faders, sent through the snapshot's icons map, so no internet is needed.
+- **XY pads:** one finger sets two values, passed as `{{surfaceX}}`,
+  `{{surfaceY}}`, `{{surfaceX127}}` and `{{surfaceY127}}`. The Mac keeps
+  the point, so every phone shows it. Arrow keys move it. They have a
+  designer preview and an e2e drag check.
+- **e2e fix:** phones redraw on every state snapshot, so the test now
+  measures an item again until it holds still. That was the cause of the
+  intermittent XY pad failure. It passed 6 runs out of 6 after the fix.
+- **Free forever:** acting on the owner's message, the README, the site's
+  FAQ and badge, this log's standing decision and the round prompt all say
+  SonicFlow has no tiers. A site test checks it.
+- **Website:**
+  - the surface row lists XY pads, images, spring-back faders and faders
+    that move from where they are;
+  - SoundFlow's Stream Deck models are complete;
+  - the Stream Deck + card says it hasn't been tried on hardware;
+  - the privacy answer mentions other pack indexes;
+  - How it works starts with setup putting your deck on a device.
+- **Design canvas:** the Help screen's Get started card and Setup's
+  in-place pairing card.
+
+### Checks
+- `swift build`: no warnings.
+- `swift test`: 246 tests, 0 failures.
+- Lint: 302 pack files, no problems.
+- Surfaces: build and check pass.
+- e2e: passes, stable over 10 runs after the measuring fix.
+- Script prelude and SoundFlow compatibility tests pass.
+- Site: tests pass; layout passes on 19 pages at 390px.
+- Compatibility and actions docs regenerated (no changes).
+- Pack index rebuilt with 4 packs.
+- The designer, setup and Help views only parse-check on Linux.
+- No GitHub repository in repo access, so nothing was pushed.
+
+### Next round: prioritized build list
+From the round 11 comparison report, less what this round built:
+1. **Relative fader follow-ups (S):**
+   - a steps-per-travel setting with `{{surfaceSteps}}`;
+   - only one run in flight at a time;
+   - a release command that gets the total moved.
+2. **Fader release command and a script-settable value key (S):**
+   `releaseCommandID`, which gets the final `{{surfaceValue}}`, and
+   `valueKey` in place of `surface.<sid>.<iid>`.
+3. **Setup deck (S):**
+   - prefer a pack surface on phones (add `app` to pack surfaces);
+   - show it on the first device automatically, with Undo;
+   - settle Live's "Arrange" against "Arrangement".
+4. **Surface on the Mac screen (S/M):** an always-on-top WKWebView window
+   on the local phone page.
+5. **Text field (M):** `{{surfaceText}}`, a number or timecode keyboard,
+   and a Pro Tools "Go to bar" example.
+6. **Surface variables and presets (M):** a preset menu on the phone, and
+   one channel-strip layout for tracks 1–8 in the Pro Tools pack.
+7. **`sf.surfaces` compatibility and onShow / onHide (S)** in
+   `ScriptAPI/SoundFlowCompat.swift`, with prelude tests.
+8. **Carried:**
+   - numbered-key presets;
+   - the icon picker and paste;
+   - the Live view check;
+   - Logic keys by version;
+   - Pro Tools Commit and Freeze, and automation mode;
+   - the real-Mac pass and universal build (needs a Mac).
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- **Publish the site:** point `sonicflow.nathanfennel.com` at a static
+  host and publish `Site/dist`, with `/packs/index.json`,
+  `phone-deck.png` and `phone-surface.png`. Rebuild `.build/pack-index`
+  first.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+- **License:** choose one, add `LICENSE` and set `license`.
+- **Signing:** an Apple Developer ID ($99 a year) to sign and notarize.
+  Then set `downloadURL` and `notarized: true`; the page then shows the
+  version number.
+- **Real-Mac testing:** build and test on a real Mac first, including a
+  universal build.
+- **SoundFlow comparison:** re-check the rows by eye. SonicFlow has no
+  tiers and is free forever, so no pricing work is needed.
+
+### Unverified
+- The Get started checklist, setup's pairing card and deck offer, the
+  shortcut button and every new designer control only parse-check on
+  Linux.
+- XY pads, images and both new fader modes were checked only in Chromium,
+  not on a real phone's touch screen.
+- The System Settings links for Local Network and Login Items.
+- From the comparison report:
+  - SoundFlow's plan tiers were read from icon colours;
+  - SoundFlow's current fader default, and its surface property names,
+    come from old changelogs and forum summaries;
+  - whether SoundFlow button images still need a hosted URL;
+  - a steps-per-travel default of 24 is a guess;
+  - iPhone Safari likely has no `navigator.vibrate`, so a per-step tick
+    may work only on Android;
+  - a WKWebView window on localhost with the Mac's own certificate is
+    untested.
+- Every round 10 item still listed as unverified, Live 12's defaults
+  included.
+
 ## Round 10 — Monday 14 December 2026
 
 Fired at 05:41 UTC. The 03:41 firing was missed while the session's worker
