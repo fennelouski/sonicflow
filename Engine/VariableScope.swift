@@ -62,8 +62,13 @@ public enum VariableScope {
         public var step: Int
         public var name: String
         public var suggestion: String?
+        /// False for a name a Calculate step reads without braces, such as tempo in "tempo + 1".
+        public var braced = true
+        public init(step: Int, name: String, suggestion: String?, braced: Bool = true) {
+            self.step = step; self.name = name; self.suggestion = suggestion; self.braced = braced
+        }
         public var message: String {
-            "step \(step) uses {{\(name)}}, which nothing in the command sets" + (suggestion.map { ". Did you mean \($0)?" } ?? ". If it's a per-Mac variable, ignore this.")
+            "step \(step) uses \(braced ? "{{\(name)}}" : name), which nothing in the command sets" + (suggestion.map { ". Did you mean \($0)?" } ?? ". If it's a per-Mac variable, ignore this.")
         }
     }
 
@@ -80,6 +85,13 @@ public enum VariableScope {
                     let near = known.map { ($0, ScriptCheck.distance($0.lowercased(), name.lowercased())) }
                         .filter { $0.1 <= max(1, name.count / 3) }.min { ($0.1, $0.0) < ($1.1, $1.0) }?.0
                     out.append(Unknown(step: i + 1, name: name, suggestion: near))
+                }
+            }
+            if step.action == "system.calculate", let expression = step["expression"]?.stringValue {
+                for name in Calculation.names(in: expression) where !known.contains(name) && seen.insert(name).inserted {
+                    let near = known.map { ($0, ScriptCheck.distance($0.lowercased(), name.lowercased())) }
+                        .filter { $0.1 <= max(1, name.count / 3) }.min { ($0.1, $0.0) < ($1.1, $1.0) }?.0
+                    out.append(Unknown(step: i + 1, name: name, suggestion: near, braced: false))
                 }
             }
         }

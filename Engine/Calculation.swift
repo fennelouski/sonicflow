@@ -42,6 +42,30 @@ public enum Calculation {
         return String(stem[..<r.lowerBound]) + padded(Double(next), digits: digits.count) + String(stem[r.upperBound...]) + tail
     }
 
+    /// The variable names a calculation reads without braces, first part only: "clamp(track.count - 1, 0, max)"
+    /// gives ["track", "max"]. Function names, numbers and names in {{ }} (checked as placeholders) are left out.
+    public static func names(in text: String) -> [String] {
+        let bare = text.replacingOccurrences(of: #"\{\{[^}]*\}\}"#, with: " ", options: .regularExpression)
+        let chars = Array(bare)
+        var out: [String] = [], i = 0
+        while i < chars.count {
+            let c = chars[i]
+            if c.isNumber || c == "." {
+                while i < chars.count && (chars[i].isNumber || chars[i] == ".") { i += 1 }
+                continue
+            }
+            guard c.isLetter || c == "_" else { i += 1; continue }
+            let start = i
+            while i < chars.count && (chars[i].isLetter || chars[i].isNumber || chars[i] == "_" || chars[i] == ".") { i += 1 }
+            var j = i
+            while j < chars.count && chars[j].isWhitespace { j += 1 }
+            if j < chars.count && chars[j] == "(" { continue }
+            let name = String(chars[start..<i]).split(separator: ".").first.map(String.init) ?? ""
+            if !name.isEmpty && !out.contains(name) { out.append(name) }
+        }
+        return out
+    }
+
     /// A variable's value as a number: numbers, numeric text such as "120.5", and true (1) or false (0).
     public static func number(_ v: JSONValue?) -> Double? {
         switch v {

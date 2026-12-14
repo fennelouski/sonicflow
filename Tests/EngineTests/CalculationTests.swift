@@ -126,4 +126,14 @@ final class CalculationTests: XCTestCase {
         let failed = await e2.run(commandID: "E", options: RunOptions(dryRun: true))
         XCTAssertEqual(failed.status, .failed)
     }
+
+    func testBareNamesAreCheckedLikePlaceholders() {
+        XCTAssertEqual(Calculation.names(in: "clamp(track.count - 1, 0, max) + {{other}} * 2.5"), ["track", "max"])
+        let c = Command(id: "T", name: "Tempo", inputs: [CommandInput(key: "tempo", prompt: "Tempo")], steps: [
+            Step(action: "system.calculate", ["expression": "round(tempoo) + 1", "saveAs": "next"]),
+        ])
+        let unknown = VariableScope.unknown(in: c)
+        XCTAssertEqual(unknown.map(\.name), ["tempoo"])
+        XCTAssertEqual(unknown.first?.message, "step 1 uses tempoo, which nothing in the command sets. Did you mean tempo?")
+    }
 }

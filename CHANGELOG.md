@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The editor's unset-variable warning and `sonicflow-cli lint` also check the names a Calculate step reads without braces, with "Did you mean" for a near miss such as `tempoo`.
 - **Next number** (`text.nextNumber`) adds one to the last number in a name, keeping its zeros and any file extension: Mix v12 becomes Mix v13. **Save as next version** in the Pro Tools, Logic Pro and Ableton Live starters (1.9.0, 1.4.0 and 1.4.0) uses it with the name the Save As window suggests. Not yet tried in each DAW's Save As window.
 - Check my DAW no longer counts a command as broken when a Next number or Calculate step has nothing to work on because the window it reads from was only previewed. It says that part isn't checked.
 - **Run setup again** on the Help screen. Check my DAW links your DAW's getting-started page, and the Help screen lists all three.
