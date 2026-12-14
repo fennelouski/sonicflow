@@ -66,8 +66,15 @@ struct LibraryList: View {
                     Button("New macro") { _ = model.newCommand() }
                     Button("New script") { _ = model.newCommand(kind: .script(source: "")) }
                     Menu("Start from") {
-                        ForEach(CommandTemplates.all) { t in
-                            Button(t.title) { _ = model.newCommand(from: t) }.help(t.summary)
+                        Section("Macros") {
+                            ForEach(CommandTemplates.all) { t in
+                                Button(t.title) { _ = model.newCommand(from: t) }.help(t.summary)
+                            }
+                        }
+                        Section("Scripts") {
+                            ForEach(ScriptTemplate.all) { t in
+                                Button(t.title) { _ = model.newCommand(from: t) }.help(t.summary)
+                            }
                         }
                     }
                     Divider()
@@ -244,6 +251,11 @@ struct CommandDetail: View {
                     HStack {
                         Button("New macro") { _ = model.newCommand() }.buttonStyle(.pbPrimary)
                         Button("New script") { _ = model.newCommand(kind: .script(source: "")) }.buttonStyle(.pb)
+                        Menu("Start from a script") {
+                            ForEach(ScriptTemplate.all) { t in
+                                Button(t.title) { _ = model.newCommand(from: t) }.help(t.summary)
+                            }
+                        }.menuStyle(.borderlessButton).fixedSize()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

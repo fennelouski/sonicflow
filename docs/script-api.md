@@ -13,6 +13,8 @@ await keys.type(input.trackName ?? "Lead Vox");
 await keys.press("return");
 ```
 
+New > Start from > Scripts has short scripts to begin with, each tested against this API: see `Engine/ScriptTemplates.swift`.
+
 ## Apps, windows and controls
 
 - `app(bundleID)`: `activate()`, `launch()`, `quit()`, `isRunning()`, `menu(...path)`, `window(title)`, `windows()`, `press(key)`, `type(text)`.

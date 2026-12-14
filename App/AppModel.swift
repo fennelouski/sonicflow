@@ -519,6 +519,14 @@ final class AppModel {
         return c
     }
 
+    /// A new script from a starting point, for your DAW, opened in the editor.
+    func newCommand(from template: ScriptTemplate) -> Command {
+        let c = template.make(app: prefs.daws.first.flatMap(AppNames.bundleID(forName:)))
+        save(c)
+        selectedCommandID = c.id
+        return c
+    }
+
     /// A new command from a starting point, for your DAW, opened in the editor.
     func newCommand(from template: CommandTemplate) -> Command {
         let c = template.make(app: prefs.daws.first.flatMap(AppNames.bundleID(forName:)))
