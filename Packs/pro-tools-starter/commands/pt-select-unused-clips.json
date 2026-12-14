@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-select-unused-clips",
+  "name": "Select unused clips",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing",
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+shift+u"
+    }
+  ],
+  "onError": "stop",
+  "description": "Selects the clips in the Clip List that aren't used on any track. Clear (Cmd+Shift+B) then asks whether to remove them from the session or delete their files, so nothing goes without you choosing. From Avid's Pro Tools Shortcuts guide 2025.10."
+}

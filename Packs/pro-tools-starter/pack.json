@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -36,6 +36,14 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.10.0",
+      "date": "2026-12-14",
+      "notes": [
+        "Select unused clips and Clear clip gain, on the Session deck in place of Save session and Mix or Edit window, which are on the Delivery deck.",
+        "Save as next version also checks the name took, and finds the name field in any open dialog or sheet."
+      ]
+    },
     {
       "version": "1.9.0",
       "date": "2026-12-14",

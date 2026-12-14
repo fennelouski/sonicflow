@@ -21,6 +21,8 @@ def click(role, label, window=None):
 # fallback when no field is labelled "Save As:" (which may change in macOS 26).
 SAVE_FIELD = {"role": "textField", "label": "Save As:"}
 FIRST_FIELD = {"role": "textField", "window": "Save", "index": 0}
+# Last, the first text field of whatever dialog or sheet is open, for a Save sheet with no label and another title.
+DIALOG_FIELD = {"role": "textField", "window": "@dialog", "index": 0}
 def next_name(field):
     return [{"action": "wait.element", "target": field, "timeoutMs": 3000},
             {"action": "ui.getValue", "target": field, "saveAs": "name"},
@@ -33,11 +35,13 @@ def next_name(field):
 def save_next(id, app, menu_path, desc):
     return cmd(id, "Save as next version", [
         menu(*menu_path),
-        {"action": "flow.try", "steps": next_name(SAVE_FIELD), "catch": next_name(FIRST_FIELD)},
-        click("button", "Save")], app=app, tags=["delivery"], version=3,
+        {"action": "flow.try", "steps": next_name(SAVE_FIELD), "catch": [
+            {"action": "flow.try", "steps": next_name(FIRST_FIELD), "catch": next_name(DIALOG_FIELD)}]},
+        click("button", "Save")], app=app, tags=["delivery"], version=4,
         desc=desc + " Reads the name the Save window suggests and adds one to its last number: Mix v12 becomes Mix v13, "
                     "and a name with no number gets 2. It looks for the field labelled Save As:, then the first text field "
-                    "of a window titled Save. If neither is found, edit step 2 to match.")
+                    "of a window titled Save, then the first text field of whatever dialog or sheet is open. If none is found, "
+                    "edit step 2 to match.")
 
 def rep(step):
     """Repeats a step once per dial click. Run from anywhere else, it runs once."""
@@ -250,7 +254,7 @@ await pt.press("num.");
 
 # Session housekeeping: Avid's Pro Tools Shortcuts guide 2025.10 (Mac column), Track, Window, Clip List and Edit
 # sections. Window > Hide All Floating Windows is a menu path, so a different title stops the step rather than
-# pressing keys. Clearing unused clips is left out: its dialog's buttons aren't checked yet.
+# pressing keys. Clearing unused clips stops at Pro Tools' Clear dialog: its buttons aren't checked yet, so you choose.
 AVID_SRC = "From Avid's Pro Tools Shortcuts guide 2025.10."
 pro_tools += [
     # Hide All Floating Windows is a toggle: choosing it again shows them, so only choose it when it's off.
@@ -266,6 +270,12 @@ pro_tools += [
         desc="Commits the selected tracks, opening Pro Tools' Commit dialog first. " + AVID_SRC),
     cmd("pt-batch-rename-clips", "Rename clips", [key("ctrl+shift+r")], tags=["editing"],
         desc="Opens Batch Clip Rename for the selected clips, where Numbering adds 1, 2, 3 to their names. " + AVID_SRC),
+    cmd("pt-select-unused-clips", "Select unused clips", [key("cmd+shift+u")], tags=["editing", "delivery"],
+        desc="Selects the clips in the Clip List that aren't used on any track. Clear (Cmd+Shift+B) then asks whether to "
+             "remove them from the session or delete their files, so nothing goes without you choosing. " + AVID_SRC),
+    cmd("pt-clear-clip-gain", "Clear clip gain", [key("ctrl+shift+b")], tags=["editing", "mixing"], destructive=True,
+        desc="Resets clip gain to 0 dB on the selected clips, removing any clip gain line. Marked destructive, so SonicFlow "
+             "saves first when undo safety is on; Pro Tools' Undo also reverses it. " + AVID_SRC),
 ]
 pro_tools.append(cmd("pt-window-config", "Window layout", [], tags=["mixing", "editing"],
     desc="Recalls a window configuration by number, as typing period, the number and asterisk on the numeric keypad does. "
@@ -318,6 +328,7 @@ ICONS = {
     "Hide floating windows": "macwindow.on.rectangle", "Move to new folder": "folder", "Scroll to track": "arrow.down",
     "Commit track": "square.stack", "Rename clips": "pencil", "Layout 1": "rectangle.3.group", "Layout 2": "rectangle.3.group",
     "Layout 3": "rectangle.3.group", "Layout 4": "rectangle.3.group", "Memory Locations": "flag",
+    "Select unused clips": "checkmark", "Clear clip gain": "xmark.circle",
     "Add locator": "flag", "Marker": "flag", "Add send": "arrow.turn.down.right", "Alt versions": "square.on.square",
     "Arrangement record": "record.circle", "Record": "record.circle", "Record arm selected": "record.circle", "Record enable track": "record.circle",
     "Bounce project": "square.and.arrow.down", "Bounce regions in place": "arrow.down.doc", "Bounce track in place": "arrow.down.doc",
@@ -397,7 +408,7 @@ decks = [
     ("8-pedal", deck("pt-pedal", "Pedal", ["Play or stop", "Quick punch", "Marker"], rows=1, columns=3)),
     ("9-session", deck("pt-session", "Session", ["Hide floating windows", "Move to new folder", "Scroll to track", "Commit track",
                                                   "Layout 1", "Layout 2", "Layout 3", "Layout 4",
-                                                  "Rename clips", "Memory Locations", "Save session", "Mix or Edit window"],
+                                                  "Rename clips", "Select unused clips", "Clear clip gain", "Memory Locations"],
         commands=pro_tools + [{"name": f"Layout {n}", "id": f"pt-window-config#{n}"} for n in range(1, 5)])),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
@@ -810,13 +821,15 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.9.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.10.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.10.0", "date": "2026-12-14", "notes": ["Select unused clips and Clear clip gain, on the Session deck in place of Save session and Mix or Edit window, which are on the Delivery deck.",
+            "Save as next version also checks the name took, and finds the name field in any open dialog or sheet."]},
         {"version": "1.9.0", "date": "2026-12-14", "notes": ["A Session deck: hide floating windows, move to new folder, scroll to track, commit track, rename clips, and window layouts 1 to 4 (Window layout, with presets 1 to 5).",
             "Save as next version: Mix v12 becomes Mix v13, on the Delivery deck."]},
         {"version": "1.8.2", "date": "2026-12-14", "notes": ["Insert EQ3 and Insert Dyn3 compressor look under \"multichannel plugin\" on stereo tracks, where Pro Tools lists stereo plug-ins."]},
@@ -849,10 +862,11 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.4.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.4.1",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.4.0", "date": "2026-12-14", "notes": ["Screenset recalls screenset 1 to 9 with its number key, with presets for 1 to 5 and a Screensets deck.",
+      "changes": [{"version": "1.4.1", "date": "2026-12-14", "notes": ["Save as next version checks the name took, and finds the name field in any open dialog or sheet."]},
+        {"version": "1.4.0", "date": "2026-12-14", "notes": ["Screenset recalls screenset 1 to 9 with its number key, with presets for 1 to 5 and a Screensets deck.",
             "Save as next version: Mix v12 becomes Mix v13."]},
         {"version": "1.3.0", "date": "2026-12-14", "notes": ["A Logic tracking surface for phones: play, record, cycle, click, count-in, marker, undo and save as big keys, and a key that shows the Mixing deck. Setup offers it on a phone you pair."]},
         {"version": "1.2.0", "date": "2026-12-14", "notes": [
@@ -863,10 +877,11 @@ write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name
       [surface("logic-tracking-phone", "Logic tracking (phone)", "Tracking",
                ["Play or stop", "Record", "Cycle on or off", "Click on or off", "Count-in on or off", "Marker", "Undo", "Save project"], logic,
                opens=[("Mixing deck", "logic-mixing", "slider.vertical.3")], app=LOGIC)])
-write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.4.0",
+write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.4.1",
       "author": "SonicFlow", "description": "Arrangement, Session, editing, mixing and export commands for Ableton Live 12, using its default shortcuts.",
       "permissions": [], "tags": ["arrangement", "session", "editing", "export"],
-      "changes": [{"version": "1.4.0", "date": "2026-12-14", "notes": ["Save as next version: Mix v12 becomes Mix v13, through File > Save Live Set As."]},
+      "changes": [{"version": "1.4.1", "date": "2026-12-14", "notes": ["Save as next version checks the name took, and finds the name field in any open dialog or sheet."]},
+        {"version": "1.4.0", "date": "2026-12-14", "notes": ["Save as next version: Mix v12 becomes Mix v13, through File > Save Live Set As."]},
         {"version": "1.3.0", "date": "2026-12-14", "notes": ["A Live arrangement surface for phones: play, record, metronome, loop, locator, Session or Arrangement, undo and save as big keys, and a key that shows the Mix and views deck. Setup offers it on a phone you pair."]},
         {"version": "1.2.1", "date": "2026-12-14", "notes": [
             "The 3 x 4 Arrange deck is now called Essentials, so it isn't mistaken for the 5 x 3 Arrangement deck. It is still what Live shows when it comes forward."]},

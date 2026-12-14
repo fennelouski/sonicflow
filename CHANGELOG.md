@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A target's window can be `@dialog`: whichever dialog or sheet is open, whatever its title. **Save as next version** uses it last, after the Save As: label and Pro Tools' Save window, so it finds Save sheets in Logic and Live too.
+- Pro Tools starter 1.10.0: **Select unused clips** and **Clear clip gain** (marked destructive, so SonicFlow saves first when undo safety is on), on the Session deck. Clearing the selected clips is left to you, since Pro Tools asks whether to remove or delete them. Logic Pro and Ableton Live starters 1.4.1.
 - Fixed: a command whose **Try** step caught a failure, and whose other steps then worked, was marked as passed with errors, and Check my DAW counted it as missing. The step Try caught now shows as skipped, with what went wrong.
 - **Save as next version** checks the name took, by reading the field back, and types it if not. Tested against a stand-in Save window, with and without the field's label.
 - The Stream Deck MK.2 with scissor keys is recognised, as an MK.2. Not yet tried on one.

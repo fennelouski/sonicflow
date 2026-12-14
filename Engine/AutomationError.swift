@@ -34,7 +34,7 @@ public enum AutomationError: Error, LocalizedError, Equatable, Sendable {
     public var userMessage: String {
         switch self {
         case .elementNotFound(let t, let w, let ms):
-            let where_ = (t.window ?? w).map { " in the \($0) window" } ?? ""
+            let where_ = (t.window ?? w).map { $0 == Target.openDialog ? " in an open dialog" : " in the \($0) window" } ?? ""
             return "It was looking for \(t.plainDescription)\(where_) and didn't find it after \(Self.seconds(ms))."
         case .elementStillPresent(let t, let ms):
             return "It waited for \(t.plainDescription) to go away, and it was still there after \(Self.seconds(ms))."

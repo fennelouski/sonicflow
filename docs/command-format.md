@@ -82,6 +82,8 @@ Every step has an `action` and that action's settings (see the action reference)
 
 A target describes a control: `role`, `label`, `identifier`, `window`, `index`, and `path` (child indexes from the window down). They're tried in that order, so a label change falls back to the identifier and then the position.
 
+`window` is a title, with `*` and `?` wildcards, or `@dialog` for whichever dialog, modal window or sheet is open, whatever its title. Save sheets differ between apps, so `{ "role": "textField", "window": "@dialog", "index": 0 }` finds the name field of any of them.
+
 `within` limits the search to the inside of another control whose label matches, such as one Pro Tools track's header. Labels and `within` take `*` and `?` wildcards:
 
 ```json

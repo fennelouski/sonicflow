@@ -3,7 +3,7 @@
   "id": "logic-save-next-version",
   "name": "Save as next version",
   "app": "com.apple.logic10",
-  "version": 3,
+  "version": 4,
   "tags": [
     "delivery"
   ],
@@ -82,68 +82,141 @@
       ],
       "catch": [
         {
-          "action": "wait.element",
-          "target": {
-            "role": "textField",
-            "window": "Save",
-            "index": 0
-          },
-          "timeoutMs": 3000
-        },
-        {
-          "action": "ui.getValue",
-          "target": {
-            "role": "textField",
-            "window": "Save",
-            "index": 0
-          },
-          "saveAs": "name"
-        },
-        {
-          "action": "text.nextNumber",
-          "text": "{{name}}",
-          "saveAs": "name"
-        },
-        {
-          "action": "ui.setValue",
-          "target": {
-            "role": "textField",
-            "window": "Save",
-            "index": 0
-          },
-          "value": "{{name}}"
-        },
-        {
-          "action": "ui.getValue",
-          "target": {
-            "role": "textField",
-            "window": "Save",
-            "index": 0
-          },
-          "saveAs": "typed"
-        },
-        {
-          "action": "flow.if",
-          "condition": {
-            "var": "typed",
-            "notEquals": "{{name}}"
-          },
-          "then": [
+          "action": "flow.try",
+          "steps": [
             {
-              "action": "ui.click",
+              "action": "wait.element",
               "target": {
                 "role": "textField",
                 "window": "Save",
                 "index": 0
-              }
+              },
+              "timeoutMs": 3000
             },
             {
-              "action": "keys.press",
-              "key": "cmd+a"
+              "action": "ui.getValue",
+              "target": {
+                "role": "textField",
+                "window": "Save",
+                "index": 0
+              },
+              "saveAs": "name"
             },
             {
-              "action": "keys.type",
-              "text": "{{name}}"
+              "action": "text.nextNumber",
+              "text": "{{name}}",
+              "saveAs": "name"
+            },
+            {
+              "action": "ui.setValue",
+              "target": {
+                "role": "textField",
+                "window": "Save",
+                "index": 0
+              },
+              "value": "{{name}}"
+            },
+            {
+              "action": "ui.getValue",
+              "target": {
+                "role": "textField",
+                "window": "Save",
+                "index": 0
+              },
+              "saveAs": "typed"
+            },
+            {
+              "action": "flow.if",
+              "condition": {
+                "var": "typed",
+                "notEquals": "{{name}}"
+              },
+              "then": [
+                {
+                  "action": "ui.click",
+                  "target": {
+                    "role": "textField",
+                    "window": "Save",
+                    "index": 0
+                  }
+                },
+                {
+                  "action": "keys.press",
+                  "key": "cmd+a"
+                },
+                {
+                  "action": "keys.type",
+                  "text": "{{name}}"
+                }
+              ]
+            }
+          ],
+          "catch": [
+            {
+              "action": "wait.element",
+              "target": {
+                "role": "textField",
+                "window": "@dialog",
+                "index": 0
+              },
+              "timeoutMs": 3000
+            },
+            {
+              "action": "ui.getValue",
+              "target": {
+                "role": "textField",
+                "window": "@dialog",
+                "index": 0
+              },
+              "saveAs": "name"
+            },
+            {
+              "action": "text.nextNumber",
+              "text": "{{name}}",
+              "saveAs": "name"
+            },
+            {
+              "action": "ui.setValue",
+              "target": {
+                "role": "textField",
+                "window": "@dialog",
+                "index": 0
+              },
+              "value": "{{name}}"
+            },
+            {
+              "action": "ui.getValue",
+              "target": {
+                "role": "textField",
+                "window": "@dialog",
+                "index": 0
+              },
+              "saveAs": "typed"
+            },
+            {
+              "action": "flow.if",
+              "condition": {
+                "var": "typed",
+                "notEquals": "{{name}}"
+              },
+              "then": [
+                {
+                  "action": "ui.click",
+                  "target": {
+                    "role": "textField",
+                    "window": "@dialog",
+                    "index": 0
+                  }
+                },
+                {
+                  "action": "keys.press",
+                  "key": "cmd+a"
+                },
+                {
+                  "action": "keys.type",
+                  "text": "{{name}}"
+                }
+              ]
             }
           ]
         }
@@ -158,5 +231,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Saves the project under the next version's name, through File > Save As. Reads the name the Save window suggests and adds one to its last number: Mix v12 becomes Mix v13, and a name with no number gets 2. It looks for the field labelled Save As:, then the first text field of a window titled Save. If neither is found, edit step 2 to match."
+  "description": "Saves the project under the next version's name, through File > Save As. Reads the name the Save window suggests and adds one to its last number: Mix v12 becomes Mix v13, and a name with no number gets 2. It looks for the field labelled Save As:, then the first text field of a window titled Save, then the first text field of whatever dialog or sheet is open. If none is found, edit step 2 to match."
 }

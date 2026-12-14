@@ -263,7 +263,9 @@ public struct Target: Hashable, Sendable, Codable {
     /// Child indexes from the window down to the control.
     public var path: [Int]?
     /// Window title to search in. Defaults to the focused window, then all windows.
+    /// `@dialog` means whichever dialog, modal window or sheet is open, whatever its title.
     public var window: String?
+    public static let openDialog = "@dialog"
     /// Which match to use when several controls fit. Zero based.
     public var index: Int?
     /// Only look inside a control whose label matches this, such as one track's header: `Vocal - * Track`.

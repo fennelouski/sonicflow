@@ -183,6 +183,7 @@ public enum AXFinder {
     /// Windows to search, most likely first: matching title, then focused, then the rest.
     public static func windows(of app: AXNode, title: String?) -> [AXNode] {
         let all = app.windows
+        if title == Target.openDialog { return openDialog(in: app).map { [$0] } ?? [] }
         if let title {
             return all.filter { w in
                 guard let t = w.title else { return false }
