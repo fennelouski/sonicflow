@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Setup pairs a phone in place, then offers to show your DAW's main deck on the Stream Deck or phone you connected. The Help screen has a Get started checklist that ticks itself as you go.
+- Fixed: the app never learned which phones were connected, so Troubleshooting said none were.
 - SonicFlow is free for everyone, forever, with no paid tiers: the website and README say so plainly.
 - Troubleshooting: while the phone server is on and no phone has connected, a **Local Network** button opens that privacy setting, which macOS doesn't let apps read. The Elgato notice has a **Login Items** button, to stop Elgato's app opening at login.
 - `sonicflow-cli lint` flags commands in a pack that press the same key in the same app, unless each says which view or mode it's for.

@@ -99,6 +99,7 @@ struct HelpScreen: View {
 
     var home: some View {
         VStack(alignment: .leading, spacing: 20) {
+            GetStartedCard()
             Card {
                 HStack { SectionTitle("Describe what you want to automate"); Tag("Later version") }
                 Muted("The assistant builds a command from plain language, or finishes a script you started. It runs on this Mac.", size: 13)
@@ -213,3 +214,50 @@ struct ArticleView: View {
         }
     }
 }
+
+/// Six first steps that tick themselves as you do them. Hidden once they're all done, or when you hide it.
+struct GetStartedCard: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+
+    var body: some View {
+        let items = GetStarted.items(model.getStartedFacts)
+        let done = items.filter(\.done).count
+        if !model.prefs.getStartedHidden && done < items.count {
+            Card {
+                HStack {
+                    SectionTitle("Get started")
+                    Tag("\(done) of \(items.count) done", done > 0 ? .ok : .plain)
+                    Spacer()
+                    Button("Hide") { model.prefs.getStartedHidden = true }.buttonStyle(.pbSmall)
+                }
+                ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                    Row(divider: i > 0) {
+                        Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(item.done ? p.ok : p.muted)
+                            .accessibilityLabel(item.done ? "Done" : "Not done")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title).font(p.ui(14, .semibold)).foregroundStyle(item.done ? p.muted : p.text)
+                            Muted(item.detail, size: 13)
+                        }
+                        Spacer()
+                        if !item.done, let screen = screen(for: item.id) {
+                            Button("Open") { model.screen = screen }.buttonStyle(.pbSmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func screen(for id: String) -> Screen? {
+        switch id {
+        case "run", "command": return .library
+        case "device": return .connections
+        case "shortcut": return .triggers
+        case "surface": return .surfaces
+        default: return nil
+        }
+    }
+}
+

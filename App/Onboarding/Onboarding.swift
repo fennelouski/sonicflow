@@ -267,8 +267,11 @@ struct SetupStep: View {
                 }
                 Row {
                     Text("Phone or tablet").font(p.ui(14, .semibold)); Spacer()
-                    Button("Pair one") { model.startPairing(); model.screen = .connections }.buttonStyle(.pb)
+                    if let phone = model.connectedSurfaces.first { Tag(phone.name, .ok) }
+                    else if model.pairingCode == nil { Button("Pair one") { model.startPairing() }.buttonStyle(.pb) }
                 }
+                // Pair here, without leaving setup: the phone joins while you finish.
+                PairingCard()
             }
             HStack {
                 Button("Back", action: back).buttonStyle(.pb)
@@ -362,6 +365,7 @@ struct TourStep: View {
                 }.buttonStyle(.pb).disabled(model.library.command(firstCommand) == nil)
                 Spacer()
             }
+            ShowSetupDeckCard()
             MakeFirstCommandCard()
             HStack {
                 Spacer()
@@ -530,6 +534,35 @@ struct DAWCheckCard: View {
             }
             summary = SetupCheck.summarize(runs)
             checking = false
+            model.prefs.checkedDAW = true
         }
     }
 }
+
+/// Ends setup with your DAW's deck on the Stream Deck or phone you just connected.
+struct ShowSetupDeckCard: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var result: String?
+
+    var body: some View {
+        if let deck = model.setupDeck {
+            let devices = model.streamDecks.map { model.name(of: $0) } + model.connectedSurfaces.map(\.name)
+            Card {
+                SectionTitle("Put \(deck.name) on your device")
+                if devices.isEmpty {
+                    Muted("Connect a Stream Deck or pair a phone (the step before this one, or Connections), then show \(deck.name) on it here.", size: 13)
+                } else {
+                    Muted("Shows the \(deck.name) deck (\(deck.columns) × \(deck.rows)) on \(ListFormatter.localizedString(byJoining: devices)) now. Decks still follow the app in front.", size: 13)
+                }
+                HStack {
+                    Button("Show \(deck.name)") {
+                        do { result = try model.showDeck(deck.id, on: nil) } catch { result = "\(error)" }
+                    }.buttonStyle(.pb).disabled(devices.isEmpty)
+                    if let result { Muted(result, size: 13) }
+                }
+            }
+        }
+    }
+}
+

@@ -14,6 +14,10 @@ When a personal command has the same ID as a team command, yours wins on your Ma
 
 Every file is plain JSON (or JavaScript for scripts), so you can read, diff and keep it in version control. See the command format.
 
+## Getting started
+
+Setup pairs a phone without leaving it: **Pair one** shows the QR code right there, and the phone's name appears once it joins. Its last screen offers to **Show** your DAW's main deck on the Stream Deck or phone you connected, picking one the Stream Deck's size if there is one. Afterwards, **Get started** on the Help screen lists six first steps (run a command, check your DAW, connect a device, make a command, give it a shortcut, design a surface) and ticks each as you do it. **Hide** puts it away.
+
 ## Making a macro
 
 Setup's last screen makes one with you: pick an app (Finder, or your DAW if a starter pack covers it) and a menu item that opens a window or folder, and **Save and run** saves a two-step macro (bring the app forward, choose the item) to your library and runs it. **Put it on a deck** then puts it on a free key of the app's deck (or a My commands deck) and shows that deck on your Stream Deck and phones, so you can press it there. Open it in the Library to add steps.

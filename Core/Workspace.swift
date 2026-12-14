@@ -224,6 +224,9 @@ public final class Workspace: @unchecked Sendable {
 
     /// Hands the current list of one kind of device to device triggers. The first list of each kind is taken as
     /// what was already there.
+    /// Called when a phone or tablet connects or disconnects, so the app can show who's connected.
+    public var onPhonesChanged: (@Sendable () -> Void)?
+
     public func devicesChanged(_ kind: SystemEventInput.Device, names: [String]) {
         for e in deviceChanges.update(kind, names: names) { router.handle(e) }
     }
@@ -241,7 +244,7 @@ public final class Workspace: @unchecked Sendable {
         server.backend = self
         server.allowNonLocalPeers = allowNonLocal
         devicesChanged(.phone, names: [])
-        server.onConnectedDevicesChanged = { [weak self] names in self?.devicesChanged(.phone, names: names) }
+        server.onConnectedDevicesChanged = { [weak self] names in self?.devicesChanged(.phone, names: names); self?.onPhonesChanged?() }
         let listener = SocketListener(port: port) { stream in server.handle(stream) }
         try listener.start(bindAddress: bindAddress)
         self.server = server
@@ -269,7 +272,7 @@ public final class Workspace: @unchecked Sendable {
         let server = SurfaceServer(pairing: pairing, webRoot: webRoot)
         server.backend = self
         devicesChanged(.phone, names: [])
-        server.onConnectedDevicesChanged = { [weak self] names in self?.devicesChanged(.phone, names: names) }
+        server.onConnectedDevicesChanged = { [weak self] names in self?.devicesChanged(.phone, names: names); self?.onPhonesChanged?() }
         let l = TLSListener(identity: identity) { stream in server.handle(stream) }
         try l.start(port: port)
         self.server = server

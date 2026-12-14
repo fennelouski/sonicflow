@@ -204,24 +204,7 @@ struct PhonesSection: View {
                 Button("Pair") { model.startPairing() }.buttonStyle(.pbPrimary)
             }.padding(.bottom, 8)
             if let err = model.serverError { Row { Text(err).font(p.ui(13)).foregroundStyle(p.error) } }
-            if let code = model.pairingCode, let url = model.pairingURL {
-                Card(highlight: p.accent) {
-                    HStack(alignment: .top, spacing: 20) {
-                        QRCode(text: url).frame(width: 150, height: 150)
-                        VStack(alignment: .leading, spacing: 8) {
-                            MonoLabel("Pairing code")
-                            Text(code).font(p.mono(30, .semibold)).foregroundStyle(p.text).textSelection(.enabled)
-                            Muted("Scan the code with the phone's camera, or open this address in Safari or Chrome on the same Wi-Fi and enter the code.", size: 13)
-                            Text(model.surfaceURL ?? "").font(p.mono(13)).foregroundStyle(p.accent).textSelection(.enabled)
-                            if let fp = model.workspace.certificateFingerprint {
-                                Muted("The browser will warn about this Mac's own certificate. Check it matches: \(fp.prefix(23))…", size: 12)
-                            }
-                            Muted("The code works for 10 minutes.", size: 12)
-                            Button("Done") { model.pairingCode = nil; model.workspace.pairing.cancelPairing() }.buttonStyle(.pbSmall)
-                        }
-                    }
-                }.padding(.bottom, 8)
-            }
+            PairingCard()
             let devices = model.workspace.pairing.devices
             if devices.isEmpty && model.pairingCode == nil {
                 Row { Muted("No phones or tablets paired. Pair one to run commands and see your decks from anywhere in the room.") }
@@ -341,5 +324,33 @@ struct StreamDeckRow: View {
         if let deck { parts.append("Showing the \(deck.name) deck") } else { parts.append("No deck fits this size yet") }
         if device.model.dials > 0 { parts.append("\(device.model.dials) knobs") }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// The code and QR code a phone pairs with, while pairing is on. Used in Connections and in setup.
+struct PairingCard: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+
+    var body: some View {
+        if let code = model.pairingCode, let url = model.pairingURL {
+            Card(highlight: p.accent) {
+                HStack(alignment: .top, spacing: 20) {
+                    QRCode(text: url).frame(width: 150, height: 150)
+                    VStack(alignment: .leading, spacing: 8) {
+                        MonoLabel("Pairing code")
+                        Text(code).font(p.mono(30, .semibold)).foregroundStyle(p.text).textSelection(.enabled)
+                        Muted("Scan the code with the phone's camera, or open this address in Safari or Chrome on the same Wi-Fi and enter the code.", size: 13)
+                        Text(model.surfaceURL ?? "").font(p.mono(13)).foregroundStyle(p.accent).textSelection(.enabled)
+                        if let fp = model.workspace.certificateFingerprint {
+                            Muted("The browser will warn about this Mac's own certificate. Check it matches: \(fp.prefix(23))…", size: 12)
+                        }
+                        Muted("The code works for 10 minutes.", size: 12)
+                        Button("Done") { model.pairingCode = nil; model.workspace.pairing.cancelPairing() }.buttonStyle(.pbSmall)
+                    }
+                }
+            }
+            .padding(.bottom, 8)
+        }
     }
 }

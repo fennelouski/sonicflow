@@ -51,6 +51,10 @@ struct Preferences: Codable, Equatable {
     var streamDeckNames: [String: String] = [:]
     var streamDeckBrightness: [String: Int] = [:]
     var streamDeckDecks: [String: String] = [:]
+    /// Check my DAW has run once: ticks Get started.
+    var checkedDAW = false
+    /// Get started is hidden on the Help screen.
+    var getStartedHidden = false
 
     static let key = "preferences.v1"
     /// Saved values laid over the defaults, so adding a setting never resets the others.
@@ -158,6 +162,9 @@ final class AppModel {
         workspace.onEngineEvent = { [weak self] event in
             Task { @MainActor in self?.handle(event) }
         }
+        workspace.onPhonesChanged = { [weak self] in
+            Task { @MainActor in guard let self else { return }; self.connectedSurfaces = self.workspace.server?.connectedDevices ?? [] }
+        }
         workspace.router.context = { Frontmost.context() }
         runs = workspace.runLog.recent(limit: 200)
         installStarterPacksIfNeeded()
@@ -219,6 +226,23 @@ final class AppModel {
         windowTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.frontmostChanged(nil, windowOnly: true); self?.checkAttention() }
         }
+    }
+
+    /// What Get started on the Help screen ticks off.
+    var getStartedFacts: GetStarted.Facts {
+        GetStarted.Facts(ranCommand: !runs.isEmpty, checkedDAW: prefs.checkedDAW,
+                         madeCommand: library.commands.values.contains { $0.layer == .personal && !$0.value.id.hasPrefix("util-") },
+                         hasShortcut: !library.triggers.isEmpty,
+                         hasDevice: !streamDecks.isEmpty || !workspace.pairing.devices.isEmpty,
+                         madeSurface: library.surfaces.values.contains { $0.layer == .personal })
+    }
+
+    /// The deck setup offers to show on a new Stream Deck or phone: the first chosen DAW's main deck.
+    var setupDeck: Deck? {
+        let decks = library.decks.values.map(\.value)
+        let size = streamDecks.first.map { (rows: $0.model.rows, columns: $0.model.columns) }
+        for daw in prefs.daws { if let id = AppNames.bundleID(forName: daw), let d = GetStarted.deck(forApp: id, in: decks, fitting: size) { return d } }
+        return nil
     }
 
     /// Why the menu bar icon shows a warning, or nil when nothing needs attention. Checked once a second.
@@ -473,6 +497,7 @@ final class AppModel {
         workspace.stopSurfaceServer()
         surfaceURL = nil
         pairingCode = nil
+        connectedSurfaces = []
     }
 
     func startPairing() {
