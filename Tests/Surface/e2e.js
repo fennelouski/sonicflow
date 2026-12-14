@@ -45,6 +45,7 @@ fs.mkdirSync(path.join(lib, 'personal/surfaces'), { recursive: true });
 const cmd = (id, name, steps) => fs.writeFileSync(path.join(lib, `personal/commands/${id}.json`), JSON.stringify({ schemaVersion: 1, id, name, steps }));
 cmd('e2e-level', 'Set level', [{ action: 'state.set', key: 'e2e.level', value: '{{surfaceValue127}}' }, { action: 'state.set', key: 'e2e.faded', value: 'yes' }]);
 cmd('e2e-jog', 'Jog', [{ action: 'state.set', key: 'e2e.jog', value: '{{surfaceDelta127}}' }]);
+cmd('e2e-jog-done', 'Jog done', [{ action: 'state.set', key: 'e2e.jogdone', value: '{{surfaceDelta127}}' }]);
 cmd('e2e-xy', 'Filter', [{ action: 'state.set', key: 'e2e.xy', value: '{{surfaceX127}}/{{surfaceY127}}' }]);
 cmd('e2e-arm', 'Arm', [{ action: 'state.set', key: 'e2e.armed', value: 'yes' }]);
 cmd('e2e-booth', 'Open the booth', [{ action: 'deck.show', deck: 'Vocal booth' }]);
@@ -58,8 +59,8 @@ fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify(
       stateRules: [{ key: 'e2e.armed', equals: 'yes', color: '#B3261E', label: 'Armed' }] },
     { id: 'seen', kind: 'button', x: 256, y: 104, width: 104, height: 120, label: 'Not moved', commandID: 'util-hello',
       stateRules: [{ key: 'e2e.faded', equals: 'yes', label: 'Fader ran' }] },
-    { id: 'jog', kind: 'fader', x: 16, y: 408, width: 360, height: 64, label: 'Jog', commandID: 'e2e-jog', relative: true },
-    { id: 'jogged', kind: 'label', x: 16, y: 480, width: 280, height: 40, label: 'Last jog {{e2e.jog ?? none}} · xy {{e2e.xy ?? none}}' },
+    { id: 'jog', kind: 'fader', x: 16, y: 408, width: 360, height: 64, label: 'Jog', commandID: 'e2e-jog', relative: true, releaseCommandID: 'e2e-jog-done' },
+    { id: 'jogged', kind: 'label', x: 16, y: 480, width: 280, height: 40, label: 'Last jog {{e2e.jog ?? none}} · drag {{e2e.jogdone ?? none}} · xy {{e2e.xy ?? none}}' },
     { id: 'filter', kind: 'xyPad', x: 16, y: 560, width: 240, height: 152, label: 'Filter', commandID: 'e2e-xy' },
     { id: 'logo', kind: 'image', x: 304, y: 480, width: 72, height: 72, label: 'Studio logo', icon: 'personal/icons/logo.png' },
   ] }));
@@ -211,6 +212,9 @@ function serve() {
     await page.waitForSelector('main.layout .li:has-text("Last jog")');
     await page.mouse.up();
     await page.waitForFunction(() => /Last jog [1-9]/.test(document.querySelector('main.layout').textContent));
+    // Letting go runs the release command once, with how far the whole drag went: a quarter of the box, which is a
+    // little more of the thumb's travel, so about 40 steps.
+    await page.waitForFunction(() => /drag ([3-4]\d)\b/.test(document.querySelector('main.layout').textContent));
     assert.strictEqual(await page.getAttribute(`main.layout ${jog}`, 'aria-valuenow'), '50', 'it springs back');
     // An XY pad: drag the point to the top right; the command gets both values and the Mac keeps the point.
     const pad = await steadyBox(page, 'main.layout .xy .pad');

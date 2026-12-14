@@ -169,6 +169,51 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(snap.surfaces?.first?.items.first { $0.id == "f" }?.value, 0.5, "every phone sees the fader where it was left")
     }
 
+    func testFaderValueKeyAndReleaseCommand() async throws {
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        _ = try w.library.save(Command(id: "level", name: "Level", steps: [Step(action: "state.set", ["key": "moving", "value": "{{surfaceValue127}}"])]))
+        _ = try w.library.save(Command(id: "write", name: "Write", steps: [Step(action: "state.set", ["key": "written", "value": "{{surfaceValue127}}"])]))
+        _ = try w.library.save(Command(id: "jogged", name: "Jogged", steps: [Step(action: "state.set", ["key": "total", "value": "{{surfaceDelta127}}"])]))
+        var s = Surface(id: "s", name: "Mix")
+        s.items = [
+            SurfaceItem(id: "f", kind: .fader, x: 16, y: 40, width: 72, height: 256, label: "Vox", commandID: "level",
+                        releaseCommandID: "write", valueKey: "mix.vox"),
+            SurfaceItem(id: "j", kind: .fader, x: 100, y: 40, width: 200, height: 64, label: "Jog", commandID: "level",
+                        relative: true, releaseCommandID: "jogged"),
+        ]
+        _ = try w.library.save(s)
+        w.reload()
+        XCTAssertTrue(s.problems(commandExists: { ["level", "write", "jogged"].contains($0) }).isEmpty)
+
+        // A script that sets the value key moves the fader on every phone; out-of-range values are clamped.
+        w.engine.setState("mix.vox", .number(0.25))
+        var f = try XCTUnwrap(w.snapshot().surfaces?.first?.items.first { $0.id == "f" })
+        XCTAssertEqual(f.value, 0.25)
+        XCTAssertEqual(f.release, true)
+        w.engine.setState("mix.vox", .number(4))
+        f = try XCTUnwrap(w.snapshot().surfaces?.first?.items.first { $0.id == "f" })
+        XCTAssertEqual(f.value, 1)
+
+        // A move writes the value key, not surface.s.f; letting go runs the release command with the final value.
+        let phone = PairedDevice(id: "p", name: "iPhone", tokenHash: "", pairedAt: Date())
+        w.moveFader(surfaceID: "s", itemID: "f", value: 0.5, device: phone)
+        XCTAssertEqual(w.engine.state["mix.vox"]?.doubleValue, 0.5)
+        XCTAssertNil(w.engine.state["surface.s.f"])
+        w.releaseFader(surfaceID: "s", itemID: "f", total: nil, device: phone)
+        w.releaseFader(surfaceID: "s", itemID: "j", total: -0.5, device: phone)
+        for _ in 0..<100 where w.engine.state["written"] == nil || w.engine.state["total"] == nil { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertEqual(w.engine.state["written"]?.doubleValue, 64)
+        XCTAssertEqual(w.engine.state["total"]?.doubleValue, -63, "a relative fader's release gets how far the whole drag went")
+
+        // Lint flags a release command that isn't there and a value key with spaces.
+        var bad = s
+        bad.items[0].releaseCommandID = "gone"
+        bad.items[0].valueKey = "mix vox"
+        let problems = bad.problems(commandExists: { $0 != "gone" })
+        XCTAssertTrue(problems.contains("\"Vox\" runs gone when let go, which isn't in the library."), "\(problems)")
+        XCTAssertTrue(problems.contains { $0.contains("isn't a usable state key") }, "\(problems)")
+    }
+
     func testUpdatePreviewShowsWhatChanges() async throws {
         let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
         let w = try Workspace(root: tempDir(), host: NullHost())

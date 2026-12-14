@@ -365,10 +365,11 @@ extension Workspace: SurfaceBackend {
                 view.failed = failed ? true : nil
                 view.opens = it.opens.flatMap { $0.isEmpty ? nil : $0 }
             case .fader:
-                view.value = it.relative == true ? 0.5 : state[SurfaceItem.faderStateKey(surfaceID: surface.id, itemID: it.id)]?.doubleValue ?? 0
+                view.value = it.relative == true ? 0.5 : min(1, max(0, state[it.valueStateKey(surfaceID: surface.id)]?.doubleValue ?? 0))
                 view.format = it.valueFormat?.rawValue
                 view.relative = it.relative
                 view.touch = it.relative == true ? nil : it.touch?.rawValue
+                view.release = (it.releaseCommandID ?? "").isEmpty ? nil : true
             case .label:
                 // Labels can follow state too: a rule's look, and {{key}} in the text.
                 let shown = it.asDeckButton.resolvedIgnoringFailure(with: state)
@@ -438,7 +439,7 @@ extension Workspace: SurfaceBackend {
         lock.lock(); let item = library.surfaces[surfaceID]?.value.item(itemID); lock.unlock()
         guard let item, item.kind == .fader, item.relative != true, value.isFinite else { return }
         let v = min(1, max(0, value))
-        engine.setState(SurfaceItem.faderStateKey(surfaceID: surfaceID, itemID: itemID), .number((v * 1000).rounded() / 1000))
+        engine.setState(item.valueStateKey(surfaceID: surfaceID), .number((v * 1000).rounded() / 1000))
         guard let id = item.commandID else { return }
         let key = surfaceID + "/" + itemID
         let trigger = "Surface: \(device.name)"
@@ -450,6 +451,26 @@ extension Workspace: SurfaceBackend {
                 guard let self, let latest = self.faderGate.flush(key) else { return }
                 self.run(commandID: id, trigger: trigger, inputs: SurfaceItem.faderInputs(latest))
             }
+        }
+    }
+
+    /// The finger lifted off a fader. Runs its release command, once the last move has had its run: with the
+    /// position the Mac now holds, or for a relative fader with how far the whole drag moved (`total`).
+    public func releaseFader(surfaceID: String, itemID: String, total: Double?, device: PairedDevice) {
+        lock.lock(); let item = library.surfaces[surfaceID]?.value.item(itemID); lock.unlock()
+        guard let item, item.kind == .fader, let id = item.releaseCommandID, !id.isEmpty else { return }
+        let trigger = "Surface: \(device.name)"
+        // Wait out the gate window, so the release runs after the last move's run.
+        DispatchQueue.global().asyncAfter(deadline: .now() + faderGate.window + 0.02) { [weak self] in
+            guard let self else { return }
+            let inputs: [String: JSONValue]
+            if item.relative == true {
+                var carry = 0.0
+                inputs = SurfaceItem.relativeInputs((total ?? 0).isFinite ? total ?? 0 : 0, carry: &carry)
+            } else {
+                inputs = SurfaceItem.faderInputs(min(1, max(0, self.engine.state[item.valueStateKey(surfaceID: surfaceID)]?.doubleValue ?? 0)))
+            }
+            self.run(commandID: id, trigger: trigger, inputs: inputs)
         }
     }
 

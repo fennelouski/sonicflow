@@ -96,6 +96,12 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
     /// Faders only: what a touch does. Jump, when left out, moves the fader to the finger; drag leaves it
     /// where it is and moves it by as much as the finger moves, so touching it never makes the level jump.
     public var touch: Touch?
+    /// Faders only: a command to run once when the finger lifts, with the final `{{surfaceValue}}`, or for a
+    /// relative fader `{{surfaceDelta}}`, how far the whole drag moved. For a write-once step after a move.
+    public var releaseCommandID: String?
+    /// Faders only: the state key that holds the fader's position, in place of `surface.<surface>.<item>`.
+    /// A script or another command that sets it moves the fader on every phone.
+    public var valueKey: String?
 
     public enum Touch: String, Codable, CaseIterable, Sendable {
         case jump, drag
@@ -134,11 +140,13 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
 
     public init(id: String = IDGenerator.make(), kind: Kind, x: Int = 0, y: Int = 0, width: Int? = nil, height: Int? = nil,
                 label: String = "", commandID: String? = nil, icon: String? = nil, color: String? = nil, textColor: String? = nil,
-                stateRules: [StateRule]? = nil, opens: String? = nil, valueFormat: ValueFormat? = nil, relative: Bool? = nil, touch: Touch? = nil) {
+                stateRules: [StateRule]? = nil, opens: String? = nil, valueFormat: ValueFormat? = nil, relative: Bool? = nil, touch: Touch? = nil,
+                releaseCommandID: String? = nil, valueKey: String? = nil) {
         self.id = id; self.kind = kind; self.x = x; self.y = y
         self.width = width ?? kind.defaultSize.width; self.height = height ?? kind.defaultSize.height
         self.label = label; self.commandID = commandID; self.icon = icon; self.color = color; self.textColor = textColor; self.stateRules = stateRules
         self.opens = opens; self.valueFormat = valueFormat; self.relative = relative; self.touch = touch
+        self.releaseCommandID = releaseCommandID; self.valueKey = valueKey
     }
 
     public var maxX: Int { x + width }
@@ -183,6 +191,12 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// The state key that remembers a fader's position, so every phone shows the same value.
     public static func faderStateKey(surfaceID: String, itemID: String) -> String { "surface.\(surfaceID).\(itemID)" }
+
+    /// The state key that holds this fader's position: its own `valueKey`, or `surface.<surface>.<item>`.
+    public func valueStateKey(surfaceID: String) -> String {
+        if let k = valueKey?.trimmingCharacters(in: .whitespaces), !k.isEmpty { return k }
+        return Self.faderStateKey(surfaceID: surfaceID, itemID: id)
+    }
 
     /// What a relative fader hands its command: how far it moved since the last run, from -1 (the whole travel
     /// down or left) to 1, and the same in whole steps of 1/127. `carry` keeps the part of a step left over, so
@@ -353,6 +367,12 @@ extension Surface {
                     out.append("\(name) doesn't run a command yet.")
                 }
                 if min(it.width, it.height) < 44 { out.append("\(name) is smaller than 44 points, which is hard to hit with a finger.") }
+            }
+            if it.kind == .fader, let c = it.releaseCommandID, !c.isEmpty, !commandExists(String(c.split(separator: "#").first ?? "")) {
+                out.append("\(name) runs \(c) when let go, which isn't in the library.")
+            }
+            if it.kind == .fader, let k = it.valueKey, !k.isEmpty, k.contains(where: { $0.isWhitespace || $0 == "{" || $0 == "}" }) {
+                out.append("\(name) keeps its value in \"\(k)\", which isn't a usable state key: use letters, digits and dots, such as mix.vocal.")
             }
         }
         let solid = items.filter { $0.kind != .group && $0.kind != .image }

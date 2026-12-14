@@ -449,7 +449,7 @@ struct SurfaceItemPreview: View {
                 .background(l.color.map { Color(hex: $0) } ?? .clear, in: outline)
                 .overlay(outline.strokeBorder(selected ? p.accent : .clear, lineWidth: 2))
         case .fader:
-            let value = item.relative == true ? 0.5 : state[SurfaceItem.faderStateKey(surfaceID: surfaceID, itemID: item.id)]?.doubleValue ?? 0.7
+            let value = item.relative == true ? 0.5 : min(1, max(0, state[item.valueStateKey(surfaceID: surfaceID)]?.doubleValue ?? 0.7))
             VStack(spacing: 4) {
                 Text(item.label.isEmpty ? "Fader" : item.label).font(p.ui(11, .semibold)).foregroundStyle(p.text).lineLimit(1)
                 GeometryReader { g in
@@ -526,6 +526,16 @@ struct SurfaceItemInspector: View {
                         } else {
                             Muted("The command gets {{surfaceValue}}, from 0 to 1, and {{surfaceValue127}}, from 0 to 127. While the fader moves it runs about 15 times a second, and the last position always runs.", size: 12)
                         }
+                    }
+                    if it.wrappedValue.kind == .fader {
+                        FieldLabel("When let go, runs")
+                        CommandPicker(commandID: it.releaseCommandID)
+                        Muted(it.wrappedValue.relative == true ? "Optional. Runs once when your finger lifts, with {{surfaceDelta}} and {{surfaceDelta127}} for how far the whole drag moved." : "Optional. Runs once when your finger lifts, after the last move, with the final {{surfaceValue}} and {{surfaceValue127}}.", size: 12)
+                    }
+                    if it.wrappedValue.kind == .fader && it.wrappedValue.relative != true {
+                        FieldLabel("Value key")
+                        PBTextField("surface.\(surface.id).\(it.wrappedValue.id)", text: Binding(get: { it.wrappedValue.valueKey ?? "" }, set: { it.wrappedValue.valueKey = $0.isEmpty ? nil : $0 }), mono: true)
+                        Muted("Optional. The state key that holds the fader's position, from 0 to 1. A script or command that sets it, such as state.set mix.vocal 0.75, moves the fader on every phone.", size: 12)
                     }
                     if it.wrappedValue.kind == .xyPad {
                         Muted("The command gets {{surfaceX}} and {{surfaceY}}, from 0 to 1 (Y is 0 at the bottom), and {{surfaceX127}} and {{surfaceY127}}, from 0 to 127. It runs about 15 times a second while the point moves, and the last point always runs.", size: 12)

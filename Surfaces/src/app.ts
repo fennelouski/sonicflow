@@ -23,6 +23,7 @@ interface LayoutItem {
   /** Faders that spring back to the middle and send how far they moved. */
   relative?: boolean;
   touch?: 'jump' | 'drag';
+  release?: boolean;
   /** XY pads: the point's height, 0 at the bottom. `value` is across. */
   valueY?: number;
 }
@@ -548,6 +549,12 @@ function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>
     if (!state.dragging) return;
     state.dragging = false;
     grab = null;
+    // A fader with a release command says when the finger lifts; a relative one says how far the drag went.
+    if (it.release) {
+      const msg: Record<string, unknown> = { type: 'faderRelease', surfaceID: v.id, itemID: it.id };
+      if (relative && lastX !== null) msg.total = Math.round((lastX - dragStart) * 1000) / 1000;
+      send(msg);
+    }
     // Spring back to the middle, ready for the next move.
     if (relative) { lastX = null; dragStart = 0.5; show(0.5); }
     const held = state.heldSnapshot; state.heldSnapshot = null;
