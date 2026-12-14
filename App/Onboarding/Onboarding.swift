@@ -530,7 +530,7 @@ struct DAWCheckCard: View {
         let version = model.host.appVersion(app)
         note = "\(name)\(version.map { " " + $0 } ?? "") is open."
         settingNotes = SetupCheck.settingNotes(app: app, spansDisplays: UserDefaults(suiteName: "com.apple.spaces")?.object(forKey: "spans-displays") as? Bool,
-                                               displays: NSScreen.screens.count)
+                                               displays: NSScreen.screens.count, version: version)
         if AXIsProcessTrusted() {
             let bar = AXNode.app(pid: running.processIdentifier).node(kAXMenuBarAttribute)
             english = SetupCheck.menusLookEnglish(app: app, titles: bar?.children.compactMap(\.title) ?? [])

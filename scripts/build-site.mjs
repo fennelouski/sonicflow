@@ -33,7 +33,8 @@ ${d ? `<meta property="og:description" content="${d}">\n` : ''}<meta property="o
 }
 
 export const docs = [
-  ['user-guide', 'User guide'], ['known-issues', 'Requirements and known issues'], ['compatibility', 'Compatibility'], ['migration', 'Migration guide'], ['command-format', 'Command format'],
+  ['user-guide', 'User guide'], ['getting-started-pro-tools', 'Getting started with Pro Tools'], ['getting-started-logic', 'Getting started with Logic Pro'], ['getting-started-live', 'Getting started with Ableton Live'],
+  ['known-issues', 'Requirements and known issues'], ['compatibility', 'Compatibility'], ['migration', 'Migration guide'], ['command-format', 'Command format'],
   ['script-api', 'Script API'], ['soundflow-scripts', 'SoundFlow scripts'], ['actions', 'Action reference'], ['packs', 'Making packs'],
   ['themes', 'Themes and brand kits'], ['shortcuts', 'Keyboard shortcuts'], ['building', 'Building from source'],
 ];

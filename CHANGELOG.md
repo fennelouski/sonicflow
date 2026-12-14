@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Getting-started pages for Pro Tools, Logic Pro and Ableton Live: the settings each starter pack expects, the first ten minutes, five commands to try and what isn't checked yet. The FAQ and user guide link them.
+- Check my DAW's Logic notes follow the Logic version: Logic 12 has every feature on, Logic 11 needs Enable Complete Features, and older versions need Show Advanced Tools. The key commands note names Key Commands > Edit Assignments (Option-K).
 - Menu paths find an item whose title differs only in hyphens or spaces, after looking for an exact match, so `plugin` finds `plug-in`. Pro Tools respelled its plug-in menus in 2024.10.
 - Pro Tools starter 1.8.2: Insert EQ3 and Insert Dyn3 compressor look under "multichannel plugin" on stereo tracks.
 - **Run from here** (right-click a step) starts a macro at that step and shows the ones above it as skipped. `sonicflow-cli run <command> --from N` does the same.

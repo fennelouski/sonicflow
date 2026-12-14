@@ -1,0 +1,33 @@
+# Getting started with Ableton Live
+
+SonicFlow drives Live from outside, through its menus and shortcuts. It doesn't add a control surface to Live's MIDI settings. The Ableton Live starter pack has commands for the Arrangement, Session and mixer, and 4 decks. None of it has been run against a real Live yet, so tell us what doesn't work.
+
+## Before you start
+
+- **Menus in English.** Commands find menu items by their English names.
+- **Default shortcuts.** Most Live commands press Live's default shortcuts. If you changed one, change the step to match.
+- **Use Tab to Move Focus off** (Navigate menu; some versions say Use Tab Key to Move Focus), so Session or Arrangement can switch views with Tab.
+- **Computer MIDI Keyboard off** (M) for the letter-key commands, such as Arm track (C) and Solo track (S): while it's on, letters play notes and Z, X, C and V change its octave and velocity.
+
+## Your first ten minutes
+
+1. Open SonicFlow. Setup asks for Accessibility, which lets it choose menu items in Live.
+2. Open a Set in Live, then choose **Check my DAW**. Live's commands mostly press keys, so most are listed as not checked: try a few from the deck instead.
+3. Make your first command from a menu item, and give it a shortcut if you like.
+4. Put the **Arrangement** deck on your Stream Deck, or **Essentials** on a smaller one.
+
+## Five commands to try
+
+- **Play or stop** and **Arrangement record** from a key.
+- **Add locator** chooses Create > Add Locator, so Check my DAW can check it.
+- **Session or Arrangement** switches views.
+- **Collect all and save** chooses File > Collect All and Save.
+- **Track on or off** turns track 1 to 8 on or off with Live's F1 to F8 keys.
+
+## What isn't checked yet
+
+- Nothing in the pack has been run against a real Live.
+- Live 12.4 renamed some views and settings pages; commands that name them may need updating.
+- Commands press keys briefly. In Live 12, holding a key for about half a second makes it momentary, so a slow press could act differently.
+
+See also: [Requirements and known issues](known-issues.md), [User guide](user-guide.md).

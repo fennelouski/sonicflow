@@ -2,6 +2,8 @@
 
 SonicFlow runs commands in your DAW and every other Mac app. A command is a list of steps, such as "choose Track > New…, wait for the New Tracks window, set the format to Mono, click Create". You run a command from a deck button, a keyboard shortcut, a MIDI pad, the command palette, the menu bar or a paired phone.
 
+New here? Start with the page for your DAW: [Pro Tools](getting-started-pro-tools.md), [Logic Pro](getting-started-logic.md) or [Ableton Live](getting-started-live.md). Each says which settings the starter pack expects and which commands to try first.
+
 ## The library
 
 Commands and decks live in a library folder: `~/Library/Application Support/SonicFlow`. It has three layers:

@@ -68,6 +68,10 @@ try {
   assert(site.pages['index.html'].includes('the license is being chosen'), 'license wording without a license');
   for (const [rel, html] of Object.entries(site.pages)) assert(!/open source/i.test(html), `${rel} claims open source before release`);
   for (const name of ['user-guide', 'script-api', 'actions', 'building']) assert(site.pages[`docs/${name}.html`], `docs/${name}.html built`);
+  for (const daw of ['pro-tools', 'logic', 'live']) {
+    assert(site.pages[`docs/getting-started-${daw}.html`], `getting started with ${daw} built`);
+    assert(site.pages['index.html'].includes(`href="docs/getting-started-${daw}.html"`), `the FAQ links getting started with ${daw}`);
+  }
   assert(site.pages['packs.html'].includes('Pro Tools starter'), 'packs page lists the starter packs');
   assert(site.pages['docs/actions.html'].includes('<code>app.launch</code>'), 'action reference rendered');
   // Everything is served from the site itself: no fonts, scripts or images from elsewhere.

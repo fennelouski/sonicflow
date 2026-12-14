@@ -13,8 +13,10 @@ public enum SetupCheck {
     /// Settings worth a reminder, beside the dry run. `spansDisplays` is macOS's com.apple.spaces
     /// "spans-displays" value: true means "Displays have separate Spaces" is off. No value means it's on,
     /// macOS's default. It only matters with more than one display.
-    public static func settingNotes(app: String, spansDisplays: Bool?, displays: Int) -> [String] {
+    /// `version` is the DAW's own version, such as "11.2", when it's known: some notes only apply to some versions.
+    public static func settingNotes(app: String, spansDisplays: Bool?, displays: Int, version: String? = nil) -> [String] {
         var notes: [String] = []
+        let major = version.flatMap { Int($0.split(separator: ".").first ?? "") }
         if displays > 1 && spansDisplays != true {
             notes.append("\"Displays have separate Spaces\" is on (System Settings > Desktop & Dock). Turn it off if commands can't reach windows on your other display.")
         }
@@ -22,12 +24,21 @@ public enum SetupCheck {
             notes.append("Turn on Function and Details tool tips in Pro Tools (Settings > Display). Some controls may only have a readable name while they're on. This can't be checked from outside Pro Tools.")
         }
         if app == "com.apple.logic10" {
-            notes.append("The Logic commands press Logic's default key commands. If you changed a key in Key Commands > Edit, the command for it does something else, and this check can't tell.")
-            notes.append("Some Logic commands, such as Autopunch and Quick Swipe Comping, need Settings > Advanced > Enable Complete Features turned on, if your Logic has that setting.")
+            notes.append("The Logic commands press Logic's default key commands. If you changed a key in Logic Pro > Key Commands > Edit Assignments (Option-K), the command for it does something else, and this check can't tell.")
+            switch major {
+            case .some(let m) where m >= 12:
+                break // Logic 12 always has every feature.
+            case .some(11):
+                notes.append("Some Logic commands, such as Autopunch and Quick Swipe Comping, need Settings > Advanced > Enable Complete Features turned on. A Simplified Mode button in Logic's control bar means it's off.")
+            case .some:
+                notes.append("Some Logic commands, such as Autopunch and Quick Swipe Comping, need Settings (Preferences in older versions) > Advanced > Show Advanced Tools turned on.")
+            case .none:
+                notes.append("Some Logic commands, such as Autopunch and Quick Swipe Comping, need Settings > Advanced > Enable Complete Features turned on in Logic 11. Logic 12 always has them.")
+            }
         }
         if app == "com.ableton.live" {
             notes.append("The Live commands press Live's default shortcuts, so this check can't tell whether they'll work. Try one from the deck once Live is open.")
-            notes.append("Session or Arrangement uses Tab, which switches views only while Navigate > Use Tab to Move Focus is off.")
+            notes.append("Session or Arrangement uses Tab, which switches views only while Navigate > Use Tab to Move Focus (Use Tab Key to Move Focus in some versions) is off.")
             notes.append("Keep the Computer MIDI Keyboard off (M) when using the letter-key commands, such as Arm track (C) and Solo track (S): while it's on, Z, X, C and V change its octave and velocity.")
         }
         return notes
