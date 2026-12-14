@@ -516,6 +516,8 @@ public struct PackManifest: Codable, Identifiable, Hashable, Sendable {
     public var tags: [String]?
     /// What changed in each version, newest first. Shown before someone updates.
     public var changes: [Change]?
+    /// App state the pack's keys can show, such as Loop Playback being on, read from ticked menu items.
+    public var stateWatches: [StateWatch]?
 
     public struct Change: Codable, Hashable, Sendable {
         public var version: String

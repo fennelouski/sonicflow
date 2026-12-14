@@ -279,6 +279,13 @@ ICONS = {
     **{f"Open insert {n}": f"{n}.square" for n in range(1, 11)},
 }
 
+# Keys that show app state read by the pack's state watches. The first matching rule wins, so a running
+# command still shows as running.
+APP_STATE = {
+    "Loop on": {"key": "protools.loop", "equals": True, "label": "Loop is on", "color": "#1F3B35", "textColor": "#4FD1B5"},
+    "Click off": {"key": "protools.click", "equals": True, "label": "Click is on", "color": "#3A2E12", "textColor": "#F2B84B"},
+}
+
 def deck(id, name, labels, rows=3, columns=4, parent=None, commands=None, app=PT, default=False):
     lookup = {c["name"]: c["id"] for c in (commands or pro_tools)}
     buttons = []
@@ -289,6 +296,7 @@ def deck(id, name, labels, rows=3, columns=4, parent=None, commands=None, app=PT
         if l in lookup:
             b["commandID"] = lookup[l]
             b["stateRules"] = [{"key": f"command.{lookup[l]}.running", "equals": True, "color": "#1F3B35", "textColor": "#4FD1B5"}]
+            if app == PT and l in APP_STATE: b["stateRules"].append(dict(APP_STATE[l]))
         buttons.append(b)
     d = {"schemaVersion": 1, "id": id, "name": name, "rows": rows, "columns": columns, "app": app, "buttons": buttons}
     if parent: d["parentID"] = parent
@@ -445,10 +453,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.7.1",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.8.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
+      "stateWatches": [
+        {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
+        {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.8.0", "date": "2026-12-14", "notes": ["Loop on and Click off show whether Loop Playback and the click are on, read from Pro Tools' Options menu while it's in front."]},
         {"version": "1.7.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]},
         {"version": "1.7.0", "date": "2026-12-13", "notes": [
           "Edit modes (Shuffle, Slip, Spot, Grid) and edit tools (Smart, Selector, Grabber, Trim, Zoomer, Pencil, Scrubber), with a Tools deck.",

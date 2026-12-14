@@ -3,10 +3,30 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
+  "stateWatches": [
+    {
+      "key": "protools.loop",
+      "app": "com.avid.ProTools",
+      "menu": [
+        "Options",
+        "Loop Playback"
+      ],
+      "label": "Loop Playback is on"
+    },
+    {
+      "key": "protools.click",
+      "app": "com.avid.ProTools",
+      "menu": [
+        "Options",
+        "Click"
+      ],
+      "label": "Click is on"
+    }
+  ],
   "tags": [
     "tracking",
     "editing",
@@ -16,6 +36,13 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.8.0",
+      "date": "2026-12-14",
+      "notes": [
+        "Loop on and Click off show whether Loop Playback and the click are on, read from Pro Tools' Options menu while it's in front."
+      ]
+    },
     {
       "version": "1.7.1",
       "date": "2026-12-14",

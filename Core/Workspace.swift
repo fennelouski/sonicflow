@@ -29,6 +29,12 @@ public final class Workspace: @unchecked Sendable {
     /// Keys sent for the surface transport bar. Defaults match Pro Tools.
     public var transportKeys: [String: String] = ["play": "space", "stop": "space", "rtz": "return", "record": "cmd+space"]
 
+    /// Reads ticked menu items that packs declare (Loop Playback and the like) into state keys for keys to show.
+    public let stateWatcher = StateWatcher()
+    /// The app in front, by bundle ID. Set by the Mac app; nil means state watches don't run.
+    public var frontmostApp: (@Sendable () -> String?)?
+    private var watchTask: Task<Void, Never>?
+
     private let lock = NSLock()
     /// Where a surface run came from, merged into its runFinished event so the phone can flash that key.
     private var recentRuns: [String: [String: JSONValue]] = [:]
@@ -63,6 +69,7 @@ public final class Workspace: @unchecked Sendable {
             previous?(event)
             self?.handle(event)
         }
+        stateWatcher.set(stateWatches)
     }
 
     /// Extra listeners, such as the app's run log view.
@@ -70,10 +77,36 @@ public final class Workspace: @unchecked Sendable {
 
     public func reload() {
         lock.lock(); library.reload(); lock.unlock()
+        stateWatcher.set(stateWatches)
         router.triggers = library.triggers
         themes.reload()
         server?.broadcastSnapshot()
     }
+
+    // MARK: State watches
+
+    /// Every installed pack's state watches. The first pack to claim a key keeps it.
+    public var stateWatches: [StateWatch] {
+        lock.lock(); defer { lock.unlock() }
+        var seen = Set<String>()
+        return library.packs.values.sorted { $0.manifest.id < $1.manifest.id }
+            .flatMap { $0.manifest.stateWatches ?? [] }.filter { seen.insert($0.key).inserted }
+    }
+
+    /// Polls the watches for the app in front, about once a second, until stopped.
+    public func startStateWatches(interval: TimeInterval = 1) {
+        stateWatcher.set(stateWatches)
+        watchTask?.cancel()
+        watchTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                await self.stateWatcher.poll(frontmostApp: self.frontmostApp?(), engine: self.engine)
+                try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+            }
+        }
+    }
+
+    public func stopStateWatches() { watchTask?.cancel(); watchTask = nil }
 
     // MARK: Running
 

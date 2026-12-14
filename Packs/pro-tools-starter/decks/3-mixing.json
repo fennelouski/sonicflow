@@ -106,6 +106,13 @@
           "equals": true,
           "color": "#1F3B35",
           "textColor": "#4FD1B5"
+        },
+        {
+          "key": "protools.loop",
+          "equals": true,
+          "label": "Loop is on",
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
         }
       ],
       "icon": "sf:repeat",
@@ -121,6 +128,13 @@
           "equals": true,
           "color": "#1F3B35",
           "textColor": "#4FD1B5"
+        },
+        {
+          "key": "protools.click",
+          "equals": true,
+          "label": "Click is on",
+          "color": "#3A2E12",
+          "textColor": "#F2B84B"
         }
       ],
       "icon": "sf:metronome",

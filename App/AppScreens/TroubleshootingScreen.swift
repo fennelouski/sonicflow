@@ -71,6 +71,12 @@ struct TroubleshootingScreen: View {
             }
         }()
         out.append(Check(name: "Sync", status: sync.0, kind: sync.1, fix: model.conflicts.isEmpty ? nil : { model.screen = .sync }))
+        let watcher = model.workspace.stateWatcher
+        if !watcher.current.isEmpty {
+            let paused = watcher.paused
+            out.append(Check(name: "Key lights", status: paused.isEmpty ? "OK" : "\(paused.count) can't read the menu", kind: paused.isEmpty ? .ok : .error,
+                             fix: paused.isEmpty ? nil : { model.toast = paused.map { "\($0.watch.display): \($0.reason)" }.joined(separator: "\n"); watcher.set(watcher.current) }))
+        }
         if !model.library.loadErrors.isEmpty {
             out.append(Check(name: "Library files", status: "\(model.library.loadErrors.count) unreadable", kind: .error, fix: { NSWorkspace.shared.open(model.library.root) }))
         }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keys can show app state. A pack's `stateWatches` read whether a menu item is ticked, such as Options > Loop Playback, while the app is in front, and keep a state key up to date for state rules. Pro Tools starter 1.8.0 lights **Loop on** while Loop Playback is on and **Click off** while the click is on. **Add app state** in the state rules editor lists the keys, Troubleshooting shows **Key lights** that can't read their menu, and `sonicflow-cli lint` checks watches.
 - The app no longer lists or asks for the Microphone permission. It was for voice commands, which aren't built yet.
 - Every key on the starter decks has an icon: an SF Symbol, drawn on the Stream Deck and on phones (Pro Tools starter 1.7.1, Logic Pro and Ableton Live starters 1.1.1). `sonicflow-cli lint` checks SF Symbol names in pack decks and suggests the right one for a typo.
 - New **Surfaces** screen: design a phone or tablet page with buttons, faders, labels and groups on a grid, for phone or tablet sizes, upright or landscape, blank or from a deck. Phones show it as a tab and scale it to fit. Faders pass `{{surfaceValue}}` and `{{surfaceValue127}}` and keep their position across phones. **Open on a device** shows a QR code that opens the surface. `sonicflow-cli lint` checks surface files.

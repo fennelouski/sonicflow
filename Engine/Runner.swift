@@ -299,6 +299,20 @@ public final class Engine: @unchecked Sendable {
         return .success((command.applying(preset), preset.inputs))
     }
 
+    /// Runs one read-only action outside any run, for state watches: no run log, no queue, no label fixes.
+    /// Refuses actions that change something.
+    public func query(_ action: String, _ params: [String: JSONValue], app: String?, timeoutMs: Int = 1500) async throws -> JSONValue {
+        if let spec = ActionCatalog.byName[action], spec.sideEffect { throw AutomationError.invalidStep("\(action) changes something, so it can't be watched.") }
+        guard let handler = registry.handler(action) else {
+            if ActionCatalog.byName[action]?.macOnly == true { throw AutomationError.unsupportedOnThisPlatform(action) }
+            throw AutomationError.unknownAction(action)
+        }
+        let command = Command(id: "state-watch", name: "State watch", app: app, steps: [])
+        let ctx = RunContext(runID: "watch-" + IDGenerator.make(), command: command, dryRun: false, engine: self, variables: [:])
+        ctx.timeoutMs = timeoutMs
+        return try await Engine.withTimeout(ms: timeoutMs + 500) { try await handler.perform(Step(action: action, params), ctx) }
+    }
+
     /// Only one command runs per app at a time by default. Others queue behind it.
     public func run(_ command: Command, options: RunOptions = RunOptions()) async -> RunRecord {
         let runID = IDGenerator.make()

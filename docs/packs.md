@@ -44,6 +44,18 @@ my-pack/
 
 They're off until someone turns the set on under **Triggers > Shortcuts from packs**. Turning it on adds each one as an ordinary trigger, skipping any key already used there, and turning it off removes them. `sonicflow-cli lint` checks that each shortcut parses and runs a command in the pack.
 
+## App state on keys
+
+A pack can keep state keys up to date from the app's menus, so its keys can show what's on:
+
+```json
+"stateWatches": [
+  { "key": "protools.loop", "app": "com.avid.ProTools", "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on" }
+]
+```
+
+While that app is in front, SonicFlow reads whether each menu item is ticked about once a second and sets the key to `true` or `false`. Nothing is clicked. A key's state rule then lights it: `{"key": "protools.loop", "equals": true, "label": "Loop is on", "color": "#1F3B35"}`. The first rule that matches wins, so put a command's `running` rule first. A watch that can't read its menu three times in a row stops until the packs reload; Troubleshooting lists it under **Key lights**. Keys may use letters, digits, dots, dashes and underscores, and `command.` and `surface.` are SonicFlow's own. `sonicflow-cli lint` checks each watch. When two packs watch the same key, the first pack by ID keeps it.
+
 ## Renamed labels
 
 Apps rename menu items and buttons between versions. Logic Pro 11's Edit > Bounce and Join submenu is called Bounce or Join from Logic Pro 12. Instead of shipping two commands, write the command for the current label and add a `fixes.json` to the pack:

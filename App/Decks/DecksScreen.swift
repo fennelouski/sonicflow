@@ -599,13 +599,25 @@ struct DialInspector: View {
 /// "Red while record is armed": state key, value, and the look to use.
 struct StateRulesEditor: View {
     @Environment(\.palette) var p
+    @Environment(AppModel.self) private var model: AppModel?
     @Binding var rules: [StateRule]
+
+    /// Keys the installed packs keep up to date from the app's menus, such as protools.loop.
+    var watched: [StateWatch] { model?.workspace.stateWatcher.current ?? [] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 FieldLabel("State rules")
                 Spacer()
+                if !watched.isEmpty {
+                    Menu("Add app state") {
+                        ForEach(watched, id: \.key) { w in
+                            Button(w.display) { rules.append(StateRule(key: w.key, equals: true, color: "#1F3B35", textColor: "#4FD1B5")) }
+                        }
+                    }
+                    .menuStyle(.borderlessButton).fixedSize()
+                }
                 Button("Add rule") { rules.append(StateRule(key: "protools.recordArmed", equals: true, color: "#FF5A4F")) }.buttonStyle(.pbSmall)
             }
             if rules.isEmpty { Muted("Change the look while something is true, like red while record is armed.", size: 12) }
@@ -627,7 +639,7 @@ struct StateRulesEditor: View {
                 }
                 .padding(8).background(p.surface, in: RoundedRectangle(cornerRadius: 8))
             }
-            Muted("Running commands set command.<id>.running. Scripts set any key with state.set(key, value).", size: 11)
+            Muted("Running commands set command.<id>.running. Packs keep app state such as protools.loop up to date while the app is in front. Scripts set any key with state.set(key, value).", size: 11)
         }
     }
 }

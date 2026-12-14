@@ -208,6 +208,9 @@ final class AppModel {
         if prefs.surfaceServerOn { startSurfaceServer() }
         if prefs.oscOn { startOSC() }
         startSync()
+        // Lights keys from ticked menu items, such as Loop Playback, while the app that owns them is in front.
+        workspace.frontmostApp = { NSWorkspace.shared.frontmostApplication?.bundleIdentifier }
+        workspace.startStateWatches()
         frontmostObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             let id = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
             Task { @MainActor in self?.frontmostChanged(id) }

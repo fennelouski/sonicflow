@@ -205,6 +205,12 @@ function docsIndex() {
 // Pack files and index.json written by `sonicflow-cli pack-index Packs/* --out .build/pack-index`. Optional.
 const packIndexDir = path.join(root, '.build', 'pack-index');
 const packIndex = fs.existsSync(path.join(packIndexDir, 'index.json')) ? JSON.parse(fs.readFileSync(path.join(packIndexDir, 'index.json'), 'utf8')) : null;
+// An index left from an earlier build would offer old pack files for download.
+for (const p of packIndex?.packs ?? []) {
+  const manifest = path.join(root, 'Packs', p.id, 'pack.json');
+  const current = fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, 'utf8')).version : null;
+  if (current && current !== p.version) console.warn(`warning: the pack index has ${p.id} ${p.version} but Packs has ${current}. Run sonicflow-cli pack-index Packs/* --out .build/pack-index first.`);
+}
 
 /// "About 100: 47 Pro Tools, 28 Logic Pro, 22 Ableton Live", counted from the starter packs.
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;

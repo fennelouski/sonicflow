@@ -177,6 +177,7 @@ case "lint":
                     if !ids.contains(s.commandID) { print("\(m.id) pack.json: shortcut \(i + 1) runs \(s.commandID), which isn't in the pack."); problems += 1 }
                 }
                 for t in PackIndex.tagProblems(m.tags) { print("\(m.id) pack.json: \(t)"); problems += 1 }
+                for p in StateWatch.problems(m.stateWatches ?? []) { print("\(m.id) pack.json: \(p)"); problems += 1 }
                 if let changes = m.changes, !changes.contains(where: { $0.version == m.version }) {
                     print("\(m.id) pack.json: version is \(m.version) but changes has no entry for it. Say what's new, so people see it before they update."); problems += 1
                 }
