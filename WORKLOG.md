@@ -112,9 +112,10 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15
     is unchanged.
   - The Decks screen lists sub-decks at any depth (`Deck.outline`). Before,
     a sub-deck of a sub-deck wasn't listed.
-  - The e2e walks All commands, Editing, More and Back. It now reads
-    bounding boxes through locators, which fixes a fader step that failed
-    about two runs in three.
+  - The e2e walks All commands, Editing, More and Back. Its designed-surface
+    measurements now go through `steadyBox`, with each try capped at 200 ms.
+    This fixes a fader step that failed about two runs in three when the
+    phone redrew mid-measure.
 - **Editor tabs** (`2244b12`):
   - open commands stay as tabs, up to 8, and come back next launch;
   - unsaved changes are kept per tab and marked with a dot. Before,
@@ -134,7 +135,7 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15
   - `swift build` has no warnings;
   - `swift test` runs 315 tests with 0 failures;
   - lint finds no problems in 382 pack files;
-  - `e2e.js` passes five runs in a row, and `e2e-osc.js` passes;
+  - `e2e.js` passes three runs in a row after the last e2e fix, and `e2e-osc.js` passes;
   - site tests and layout pass;
   - all 29 app and Mac action files parse.
 
