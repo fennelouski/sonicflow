@@ -129,6 +129,7 @@ struct PackReview: View {
                 if let app = m.app { Tag(AppNames.display(app)) }
                 Tag("\(preview.commands.count) commands")
                 Tag("\(preview.decks.count) decks")
+                if !preview.surfaces.isEmpty { Tag("\(preview.surfaces.count) surfaces") }
             }
             if !preview.permissions.isEmpty {
                 Card(highlight: p.accent) {

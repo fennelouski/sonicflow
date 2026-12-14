@@ -81,7 +81,7 @@ function serve() {
     await page.fill('#pc', code);
     await page.click('button[type=submit]:has-text("Pair")');
     await page.waitForSelector('.grid button');
-    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Icons', 'Vocal booth']);
+    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Icons', 'Pro Tools tracking (phone)', 'Vocal booth']);
     assert.match(await page.textContent('header.top'), /Room A.*Connected/);
 
     await page.click('.tabs button:has-text("Mixing")');
@@ -102,6 +102,13 @@ function serve() {
     assert.strictEqual(await page.$$eval('.grid button:has-text("Outside") .ic, .grid button:has-text("Up") .ic', e => e.length), 0, 'files outside the library are not served');
     assert.ok(await page.$('.grid button.failed:has-text("Logo")'), 'a key on another deck that runs the failed command is outlined too');
     await shot(page, 'icons');
+
+    // A pack's own surface: the Pro Tools tracking layout, eight big keys under a title.
+    await page.click('.tabs button:has-text("Pro Tools tracking")');
+    await page.waitForSelector('main.layout .li');
+    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 9);
+    assert.ok(await page.$('main.layout .li:has-text("Loop on")'));
+    await shot(page, 'pack-surface');
 
     // The designed surface: items where the designer put them, scaled to this screen.
     await page.click('.tabs button:has-text("Vocal booth")');

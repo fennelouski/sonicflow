@@ -2,7 +2,7 @@ import Foundation
 import Engine
 import Actions
 
-/// Pack files: a zip of pack.json, commands/, decks/ and optional themes/ and assets.
+/// Pack files: a zip of pack.json, commands/, decks/ and optional surfaces/, themes/ and assets.
 /// Importing never runs anything. Commands that use shell, AppleScript or the network ask for review before their first run.
 public enum PackIO {
     public static let fileExtension = "sonicflowpack"
@@ -11,6 +11,8 @@ public enum PackIO {
         public var manifest: PackManifest
         public var commands: [Command]
         public var decks: [Deck]
+        /// Phone and tablet layouts from surfaces/.
+        public var surfaces: [Surface] = []
         /// Permissions the pack's commands actually use, whatever the manifest says.
         public var permissions: Set<String>
         /// Commands that would replace ones already installed from this pack.
@@ -38,9 +40,9 @@ public enum PackIO {
 
     // MARK: Export
 
-    /// Writes a pack with the given commands and decks. Commands that decks use are included automatically.
+    /// Writes a pack with the given commands, decks and surfaces. Commands that decks and surfaces use are included automatically.
     @discardableResult
-    public static func export(manifest: PackManifest, commandIDs: [String], deckIDs: [String], from library: Library, to url: URL) async throws -> URL {
+    public static func export(manifest: PackManifest, commandIDs: [String], deckIDs: [String], surfaceIDs: [String] = [], from library: Library, to url: URL) async throws -> URL {
         let staging = FileManager.default.temporaryDirectory.appendingPathComponent("pack-\(UUID().uuidString)/\(manifest.id)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: staging.deletingLastPathComponent()) }
         let fm = FileManager.default
@@ -50,6 +52,8 @@ public enum PackIO {
         let decks = deckIDs.compactMap(library.deck)
         var ids = Set(commandIDs)
         for d in decks { for b in d.buttons { if let c = b.commandID { ids.insert(c) } } }
+        let surfaces = surfaceIDs.compactMap { library.surfaces[$0]?.value }
+        for s in surfaces { for it in s.items { if let c = it.commandID?.split(separator: "#").first { ids.insert(String(c)) } } }
         // Commands called by other commands come along too.
         var queue = Array(ids)
         while let id = queue.popLast() {
@@ -69,6 +73,10 @@ public enum PackIO {
         }
         for d in decks {
             try JSONEncoder.pretty.encode(d).write(to: staging.appendingPathComponent("decks/\(d.id).json"))
+        }
+        if !surfaces.isEmpty {
+            try fm.createDirectory(at: staging.appendingPathComponent("surfaces"), withIntermediateDirectories: true)
+            for s in surfaces { try JSONEncoder.pretty.encode(s).write(to: staging.appendingPathComponent("surfaces/\(s.id).json")) }
         }
         let apps = Set(ids.compactMap { library.command($0)?.app })
         let fixes = library.fixes.filter { apps.contains($0.app) }
@@ -108,6 +116,15 @@ public enum PackIO {
         for f in Library.files(in: root.appendingPathComponent("decks"), ext: ["json"]) {
             do { decks.append(try JSONDecoder().decode(Deck.self, from: Data(contentsOf: f))) } catch { warnings.append("\(f.lastPathComponent) can't be read and will be skipped.") }
         }
+        var surfaces: [Surface] = []
+        for f in Library.files(in: root.appendingPathComponent("surfaces"), ext: ["json"]) {
+            do { surfaces.append(try JSONDecoder().decode(Surface.self, from: Data(contentsOf: f))) } catch { warnings.append("\(f.lastPathComponent) can't be read and will be skipped.") }
+        }
+        let known = Set(commands.map(\.id))
+        for s in surfaces {
+            let missing = Set(s.items.compactMap { $0.commandID?.split(separator: "#").first.map(String.init) }).filter { !known.contains($0) && library.command($0) == nil }
+            if !missing.isEmpty { warnings.append("The \(s.name) surface uses commands that aren't in the pack or your library: \(missing.sorted().joined(separator: ", ")).") }
+        }
         var fixes: [LabelFix] = []
         let fixesURL = root.appendingPathComponent("fixes.json")
         if FileManager.default.fileExists(atPath: fixesURL.path) {
@@ -118,7 +135,7 @@ public enum PackIO {
         if !undeclared.isEmpty { warnings.append("The pack doesn't list all the permissions it uses: \(undeclared.sorted().joined(separator: ", ")).") }
         let installed = library.commands.filter { if case .pack(let p) = $0.value.layer { return p == manifest.id }; return false }
         let updates = commands.map(\.id).filter { installed[$0] != nil }
-        var preview = Preview(manifest: manifest, commands: commands, decks: decks, permissions: used, updates: updates, warnings: warnings, fixes: fixes, folder: root)
+        var preview = Preview(manifest: manifest, commands: commands, decks: decks, surfaces: surfaces, permissions: used, updates: updates, warnings: warnings, fixes: fixes, folder: root)
         preview.diff = diff(preview, library: library)
         return preview
     }

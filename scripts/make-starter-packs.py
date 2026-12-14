@@ -432,7 +432,20 @@ live_decks = [
                        commands=live, app=LIVE)),
 ]
 
-def write(pack_id, manifest, commands, decks=(), fixes=()):
+def surface(id, name, title, labels, commands, device="phone", columns=2, width=176, height=96):
+    """A phone layout: a title, then big buttons in a grid, each lighting like its deck key."""
+    lookup = {c["name"]: c["id"] for c in commands}
+    items = [{"id": f"{id}-title", "kind": "label", "x": 16, "y": 16, "width": 360, "height": 48, "label": title}]
+    for i, l in enumerate(labels):
+        b = {"id": f"{id}-{i}", "kind": "button", "x": 16 + (i % columns) * (width + 8), "y": 72 + (i // columns) * (height + 8),
+             "width": width, "height": height, "label": l, "commandID": lookup[l],
+             "stateRules": [{"key": f"command.{lookup[l]}.running", "equals": True, "color": "#1F3B35", "textColor": "#4FD1B5"}]}
+        if l in ICONS: b["icon"] = "sf:" + ICONS[l]
+        if l in APP_STATE: b["stateRules"].append(dict(APP_STATE[l]))
+        items.append(b)
+    return {"schemaVersion": 1, "id": id, "name": name, "deckIDs": [], "showTransport": True, "showMixer": False, "device": device, "items": items}
+
+def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     base = os.path.join(ROOT, pack_id)
     shutil.rmtree(base, ignore_errors=True)
     os.makedirs(os.path.join(base, "commands"))
@@ -450,6 +463,10 @@ def write(pack_id, manifest, commands, decks=(), fixes=()):
             # The first deck of each pack is what its app shows when it comes forward.
             if fname.startswith("1-"): d["isAppDefault"] = True
             with open(os.path.join(base, "decks", fname + ".json"), "w") as f: json.dump(d, f, indent=2); f.write("\n")
+    if surfaces:
+        os.makedirs(os.path.join(base, "surfaces"))
+        for d in surfaces:
+            with open(os.path.join(base, "surfaces", d["id"] + ".json"), "w") as f: json.dump(d, f, indent=2); f.write("\n")
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
@@ -460,7 +477,8 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
-        {"version": "1.8.0", "date": "2026-12-14", "notes": ["Loop on and Click off show whether Loop Playback and the click are on, read from Pro Tools' Options menu while it's in front."]},
+        {"version": "1.8.0", "date": "2026-12-14", "notes": ["Loop on and Click off show whether Loop Playback and the click are on, read from Pro Tools' Options menu while it's in front.",
+            "A Pro Tools tracking surface for phones: transport, record arm, loop, click, marker, new playlist, undo and save, as big keys."]},
         {"version": "1.7.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]},
         {"version": "1.7.0", "date": "2026-12-13", "notes": [
           "Edit modes (Shuffle, Slip, Spot, Grid) and edit tools (Smart, Selector, Grabber, Trim, Zoomer, Pencil, Scrubber), with a Tools deck.",
@@ -478,7 +496,9 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
         {"version": "1.3.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Pro Tools shows when it comes forward."]}],
       # Like SoundFlow's default keys: 1-0 open inserts 1-10 on the selected track. Off until turned on in Triggers.
       "shortcuts": [{"key": str(n % 10), "commandID": f"pt-open-insert-{n}", "window": "Edit: *"} for n in range(1, 11)]},
-      pro_tools, decks, pt_fixes)
+      pro_tools, decks, pt_fixes,
+      [surface("pt-tracking-phone", "Pro Tools tracking (phone)", "Tracking",
+               ["Play or stop", "Record arm selected", "Loop on", "Click off", "Marker", "New playlist", "Undo", "Save session"], pro_tools)])
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],

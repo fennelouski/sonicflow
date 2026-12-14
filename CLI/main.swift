@@ -26,7 +26,7 @@ Commands:
   pack-import <file>         Install a pack. Shows what it contains and the permissions it uses.
   pack-diff <file or folder> Show what installing this pack would change against the copy installed,
                              including your triggers, decks and presets that use commands it removes
-  pack-export <file> --id ID --name NAME [--deck ID ...] [--command ID ...]
+  pack-export <file> --id ID --name NAME [--deck ID ...] [--surface ID ...] [--command ID ...]
                              Write a pack with these decks and commands (and what they use)
   import-applescript <file> [--name NAME]
                              Convert an AppleScript into a command in the personal library
@@ -383,7 +383,7 @@ case "pack-import":
     sem.wait()
     if let e = box.error { fail("\(e)") }
     let p = box.preview!
-    print("\(p.manifest.name) \(p.manifest.version): \(p.commands.count) commands, \(p.decks.count) decks")
+    print("\(p.manifest.name) \(p.manifest.version): \(p.commands.count) commands, \(p.decks.count) decks" + (p.surfaces.isEmpty ? "" : ", \(p.surfaces.count) surfaces"))
     if !p.permissions.isEmpty { print("Uses: \(p.permissions.sorted().joined(separator: ", ")). Those commands ask for review before their first run.") }
     for w in p.warnings { print("Warning: \(w)") }
     if let d = p.diff { d.lines.forEach { print($0) } } else if !p.updates.isEmpty { print("Updates \(p.updates.count) installed commands.") }
@@ -395,15 +395,16 @@ case "pack-export":
     args.removeFirst()
     guard let id = option("--id") else { fail("Give the pack an ID with --id.") }
     let name = option("--name") ?? id
-    var decks: [String] = [], commands: [String] = []
+    var decks: [String] = [], commands: [String] = [], surfaces: [String] = []
     while let d = option("--deck") { decks.append(d) }
+    while let s = option("--surface") { surfaces.append(s) }
     while let c = option("--command") { commands.append(c) }
     let sem = DispatchSemaphore(value: 0)
     final class EBox: @unchecked Sendable { var error: Error? }
     let box = EBox()
     Task {
         do { try await PackIO.export(manifest: PackManifest(id: id, name: name, author: library.author), commandIDs: commands, deckIDs: decks,
-                                     from: library, to: URL(fileURLWithPath: file)) } catch { box.error = error }
+                                     surfaceIDs: surfaces, from: library, to: URL(fileURLWithPath: file)) } catch { box.error = error }
         sem.signal()
     }
     sem.wait()

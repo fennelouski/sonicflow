@@ -16,6 +16,40 @@ final class CoreTests: XCTestCase {
     }
     override func tearDown() { dirs.forEach { try? FileManager.default.removeItem(at: $0) } }
 
+    func testPacksCarrySurfacesAndTheirCommands() async throws {
+        let a = try Workspace(root: tempDir(), host: NullHost())
+        _ = try a.library.save(Command(id: "loop", name: "Loop", steps: [Step(action: "system.log", ["message": "x"])]))
+        _ = try a.library.save(Surface(id: "booth", name: "Booth", items: [SurfaceItem(kind: .button, label: "Loop", commandID: "loop"),
+                                                                          SurfaceItem(kind: .label, label: "Talkback")]))
+        a.library.reload()
+        let file = tempDir().appendingPathComponent("booth.\(PackIO.fileExtension)")
+        try await PackIO.export(manifest: PackManifest(id: "booth-pack", name: "Booth"), commandIDs: [], deckIDs: [], surfaceIDs: ["booth"], from: a.library, to: file)
+
+        let b = try Workspace(root: tempDir(), host: NullHost())
+        let preview = try await PackIO.preview(file, library: b.library)
+        XCTAssertEqual(preview.surfaces.map(\.id), ["booth"])
+        XCTAssertEqual(preview.commands.map(\.id), ["loop"])
+        XCTAssertTrue(preview.warnings.isEmpty, preview.warnings.joined())
+        try PackIO.install(preview, into: b.library)
+        b.reload()
+        XCTAssertEqual(b.library.surfaces["booth"]?.value.items.count, 2)
+    }
+
+    func testPackPreviewWarnsAboutSurfaceKeysWithNoCommand() async throws {
+        let a = try Workspace(root: tempDir(), host: NullHost())
+        _ = try a.library.save(Command(id: "loop", name: "Loop", steps: [Step(action: "system.log", ["message": "x"])]))
+        _ = try a.library.save(Surface(id: "booth", name: "Booth", items: [SurfaceItem(kind: .button, label: "Loop", commandID: "loop")]))
+        a.library.reload()
+        let file = tempDir().appendingPathComponent("booth.\(PackIO.fileExtension)")
+        try await PackIO.export(manifest: PackManifest(id: "booth-pack", name: "Booth"), commandIDs: [], deckIDs: [], surfaceIDs: ["booth"], from: a.library, to: file)
+        // Take the command out of the file's folder by previewing, deleting it, and previewing the folder again.
+        let b = try Workspace(root: tempDir(), host: NullHost())
+        let first = try await PackIO.preview(file, library: b.library)
+        try FileManager.default.removeItem(at: first.folder.appendingPathComponent("commands"))
+        let second = try await PackIO.preview(first.folder, library: b.library)
+        XCTAssertTrue(second.warnings.contains { $0.contains("Booth surface") && $0.contains("loop") }, second.warnings.joined())
+    }
+
     func testPackRoundTripIncludesDependenciesAndFlagsReview() async throws {
         let a = try Workspace(root: tempDir(), host: NullHost())
         let cleanup = Command(id: "cleanup", name: "Cleanup", steps: [Step(action: "system.log", ["message": "x"])])

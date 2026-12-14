@@ -7,6 +7,7 @@ my-pack/
   pack.json
   commands/    one .json or .js file per command
   decks/       one .json file per deck
+  surfaces/    optional: one .json file per phone or tablet surface
   icons/       PNG or SVG, referenced from deck buttons
   fixes.json   optional: labels the app renamed in an update
 ```
@@ -84,10 +85,10 @@ When a step runs, SonicFlow checks the installed version of the step's app. If i
 From the command line:
 
 ```
-sonicflow-cli pack-export my-pack.sonicflowpack --id my-pack --name "My pack" --deck <deck id> --command <command id>
+sonicflow-cli pack-export my-pack.sonicflowpack --id my-pack --name "My pack" --deck <deck id> --surface <surface id> --command <command id>
 ```
 
-Commands that the decks use, and commands that those commands run, are included automatically.
+Commands that the decks and surfaces use, and commands that those commands run, are included automatically. A pack's surfaces, in `surfaces/`, show up under Surfaces and as tabs on phones like your own; the pack review counts them and warns about a surface key whose command isn't in the pack or your library.
 
 ## Checking
 

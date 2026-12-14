@@ -138,4 +138,16 @@ final class SFSymbolTests: XCTestCase {
         XCTAssertEqual(SFSymbols.suggestion(for: "metronom"), "metronome")
         XCTAssertNil(SFSymbols.suggestion(for: "completely.different.thing"))
     }
+
+    func testProToolsPhoneSurfaceFitsAndUsesPackCommands() throws {
+        let pack = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Packs/pro-tools-starter")
+        let surface = try JSONDecoder().decode(Surface.self, from: Data(contentsOf: pack.appendingPathComponent("surfaces/pt-tracking-phone.json")))
+        let ids = Set(try FileManager.default.contentsOfDirectory(atPath: pack.appendingPathComponent("commands").path)
+            .map { ($0 as NSString).deletingPathExtension })
+        XCTAssertEqual(surface.device, .phone)
+        XCTAssertEqual(surface.problems(commandExists: ids.contains), [])
+        let loop = try XCTUnwrap(surface.items.first { $0.label == "Loop on" })
+        XCTAssertEqual(loop.asDeckButton.resolved(with: ["protools.loop": JSONValue.bool(true)]).label, "Loop is on")
+    }
 }
