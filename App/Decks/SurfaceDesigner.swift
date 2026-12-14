@@ -412,9 +412,10 @@ struct SurfaceItemPreview: View {
             .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .overlay(outline.strokeBorder(selected ? p.accent : (item.color.map { Color(hex: $0) } ?? p.border), lineWidth: selected ? 2 : 1))
         case .label:
-            Text(item.label).font(p.ui(15, .semibold)).foregroundStyle(item.textColor.map { Color(hex: $0) } ?? p.text)
+            let l = item.asDeckButton.resolvedIgnoringFailure(with: state)
+            Text(SurfaceItem.liveText(l.label, state: state)).font(p.ui(15, .semibold)).foregroundStyle(l.textColor.map { Color(hex: $0) } ?? p.text)
                 .lineLimit(2).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(.horizontal, 4)
-                .background(item.color.map { Color(hex: $0) } ?? .clear, in: outline)
+                .background(l.color.map { Color(hex: $0) } ?? .clear, in: outline)
                 .overlay(outline.strokeBorder(selected ? p.accent : .clear, lineWidth: 2))
         case .fader:
             let value = state[SurfaceItem.faderStateKey(surfaceID: surfaceID, itemID: item.id)]?.doubleValue ?? 0.7
@@ -437,7 +438,7 @@ struct SurfaceItemPreview: View {
             let fg = b.textColor.map { Color(hex: $0) } ?? p.text
             VStack(spacing: 4) {
                 if let icon = b.icon { DeckIcon(name: icon, base: model?.library.root).foregroundStyle(fg) }
-                Text(b.label).font(p.ui(13, .semibold)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3)
+                Text(SurfaceItem.liveText(b.label, state: state)).font(p.ui(13, .semibold)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3)
                 if let o = item.opens { Text("Opens " + (o.hasPrefix("surface:") ? "surface" : "deck")).font(p.mono(9)).foregroundStyle(p.muted) }
                 else if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
             }
@@ -501,7 +502,8 @@ struct SurfaceItemInspector: View {
                         colorPicker("Text", Binding(get: { it.wrappedValue.textColor }, set: { it.wrappedValue.textColor = $0 }))
                     }
                 }
-                if it.wrappedValue.kind == .button {
+                if it.wrappedValue.kind == .button || it.wrappedValue.kind == .label {
+                    Muted("Put a state key in the label to show its value, like {{protools.tempo ?? –}}.", size: 12)
                     StateRulesEditor(rules: Binding(get: { it.wrappedValue.stateRules ?? [] }, set: { it.wrappedValue.stateRules = $0.isEmpty ? nil : $0 }))
                 }
                 FieldLabel("Position and size, in points")

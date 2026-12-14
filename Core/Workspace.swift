@@ -352,13 +352,17 @@ extension Workspace: SurfaceBackend {
                 let failed = commandID.map { state["command.\($0).failed"]?.isTruthy ?? false } ?? false
                 let running = commandID.map { state["command.\($0).running"]?.isTruthy ?? false } ?? false
                 let shown = raw.resolvedIgnoringFailure(with: state)
-                view.label = shown.label; view.color = shown.color; view.textColor = shown.textColor; view.icon = shown.icon
+                view.label = SurfaceItem.liveText(shown.label, state: state); view.color = shown.color; view.textColor = shown.textColor; view.icon = shown.icon
                 view.active = running || shown.color != raw.color ? true : nil
                 view.failed = failed ? true : nil
                 view.opens = it.opens.flatMap { $0.isEmpty ? nil : $0 }
             case .fader:
                 view.value = state[SurfaceItem.faderStateKey(surfaceID: surface.id, itemID: it.id)]?.doubleValue ?? 0
-            case .label, .group: break
+            case .label:
+                // Labels can follow state too: a rule's look, and {{key}} in the text.
+                let shown = it.asDeckButton.resolvedIgnoringFailure(with: state)
+                view.label = SurfaceItem.liveText(shown.label, state: state); view.color = shown.color; view.textColor = shown.textColor
+            case .group: break
             }
             return view
         }

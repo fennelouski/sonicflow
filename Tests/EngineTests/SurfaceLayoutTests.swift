@@ -120,6 +120,29 @@ final class SurfaceLayoutTests: XCTestCase {
     }
 }
 
+final class LiveTextTests: XCTestCase {
+    let state: [String: JSONValue] = ["pt.tempo": .number(120), "pt.gain": .number(-3.5), "pt.loop": .bool(true), "pt.track": .string("Vox")]
+
+    func testValuesFill() {
+        XCTAssertEqual(SurfaceItem.liveText("Tempo {{pt.tempo}}", state: state), "Tempo 120")
+        XCTAssertEqual(SurfaceItem.liveText("{{ pt.gain }} dB", state: state), "-3.50 dB")
+        XCTAssertEqual(SurfaceItem.liveText("Loop {{pt.loop}}", state: state), "Loop on")
+        XCTAssertEqual(SurfaceItem.liveText("{{pt.track}} / {{pt.tempo}}", state: state), "Vox / 120")
+    }
+
+    func testMissingAndFallback() {
+        XCTAssertEqual(SurfaceItem.liveText("Bars {{pt.bars}}", state: state), "Bars –")
+        XCTAssertEqual(SurfaceItem.liveText("Bars {{pt.bars ?? 4}}", state: state), "Bars 4")
+        XCTAssertEqual(SurfaceItem.liveText("{{pt.mode ?? 'Idle'}}", state: state), "Idle")
+        XCTAssertEqual(SurfaceItem.liveText("{{pt.tempo ?? 90}}", state: state), "120")
+    }
+
+    func testPlainAndBrokenText() {
+        XCTAssertEqual(SurfaceItem.liveText("Record", state: state), "Record")
+        XCTAssertEqual(SurfaceItem.liveText("Open {{pt.tempo", state: state), "Open {{pt.tempo")
+    }
+}
+
 final class SFSymbolTests: XCTestCase {
     func testEveryStarterDeckKeyHasAKnownSymbol() throws {
         let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized

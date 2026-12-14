@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Surface labels and buttons can show state: `{{key}}` in their text shows the key's value as it changes, on the Mac and on phones, with `{{key ?? fallback}}` for when it isn't set. Labels take state rules, like buttons.
 - Show deck (and `showDeck()` in scripts) can name a designed surface: phones switch to it, and Stream Decks keep their deck. `sonicflow-cli serve` now runs Show deck steps for paired phones too.
 - Fixed: dragging a phone fader could stop partway when its command finished mid-drag, because the page redrew under the finger. Redraws now wait until the finger lifts.
 - Logic Pro starter 1.2.0: about 90 more commands from Apple's default key commands (transport and locators, markers with Go to marker presets, take folders and comping, track alternatives, automation modes for every track, channel strip settings, stacks, region edits and nudge values), and three 5 × 3 decks: Transport and markers, Comping and alternatives, and Mixing. Keys that differ between Apple's Logic Pro 11.2 and 13.0 tables are left out for now. Sources are in docs/research/logic-key-commands.md.

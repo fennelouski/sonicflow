@@ -38,7 +38,7 @@ cmd('e2e-booth', 'Open the booth', [{ action: 'deck.show', deck: 'Vocal booth' }
 fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify({
   schemaVersion: 1, id: 'vocal', name: 'Vocal booth', device: 'phone', items: [
     { id: 'g', kind: 'group', x: 16, y: 72, width: 360, height: 320, label: 'Vocal' },
-    { id: 't', kind: 'label', x: 16, y: 16, width: 360, height: 40, label: 'Vocal booth' },
+    { id: 't', kind: 'label', x: 16, y: 16, width: 360, height: 40, label: 'Vocal booth · level {{e2e.level ?? 0}}' },
     { id: 'f', kind: 'fader', x: 32, y: 104, width: 72, height: 272, label: 'Level', commandID: 'e2e-level' },
     { id: 'pan', kind: 'fader', x: 120, y: 240, width: 240, height: 72, label: 'Pan', commandID: 'e2e-level' },
     { id: 'arm', kind: 'button', x: 120, y: 104, width: 120, height: 120, label: 'Arm', commandID: 'e2e-arm',
@@ -131,6 +131,7 @@ function serve() {
     const box = await (await page.$('main.layout .canvas')).boundingBox();
     const main = await (await page.$('main.layout')).boundingBox();
     assert.ok(box.width <= main.width + 1 && box.height <= main.height + 1, 'the layout fits the screen');
+    assert.ok(await page.$('main.layout .li:has-text("Vocal booth · level 0")'), 'a label shows its fallback before the key is set');
     await page.click('main.layout button:has-text("Arm")');
     await page.waitForSelector('main.layout button[aria-pressed=true]:has-text("Armed")');
     // Drag the fader to the top: the Mac remembers the value and runs the fader's command.
@@ -141,6 +142,7 @@ function serve() {
     await page.mouse.move(track.x + track.width / 2, track.y - 20, { steps: 5 });
     await page.mouse.up();
     await page.waitForSelector('main.layout button:has-text("Fader ran")');
+    await page.waitForSelector('main.layout .li:has-text("level 127")');
     assert.strictEqual(await page.getAttribute('main.layout .fader', 'aria-valuenow'), '100');
     await page.focus('main.layout .fader');
     await page.keyboard.press('Home');

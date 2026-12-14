@@ -73,7 +73,7 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
     public var icon: String?
     public var color: String?
     public var textColor: String?
-    /// Buttons only: looks that follow live state, as on deck keys.
+    /// Buttons and labels: looks that follow live state, as on deck keys.
     public var stateRules: [StateRule]?
     /// Buttons only: a deck or surface the phone shows when pressed, in place of running a command.
     /// A deck ID, or "surface:" and a surface ID.
@@ -98,6 +98,29 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
 
     public func overlaps(_ other: SurfaceItem) -> Bool {
         other.id != id && x < other.maxX && other.x < maxX && y < other.maxY && other.y < maxY
+    }
+
+    /// Text with live state in it: `{{protools.loop}}` or `{{take ?? 1}}` becomes the state key's value, so a label
+    /// can read "Take 4". State keys are flat ("protools.loop" is one key), unlike run variables.
+    public static func liveText(_ text: String, state: [String: JSONValue]) -> String {
+        guard text.contains("{{") else { return text }
+        var out = "", rest = Substring(text)
+        while let open = rest.range(of: "{{") {
+            out += rest[..<open.lowerBound]
+            guard let close = rest[open.upperBound...].range(of: "}}") else { return out + rest[open.lowerBound...] }
+            let inner = rest[open.upperBound..<close.lowerBound].trimmingCharacters(in: .whitespaces)
+            let parts = inner.components(separatedBy: "??")
+            let key = parts[0].trimmingCharacters(in: .whitespaces)
+            let value: JSONValue? = state[key] ?? (parts.count > 1 ? Template.lookup("x ?? " + parts[1...].joined(separator: "??"), [:]) : nil)
+            switch value {
+            case .bool(let b)?: out += b ? "on" : "off"
+            case .number(let n)?: out += n.rounded() == n && abs(n) < 1e15 ? String(Int(n)) : String(format: "%.2f", n)
+            case let v?: out += v.stringValue ?? v.description
+            case nil: out += "–"
+            }
+            rest = rest[close.upperBound...]
+        }
+        return out + rest
     }
 
     /// A button drawn as a deck key, so state rules and the failed look work the same way on both.
