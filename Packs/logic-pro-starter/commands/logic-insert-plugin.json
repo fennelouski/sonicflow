@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-insert-plugin",
+  "name": "Insert plug-in",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Mix",
+        "Search and Add Plug-in"
+      ]
+    },
+    {
+      "action": "wait.time",
+      "ms": 300
+    },
+    {
+      "action": "keys.type",
+      "text": "{{plugin}}"
+    },
+    {
+      "action": "wait.time",
+      "ms": 500
+    },
+    {
+      "action": "keys.press",
+      "key": "return"
+    }
+  ],
+  "onError": "stop",
+  "description": "Adds a plug-in by name to the first free Audio Effect slot of the selected channel strip, through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), or to the instrument slot of an empty instrument track. Not yet tried in Logic.",
+  "inputs": [
+    {
+      "key": "plugin",
+      "type": "text",
+      "prompt": "Plug-in name",
+      "default": "Channel EQ"
+    }
+  ],
+  "presets": [
+    {
+      "id": "channel-eq",
+      "name": "Channel EQ",
+      "inputs": {
+        "plugin": "Channel EQ"
+      }
+    },
+    {
+      "id": "compressor",
+      "name": "Compressor",
+      "inputs": {
+        "plugin": "Compressor"
+      }
+    },
+    {
+      "id": "chromaverb",
+      "name": "ChromaVerb",
+      "inputs": {
+        "plugin": "ChromaVerb"
+      }
+    },
+    {
+      "id": "tape-delay",
+      "name": "Tape Delay",
+      "inputs": {
+        "plugin": "Tape Delay"
+      }
+    },
+    {
+      "id": "limiter",
+      "name": "Limiter",
+      "inputs": {
+        "plugin": "Limiter"
+      }
+    },
+    {
+      "id": "gain",
+      "name": "Gain",
+      "inputs": {
+        "plugin": "Gain"
+      }
+    }
+  ],
+  "requires": {
+    "appVersion": ">=11.1"
+  }
+}

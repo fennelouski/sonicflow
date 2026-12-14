@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "live-devices",
+  "name": "Devices",
+  "rows": 2,
+  "columns": 3,
+  "app": "com.ableton.live",
+  "buttons": [
+    {
+      "id": "live-devices-0",
+      "position": 0,
+      "label": "EQ Eight",
+      "stateRules": [
+        {
+          "key": "command.live-load-device#eq-eight.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:slider.horizontal.3",
+      "commandID": "live-load-device#eq-eight"
+    },
+    {
+      "id": "live-devices-1",
+      "position": 1,
+      "label": "Compressor",
+      "stateRules": [
+        {
+          "key": "command.live-load-device#compressor.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:waveform.path",
+      "commandID": "live-load-device#compressor"
+    },
+    {
+      "id": "live-devices-2",
+      "position": 2,
+      "label": "Glue Compressor",
+      "stateRules": [
+        {
+          "key": "command.live-load-device#glue.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:waveform.path",
+      "commandID": "live-load-device#glue"
+    },
+    {
+      "id": "live-devices-3",
+      "position": 3,
+      "label": "Reverb",
+      "stateRules": [
+        {
+          "key": "command.live-load-device#reverb.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:waveform.circle",
+      "commandID": "live-load-device#reverb"
+    },
+    {
+      "id": "live-devices-4",
+      "position": 4,
+      "label": "Delay",
+      "stateRules": [
+        {
+          "key": "command.live-load-device#delay.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:repeat",
+      "commandID": "live-load-device#delay"
+    },
+    {
+      "id": "live-devices-5",
+      "position": 5,
+      "label": "Utility",
+      "stateRules": [
+        {
+          "key": "command.live-load-device#utility.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:slider.vertical.3",
+      "commandID": "live-load-device#utility"
+    }
+  ]
+}

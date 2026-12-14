@@ -367,6 +367,9 @@ ICONS = {
     "Select unused clips": "checkmark", "Clear clip gain": "xmark.circle",
     "EQ3": "slider.horizontal.3", "Dyn3": "waveform.path", "Channel Strip": "slider.vertical.3",
     "D-Verb": "waveform.circle", "Mod Delay": "repeat", "Trim": "speaker.wave.2",
+    "Channel EQ": "slider.horizontal.3", "Compressor": "waveform.path", "ChromaVerb": "waveform.circle", "Tape Delay": "repeat",
+    "Limiter": "speaker.wave.3", "Gain": "speaker.wave.2", "EQ Eight": "slider.horizontal.3", "Glue Compressor": "waveform.path",
+    "Reverb": "waveform.circle", "Delay": "repeat", "Utility": "slider.vertical.3",
     "Add locator": "flag", "Marker": "flag", "Add send": "arrow.turn.down.right", "Alt versions": "square.on.square",
     "Arrangement record": "record.circle", "Record": "record.circle", "Record arm selected": "record.circle", "Record enable track": "record.circle",
     "Bounce project": "square.and.arrow.down", "Bounce regions in place": "arrow.down.doc", "Bounce track in place": "arrow.down.doc",
@@ -656,6 +659,23 @@ if (!k) throw new Error("Choose Bar, Beat, Division, Tick, Frame, Sample, 1 ms o
 await app("com.apple.logic10").press("ctrl+opt+" + k);
 """))
 
+# Logic 11.1 and later: Mix > Search and Add Plug-in (Control-Command-P) adds a plug-in to the first free Audio Effect
+# slot of the focused channel strip, or the instrument slot of an empty instrument track (Apple's Logic Pro guide,
+# "Search for plug-ins in the Mixer"). Whether Return picks the first result is not yet checked.
+LOGIC_PLUGINS = [("channel-eq", "Channel EQ"), ("compressor", "Compressor"), ("chromaverb", "ChromaVerb"),
+                 ("tape-delay", "Tape Delay"), ("limiter", "Limiter"), ("gain", "Gain")]
+logic.append(cmd("logic-insert-plugin", "Insert plug-in", [
+        menu("Mix", "Search and Add Plug-in"),
+        {"action": "wait.time", "ms": 300},
+        {"action": "keys.type", "text": "{{plugin}}"},
+        {"action": "wait.time", "ms": 500},
+        key("return")], app=LOGIC, tags=["mixing"],
+    desc="Adds a plug-in by name to the first free Audio Effect slot of the selected channel strip, through Mix > Search and "
+         "Add Plug-in (Logic Pro 11.1 and later), or to the instrument slot of an empty instrument track. Not yet tried in Logic.",
+    inputs=[{"key": "plugin", "type": "text", "prompt": "Plug-in name", "default": "Channel EQ"}],
+    presets=[{"id": i, "name": n, "inputs": {"plugin": n}} for i, n in LOGIC_PLUGINS],
+    requires={"appVersion": ">=11.1"}))
+
 logic_decks = [
     ("1-tracking", deck("logic-tracking", "Tracking", ["New audio track", "New instrument track", "Record enable track", "Record",
                                                        "Cycle on or off", "Click on or off", "Count-in on or off", "Marker",
@@ -678,6 +698,8 @@ logic_decks = [
                                                  "Groups on or off", "Copy channel strip setting", "Paste channel strip setting", "Next channel strip setting", "Previous channel strip setting",
                                                  "Unmute all", "Clear or recall solo", "Input monitoring", "Show plug-in windows", "Track on or off"],
                       rows=3, columns=5, commands=logic, app=LOGIC)),
+    ("7-plugins", deck("logic-plugins", "Plug-ins", [n for _, n in LOGIC_PLUGINS], rows=2, columns=3,
+                       commands=logic + [{"name": n, "id": f"logic-insert-plugin#{i}"} for i, n in LOGIC_PLUGINS], app=LOGIC)),
     ("6-screensets", deck("logic-screensets", "Screensets", [f"Screenset {n}" for n in range(1, 6)], rows=1, columns=5,
                           commands=logic + [{"name": f"Screenset {n}", "id": f"logic-screenset#{n}"} for n in range(1, 6)], app=LOGIC)),
 ]
@@ -794,6 +816,21 @@ ICONS.update({"Mixer on or off": "slider.vertical.3", "Continue": "play", "Back 
     "Add locator": "flag", "Create fades": "line.diagonal", "Cut time": "scissors", "Follow playback": "arrow.right.to.line",
     "Zoom to selection": "plus.magnifyingglass", "Zoom back": "minus.magnifyingglass", "Redo": "arrow.uturn.forward"})
 
+# Live 12: Cmd+F focuses the browser's search, Down jumps to the results and Return loads the selected item onto the
+# selected track (Live 12 manual, "Accessibility and Keyboard Navigation" and "Live Keyboard Shortcuts").
+LIVE_DEVICES = [("eq-eight", "EQ Eight"), ("compressor", "Compressor"), ("glue", "Glue Compressor"),
+                ("reverb", "Reverb"), ("delay", "Delay"), ("utility", "Utility")]
+live.append(cmd("live-load-device", "Load device", [
+        key("cmd+f"),
+        {"action": "wait.time", "ms": 150},
+        {"action": "keys.type", "text": "{{device}}"},
+        {"action": "wait.time", "ms": 500},
+        key("down"), key("return")], app=LIVE, tags=["mixing"],
+    desc="Loads a device or plug-in by name onto the selected track: searches the browser, jumps to the first result and "
+         "loads it. Not yet tried in Live.",
+    inputs=[{"key": "device", "type": "text", "prompt": "Device name", "default": "EQ Eight"}],
+    presets=[{"id": i, "name": n, "inputs": {"device": n}} for i, n in LIVE_DEVICES]))
+
 live_decks = [
     ("1-arrange", deck("live-arrange", "Essentials", ["Insert audio track", "Insert MIDI track", "Arrangement record", "Metronome on or off",
                                                    "Split clip", "Consolidate", "Duplicate", "Loop selection",
@@ -807,6 +844,8 @@ live_decks = [
                                                    "Insert audio track", "Insert MIDI track", "Insert return track", "Arm track", "Solo track",
                                                    "Launch 1/16", "Launch 1 bar", "Launch quantize off", "MIDI map", "Save Live Set"],
                        columns=5, commands=live, app=LIVE)),
+    ("5-devices", deck("live-devices", "Devices", [n for _, n in LIVE_DEVICES], rows=2, columns=3,
+                       commands=live + [{"name": n, "id": f"live-load-device#{i}"} for i, n in LIVE_DEVICES], app=LIVE)),
     ("4-mix", deck("live-mix", "Mix and views", ["Mixer on or off", "Browser", "Sends", "Return tracks", "Plug-in windows",
                                                  "Clip view", "Device view", "Device or clip", "Info view", "Full screen",
                                                  "Group tracks", "Ungroup tracks", "Freeze track", "Bounce to new track", "Export audio"],
@@ -905,10 +944,11 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.4.1",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.5.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.4.1", "date": "2026-12-14", "notes": ["Save as next version checks the name took, and finds the name field in any open dialog or sheet."]},
+      "changes": [{"version": "1.5.0", "date": "2026-12-14", "notes": ["Insert plug-in adds a plug-in by name through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), with presets and a Plug-ins deck for Channel EQ, Compressor, ChromaVerb, Tape Delay, Limiter and Gain."]},
+        {"version": "1.4.1", "date": "2026-12-14", "notes": ["Save as next version checks the name took, and finds the name field in any open dialog or sheet."]},
         {"version": "1.4.0", "date": "2026-12-14", "notes": ["Screenset recalls screenset 1 to 9 with its number key, with presets for 1 to 5 and a Screensets deck.",
             "Save as next version: Mix v12 becomes Mix v13."]},
         {"version": "1.3.0", "date": "2026-12-14", "notes": ["A Logic tracking surface for phones: play, record, cycle, click, count-in, marker, undo and save as big keys, and a key that shows the Mixing deck. Setup offers it on a phone you pair."]},
@@ -920,10 +960,11 @@ write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name
       [surface("logic-tracking-phone", "Logic tracking (phone)", "Tracking",
                ["Play or stop", "Record", "Cycle on or off", "Click on or off", "Count-in on or off", "Marker", "Undo", "Save project"], logic,
                opens=[("Mixing deck", "logic-mixing", "slider.vertical.3")], app=LOGIC)])
-write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.4.1",
+write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.5.0",
       "author": "SonicFlow", "description": "Arrangement, Session, editing, mixing and export commands for Ableton Live 12, using its default shortcuts.",
       "permissions": [], "tags": ["arrangement", "session", "editing", "export"],
-      "changes": [{"version": "1.4.1", "date": "2026-12-14", "notes": ["Save as next version checks the name took, and finds the name field in any open dialog or sheet."]},
+      "changes": [{"version": "1.5.0", "date": "2026-12-14", "notes": ["Load device loads a device or plug-in by name from the browser's search onto the selected track, with presets and a Devices deck for EQ Eight, Compressor, Glue Compressor, Reverb, Delay and Utility."]},
+        {"version": "1.4.1", "date": "2026-12-14", "notes": ["Save as next version checks the name took, and finds the name field in any open dialog or sheet."]},
         {"version": "1.4.0", "date": "2026-12-14", "notes": ["Save as next version: Mix v12 becomes Mix v13, through File > Save Live Set As."]},
         {"version": "1.3.0", "date": "2026-12-14", "notes": ["A Live arrangement surface for phones: play, record, metronome, loop, locator, Session or Arrangement, undo and save as big keys, and a key that shows the Mix and views deck. Setup offers it on a phone you pair."]},
         {"version": "1.2.1", "date": "2026-12-14", "notes": [

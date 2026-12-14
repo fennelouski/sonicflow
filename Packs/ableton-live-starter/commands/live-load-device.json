@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "id": "live-load-device",
+  "name": "Load device",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+f"
+    },
+    {
+      "action": "wait.time",
+      "ms": 150
+    },
+    {
+      "action": "keys.type",
+      "text": "{{device}}"
+    },
+    {
+      "action": "wait.time",
+      "ms": 500
+    },
+    {
+      "action": "keys.press",
+      "key": "down"
+    },
+    {
+      "action": "keys.press",
+      "key": "return"
+    }
+  ],
+  "onError": "stop",
+  "description": "Loads a device or plug-in by name onto the selected track: searches the browser, jumps to the first result and loads it. Not yet tried in Live.",
+  "inputs": [
+    {
+      "key": "device",
+      "type": "text",
+      "prompt": "Device name",
+      "default": "EQ Eight"
+    }
+  ],
+  "presets": [
+    {
+      "id": "eq-eight",
+      "name": "EQ Eight",
+      "inputs": {
+        "device": "EQ Eight"
+      }
+    },
+    {
+      "id": "compressor",
+      "name": "Compressor",
+      "inputs": {
+        "device": "Compressor"
+      }
+    },
+    {
+      "id": "glue",
+      "name": "Glue Compressor",
+      "inputs": {
+        "device": "Glue Compressor"
+      }
+    },
+    {
+      "id": "reverb",
+      "name": "Reverb",
+      "inputs": {
+        "device": "Reverb"
+      }
+    },
+    {
+      "id": "delay",
+      "name": "Delay",
+      "inputs": {
+        "device": "Delay"
+      }
+    },
+    {
+      "id": "utility",
+      "name": "Utility",
+      "inputs": {
+        "device": "Utility"
+      }
+    }
+  ]
+}

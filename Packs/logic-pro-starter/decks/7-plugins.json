@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-plugins",
+  "name": "Plug-ins",
+  "rows": 2,
+  "columns": 3,
+  "app": "com.apple.logic10",
+  "buttons": [
+    {
+      "id": "logic-plugins-0",
+      "position": 0,
+      "label": "Channel EQ",
+      "stateRules": [
+        {
+          "key": "command.logic-insert-plugin#channel-eq.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:slider.horizontal.3",
+      "commandID": "logic-insert-plugin#channel-eq"
+    },
+    {
+      "id": "logic-plugins-1",
+      "position": 1,
+      "label": "Compressor",
+      "stateRules": [
+        {
+          "key": "command.logic-insert-plugin#compressor.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:waveform.path",
+      "commandID": "logic-insert-plugin#compressor"
+    },
+    {
+      "id": "logic-plugins-2",
+      "position": 2,
+      "label": "ChromaVerb",
+      "stateRules": [
+        {
+          "key": "command.logic-insert-plugin#chromaverb.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:waveform.circle",
+      "commandID": "logic-insert-plugin#chromaverb"
+    },
+    {
+      "id": "logic-plugins-3",
+      "position": 3,
+      "label": "Tape Delay",
+      "stateRules": [
+        {
+          "key": "command.logic-insert-plugin#tape-delay.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:repeat",
+      "commandID": "logic-insert-plugin#tape-delay"
+    },
+    {
+      "id": "logic-plugins-4",
+      "position": 4,
+      "label": "Limiter",
+      "stateRules": [
+        {
+          "key": "command.logic-insert-plugin#limiter.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:speaker.wave.3",
+      "commandID": "logic-insert-plugin#limiter"
+    },
+    {
+      "id": "logic-plugins-5",
+      "position": 5,
+      "label": "Gain",
+      "stateRules": [
+        {
+          "key": "command.logic-insert-plugin#gain.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:speaker.wave.2",
+      "commandID": "logic-insert-plugin#gain"
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Logic Pro starter 1.5.0: **Insert plug-in** adds a plug-in by name through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), with a Plug-ins deck. Ableton Live starter 1.5.0: **Load device** loads a device by name from the browser's search onto the selected track, with a Devices deck. Neither is tried in the app yet.
 - SoundFlow scripts: `whoseValue` filters work, such as `popupButtons.whoseValue.endsWith(" Samples")`, alone or with one title filter.
 - A target can match a control's current **value**, such as the pop-up showing `* Samples`, so a command finds a control with no label and checks it's as expected before acting.
 - Pro Tools starter: **Buffer size** sets Setup > Playback Engine's buffer, with Tracking (64) and Mixing (1024) presets. If the window doesn't show a size in samples, or not the size asked for, it stops with nothing changed. Not yet tried in Pro Tools.
