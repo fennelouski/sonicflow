@@ -71,6 +71,7 @@ Every step has an `action` and that action's settings (see the action reference)
 | `timeoutMs` | How long to wait for what the step needs. |
 | `retries` | Try again this many times before failing. |
 | `optional` | A failure is logged and the command carries on. |
+| `failMessage` | What to say when this step fails, such as "Select a track first". It leads the failure message, and what went wrong follows. On a block such as `flow.if`, it covers the steps inside that have none. |
 | `disabled` | Skipped. |
 | `saveAs` | Store the step's result as a variable: `{{name}}` in later steps. |
 | `note` | Shown in the editor. |

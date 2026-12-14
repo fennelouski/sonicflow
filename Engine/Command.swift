@@ -222,6 +222,13 @@ public struct Step: Hashable, Sendable, Identifiable {
         get { json["optional"]?.boolValue ?? false }
         set { json["optional"] = newValue ? true : nil }
     }
+
+    /// What to say when this step fails, in your own words, such as "Select a track first". It leads the
+    /// failure message; what actually went wrong follows it.
+    public var failMessage: String? {
+        get { json["failMessage"]?.stringValue.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } }
+        set { json["failMessage"] = newValue.flatMap { $0.isEmpty ? nil : .string($0) } }
+    }
     public var disabled: Bool {
         get { json["disabled"]?.boolValue ?? false }
         set { json["disabled"] = newValue ? true : nil }

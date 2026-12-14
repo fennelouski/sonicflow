@@ -346,6 +346,10 @@ struct StepInspector: View {
                     LabeledNumber(label: "Retries", value: Binding(get: { step.retries == 0 ? nil : step.retries }, set: { step.retries = $0 ?? 0 }), placeholder: "0")
                 }
                 CheckRow("Keep going if this step fails", isOn: Binding(get: { step.optional }, set: { step.optional = $0 }))
+                if !step.optional {
+                    FieldLabel("If this fails, say")
+                    PBTextField("Such as: Select a track first", text: Binding(get: { step.json["failMessage"]?.stringValue ?? "" }, set: { step.failMessage = $0 }))
+                }
                 CheckRow("Turned off", isOn: Binding(get: { step.disabled }, set: { step.disabled = $0 }))
                 if !(spec?.params.contains { $0.key == "saveAs" } ?? false) {
                     FieldLabel("Save result as")

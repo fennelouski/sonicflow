@@ -221,7 +221,7 @@ public final class RunContext: @unchecked Sendable {
 }
 
 struct FlowStop: Error { var message: String? }
-struct StepFailed: Error { var error: Error; var index: String }
+struct StepFailed: Error { var error: Error; var index: String; var failMessage: String? = nil }
 
 // MARK: Engine
 
@@ -428,7 +428,12 @@ public final class Engine: @unchecked Sendable {
             if e == .stoppedByPanic || Task.isCancelled { status = .cancelled }
             else if e == .cancelledByUser { status = .cancelled }
             else { status = .failed }
-            failure = .init(stepIndex: failed.index, message: e.userMessage, suggestion: e.suggestion)
+            if let own = failed.failMessage, status == .failed {
+                // The step's own words first; what went wrong, and how to fix it, after.
+                failure = .init(stepIndex: failed.index, message: own, suggestion: e.userMessage + (e.suggestion.isEmpty ? "" : " " + e.suggestion))
+            } else {
+                failure = .init(stepIndex: failed.index, message: e.userMessage, suggestion: e.suggestion)
+            }
             if status == .failed, case .cleanup(let cleanupID) = command.onError, cleanupID != command.id {
                 ctx.log("Running cleanup command \(cleanupID)")
                 if let cleanup = resolve(cleanupID) {
@@ -615,7 +620,8 @@ public final class Engine: @unchecked Sendable {
             throw flow
         } catch let nested as StepFailed {
             finish(.failed, nested.error as? AutomationError ?? .actionFailed(nested.error.localizedDescription))
-            throw nested
+            // A block's own message speaks for the steps inside it that have none.
+            throw StepFailed(error: nested.error, index: nested.index, failMessage: nested.failMessage ?? step.failMessage)
         } catch {
             let e = error as? AutomationError ?? .actionFailed(error.localizedDescription)
             // After a previewed change, a control or window that isn't there yet may be one the change would bring up.
@@ -638,7 +644,7 @@ public final class Engine: @unchecked Sendable {
                     record(ctx.runID, rec)
                 }
             }
-            throw StepFailed(error: e, index: index)
+            throw StepFailed(error: e, index: index, failMessage: step.failMessage)
         }
     }
 

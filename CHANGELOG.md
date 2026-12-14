@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A macro step can say what to tell you when it fails (**If this fails, say**, `failMessage`), such as "Select a track first". It leads the failure message, with what went wrong after it.
 - The library search can look **in steps and code**: menu paths, controls, keys, file paths and script lines, with where each match is. `sonicflow-cli grep <text>` does the same.
 - The action picker shows help for the highlighted action: its settings, what a dry run does with it and an example. Arrow keys move through the list and Return adds the action. The action reference has the same examples and dry-run notes.
 - **Check my DAW** no longer counts commands that only press keys as found: it says they aren't checked, and suggests trying one from the deck. Logic gets notes on default key commands and Enable Complete Features; Live gets one on default shortcuts.

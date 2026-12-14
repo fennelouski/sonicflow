@@ -59,6 +59,28 @@ final class RunnerTests: XCTestCase {
         XCTAssertNotNil(run.steps[3].suggestion)
     }
 
+    func testStepFailMessageLeadsTheFailure() async throws {
+        var click = Step(action: "ui.click", ["target": ["role": "AXButton", "label": "Solo"]])
+        click.failMessage = "Select a track first"
+        var block = Step(action: "flow.repeat", ["times": 1, "steps": [["action": "ui.click", "target": ["role": "AXButton", "label": "Mute"]]]])
+        block.failMessage = "Open the Mix window first"
+        let own = Command(id: "own", name: "Solo", steps: [click])
+        let nested = Command(id: "nested", name: "Mute", steps: [block])
+        let plain = Command(id: "plain", name: "Plain", steps: [Step(action: "ui.click", ["target": ["role": "AXButton", "label": "Solo"]])])
+        let (engine, _, _) = makeEngine([own, nested, plain]) { reg, _ in
+            reg.register("ui.click") { s, ctx in throw AutomationError.elementNotFound(s.target!, window: nil, timeoutMs: ctx.timeoutMs) }
+        }
+        let a = await engine.run(commandID: "own")
+        XCTAssertEqual(a.failure?.message, "Select a track first")
+        XCTAssertTrue(a.failure?.suggestion.contains("Solo") ?? false, "what went wrong follows: \(a.failure?.suggestion ?? "")")
+        let b = await engine.run(commandID: "nested")
+        XCTAssertEqual(b.failure?.message, "Open the Mix window first", "a block's message covers its steps")
+        let c = await engine.run(commandID: "plain")
+        XCTAssertNotEqual(c.failure?.message, "Select a track first")
+        XCTAssertTrue(c.failure?.message.contains("Solo") ?? false)
+        XCTAssertNil(Step(action: "ui.click", ["failMessage": "  "]).failMessage, "blank says nothing")
+    }
+
     func testRequirementMismatchStopsBeforeAnyStep() async throws {
         let c = try CommandFile.parse(FormatTests.prdExample, isScript: false)
         let host = TestHost()
