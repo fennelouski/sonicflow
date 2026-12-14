@@ -18,6 +18,8 @@ interface LayoutItem {
   color?: string; textColor?: string; icon?: string; active?: boolean; failed?: boolean; value?: number;
   /** A deck ID, or "surface:" and a surface ID, shown when pressed instead of running a command. */
   opens?: string;
+  /** Faders: percent (the default), midi, decibels or pan. */
+  format?: string;
 }
 /** A surface laid out in the Mac's surface designer, in points of the screen it was drawn for. */
 interface SurfaceView { id: string; name: string; width: number; height: number; items: LayoutItem[] }
@@ -382,16 +384,34 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
 
 /** Per fader, so two fingers on two faders each keep their own last value. */
 const faderSent = new Map<string, number>();
+
+/** A fader's value as text, matching the Mac's SurfaceItem.ValueFormat. */
+function faderText(format: string | undefined, value: number): string {
+  const v = Math.min(1, Math.max(0, value));
+  switch (format) {
+    case 'midi': return String(Math.round(v * 127));
+    case 'decibels': {
+      const db = 48 * Math.log10(v / 0.75);
+      if (v <= 0 || db < -90) return '−∞ dB';
+      const r = Math.round(db * 10) / 10;
+      return r === 0 ? '0.0 dB' : `${r > 0 ? '+' : '−'}${Math.abs(r).toFixed(1)} dB`;
+    }
+    case 'pan': {
+      const c = Math.round((v - 0.5) * 200);
+      return c === 0 ? 'C' : c < 0 ? `L${-c}` : `R${c}`;
+    }
+    default: return `${Math.round(v * 100)}%`;
+  }
+}
 const faderTimer = new Map<string, number>();
 
 function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>): HTMLElement {
   const key = `${v.id}:${it.id}`;
   const vertical = it.height >= it.width;
   const value = state.faders.get(key) ?? it.value ?? 0;
-  const pct = () => `${Math.round((state.faders.get(key) ?? value) * 100)}%`;
   const fill = h('div', { class: 'fill' });
   const thumb = h('div', { class: 'thumb' });
-  const readout = h('span', { class: 'm val' }, pct());
+  const readout = h('span', { class: 'm val' }, faderText(it.format, value));
   const track = h('div', { class: 'track' }, fill, thumb);
   const el = h('div', {
     id: `fader-${key}`, class: `li fader${vertical ? '' : ' horizontal'}`, role: 'slider', tabindex: '0', 'aria-label': it.label || 'Fader',
@@ -403,7 +423,8 @@ function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>
     const at = `calc(${x} * (100% - 22px))`, filled = `calc(${x} * (100% - 22px) + 11px)`;
     if (vertical) { fill.style.height = filled; thumb.style.bottom = at; } else { fill.style.width = filled; thumb.style.left = at; }
     el.setAttribute('aria-valuenow', String(Math.round(x * 100)));
-    readout.textContent = `${Math.round(x * 100)}%`;
+    el.setAttribute('aria-valuetext', faderText(it.format, x));
+    readout.textContent = faderText(it.format, x);
   };
   if (it.color) fill.style.background = it.color;
   show(value);

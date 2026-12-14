@@ -67,6 +67,8 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         public var value: Double?
         /// Buttons that show a deck or surface on the phone instead of running a command.
         public var opens: String?
+        /// Faders: how the value reads (percent, midi, decibels or pan). Percent when left out.
+        public var format: String?
         public init(id: String, kind: String, x: Int, y: Int, width: Int, height: Int, label: String, color: String? = nil, textColor: String? = nil,
                     icon: String? = nil, active: Bool? = nil, failed: Bool? = nil, value: Double? = nil) {
             self.id = id; self.kind = kind; self.x = x; self.y = y; self.width = width; self.height = height; self.label = label

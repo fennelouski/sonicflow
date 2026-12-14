@@ -143,6 +143,31 @@ final class LiveTextTests: XCTestCase {
     }
 }
 
+final class FaderFormatTests: XCTestCase {
+    func testFormats() {
+        typealias F = SurfaceItem.ValueFormat
+        XCTAssertEqual(F.percent.text(0.5), "50%")
+        XCTAssertEqual(F.midi.text(1), "127")
+        XCTAssertEqual(F.midi.text(0.5), "64")
+        XCTAssertEqual(F.decibels.text(0.75), "0.0 dB")
+        XCTAssertEqual(F.decibels.text(1), "+6.0 dB")
+        XCTAssertEqual(F.decibels.text(0.375), "−14.4 dB")
+        XCTAssertEqual(F.decibels.text(0), "−∞ dB")
+        XCTAssertEqual(F.pan.text(0.5), "C")
+        XCTAssertEqual(F.pan.text(0), "L100")
+        XCTAssertEqual(F.pan.text(0.75), "R50")
+        XCTAssertEqual(F.percent.text(2), "100%", "values outside 0 to 1 are clamped")
+    }
+
+    func testSurfaceFileKeepsFormat() throws {
+        let item = SurfaceItem(kind: .fader, label: "Pan", valueFormat: .pan)
+        let back = try JSONDecoder().decode(SurfaceItem.self, from: JSONEncoder().encode(item))
+        XCTAssertEqual(back.valueFormat, .pan)
+        let old = try JSONDecoder().decode(SurfaceItem.self, from: Data(#"{"id":"f","kind":"fader","x":0,"y":0,"width":72,"height":200,"label":"Level"}"#.utf8))
+        XCTAssertNil(old.valueFormat)
+    }
+}
+
 final class SFSymbolTests: XCTestCase {
     func testEveryStarterDeckKeyHasAKnownSymbol() throws {
         let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized

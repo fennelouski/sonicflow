@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Surface faders can read as percent, 0 to 127, decibels or pan (**Value reads as** in the designer, `valueFormat` in surface files). Screen readers hear the same reading.
 - Surface labels and buttons can show state: `{{key}}` in their text shows the key's value as it changes, on the Mac and on phones, with `{{key ?? fallback}}` for when it isn't set. Labels take state rules, like buttons.
 - Show deck (and `showDeck()` in scripts) can name a designed surface: phones switch to it, and Stream Decks keep their deck. `sonicflow-cli serve` now runs Show deck steps for paired phones too.
 - Fixed: dragging a phone fader could stop partway when its command finished mid-drag, because the page redrew under the finger. Redraws now wait until the finger lifts.

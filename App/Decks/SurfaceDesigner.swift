@@ -428,6 +428,7 @@ struct SurfaceItemPreview: View {
                     }
                     .frame(width: 10).frame(maxWidth: .infinity)
                 }
+                Text((item.valueFormat ?? .percent).text(value)).font(p.mono(9)).foregroundStyle(p.muted).lineLimit(1)
                 if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
             }
             .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -489,6 +490,13 @@ struct SurfaceItemInspector: View {
                     }
                     if it.wrappedValue.kind == .fader {
                         Muted("The command gets {{surfaceValue}}, from 0 to 1, and {{surfaceValue127}}, from 0 to 127. While the fader moves it runs about 15 times a second, and the last position always runs.", size: 12)
+                    }
+                    if it.wrappedValue.kind == .fader {
+                        FieldLabel("Value reads as")
+                        Picker("Value reads as", selection: Binding(get: { it.wrappedValue.valueFormat ?? .percent }, set: { it.wrappedValue.valueFormat = $0 == .percent ? nil : $0 })) {
+                            ForEach(SurfaceItem.ValueFormat.allCases, id: \.self) { f in Text("\(f.display) (\(f.text(0.75)))").tag(f) }
+                        }
+                        .labelsHidden()
                     }
                 }
                 if it.wrappedValue.kind == .button {

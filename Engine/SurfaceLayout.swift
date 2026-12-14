@@ -78,14 +78,47 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
     /// Buttons only: a deck or surface the phone shows when pressed, in place of running a command.
     /// A deck ID, or "surface:" and a surface ID.
     public var opens: String?
+    /// Faders only: how the value under the fader reads. Percent when left out.
+    public var valueFormat: ValueFormat?
+
+    /// How a fader shows its value. Only what's shown changes: the command still gets 0 to 1 and 0 to 127.
+    public enum ValueFormat: String, Codable, CaseIterable, Sendable {
+        case percent, midi, decibels, pan
+
+        public var display: String {
+            switch self {
+            case .percent: return "Percent"
+            case .midi: return "0 to 127"
+            case .decibels: return "Decibels"
+            case .pan: return "Pan, L to R"
+            }
+        }
+
+        /// The fader's value as text. Decibels follow a common fader taper: 0 dB at three quarters, +6 dB at the top.
+        public func text(_ value: Double) -> String {
+            let v = min(1, max(0, value))
+            switch self {
+            case .percent: return "\(Int((v * 100).rounded()))%"
+            case .midi: return "\(Int((v * 127).rounded()))"
+            case .decibels:
+                let db = 48 * log10(v / 0.75)
+                if v <= 0 || db < -90 { return "−∞ dB" }
+                let r = (db * 10).rounded() / 10
+                return r == 0 ? "0.0 dB" : (r > 0 ? "+" : "−") + String(format: "%.1f dB", abs(r))
+            case .pan:
+                let c = Int(((v - 0.5) * 200).rounded())
+                return c == 0 ? "C" : (c < 0 ? "L\(-c)" : "R\(c)")
+            }
+        }
+    }
 
     public init(id: String = IDGenerator.make(), kind: Kind, x: Int = 0, y: Int = 0, width: Int? = nil, height: Int? = nil,
                 label: String = "", commandID: String? = nil, icon: String? = nil, color: String? = nil, textColor: String? = nil,
-                stateRules: [StateRule]? = nil, opens: String? = nil) {
+                stateRules: [StateRule]? = nil, opens: String? = nil, valueFormat: ValueFormat? = nil) {
         self.id = id; self.kind = kind; self.x = x; self.y = y
         self.width = width ?? kind.defaultSize.width; self.height = height ?? kind.defaultSize.height
         self.label = label; self.commandID = commandID; self.icon = icon; self.color = color; self.textColor = textColor; self.stateRules = stateRules
-        self.opens = opens
+        self.opens = opens; self.valueFormat = valueFormat
     }
 
     public var maxX: Int { x + width }

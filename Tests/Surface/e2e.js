@@ -40,7 +40,7 @@ fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify(
     { id: 'g', kind: 'group', x: 16, y: 72, width: 360, height: 320, label: 'Vocal' },
     { id: 't', kind: 'label', x: 16, y: 16, width: 360, height: 40, label: 'Vocal booth · level {{e2e.level ?? 0}}' },
     { id: 'f', kind: 'fader', x: 32, y: 104, width: 72, height: 272, label: 'Level', commandID: 'e2e-level' },
-    { id: 'pan', kind: 'fader', x: 120, y: 240, width: 240, height: 72, label: 'Pan', commandID: 'e2e-level' },
+    { id: 'pan', kind: 'fader', x: 120, y: 240, width: 240, height: 72, label: 'Pan', commandID: 'e2e-level', valueFormat: 'pan' },
     { id: 'arm', kind: 'button', x: 120, y: 104, width: 120, height: 120, label: 'Arm', commandID: 'e2e-arm',
       stateRules: [{ key: 'e2e.armed', equals: 'yes', color: '#B3261E', label: 'Armed' }] },
     { id: 'seen', kind: 'button', x: 256, y: 104, width: 104, height: 120, label: 'Not moved', commandID: 'util-hello',
@@ -164,6 +164,9 @@ function serve() {
     await page.waitForSelector('main.layout .fader[aria-label="Pan"]');
     assert.strictEqual(await page.getAttribute('main.layout .fader[aria-label="Level"]', 'aria-valuenow'), level, 'the first fader\'s last move was sent');
     assert.strictEqual(await page.getAttribute('main.layout .fader[aria-label="Pan"]', 'aria-valuenow'), '100');
+    assert.strictEqual(await page.textContent('main.layout .fader[aria-label="Pan"] .val'), 'R100', 'a pan fader reads L to R');
+    assert.strictEqual(await page.getAttribute('main.layout .fader[aria-label="Pan"]', 'aria-valuetext'), 'R100');
+    assert.match(await page.textContent('main.layout .fader[aria-label="Level"] .val'), /^\d+%$/);
     // The designer's QR link opens straight to the surface.
     await page.click('.tabs button:has-text("Tracking")');
     await page.waitForSelector('.grid button');

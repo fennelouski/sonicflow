@@ -358,6 +358,7 @@ extension Workspace: SurfaceBackend {
                 view.opens = it.opens.flatMap { $0.isEmpty ? nil : $0 }
             case .fader:
                 view.value = state[SurfaceItem.faderStateKey(surfaceID: surface.id, itemID: it.id)]?.doubleValue ?? 0
+                view.format = it.valueFormat?.rawValue
             case .label:
                 // Labels can follow state too: a rule's look, and {{key}} in the text.
                 let shown = it.asDeckButton.resolvedIgnoringFailure(with: state)
