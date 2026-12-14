@@ -355,6 +355,23 @@ for (const digit of n) await pt.press("num" + digit);
 await pt.press("num*");
 """))
 
+# Window configurations by name: Window > Configurations lists saved ones as "N: Name" (round 17 research, from
+# Avid's guide and the SoundFlow forum). A wildcard matches the number and any mark Pro Tools puts on the active one.
+# "New Configuration" may end in "...", so it's matched with a wildcard too. Not yet tried in Pro Tools.
+WINCONF_SRC = "From Avid's Pro Tools Reference Guide 2025.10. Not yet tried in Pro Tools."
+pro_tools += [
+    cmd("pt-window-config-by-name", "Window layout by name", [menu("Window", "Configurations", "*: {{name}}")], tags=["mixing", "editing"],
+        inputs=[{"key": "name", "type": "text", "prompt": "Window configuration name", "default": "Mix"}],
+        desc="Recalls a window configuration by its name, from Window > Configurations, where saved ones are listed as number: name. "
+             "No numeric keypad needed. " + WINCONF_SRC),
+    cmd("pt-window-config-list", "Window configuration list", [key("cmd+alt+j")], tags=["mixing", "editing"],
+        desc="Opens the Window Configuration List, where you recall, rename and arrange saved layouts. " + WINCONF_SRC),
+    cmd("pt-window-config-new", "New window configuration", [menu("Window", "Configurations", "New Configuration*")], tags=["mixing", "editing"],
+        desc="Saves the current window layout as a new configuration, in Pro Tools' New Window Configuration dialog. " + WINCONF_SRC),
+    cmd("pt-window-config-update", "Update window configuration", [menu("Window", "Configurations", "Update Active Configuration")], tags=["mixing", "editing"],
+        desc="Saves the current window layout into the configuration you last recalled. " + WINCONF_SRC),
+]
+
 # Edit modes, tools, track height and track view: Avid's Pro Tools Shortcuts guide 2025.10 (Mac column),
 # pages 24, 25, 28 and 37. The guide's computer-keyboard alternatives are used instead of F1-F10, so they
 # work whatever the Mac's function-key setting is. See docs/research/daw-shortcuts.md.
@@ -831,7 +848,7 @@ if (!(Number.isInteger(n) && n >= 1 && n <= 8)) throw new Error("Choose a track 
 await app("com.ableton.live").press("f" + n);
 """))
 
-ICONS.update({"Pro Tools Search": "magnifyingglass", "Select track by name": "magnifyingglass", "Go to marker by name": "flag"})
+ICONS.update({"Window layout by name": "macwindow.on.rectangle", "Window configuration list": "list.bullet", "New window configuration": "plus.square.on.square", "Update window configuration": "square.and.arrow.down", "Pro Tools Search": "magnifyingglass", "Select track by name": "magnifyingglass", "Go to marker by name": "flag"})
 ICONS.update({"Mixer on or off": "slider.vertical.3", "Continue": "play", "Back to arrangement": "arrow.uturn.backward.circle",
     "Arrangement record": "record.circle", "Metronome on or off": "metronome", "Duplicate time": "plus.square.on.square",
     "Delete fades": "line.diagonal", "Crop clips": "crop", "Draw mode": "pencil", "Insert scene": "rectangle.badge.plus",
@@ -987,7 +1004,7 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
-        {"version": "1.13.0", "date": "2026-12-14", "notes": ["Pro Tools Search, Select track by name and Go to marker by name, through Window > Pro Tools Search (Pro Tools 2022.4 and later), with AudioSuite presets for Reverse, Normalize, Gain, Time Shift and Pitch Shift. Not yet tried in Pro Tools."]},
+        {"version": "1.13.0", "date": "2026-12-14", "notes": ["Window layout by name recalls a window configuration from Window > Configurations, with no numeric keypad, and Window configuration list, New window configuration and Update window configuration go with it.", "Pro Tools Search, Select track by name and Go to marker by name, through Window > Pro Tools Search (Pro Tools 2022.4 and later), with AudioSuite presets for Reverse, Normalize, Gain, Time Shift and Pitch Shift. Not yet tried in Pro Tools."]},
         {"version": "1.12.0", "date": "2026-12-14", "notes": ["A Pro Tools inserts surface for phones: choose Insert A to E at the top, then bypass it or put EQ3, Dyn3, Channel Strip, D-Verb, Mod Delay or Trim on it."]},
         {"version": "1.11.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs. Commands that weren't on a deck before have icons of their own."]},
         {"version": "1.10.0", "date": "2026-12-14", "notes": ["Buffer size sets Playback Engine's H/W Buffer Size, with Tracking (64) and Mixing (1024) presets.",

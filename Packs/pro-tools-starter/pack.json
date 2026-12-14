@@ -40,6 +40,7 @@
       "version": "1.13.0",
       "date": "2026-12-14",
       "notes": [
+        "Window layout by name recalls a window configuration from Window > Configurations, with no numeric keypad, and Window configuration list, New window configuration and Update window configuration go with it.",
         "Pro Tools Search, Select track by name and Go to marker by name, through Window > Pro Tools Search (Pro Tools 2022.4 and later), with AudioSuite presets for Reverse, Normalize, Gain, Time Shift and Pitch Shift. Not yet tried in Pro Tools."
       ]
     },

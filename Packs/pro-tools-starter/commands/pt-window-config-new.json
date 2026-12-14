@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-window-config-new",
+  "name": "New window configuration",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "mixing",
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Window",
+        "Configurations",
+        "New Configuration*"
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Saves the current window layout as a new configuration, in Pro Tools' New Window Configuration dialog. From Avid's Pro Tools Reference Guide 2025.10. Not yet tried in Pro Tools."
+}
