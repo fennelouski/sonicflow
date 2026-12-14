@@ -186,6 +186,8 @@ case "lint":
                 }
                 for t in PackIndex.tagProblems(m.tags) { print("\(m.id) pack.json: \(t)"); problems += 1 }
                 for p in StateWatch.problems(m.stateWatches ?? []) { print("\(m.id) pack.json: \(p)"); problems += 1 }
+                let commands = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).compactMap { try? CommandFile.load($0) }
+                for p in KeyClash.problems(commands) { print("\(m.id): \(p)"); problems += 1 }
                 if let changes = m.changes, !changes.contains(where: { $0.version == m.version }) {
                     print("\(m.id) pack.json: version is \(m.version) but changes has no entry for it. Say what's new, so people see it before they update."); problems += 1
                 }

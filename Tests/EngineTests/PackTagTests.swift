@@ -37,3 +37,20 @@ final class DeckFileTests: XCTestCase {
         XCTAssertEqual(again, d, "what's written back reads the same")
     }
 }
+
+final class KeyClashTests: XCTestCase {
+    func press(_ id: String, _ key: String, _ summary: String? = nil, app: String = "com.ableton.live") -> Command {
+        Command(id: id, name: id, app: app, summary: summary, steps: [Step(action: "keys.press", ["key": .string(key)])])
+    }
+
+    func testSameKeySameAppIsFlagged() {
+        let p = KeyClash.problems([press("a", "cmd+i"), press("b", "Cmd+I"), press("c", "cmd+j")])
+        XCTAssertEqual(p.count, 1)
+        XCTAssertTrue(p[0].hasPrefix("a, b all press"))
+    }
+
+    func testViewsNamedOrOtherAppsAreFine() {
+        XCTAssertEqual(KeyClash.problems([press("a", "cmd+i", "In Arrangement View."), press("b", "cmd+i", "In Session View.")]), [])
+        XCTAssertEqual(KeyClash.problems([press("a", "cmd+i"), press("b", "cmd+i", app: "com.apple.logic10")]), [])
+    }
+}

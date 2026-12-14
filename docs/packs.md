@@ -96,7 +96,7 @@ Commands that the decks and surfaces use, and commands that those commands run, 
 sonicflow-cli lint my-pack/
 ```
 
-lints every command (missing settings, unknown actions, unreadable files, and script calls the script API doesn't have) and every `fixes.json` (empty labels, a label renamed to itself, a version range it can't read).
+lints every command (missing settings, unknown actions, unreadable files, and script calls the script API doesn't have) and every `fixes.json` (empty labels, a label renamed to itself, a version range it can't read). For each pack it also flags commands that press the same key in the same app, unless each one's description names the view, mode or window it's for, as Live's Insert silence (Arrangement View) and Insert scene (Session View) do with Cmd I.
 
 ## Sharing through a pack index
 
