@@ -151,10 +151,15 @@ public struct RunOptions: Sendable {
     public var stepGate: (@Sendable (StepRecord) async -> StepDecision)?
     /// Skips the pack review check. Set only after the user approves.
     public var reviewed: Bool
+    /// Run from here: the top-level step to start at, counted from 1 as the editor numbers them.
+    /// Earlier steps are shown as skipped, and anything they would have saved isn't set.
+    public var startAtStep: Int?
 
     public init(dryRun: Bool = false, inputs: [String: JSONValue] = [:], trigger: String? = nil,
-                stepGate: (@Sendable (StepRecord) async -> StepDecision)? = nil, reviewed: Bool = false) {
+                stepGate: (@Sendable (StepRecord) async -> StepDecision)? = nil, reviewed: Bool = false,
+                startAtStep: Int? = nil) {
         self.dryRun = dryRun; self.inputs = inputs; self.trigger = trigger; self.stepGate = stepGate; self.reviewed = reviewed
+        self.startAtStep = startAtStep
     }
 }
 
@@ -408,7 +413,15 @@ public final class Engine: @unchecked Sendable {
 
             switch command.kind {
             case .macro:
-                try await runSteps(command.steps, prefix: "", ctx: ctx, options: options, onError: command.onError)
+                if let start = options.startAtStep, start > 1 {
+                    let count = command.steps.filter { !$0.disabled }.count
+                    guard start <= count else {
+                        throw StepFailed(error: AutomationError.noSuchStep(start: start, count: count), index: "0")
+                    }
+                    ctx.log("Started from step \(start). Steps 1 to \(start - 1) were skipped, so anything they save isn't set.")
+                }
+                try await runSteps(command.steps, prefix: "", ctx: ctx, options: options, onError: command.onError,
+                                   startAt: options.startAtStep ?? 1)
             case .script(let source):
                 guard let runner = scriptRunner else { throw StepFailed(error: AutomationError.unsupportedOnThisPlatform("Scripts"), index: "1") }
                 if options.dryRun {
@@ -507,11 +520,18 @@ public final class Engine: @unchecked Sendable {
         return active
     }
 
-    func runSteps(_ steps: [Step], prefix: String, ctx: RunContext, options: RunOptions, onError: OnError) async throws {
+    func runSteps(_ steps: [Step], prefix: String, ctx: RunContext, options: RunOptions, onError: OnError, startAt: Int = 1) async throws {
         var n = 0
         for step in steps where !step.disabled {
             n += 1
             let index = prefix + String(n)
+            if n < startAt {
+                let rec = StepRecord(index: index, action: step.action, summary: StepDescriber.describe(step), status: .skipped,
+                                     durationMs: 0, attempts: 0, matchedTarget: nil, message: "Before the step this run started from.",
+                                     suggestion: nil, screenshot: nil)
+                record(ctx.runID, rec); onEvent?(.stepFinished(runID: ctx.runID, rec))
+                continue
+            }
             do {
                 try await runStep(step, index: index, ctx: ctx, options: options, onError: onError)
             } catch let failed as StepFailed {

@@ -12,17 +12,25 @@ struct StepList: View {
     let locked: Bool
     /// The command's app, for Copy as script.
     var app: String? = nil
+    /// Run from here: called with the step's run number (turned-off steps aren't counted).
+    var runFrom: ((Int) -> Void)? = nil
     @State private var picking = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             List(selection: $selection) {
                 ForEach(Array(steps.enumerated()), id: \.element.id) { i, step in
-                    StepRow(index: i + 1, step: step, record: run?.steps.first { $0.index == "\(i + 1)" })
+                    // The run numbers steps that are on, so a turned-off step earlier doesn't shift the results.
+                    let number = steps[..<i].filter { !$0.disabled }.count + 1
+                    StepRow(index: i + 1, step: step, record: step.disabled ? nil : run?.steps.first { $0.index == "\(number)" })
                         .tag(step.id)
                         .listRowBackground(selection == step.id ? p.surface : Color.clear)
                         .listRowSeparatorTint(p.border)
                         .contextMenu {
+                            if let runFrom {
+                                Button("Run from here") { runFrom(number) }.disabled(step.disabled)
+                                Divider()
+                            }
                             Button(step.disabled ? "Turn on" : "Turn off") { steps[i].disabled.toggle() }
                             Button("Duplicate") { var copy = Step(json: .object(step.json)); copy.note = step.note; steps.insert(copy, at: i + 1) }
                             Button("Delete", role: .destructive) { steps.remove(at: i) }

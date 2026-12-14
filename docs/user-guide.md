@@ -49,6 +49,8 @@ Pack and team commands can't be changed, but you can still add your own presets 
 
 **Step through** runs a command one step at a time. Before each step you choose Run, Skip or Stop. Use it to find which step fails, or to watch a new command the first time.
 
+**Run from here** starts at the step you right-click and skips the ones above it, so you can try a fix to step 5 without redoing steps 1 to 4. The skipped steps show as skipped in the run log. Anything they would have saved, such as a name you're asked for, isn't set, so start higher up if a later step needs it. From Terminal: `sonicflow-cli run <command> --from 5`.
+
 ## When a command fails
 
 The run log keeps every run. A failed run says where it stopped and why, in plain words: "Stopped at step 4 of 6. It was looking for the Create button in the New Tracks window and didn't find it after 3 seconds." It lists likely causes and, if Screen Recording is allowed, keeps a screenshot.

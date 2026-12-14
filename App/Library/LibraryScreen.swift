@@ -302,7 +302,8 @@ struct CommandEditor: View {
                         .padding(.horizontal, 24).padding(.vertical, 8)
                     }
                     HSplitView {
-                        StepList(steps: $command.steps, selection: $selectedStep, run: liveRun, locked: locked, app: command.app)
+                        StepList(steps: $command.steps, selection: $selectedStep, run: liveRun, locked: locked, app: command.app,
+                                 runFrom: { runNow(from: $0) })
                             .frame(minWidth: 320)
                         StepInspectorHost(steps: $command.steps, selection: selectedStep, commandApp: command.app, locked: locked)
                             .frame(minWidth: 300, idealWidth: 340)
@@ -427,7 +428,7 @@ struct CommandEditor: View {
         model.save(command, layer: layer)
     }
 
-    func runNow(dry: Bool = false, step: Bool = false) {
+    func runNow(dry: Bool = false, step: Bool = false, from: Int? = nil) {
         if dirty && !locked { save() }
         let gate: (@Sendable (StepRecord) async -> StepDecision)? = step ? { [stepper] rec in await stepper.wait(rec) } : nil
         let engine = model.engine
@@ -435,8 +436,9 @@ struct CommandEditor: View {
         let reviewed = !locked
         let runID = Binding(get: { lastRunID }, set: { lastRunID = $0 })
         Task.detached {
-            let record = await engine.run(cmd, options: RunOptions(dryRun: dry, trigger: dry ? "Dry run" : (step ? "Step through" : "Editor"),
-                                                                    stepGate: gate, reviewed: reviewed))
+            let trigger = dry ? "Dry run" : step ? "Step through" : from != nil ? "Run from here" : "Editor"
+            let record = await engine.run(cmd, options: RunOptions(dryRun: dry, trigger: trigger,
+                                                                    stepGate: gate, reviewed: reviewed, startAtStep: from))
             await MainActor.run { runID.wrappedValue = record.id }
         }
     }

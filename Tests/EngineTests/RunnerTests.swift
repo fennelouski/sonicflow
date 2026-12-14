@@ -81,6 +81,23 @@ final class RunnerTests: XCTestCase {
         XCTAssertNil(Step(action: "ui.click", ["failMessage": "  "]).failMessage, "blank says nothing")
     }
 
+    func testRunFromHereSkipsEarlierSteps() async {
+        var off = rec("off"); off.disabled = true
+        let loop = Step(action: "flow.repeat", ["times": 2, "steps": [["action": "test.record", "value": "in"]]])
+        let c = Command(id: "C", name: "From", steps: [rec("a"), off, rec("b"), loop, rec("c")])
+        let (engine, r, _) = makeEngine([c])
+        let run = await engine.run(commandID: "C", options: RunOptions(startAtStep: 3))
+        XCTAssertEqual(run.status, .passed)
+        XCTAssertEqual(r.all, ["in", "in", "c"], "step 3 is the loop: the disabled step isn't counted, nested steps aren't skipped")
+        XCTAssertEqual(run.steps.filter { $0.status == .skipped }.map(\.index), ["1", "2"])
+        XCTAssertTrue(run.messages.contains { $0.contains("Started from step 3") })
+        let whole = await engine.run(commandID: "C", options: RunOptions(startAtStep: 1))
+        XCTAssertFalse(whole.steps.contains { $0.status == .skipped })
+        let past = await engine.run(commandID: "C", options: RunOptions(startAtStep: 9))
+        XCTAssertEqual(past.status, .failed)
+        XCTAssertEqual(past.failure?.message, "This command has 4 steps, so it can't start at step 9.")
+    }
+
     func testRequirementMismatchStopsBeforeAnyStep() async throws {
         let c = try CommandFile.parse(FormatTests.prdExample, isScript: false)
         let host = TestHost()

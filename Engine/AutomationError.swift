@@ -26,6 +26,8 @@ public enum AutomationError: Error, LocalizedError, Equatable, Sendable {
     case actionFailed(String)
     case unsupportedOnThisPlatform(String)
     case needsReview(String)
+    /// Run from here named a step past the end.
+    case noSuchStep(start: Int, count: Int)
 
     public var errorDescription: String? { userMessage }
 
@@ -79,6 +81,8 @@ public enum AutomationError: Error, LocalizedError, Equatable, Sendable {
             return m
         case .unsupportedOnThisPlatform(let a):
             return "\(a) only works in the Mac app."
+        case .noSuchStep(let start, let count):
+            return "This command has \(count) step\(count == 1 ? "" : "s"), so it can't start at step \(start)."
         case .needsReview(let name):
             return "\(name) came from an imported pack and uses shell or AppleScript. Review it once before it runs."
         }
@@ -128,6 +132,8 @@ public enum AutomationError: Error, LocalizedError, Equatable, Sendable {
             return "Step through the command to see what the app looked like at this point."
         case .unsupportedOnThisPlatform:
             return "Run it from the Mac app."
+        case .noSuchStep:
+            return "Pick a step from the list, or run the whole command."
         case .needsReview:
             return "Open the command, check what it does, and choose Allow."
         }

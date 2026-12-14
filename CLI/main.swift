@@ -14,7 +14,7 @@ Usage: sonicflow-cli <command> [options]
 Commands:
   list                       List commands and decks in the library
   grep <text>                Find text inside commands: menu paths, controls, keys and script lines
-  run <id|file> [--dry-run] [--input key=value ...]
+  run <id|file> [--dry-run] [--from N] [--input key=value ...]
                              Run a command by ID or from a .json/.js file
   lint [paths ...]           Check command files for errors (defaults to the library)
   log [--limit N]            Show recent runs
@@ -156,8 +156,10 @@ case "run":
     let sem = DispatchSemaphore(value: 0)
     let box = ResultBox()
     let reviewed = flag("--reviewed")
+    let from = option("--from").map { Int($0) ?? { fail("--from takes a step number, such as --from 3.") }() }
     Task {
-        box.record = await workspace.engine.run(command, options: RunOptions(dryRun: dry, inputs: inputs, trigger: "CLI", reviewed: reviewed))
+        box.record = await workspace.engine.run(command, options: RunOptions(dryRun: dry, inputs: inputs, trigger: "CLI", reviewed: reviewed,
+                                                                              startAtStep: from))
         sem.signal()
     }
     sem.wait()

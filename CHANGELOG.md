@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Run from here** (right-click a step) starts a macro at that step and shows the ones above it as skipped. `sonicflow-cli run <command> --from N` does the same.
+- Fixed: with a step turned off, the steps below it showed the results of the wrong step from the last run.
 - **New > Start from** makes a command from one of six starting points, filled in with your DAW, with a note on each step saying what to change.
 - A `{{name}}` in a macro that nothing sets shows a warning above the steps, with "Did you mean" for a near miss such as `{{trackNme}}`. `sonicflow-cli lint` reports it too; outside a pack, a name with no near miss is a note, since it may be one of this Mac's variables.
 - A macro step can say what to tell you when it fails (**If this fails, say**, `failMessage`), such as "Select a track first". It leads the failure message, with what went wrong after it.
