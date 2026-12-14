@@ -360,7 +360,10 @@ struct CommandEditor: View {
             Rectangle().fill(p.border).frame(height: 1).padding(.top, 12)
             switch tab {
             case .steps:
-                if case .script = command.kind {
+                if case .script(let source) = command.kind {
+                    if !model.prefs.editorTourDone, model.editorTour == nil, !locked, source.trimmingCharacters(in: .whitespacesAndNewlines).count < 40 {
+                        EditorTourOffer(kind: .script).padding(.horizontal, 24).padding(.top, 12)
+                    }
                     ScriptEditor(source: Binding(get: { if case .script(let s) = command.kind { return s }; return "" },
                                                  set: { command.kind = .script(source: $0) }), locked: locked, app: command.app, run: liveRun, inputKeys: command.inputs.map(\.key))
                 } else {

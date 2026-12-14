@@ -35,8 +35,25 @@ final class EditorTourTests: XCTestCase {
         XCTAssertNil(t.current)
     }
 
+    func testScriptTourWaitsForAnEditACheckAndADryRun() {
+        var t = EditorTour(kind: .script)
+        XCTAssertEqual(t.allStops.map(\.spot), [.code, .insertMenu, .check, .runMenu, .console, .reference])
+        t.handle(.next)
+        t.handle(.stepAdded); t.handle(.next)
+        XCTAssertEqual(t.current?.spot, .insertMenu, "a script stop ignores macro events")
+        t.handle(.codeChanged)
+        t.handle(.dryRunFinished)
+        XCTAssertEqual(t.current?.spot, .check)
+        t.handle(.checked); t.handle(.dryRunFinished)
+        XCTAssertEqual(t.current?.spot, .console)
+        t.handle(.next)
+        XCTAssertTrue(t.isLast)
+        t.handle(.next)
+        XCTAssertTrue(t.finished)
+    }
+
     func testStopsReadWellAndNameRealThings() throws {
-        for s in EditorTour.stops {
+        for s in EditorTour.stops + EditorTour.scriptStops {
             XCTAssertFalse(s.title.isEmpty); XCTAssertGreaterThan(s.body.count, 40)
             XCTAssertEqual(s.waitsFor == nil, s.hint == nil, "\(s.title): a waiting stop says what it waits for")
         }

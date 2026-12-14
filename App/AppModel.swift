@@ -94,15 +94,16 @@ final class AppModel {
     /// The editor tour, while it's open.
     var editorTour: EditorTour?
 
-    /// Opens the tour on the command showing if it's a macro you can edit, else on a new macro.
+    /// Opens the tour on the command showing if it's one you can edit: the script tour on a script, the macro tour
+    /// on a macro. Otherwise it opens the macro tour on a new macro.
     func startEditorTour() {
         screen = .library
-        let editable = selectedCommandID.flatMap { library.commands[$0] }.map { item -> Bool in
-            guard case .personal = item.layer, case .macro = item.value.kind else { return false }
-            return true
-        } ?? false
-        if !editable { _ = newCommand() }
-        editorTour = EditorTour()
+        var kind: EditorTour.Kind?
+        if let item = selectedCommandID.flatMap({ library.commands[$0] }), case .personal = item.layer {
+            if case .script = item.value.kind { kind = .script } else { kind = .macro }
+        }
+        if kind == nil { _ = newCommand() }
+        editorTour = EditorTour(kind: kind ?? .macro)
         prefs.editorTourDone = true
     }
 

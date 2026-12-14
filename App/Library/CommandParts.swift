@@ -32,7 +32,8 @@ struct ScriptEditor: View {
                     .padding(8)
                     .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(problem == nil ? p.border : p.error))
-                    .onChange(of: source) { _, _ in checked = false }
+                    .onChange(of: source) { _, _ in checked = false; model.tour(.codeChanged) }
+                    .tourSpot(.code)
                 if let hint {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(hint.signature).font(p.mono(12)).foregroundStyle(p.text).lineLimit(1).truncationMode(.tail)
@@ -48,7 +49,8 @@ struct ScriptEditor: View {
                             return found.isEmpty ? nil : found.prefix(3).map(\.description).joined(separator: "\n")
                         }()
                         checked = true
-                    }.buttonStyle(.pb)
+                        model.tour(.checked)
+                    }.buttonStyle(.pb).tourSpot(.check)
                     if !locked {
                         Menu("Insert") {
                             ForEach(ScriptSnippets.all(app: app), id: \.title) { s in
@@ -57,12 +59,12 @@ struct ScriptEditor: View {
                             Divider()
                             Button("Click the control under the pointer (in 3 seconds)") { pick() }
                         }
-                        .menuStyle(.borderlessButton).fixedSize()
+                        .menuStyle(.borderlessButton).fixedSize().tourSpot(.insertMenu)
                         if countdown > 0 { Tag("Hover over it… \(countdown)", .accent) }
                     }
                     if checked { problem == nil ? AnyView(Tag("No errors", .ok)) : AnyView(Text(problem!).font(p.ui(13)).foregroundStyle(p.error)) }
                     Spacer()
-                    LinkButton("Script API reference") { model.openHelp("script-api") }
+                    LinkButton("Script API reference") { model.openHelp("script-api") }.tourSpot(.reference)
                 }
                 Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName. Type a dot or press Esc for suggestions.", size: 12)
             }
@@ -70,6 +72,7 @@ struct ScriptEditor: View {
             .frame(minHeight: 240)
             ScriptConsole(run: run)
                 .frame(minHeight: 120, idealHeight: 180)
+                .tourSpot(.console)
         }
     }
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The editor tour has a **script** version: on a script it points at the code editor, Insert, Check, the Test menu, the console and the Script API reference, and waits while you add a line, check it and do a dry run. It's offered once on a new script.
 - **Editor tour** (Help > Editor Tour, and offered the first time you open a macro of your own with one step or none): six stops that point at Add step, the inspector, the step list, the Test menu and Save. It waits while you add a step and do a dry run, so you finish with a working first macro.
 - **Editor tabs**: commands you open stay open as tabs above the editor, up to 8, and come back next launch. Unsaved changes are kept per tab, marked with a dot, so switching to another command and back keeps them; before, they were lost. Closing a tab with unsaved changes asks first. Shift-Command-] and Shift-Command-[ show the next and previous tab.
 - Pro Tools, Logic Pro and Ableton Live starters: an **All commands** deck. Its keys, one for each kind of command, open 5 x 3 pages that hold every command in the pack, with a More key to the next page and Back to All commands. Pages are sub-decks, so phones don't show them as tabs.

@@ -83,7 +83,7 @@ struct EditorTourOverlay: View {
                     Text(hint).font(p.ui(12)).foregroundStyle(p.muted)
                     Button("Skip") { model.skipTourStop() }.buttonStyle(.pbSmall)
                 } else {
-                    Button(tour.index + 1 == EditorTour.stops.count ? "Finish" : "Next") { model.tour(.next) }
+                    Button(tour.isLast ? "Finish" : "Next") { model.tour(.next) }
                         .buttonStyle(.pbPrimary).keyboardShortcut(.defaultAction)
                 }
             }
@@ -98,15 +98,17 @@ struct EditorTourOverlay: View {
     }
 }
 
-/// Offers the tour the first time you open a macro of your own with few steps.
+/// Offers the tour the first time you open a new macro or script of your own.
 struct EditorTourOffer: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
+    var kind: EditorTour.Kind = .macro
 
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "sparkles").foregroundStyle(p.accent)
-            Text("New to the editor? A one-minute tour builds a first macro with you.").font(p.ui(13)).foregroundStyle(p.text)
+            Text(kind == .script ? "New to scripts? A one-minute tour writes, checks and tries a first script with you."
+                                 : "New to the editor? A one-minute tour builds a first macro with you.").font(p.ui(13)).foregroundStyle(p.text)
             Spacer()
             Button("No thanks") { model.prefs.editorTourDone = true }.buttonStyle(.pbSmall)
             Button("Take the tour") { model.startEditorTour() }.buttonStyle(.pbPrimary)
