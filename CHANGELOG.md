@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The website has a changelog feed (`changelog.xml`, Atom), one entry per version, so you can hear about a release without a mailing list.
 - Logic Pro starter 1.4.0: **Screenset** recalls screenset 1 to 9, with presets for 1 to 5 on a Screensets deck.
 - Pro Tools starter 1.9.0: a **Session** deck with Hide floating windows, Move to new folder, Scroll to track, Commit track, Rename clips and window layouts 1 to 4, from Avid's shortcuts guide for 2025.10.
 - Calculate can **pad to digits**, so 7 becomes `07` for names like Take 07.

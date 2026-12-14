@@ -89,11 +89,21 @@ try {
   const sitemap = fs.readFileSync(path.join(site.out, 'sitemap.xml'), 'utf8');
   assert(sitemap.includes('<loc>https://sonicflow.nathanfennel.com/</loc>') && sitemap.includes('/docs/user-guide.html') && !sitemap.includes('404'), 'sitemap');
   assert(fs.readFileSync(path.join(site.out, 'robots.txt'), 'utf8').includes('Sitemap: https://sonicflow.nathanfennel.com/sitemap.xml'));
+  // The changelog feed: one entry per version heading, each pointing at that heading on the changelog page.
+  const feed = fs.readFileSync(path.join(site.out, 'changelog.xml'), 'utf8');
+  const versions = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').match(/^## /gm).length;
+  assert.strictEqual((feed.match(/<entry>/g) || []).length, versions, 'a feed entry per version');
+  for (const [, anchor] of feed.matchAll(/<id>https:\/\/sonicflow\.nathanfennel\.com\/changelog\.html#([^<]+)<\/id>/g)) {
+    assert(site.pages['changelog.html'].includes(`id="${anchor}"`), `feed entry #${anchor} is on the changelog page`);
+  }
+  assert(!/<updated>(?!\d{4}-\d\d-\d\dT)/.test(feed), 'feed dates are timestamps');
+  assert(index.includes('href="changelog.xml"') && index.includes('application/atom+xml'), 'the home page links the feed');
   assert(index.includes('id="switch"') && index.includes('id="faq"'), 'switching and FAQ sections');
   assert(!index.includes('notarized by Apple'), 'no notarization claim before it happens');
   // Without a siteURL, no canonical links or sitemap.
   site = build({ siteURL: '' });
   assert(!site.pages['index.html'].includes('rel="canonical"') && !fs.existsSync(path.join(site.out, 'sitemap.xml')), 'no siteURL, no canonical');
+  assert(!fs.existsSync(path.join(site.out, 'changelog.xml')) && !site.pages['index.html'].includes('changelog.xml'), 'no siteURL, no feed');
 
   // Source only: a repository but no download yet.
   site = build({ projectURL: 'https://example.org/sonicflow', downloadURL: '', license: 'MIT' });

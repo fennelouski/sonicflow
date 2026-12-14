@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const site = path.join(root, 'Site');
@@ -158,7 +159,7 @@ function page({ title, body, rootPrefix, current, description, rel }) {
 <title>${esc(title)} · ${esc(appName)}</title>
 ${description ? `<meta name="description" content="${esc(description)}">\n` : ''}${meta(rel, `${title} · ${appName}`, description)}<link rel="icon" href="${rootPrefix}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${rootPrefix}styles.css">
-</head>
+${siteURL ? `<link rel="alternate" type="application/atom+xml" title="${esc(appName)} changelog" href="${siteURL}/changelog.xml">\n` : ''}</head>
 <body>
 <div class="r">
 <a class="skip" href="#main">Skip to content</a>
@@ -358,7 +359,8 @@ export function build() {
     CTA_TEXT: {
       released: 'Download it, pick your DAW, and see your first command on your Stream Deck or phone in a few minutes.',
       source: 'Build it from source with Xcode, pick your DAW, and run your first command.',
-      prerelease: 'It hasn\'t run on a Mac yet. Read <a href="changelog.html">what\'s built</a>, browse <a href="packs.html">the packs</a>, or <a href="check.html">check a SoundFlow script</a> now.',
+      prerelease: 'It hasn\'t run on a Mac yet. Read <a href="changelog.html">what\'s built</a>, browse <a href="packs.html">the packs</a>, or <a href="check.html">check a SoundFlow script</a> now.'
+        + (siteURL ? ' There\'s no mailing list: follow <a href="changelog.xml">the changelog feed</a> to hear when it\'s released.' : ''),
     }[stage],
     PACK_COUNTS: packCounts(),
     PT_COUNT: `${commandCount('pro-tools-starter')} commands`,
@@ -373,7 +375,8 @@ export function build() {
     FREE_ANSWER: openSource ? 'The source is open, so you can read it and build it yourself.'
       : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),
-    META: meta('index.html', `${appName}: studio automation you own`, `Macros and button decks, on Stream Deck and phones, for your DAW and every other Mac app. ${openSource ? 'Free and open source.' : 'Free.'}`),
+    META: meta('index.html', `${appName}: studio automation you own`, `Macros and button decks, on Stream Deck and phones, for your DAW and every other Mac app. ${openSource ? 'Free and open source.' : 'Free.'}`)
+      + (siteURL ? `<link rel="alternate" type="application/atom+xml" title="${esc(appName)} changelog" href="${siteURL}/changelog.xml">\n` : ''),
     DOWNLOAD_DETAILS: esc([stage === 'prerelease' ? 'Not released yet' : `Version ${version}`, stage === 'prerelease' ? 'will need macOS 14 or later' : 'macOS 14 or later', config.notarized ? 'Signed and notarized by Apple' : ''].filter(Boolean).join(' · ')),
   });
   fs.writeFileSync(path.join(out, 'index.html'), index);
@@ -391,9 +394,47 @@ export function build() {
   fs.writeFileSync(path.join(out, '404.html'), notFound);
   if (siteURL) {
     fs.writeFileSync(path.join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((u) => `<url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+    fs.writeFileSync(path.join(out, 'changelog.xml'), changelogFeed());
     fs.writeFileSync(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteURL}/sitemap.xml\n`);
   }
   return out;
+}
+
+/// An Atom feed of the changelog, one entry per version heading, so people can hear about a release without
+/// giving an email address. Dates come from git: when the changelog last changed, and when each version first
+/// appeared in it, so building the same commit twice gives the same feed.
+export function changelogFeed() {
+  const file = path.join(root, 'CHANGELOG.md');
+  const git = (args) => { try { return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim(); } catch { return ''; } };
+  const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  const updated = git(['log', '-1', '--format=%cI', '--', 'CHANGELOG.md']) || now;
+  const sections = subst(fs.readFileSync(file, 'utf8')).split(/^## /m).slice(1);
+  const entries = sections.map((sec) => {
+    const [heading, ...rest] = sec.split('\n');
+    const name = heading.trim();
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const first = git(['log', '--reverse', '--format=%cI', '-S', `## ${name}`, '--', 'CHANGELOG.md']).split('\n')[0];
+    const when = name === 'Unreleased' ? updated : (first || updated);
+    const title = name === 'Unreleased' ? 'Not released yet: what\'s built so far' : `${appName} ${name}`;
+    return `<entry>
+<title>${esc(title)}</title>
+<id>${siteURL}/changelog.html#${slug}</id>
+<link href="${siteURL}/changelog.html"/>
+<updated>${when}</updated>
+<content type="html">${esc(markdown(rest.join('\n')))}</content>
+</entry>`;
+  });
+  return `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:base="${siteURL}/">
+<title>${esc(appName)} changelog</title>
+<id>${siteURL}/changelog.xml</id>
+<link rel="self" href="${siteURL}/changelog.xml"/>
+<link href="${siteURL}/changelog.html"/>
+<updated>${updated}</updated>
+<author><name>${esc(appName)}</name></author>
+${entries.join('\n')}
+</feed>
+`;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
