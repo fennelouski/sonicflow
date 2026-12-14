@@ -1195,6 +1195,124 @@ From the round 9 comparison report (Surfaces, Logic, onboarding):
   no keypad.
 - Every round 8 item still listed as unverified.
 
+## Round 12 — Monday 14 December 2026
+
+Fired at 09:41 UTC. The session's worker restarted partway through, which
+cost about two hours, so this entry was written at 11:45 UTC and the 11:41
+firing starts round 13.
+
+### Done
+- **Fader release command and value key:**
+  - **When let go, runs** (`releaseCommandID`) runs a second command once
+    when the finger lifts, after the last move. It gets the final
+    `{{surfaceValue}}`, or for spring-back faders how far the whole drag
+    moved.
+  - **Value key** (`valueKey`) names the state key that holds a fader's
+    position, so a script or a State set step that changes it moves the
+    fader on every phone. Values outside 0 to 1 are clamped.
+  - Lint flags a missing release command and a value key with spaces.
+- **Spring-back faders:**
+  - they never run twice at once: moves made while the command runs add
+    up for its next run, so a slow command doesn't fall behind;
+  - `{{surfaceSteps}}` gives whole steps, with **Steps across the whole
+    fader** (`stepsPerTravel`, 24 unless set).
+- **Setup on a phone:** surfaces can say which app they're for (`app`).
+  Setup offers your DAW's designed phone surface on a paired phone, as well
+  as its deck. Pro Tools starter 1.8.1 marks its tracking surface.
+- **Live starter 1.2.1:** the 3 × 4 "Arrange" deck is now "Essentials", so
+  it isn't mistaken for the 5 × 3 "Arrangement" deck. Its ID is unchanged.
+- **Text fields on surfaces:**
+  - Go runs the field's command with `{{surfaceText}}` (trimmed, at most
+    200 characters) and keeps the last text for a label to show;
+  - number and timecode keyboards, with colons put in for you;
+  - phones keep the typed text and the caret when the page redraws.
+- **Website:** the surface row lists text fields and faders that move
+  from where they are. "No text fields" is gone.
+- **Comparison:** the report focused on the command editor, onboarding,
+  the site and missing utilities. It is kept in
+  `docs/research/round12-soundflow-comparison.md`; its site edits E1–E8
+  are there, not yet made.
+
+### Checks
+- `swift build`: no warnings.
+- `swift test`: 251 tests, 0 failures.
+- Lint: 302 pack files, no problems.
+- Surfaces: build and check pass.
+- e2e: passes. It covers a release command's drag total and a text field.
+- Script prelude and SoundFlow compatibility tests pass.
+- Site: tests pass; layout passes on 19 pages at 390px.
+- Docs regenerated and the pack index rebuilt (4 packs).
+- The designer, setup and Help views only parse-check on Linux.
+- No GitHub repository in repo access, so nothing was pushed.
+
+### Next round: prioritized build list
+From the round 12 comparison report, with what's left from round 11:
+1. **Honest Check my DAW (S):** count key-press-only commands as "can't
+   be checked without running", not "found". Add notes for Logic
+   (Complete Features in Logic 11; the commands press default key
+   commands) and for Live. This is where most Logic and Live commands sit.
+2. **Action help in the picker (S):** settings, default timeout, what a
+   dry run does and an example for each action, also printed in
+   `docs/actions.md`.
+3. **Plug-in loader (M):** a portable menu search, a `ui.popUpFind` Mac
+   action, and insert-any-plug-in commands for Pro Tools, Logic and Live.
+4. **Variables where you type them (M):** list what's in scope after
+   `{{`, and lint a `{{name}}` that nothing sets.
+5. **Search inside commands, and Used by (S),** plus `sonicflow-cli grep`.
+6. **Start from a template (M):** about 8 starting points for New command.
+7. **Step failure message, and Run from here (S).**
+8. **Per-DAW getting started docs (S),** linked from the FAQ.
+9. **Site edits E1–E8 (S)** from the report: editor and no-code copy,
+   two sourced comparison rows, the Logic and Live FAQ, "Do I need to know
+   how to code?".
+10. **Home decks and Logic and Live phone surfaces (M).**
+11. **Ableton Live over AbletonOSC (L):** clip and scene launch, arm, mute
+    and solo, faders, and keys that light from Live's state.
+12. **Carried:**
+    - a surface on the Mac screen;
+    - surface variables and presets;
+    - `sf.surfaces` compatibility;
+    - numbered-key presets and the icon picker;
+    - the Live view check;
+    - Logic keys by version;
+    - Pro Tools copy inserts and sends, AudioSuite, and Commit and Freeze;
+    - the real-Mac pass and universal build.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- **Publish the site:** point `sonicflow.nathanfennel.com` at a static
+  host and publish `Site/dist`, with `/packs/index.json`,
+  `phone-deck.png` and `phone-surface.png`. Rebuild `.build/pack-index`
+  first.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+- **License:** choose one, add `LICENSE` and set `license`.
+- **Signing:** an Apple Developer ID ($99 a year) to sign and notarize.
+  Then set `downloadURL` and `notarized: true`; the page then shows the
+  version number.
+- **Real-Mac testing:** build and test on a real Mac first, including a
+  universal build.
+- **SoundFlow comparison:** re-check the rows by eye. SonicFlow has no
+  tiers and is free forever, so no pricing work is needed.
+
+### Unverified
+- The setup surface card, the new designer controls (release command,
+  value key, steps, keyboard) and the text field preview only parse-check
+  on Linux.
+- Text fields and release commands were checked only in Chromium. Not
+  checked:
+  - how the number and timecode keyboards look on a real iPhone;
+  - that Go on the iOS keyboard sends;
+  - how the text field looks (the screenshot attempt failed).
+- 24 steps across the whole fader is a guess, to tune against a real
+  Stream Deck + dial.
+- From the comparison report:
+  - Live's first-command menu titles;
+  - the Live Browser key flow;
+  - whether Logic's and Pro Tools' plug-in menus can be searched;
+  - Logic 12 and Complete Features;
+  - AbletonOSC's listener names;
+  - forum-only claims.
+- Every round 11 item still listed as unverified.
+
 ## Round 11 — Monday 14 December 2026
 
 Fired at 07:41 UTC.
