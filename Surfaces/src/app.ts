@@ -22,6 +22,7 @@ interface LayoutItem {
   format?: string;
   /** Faders that spring back to the middle and send how far they moved. */
   relative?: boolean;
+  touch?: 'jump' | 'drag';
   /** XY pads: the point's height, 0 at the bottom. `value` is across. */
   valueY?: number;
 }
@@ -478,6 +479,9 @@ function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>
   const value = relative ? 0.5 : state.faders.get(key) ?? it.value ?? 0;
   // Relative faders: where the finger was when the last move was counted, and moves not yet sent.
   let lastX: number | null = null, dragStart = 0.5, unsent = 0;
+  // Drag-mode faders: where the finger and the fader were when the touch began.
+  const drags = !relative && it.touch === 'drag';
+  let grab: { at: number; from: number } | null = null;
   const readoutText = (x: number) => relative ? (Math.abs(x - dragStart) < 0.005 ? '0' : `${x > dragStart ? '+' : '−'}${Math.round(Math.abs(x - dragStart) * 100)}`) : faderText(it.format, x);
   const fill = h('div', { class: 'fill' });
   const thumb = h('div', { class: 'thumb' });
@@ -528,17 +532,22 @@ function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>
     const go = () => { faderSent.set(key, Date.now()); faderTimer.delete(key); send({ type: 'fader', surfaceID: v.id, itemID: it.id, value: Math.round(x * 1000) / 1000 }); };
     if (wait <= 0) go(); else faderTimer.set(key, window.setTimeout(go, wait));
   };
-  const fromPointer = (e: PointerEvent) => {
+  const fromPointer = (e: PointerEvent, starting = false) => {
     const r = track.getBoundingClientRect();
     // Match the thumb's travel: 11 points of track at each end are past 0% and 100%. The rect is already scaled.
     const k = r.height / track.offsetHeight || 1, pad = 11 * k;
-    set(vertical ? (r.bottom - pad - e.clientY) / (r.height - 2 * pad) : (e.clientX - r.left - pad) / (r.width - 2 * pad));
+    const at = vertical ? (r.bottom - pad - e.clientY) / (r.height - 2 * pad) : (e.clientX - r.left - pad) / (r.width - 2 * pad);
+    if (!drags) { set(at); return; }
+    // Drag mode: the touch itself changes nothing; the fader then moves by as much as the finger does.
+    if (starting || !grab) { grab = { at, from: state.faders.get(key) ?? value }; return; }
+    set(grab.from + at - grab.at);
   };
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); state.dragging = true; tap(); fromPointer(e); });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); state.dragging = true; tap(); fromPointer(e, true); });
   el.addEventListener('pointermove', (e) => { if (state.dragging && el.hasPointerCapture(e.pointerId)) fromPointer(e); });
   const end = () => {
     if (!state.dragging) return;
     state.dragging = false;
+    grab = null;
     // Spring back to the middle, ready for the next move.
     if (relative) { lastX = null; dragStart = 0.5; show(0.5); }
     const held = state.heldSnapshot; state.heldSnapshot = null;

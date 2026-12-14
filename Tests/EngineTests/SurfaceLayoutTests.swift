@@ -159,6 +159,16 @@ final class FaderFormatTests: XCTestCase {
         XCTAssertEqual(F.percent.text(2), "100%", "values outside 0 to 1 are clamped")
     }
 
+    func testFaderTouchModeRoundTripsAndDefaultsToJump() throws {
+        let drag = SurfaceItem(id: "lvl", kind: .fader, touch: .drag)
+        let json = String(decoding: try JSONEncoder().encode(drag), as: UTF8.self)
+        XCTAssertTrue(json.contains("\"touch\":\"drag\""), json)
+        XCTAssertEqual(try JSONDecoder().decode(SurfaceItem.self, from: Data(json.utf8)).touch, .drag)
+        // Left out, a touch jumps to the finger, as before.
+        let plain = String(decoding: try JSONEncoder().encode(SurfaceItem(id: "p", kind: .fader)), as: UTF8.self)
+        XCTAssertFalse(plain.contains("touch"), plain)
+    }
+
     func testRelativeInputs() {
         var carry = 0.0
         XCTAssertEqual(SurfaceItem.relativeInputs(0.5, carry: &carry), ["surfaceDelta": .number(0.5), "surfaceDelta127": .number(63)])

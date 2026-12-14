@@ -71,6 +71,8 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         public var format: String?
         /// Faders that spring back to the middle and send how far they moved.
         public var relative: Bool?
+        /// Faders: "drag" moves the fader by how far the finger moves, so a touch never makes it jump.
+        public var touch: String?
         /// XY pads: the point's height, 0 at the bottom to 1 at the top. `value` is across.
         public var valueY: Double?
         public init(id: String, kind: String, x: Int, y: Int, width: Int, height: Int, label: String, color: String? = nil, textColor: String? = nil,

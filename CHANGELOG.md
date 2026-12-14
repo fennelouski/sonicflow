@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Surface faders can **move from where they are** (`touch: "drag"` in surface files): a touch leaves the fader where it is and it moves by as much as the finger does, so touching a level never makes it jump. Left out, a touch jumps to the finger as before.
 - Surfaces have an **XY pad**: one finger sets two values, passed as `{{surfaceX}}`, `{{surfaceY}}`, `{{surfaceX127}}` and `{{surfaceY127}}`. Arrow keys move the point. Relative faders now show a centre line in place of a fill.
 - Website: the surface designer row lists live labels, fader readings, spring-back faders, images and keys that open decks; SoundFlow's Stream Deck models are complete (the 5 × 3 Module, not + XL); the Stream Deck + card says it hasn't been tried on hardware; the privacy answer mentions other pack indexes; How it works starts with setup putting your deck on a device.
 - Surfaces have an **Image** item: a library picture or SF Symbol, drawn behind buttons and faders and sent to phones by the Mac.

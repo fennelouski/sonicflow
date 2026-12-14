@@ -93,6 +93,13 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
     /// Faders only: springs back to the middle when let go and passes how far it moved, like an endless
     /// encoder, in place of a position. For nudging, scrolling and jog.
     public var relative: Bool?
+    /// Faders only: what a touch does. Jump, when left out, moves the fader to the finger; drag leaves it
+    /// where it is and moves it by as much as the finger moves, so touching it never makes the level jump.
+    public var touch: Touch?
+
+    public enum Touch: String, Codable, CaseIterable, Sendable {
+        case jump, drag
+    }
 
     /// How a fader shows its value. Only what's shown changes: the command still gets 0 to 1 and 0 to 127.
     public enum ValueFormat: String, Codable, CaseIterable, Sendable {
@@ -127,11 +134,11 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
 
     public init(id: String = IDGenerator.make(), kind: Kind, x: Int = 0, y: Int = 0, width: Int? = nil, height: Int? = nil,
                 label: String = "", commandID: String? = nil, icon: String? = nil, color: String? = nil, textColor: String? = nil,
-                stateRules: [StateRule]? = nil, opens: String? = nil, valueFormat: ValueFormat? = nil, relative: Bool? = nil) {
+                stateRules: [StateRule]? = nil, opens: String? = nil, valueFormat: ValueFormat? = nil, relative: Bool? = nil, touch: Touch? = nil) {
         self.id = id; self.kind = kind; self.x = x; self.y = y
         self.width = width ?? kind.defaultSize.width; self.height = height ?? kind.defaultSize.height
         self.label = label; self.commandID = commandID; self.icon = icon; self.color = color; self.textColor = textColor; self.stateRules = stateRules
-        self.opens = opens; self.valueFormat = valueFormat; self.relative = relative
+        self.opens = opens; self.valueFormat = valueFormat; self.relative = relative; self.touch = touch
     }
 
     public var maxX: Int { x + width }

@@ -53,7 +53,7 @@ fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify(
     { id: 'g', kind: 'group', x: 16, y: 72, width: 360, height: 320, label: 'Vocal' },
     { id: 't', kind: 'label', x: 16, y: 16, width: 360, height: 40, label: 'Vocal booth · level {{e2e.level ?? 0}}' },
     { id: 'f', kind: 'fader', x: 32, y: 104, width: 72, height: 272, label: 'Level', commandID: 'e2e-level' },
-    { id: 'pan', kind: 'fader', x: 120, y: 240, width: 240, height: 72, label: 'Pan', commandID: 'e2e-level', valueFormat: 'pan' },
+    { id: 'pan', kind: 'fader', x: 120, y: 240, width: 240, height: 72, label: 'Pan', commandID: 'e2e-level', valueFormat: 'pan', touch: 'drag' },
     { id: 'arm', kind: 'button', x: 120, y: 104, width: 120, height: 120, label: 'Arm', commandID: 'e2e-arm',
       stateRules: [{ key: 'e2e.armed', equals: 'yes', color: '#B3261E', label: 'Armed' }] },
     { id: 'seen', kind: 'button', x: 256, y: 104, width: 104, height: 120, label: 'Not moved', commandID: 'util-hello',
@@ -186,6 +186,19 @@ function serve() {
     assert.strictEqual(await page.textContent('main.layout .fader[aria-label="Pan"] .val'), 'R100', 'a pan fader reads L to R');
     assert.strictEqual(await page.getAttribute('main.layout .fader[aria-label="Pan"]', 'aria-valuetext'), 'R100');
     assert.match(await page.textContent('main.layout .fader[aria-label="Level"] .val'), /^\d+%$/);
+    // A drag-mode fader: a touch at the far left leaves it at R100; it then moves by as much as the finger does.
+    const pt = await steadyBox(page, 'main.layout .fader[aria-label="Pan"] .track');
+    const travel = pt.width - 22;
+    await page.mouse.move(pt.x + 11, pt.y + pt.height / 2);
+    await page.mouse.down();
+    assert.strictEqual(await page.getAttribute('main.layout .fader[aria-label="Pan"]', 'aria-valuenow'), '100', 'a touch does not jump');
+    await page.mouse.move(pt.x + 11 + travel * 0.25, pt.y + pt.height / 2, { steps: 3 });
+    assert.strictEqual(await page.getAttribute('main.layout .fader[aria-label="Pan"]', 'aria-valuenow'), '100', 'moving right past the top stays at the top');
+    await page.mouse.move(pt.x + 11 - travel * 0.25, pt.y + pt.height / 2, { steps: 3 });
+    // The surface is scaled to fit the phone, so a quarter of the track in points is about 25, not exactly.
+    const panned = Number(await page.getAttribute('main.layout .fader[aria-label="Pan"]', 'aria-valuenow'));
+    assert.ok(panned >= 70 && panned <= 80, `moved down by about a quarter, got ${panned}`);
+    await page.mouse.up();
     // A relative fader starts in the middle, sends how far it moved, and springs back when let go.
     const jog = '.fader[aria-label="Jog"]';
     assert.strictEqual(await page.getAttribute(`main.layout ${jog}`, 'aria-valuenow'), '50');

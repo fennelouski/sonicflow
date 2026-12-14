@@ -368,6 +368,7 @@ extension Workspace: SurfaceBackend {
                 view.value = it.relative == true ? 0.5 : state[SurfaceItem.faderStateKey(surfaceID: surface.id, itemID: it.id)]?.doubleValue ?? 0
                 view.format = it.valueFormat?.rawValue
                 view.relative = it.relative
+                view.touch = it.relative == true ? nil : it.touch?.rawValue
             case .label:
                 // Labels can follow state too: a rule's look, and {{key}} in the text.
                 let shown = it.asDeckButton.resolvedIgnoringFailure(with: state)

@@ -531,6 +531,8 @@ struct SurfaceItemInspector: View {
                         Muted("The command gets {{surfaceX}} and {{surfaceY}}, from 0 to 1 (Y is 0 at the bottom), and {{surfaceX127}} and {{surfaceY127}}, from 0 to 127. It runs about 15 times a second while the point moves, and the last point always runs.", size: 12)
                     }
                     if it.wrappedValue.kind == .fader && it.wrappedValue.relative != true {
+                        CheckRow("Moves from where it is", isOn: Binding(get: { it.wrappedValue.touch == .drag }, set: { it.wrappedValue.touch = $0 ? .drag : nil }))
+                        Muted(it.wrappedValue.touch == .drag ? "A touch leaves the fader where it is; it then moves by as much as your finger does. Use this for levels, so a touch never makes them jump." : "A touch moves the fader straight to your finger.", size: 12)
                         FieldLabel("Value reads as")
                         Picker("Value reads as", selection: Binding(get: { it.wrappedValue.valueFormat ?? .percent }, set: { it.wrappedValue.valueFormat = $0 == .percent ? nil : $0 })) {
                             ForEach(SurfaceItem.ValueFormat.allCases, id: \.self) { f in Text("\(f.display) (\(f.text(0.75)))").tag(f) }
