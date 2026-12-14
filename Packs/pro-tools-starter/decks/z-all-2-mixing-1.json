@@ -33,8 +33,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-bypass-insert",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:power",
+      "commandID": "pt-bypass-insert"
     },
     {
       "id": "pt-all-mixing-1-2",
@@ -123,8 +123,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-insert-dyn3",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:waveform.path",
+      "commandID": "pt-insert-dyn3"
     },
     {
       "id": "pt-all-mixing-1-8",
@@ -138,8 +138,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-insert-eq3",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:slider.horizontal.3",
+      "commandID": "pt-insert-eq3"
     },
     {
       "id": "pt-all-mixing-1-9",
@@ -153,8 +153,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-insert-plugin",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:plus.square.on.square",
+      "commandID": "pt-insert-plugin"
     },
     {
       "id": "pt-all-mixing-1-10",
@@ -168,8 +168,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-make-inactive",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:power",
+      "commandID": "pt-make-inactive"
     },
     {
       "id": "pt-all-mixing-1-11",

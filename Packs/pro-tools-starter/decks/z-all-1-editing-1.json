@@ -33,8 +33,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-clip-gain-down",
-      "icon": "sf:scissors"
+      "icon": "sf:minus",
+      "commandID": "pt-clip-gain-down"
     },
     {
       "id": "pt-all-editing-1-2",
@@ -48,8 +48,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-clip-gain-up",
-      "icon": "sf:scissors"
+      "icon": "sf:plus",
+      "commandID": "pt-clip-gain-up"
     },
     {
       "id": "pt-all-editing-1-3",
@@ -108,8 +108,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-memory-location",
-      "icon": "sf:scissors"
+      "icon": "sf:flag",
+      "commandID": "pt-memory-location"
     },
     {
       "id": "pt-all-editing-1-7",
@@ -168,8 +168,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-insert-silence",
-      "icon": "sf:scissors"
+      "icon": "sf:speaker.slash",
+      "commandID": "pt-insert-silence"
     },
     {
       "id": "pt-all-editing-1-11",
@@ -183,8 +183,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-as-invert",
-      "icon": "sf:scissors"
+      "icon": "sf:line.diagonal",
+      "commandID": "pt-as-invert"
     },
     {
       "id": "pt-all-editing-1-12",

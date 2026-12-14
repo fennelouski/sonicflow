@@ -33,8 +33,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-close-stack",
-      "icon": "sf:scissors"
+      "icon": "sf:folder",
+      "commandID": "logic-close-stack"
     },
     {
       "id": "logic-all-editing-1-2",
@@ -48,8 +48,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-color-by-track",
-      "icon": "sf:scissors"
+      "icon": "sf:paintpalette",
+      "commandID": "logic-color-by-track"
     },
     {
       "id": "logic-all-editing-1-3",
@@ -108,8 +108,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-delete-marker",
-      "icon": "sf:scissors"
+      "icon": "sf:flag",
+      "commandID": "logic-delete-marker"
     },
     {
       "id": "logic-all-editing-1-7",
@@ -123,8 +123,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-delete-track",
-      "icon": "sf:scissors"
+      "icon": "sf:trash",
+      "commandID": "logic-delete-track"
     },
     {
       "id": "logic-all-editing-1-8",
@@ -138,8 +138,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-dequantize",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.uturn.backward",
+      "commandID": "logic-dequantize"
     },
     {
       "id": "logic-all-editing-1-9",
@@ -168,8 +168,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-end-to-playhead",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.right.to.line",
+      "commandID": "logic-end-to-playhead"
     },
     {
       "id": "logic-all-editing-1-11",
@@ -183,8 +183,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-find-track",
-      "icon": "sf:scissors"
+      "icon": "sf:magnifyingglass",
+      "commandID": "logic-find-track"
     },
     {
       "id": "logic-all-editing-1-12",

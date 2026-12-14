@@ -48,8 +48,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-nudge-left",
-      "icon": "sf:scissors"
+      "icon": "sf:chevron.left",
+      "commandID": "logic-nudge-left"
     },
     {
       "id": "logic-all-editing-3-3",
@@ -63,8 +63,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-nudge-right",
-      "icon": "sf:scissors"
+      "icon": "sf:chevron.right",
+      "commandID": "logic-nudge-right"
     },
     {
       "id": "logic-all-editing-3-4",
@@ -78,8 +78,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-open-stack",
-      "icon": "sf:scissors"
+      "icon": "sf:folder",
+      "commandID": "logic-open-stack"
     },
     {
       "id": "logic-all-editing-3-5",
@@ -198,8 +198,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-rename-regions",
-      "icon": "sf:scissors"
+      "icon": "sf:character.cursor.ibeam",
+      "commandID": "logic-rename-regions"
     },
     {
       "id": "logic-all-editing-3-more",

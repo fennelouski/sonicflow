@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-fit-height",
-      "icon": "sf:scissors"
+      "icon": "sf:rectangle.compress.vertical",
+      "commandID": "live-fit-height"
     },
     {
       "id": "live-all-editing-2-1",
@@ -33,8 +33,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-fit-width",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.left.and.right",
+      "commandID": "live-fit-width"
     },
     {
       "id": "live-all-editing-2-2",
@@ -48,8 +48,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-fold",
-      "icon": "sf:scissors"
+      "icon": "sf:rectangle.compress.vertical",
+      "commandID": "live-fold"
     },
     {
       "id": "live-all-editing-2-3",
@@ -93,8 +93,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-hot-swap",
-      "icon": "sf:scissors"
+      "icon": "sf:rectangle.2.swap",
+      "commandID": "live-hot-swap"
     },
     {
       "id": "live-all-editing-2-6",
@@ -153,8 +153,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-insert-silence",
-      "icon": "sf:scissors"
+      "icon": "sf:speaker.slash",
+      "commandID": "live-insert-silence"
     },
     {
       "id": "live-all-editing-2-10",
@@ -183,8 +183,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-narrow-grid",
-      "icon": "sf:scissors"
+      "icon": "sf:grid",
+      "commandID": "live-narrow-grid"
     },
     {
       "id": "live-all-editing-2-12",

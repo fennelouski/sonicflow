@@ -33,8 +33,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-all-automation",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:point.topleft.down.curvedto.point.bottomright.up",
+      "commandID": "logic-all-automation"
     },
     {
       "id": "logic-all-mixing-1-2",
@@ -108,8 +108,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-folder-stack",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:folder.fill",
+      "commandID": "logic-folder-stack"
     },
     {
       "id": "logic-all-mixing-1-7",
@@ -138,8 +138,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-summing-stack",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:square.stack.3d.up",
+      "commandID": "logic-summing-stack"
     },
     {
       "id": "logic-all-mixing-1-9",
@@ -168,8 +168,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-flatten-stack",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:square.stack.3d.down.right",
+      "commandID": "logic-flatten-stack"
     },
     {
       "id": "logic-all-mixing-1-11",
@@ -198,8 +198,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-insert-plugin",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:plus.square.on.square",
+      "commandID": "logic-insert-plugin"
     },
     {
       "id": "logic-all-mixing-1-more",

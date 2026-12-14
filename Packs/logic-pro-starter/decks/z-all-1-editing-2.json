@@ -48,8 +48,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-go-to-marker",
-      "icon": "sf:scissors"
+      "icon": "sf:flag",
+      "commandID": "logic-go-to-marker"
     },
     {
       "id": "logic-all-editing-2-3",
@@ -63,8 +63,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-hide-view",
-      "icon": "sf:scissors"
+      "icon": "sf:eye.slash",
+      "commandID": "logic-hide-view"
     },
     {
       "id": "logic-all-editing-2-4",
@@ -78,8 +78,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-hide-selected",
-      "icon": "sf:scissors"
+      "icon": "sf:eye.slash",
+      "commandID": "logic-hide-selected"
     },
     {
       "id": "logic-all-editing-2-5",
@@ -138,8 +138,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-move-to-playhead",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.turn.down.right",
+      "commandID": "logic-move-to-playhead"
     },
     {
       "id": "logic-all-editing-2-9",
@@ -153,8 +153,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-mute-regions",
-      "icon": "sf:scissors"
+      "icon": "sf:speaker.slash",
+      "commandID": "logic-mute-regions"
     },
     {
       "id": "logic-all-editing-2-10",
@@ -168,8 +168,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-name-by-track",
-      "icon": "sf:scissors"
+      "icon": "sf:character.cursor.ibeam",
+      "commandID": "logic-name-by-track"
     },
     {
       "id": "logic-all-editing-2-11",

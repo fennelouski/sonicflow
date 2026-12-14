@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-new-tracks",
-      "icon": "sf:mic"
+      "icon": "sf:plus",
+      "commandID": "logic-new-tracks"
     },
     {
       "id": "logic-all-tracking-2-1",
@@ -108,8 +108,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-rename-track",
-      "icon": "sf:mic"
+      "icon": "sf:character.cursor.ibeam",
+      "commandID": "logic-rename-track"
     },
     {
       "id": "logic-all-tracking-2-7",

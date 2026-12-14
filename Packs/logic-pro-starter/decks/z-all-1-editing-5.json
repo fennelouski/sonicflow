@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-snap",
-      "icon": "sf:scissors"
+      "icon": "sf:grid",
+      "commandID": "logic-snap"
     },
     {
       "id": "logic-all-editing-5-1",
@@ -63,8 +63,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-start-to-playhead",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.left.to.line",
+      "commandID": "logic-start-to-playhead"
     },
     {
       "id": "logic-all-editing-5-4",
@@ -78,8 +78,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-tempo-list",
-      "icon": "sf:scissors"
+      "icon": "sf:metronome",
+      "commandID": "logic-tempo-list"
     },
     {
       "id": "logic-all-editing-5-5",
@@ -93,8 +93,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-time-signature",
-      "icon": "sf:scissors"
+      "icon": "sf:music.note",
+      "commandID": "logic-time-signature"
     },
     {
       "id": "logic-all-editing-5-6",
@@ -123,8 +123,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-unhide-all",
-      "icon": "sf:scissors"
+      "icon": "sf:eye",
+      "commandID": "logic-unhide-all"
     },
     {
       "id": "logic-all-editing-5-8",
@@ -138,8 +138,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-waveform-taller",
-      "icon": "sf:scissors"
+      "icon": "sf:plus.magnifyingglass",
+      "commandID": "logic-waveform-taller"
     },
     {
       "id": "logic-all-editing-5-9",
@@ -153,8 +153,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-waveform-shorter",
-      "icon": "sf:scissors"
+      "icon": "sf:minus.magnifyingglass",
+      "commandID": "logic-waveform-shorter"
     }
   ],
   "parentID": "logic-all"

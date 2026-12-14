@@ -78,8 +78,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-zoom-in",
-      "icon": "sf:scissors"
+      "icon": "sf:plus.magnifyingglass",
+      "commandID": "pt-zoom-in"
     },
     {
       "id": "pt-all-editing-4-5",
@@ -93,8 +93,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-zoom-out",
-      "icon": "sf:scissors"
+      "icon": "sf:minus.magnifyingglass",
+      "commandID": "pt-zoom-out"
     },
     {
       "id": "pt-all-editing-4-6",
@@ -108,8 +108,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-tool-zoomer",
-      "icon": "sf:scissors"
+      "icon": "sf:magnifyingglass",
+      "commandID": "pt-tool-zoomer"
     }
   ],
   "parentID": "pt-all"

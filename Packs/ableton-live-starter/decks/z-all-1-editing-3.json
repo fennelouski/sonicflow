@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-quantize-settings",
-      "icon": "sf:scissors"
+      "icon": "sf:grid",
+      "commandID": "live-quantize-settings"
     },
     {
       "id": "live-all-editing-3-1",
@@ -48,8 +48,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-reverse",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.uturn.left",
+      "commandID": "live-reverse"
     },
     {
       "id": "live-all-editing-3-3",
@@ -63,8 +63,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-second-window",
-      "icon": "sf:scissors"
+      "icon": "sf:macwindow.on.rectangle",
+      "commandID": "live-second-window"
     },
     {
       "id": "live-all-editing-3-4",
@@ -78,8 +78,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-select-loop",
-      "icon": "sf:scissors"
+      "icon": "sf:repeat",
+      "commandID": "live-select-loop"
     },
     {
       "id": "live-all-editing-3-5",
@@ -108,8 +108,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-end-marker",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.right.to.line",
+      "commandID": "live-end-marker"
     },
     {
       "id": "live-all-editing-3-7",
@@ -123,8 +123,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-loop-end",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.right.to.line",
+      "commandID": "live-loop-end"
     },
     {
       "id": "live-all-editing-3-8",
@@ -138,8 +138,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-loop-start",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.left.to.line",
+      "commandID": "live-loop-start"
     },
     {
       "id": "live-all-editing-3-9",
@@ -153,8 +153,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-start-marker",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.left.to.line",
+      "commandID": "live-start-marker"
     },
     {
       "id": "live-all-editing-3-10",
@@ -168,8 +168,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-settings",
-      "icon": "sf:scissors"
+      "icon": "sf:gearshape",
+      "commandID": "live-settings"
     },
     {
       "id": "live-all-editing-3-11",
@@ -183,8 +183,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-snap",
-      "icon": "sf:scissors"
+      "icon": "sf:grid",
+      "commandID": "live-snap"
     },
     {
       "id": "live-all-editing-3-12",

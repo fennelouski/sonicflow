@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-triplet-grid",
-      "icon": "sf:scissors"
+      "icon": "sf:grid",
+      "commandID": "live-triplet-grid"
     },
     {
       "id": "live-all-editing-4-1",
@@ -48,8 +48,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-widen-grid",
-      "icon": "sf:scissors"
+      "icon": "sf:grid",
+      "commandID": "live-widen-grid"
     },
     {
       "id": "live-all-editing-4-3",

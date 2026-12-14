@@ -23,7 +23,7 @@ public enum SFSymbols {
     // Logic Pro starter 1.2.
     "backward.fill", "forward.fill", "arrow.left.to.line", "arrow.right.to.line", "clock.arrow.circlepath", "hand.draw", "chevron.up", "chevron.down", "square.stack.3d.down.right", "arrow.up", "arrow.down", "waveform.badge.plus", "rectangle.split.3x1", "arrow.left.arrow.right", "point.topleft.down.curvedto.point.bottomright.up", "pencil.and.outline", "rectangle.3.group", "doc.on.clipboard", "speaker.wave.2", "ear", "macwindow.on.rectangle", "power",
     // All commands decks: icons of commands that weren't on a deck before.
-    "plus.magnifyingglass", "minus.magnifyingglass"
+    "plus.magnifyingglass", "minus.magnifyingglass", "keyboard"
     ]
 
     /// The icon picker's symbols, by group. Every one is in `known`.

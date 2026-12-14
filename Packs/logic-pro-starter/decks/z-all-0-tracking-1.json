@@ -168,8 +168,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-new-midi-track",
-      "icon": "sf:mic"
+      "icon": "sf:pianokeys",
+      "commandID": "logic-new-midi-track"
     },
     {
       "id": "logic-all-tracking-1-11",
@@ -198,8 +198,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-new-track-duplicate",
-      "icon": "sf:mic"
+      "icon": "sf:plus.square.on.square",
+      "commandID": "logic-new-track-duplicate"
     },
     {
       "id": "logic-all-tracking-1-more",

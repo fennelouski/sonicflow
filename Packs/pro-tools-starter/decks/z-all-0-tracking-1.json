@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-buffer-size",
-      "icon": "sf:mic"
+      "icon": "sf:slider.horizontal.3",
+      "commandID": "pt-buffer-size"
     },
     {
       "id": "pt-all-tracking-1-1",

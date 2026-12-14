@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-key-commands",
-      "icon": "sf:gearshape"
+      "icon": "sf:keyboard",
+      "commandID": "logic-key-commands"
     },
     {
       "id": "logic-all-setup-1-1",
@@ -33,8 +33,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-settings",
-      "icon": "sf:gearshape"
+      "icon": "sf:gearshape",
+      "commandID": "logic-settings"
     },
     {
       "id": "logic-all-setup-1-2",
@@ -48,8 +48,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-project-settings",
-      "icon": "sf:gearshape"
+      "icon": "sf:gearshape",
+      "commandID": "logic-project-settings"
     }
   ],
   "parentID": "logic-all"

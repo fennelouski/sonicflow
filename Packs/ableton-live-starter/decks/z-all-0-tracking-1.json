@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-arm-arrangement",
-      "icon": "sf:mic"
+      "icon": "sf:record.circle.fill",
+      "commandID": "live-arm-arrangement"
     },
     {
       "id": "live-all-tracking-1-1",
@@ -183,8 +183,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-take-lanes",
-      "icon": "sf:mic"
+      "icon": "sf:list.bullet",
+      "commandID": "live-take-lanes"
     }
   ],
   "parentID": "live-all"

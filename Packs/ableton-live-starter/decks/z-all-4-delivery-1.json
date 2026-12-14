@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-collect",
-      "icon": "sf:square.and.arrow.up"
+      "icon": "sf:square.and.arrow.down.on.square",
+      "commandID": "live-collect"
     },
     {
       "id": "live-all-delivery-1-1",
@@ -78,8 +78,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-save-as",
-      "icon": "sf:square.and.arrow.up"
+      "icon": "sf:square.and.arrow.down",
+      "commandID": "live-save-as"
     }
   ],
   "parentID": "live-all"

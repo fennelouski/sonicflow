@@ -171,8 +171,9 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15
 6. **This round's app UI on a real Mac (S):** pin buttons, the icon picker
    (paste, app icon, file), editor tabs with drafts, and the tour's card
    placement on a small window.
-7. **Own icons for All commands keys (S):** 101 of the new keys use their
-   kind's icon because the command has none. Give each command an icon.
+7. **Own icons for All commands keys:** done after the entry. The 13 keys
+   left on their kind's icon are ones it fits, such as split commands on
+   scissors.
 8. **The tour for scripts (S):** it only covers macros now. Scripts need
    stops for the code editor, the API reference and Run.
 9. Done this round (pinned presets, the icon picker, home decks with

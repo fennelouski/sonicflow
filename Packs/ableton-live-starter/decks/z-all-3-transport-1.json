@@ -63,8 +63,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-stop-at-end",
-      "icon": "sf:play.fill"
+      "icon": "sf:stop.fill",
+      "commandID": "live-stop-at-end"
     },
     {
       "id": "live-all-transport-1-4",

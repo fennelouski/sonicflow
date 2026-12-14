@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-automation-mode",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:point.topleft.down.curvedto.point.bottomright.up",
+      "commandID": "live-automation-mode"
     },
     {
       "id": "live-all-mixing-1-1",
@@ -93,8 +93,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-load-device",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:plus.square.on.square",
+      "commandID": "live-load-device"
     },
     {
       "id": "live-all-mixing-1-6",
