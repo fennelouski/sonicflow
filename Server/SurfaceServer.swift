@@ -71,6 +71,8 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         public var format: String?
         /// Faders that spring back to the middle and send how far they moved.
         public var relative: Bool?
+        /// XY pads: the point's height, 0 at the bottom to 1 at the top. `value` is across.
+        public var valueY: Double?
         public init(id: String, kind: String, x: Int, y: Int, width: Int, height: Int, label: String, color: String? = nil, textColor: String? = nil,
                     icon: String? = nil, active: Bool? = nil, failed: Bool? = nil, value: Double? = nil) {
             self.id = id; self.kind = kind; self.x = x; self.y = y; self.width = width; self.height = height; self.label = label
@@ -126,12 +128,15 @@ public protocol SurfaceBackend: AnyObject, Sendable {
     func moveFader(surfaceID: String, itemID: String, value: Double, device: PairedDevice)
     /// A relative fader moved by `delta` (-1 to 1) since the phone last said.
     func nudgeFader(surfaceID: String, itemID: String, delta: Double, device: PairedDevice)
+    /// An XY pad moved to (x, y), each 0 to 1.
+    func moveXY(surfaceID: String, itemID: String, x: Double, y: Double, device: PairedDevice)
 }
 
 extension SurfaceBackend {
     public func pressItem(surfaceID: String, itemID: String, device: PairedDevice) {}
     public func moveFader(surfaceID: String, itemID: String, value: Double, device: PairedDevice) {}
     public func nudgeFader(surfaceID: String, itemID: String, delta: Double, device: PairedDevice) {}
+    public func moveXY(surfaceID: String, itemID: String, x: Double, y: Double, device: PairedDevice) {}
 }
 
 /// A connection's bytes, whichever transport carries them.
@@ -315,6 +320,10 @@ public final class SurfaceServer: @unchecked Sendable {
             if let sid = msg["surfaceID"]?.stringValue, let iid = msg["itemID"]?.stringValue {
                 if let d = msg["delta"]?.doubleValue { backend.nudgeFader(surfaceID: sid, itemID: iid, delta: d, device: device) }
                 else if let v = msg["value"]?.doubleValue { backend.moveFader(surfaceID: sid, itemID: iid, value: v, device: device) }
+            }
+        case "xy":
+            if let sid = msg["surfaceID"]?.stringValue, let iid = msg["itemID"]?.stringValue, let x = msg["x"]?.doubleValue, let y = msg["y"]?.doubleValue {
+                backend.moveXY(surfaceID: sid, itemID: iid, x: x, y: y, device: device)
             }
         case "run":
             if let id = msg["commandID"]?.stringValue { backend.run(commandID: id, device: device) }

@@ -39,11 +39,14 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
         case label
         /// A titled frame. Moving a group moves what's inside it.
         case group
+        /// Two values from one finger, across and up, with {{surfaceX}} and {{surfaceY}} from 0 to 1 and
+        /// {{surfaceX127}} and {{surfaceY127}} from 0 to 127. For pan and width, or a filter's cutoff and resonance.
+        case xyPad
         /// A picture: an image file in the library, or an SF Symbol. Drawn behind buttons and faders, so it can
         /// be a logo, a diagram of the booth or a background.
         case image
 
-        public var display: String { rawValue.capitalized }
+        public var display: String { self == .xyPad ? "XY pad" : rawValue.capitalized }
         /// The size a new item starts at.
         public var defaultSize: (width: Int, height: Int) {
             switch self {
@@ -52,6 +55,7 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
             case .label: return (176, 40)
             case .group: return (296, 208)
             case .image: return (120, 120)
+            case .xyPad: return (200, 200)
             }
         }
         /// The smallest size the designer allows. Buttons and faders keep a 44-point touch target.
@@ -62,9 +66,10 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
             case .label: return (48, 24)
             case .group: return (96, 64)
             case .image: return (24, 24)
+            case .xyPad: return (96, 96)
             }
         }
-        public var runsCommand: Bool { self == .button || self == .fader }
+        public var runsCommand: Bool { self == .button || self == .fader || self == .xyPad }
     }
 
     public var id: String
@@ -181,6 +186,19 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
         let steps = total.rounded(.towardZero)
         carry = total - steps
         return ["surfaceDelta": .number((d * 1000).rounded() / 1000), "surfaceDelta127": .number(steps)]
+    }
+
+    /// The state keys that remember an XY pad's point, so every phone shows the same one.
+    public static func xyStateKeys(surfaceID: String, itemID: String) -> (x: String, y: String) {
+        let base = faderStateKey(surfaceID: surfaceID, itemID: itemID)
+        return (base + ".x", base + ".y")
+    }
+
+    /// What an XY pad hands its command. Y is 0 at the bottom, as on a fader.
+    public static func xyInputs(x: Double, y: Double) -> [String: JSONValue] {
+        let x = min(1, max(0, x)), y = min(1, max(0, y))
+        return ["surfaceX": .number((x * 1000).rounded() / 1000), "surfaceY": .number((y * 1000).rounded() / 1000),
+                "surfaceX127": .number((x * 127).rounded()), "surfaceY127": .number((y * 127).rounded())]
     }
 
     /// What a fader hands its command.

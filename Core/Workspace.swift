@@ -221,6 +221,7 @@ public final class Workspace: @unchecked Sendable {
     public var renderSymbol: (@Sendable (String) -> Data?)?
     var iconCache: [String: String] = [:]
     let faderGate = LatestValueGate<Double>()
+    let xyGate = LatestValueGate<[Double]>()
     /// Moves of relative faders not yet passed to their command, by surface and item.
     private var faderNudges: [String: Double] = [:]
     /// The part of a 1/127 step each relative fader moved but hasn't yet passed on.
@@ -371,6 +372,10 @@ extension Workspace: SurfaceBackend {
                 // Labels can follow state too: a rule's look, and {{key}} in the text.
                 let shown = it.asDeckButton.resolvedIgnoringFailure(with: state)
                 view.label = SurfaceItem.liveText(shown.label, state: state); view.color = shown.color; view.textColor = shown.textColor
+            case .xyPad:
+                let keys = SurfaceItem.xyStateKeys(surfaceID: surface.id, itemID: it.id)
+                view.value = state[keys.x]?.doubleValue ?? 0.5
+                view.valueY = state[keys.y]?.doubleValue ?? 0.5
             case .group, .image: break
             }
             return view
@@ -472,6 +477,29 @@ extension Workspace: SurfaceBackend {
             DispatchQueue.global().asyncAfter(deadline: .now() + t) { [weak self] in
                 guard let self, self.faderGate.flush(key) != nil, let inputs = take() else { return }
                 self.run(commandID: id, trigger: trigger, inputs: inputs)
+            }
+        }
+    }
+
+    /// An XY pad moved on a phone. Remembers the point for every phone, then runs the pad's command with it,
+    /// at most once per gate window; the last point always runs.
+    public func moveXY(surfaceID: String, itemID: String, x: Double, y: Double, device: PairedDevice) {
+        lock.lock(); let item = library.surfaces[surfaceID]?.value.item(itemID); lock.unlock()
+        guard let item, item.kind == .xyPad, x.isFinite, y.isFinite else { return }
+        let px = min(1, max(0, x)), py = min(1, max(0, y))
+        let keys = SurfaceItem.xyStateKeys(surfaceID: surfaceID, itemID: itemID)
+        engine.setState(keys.x, .number((px * 1000).rounded() / 1000))
+        engine.setState(keys.y, .number((py * 1000).rounded() / 1000))
+        guard let id = item.commandID else { return }
+        let key = "xy:" + surfaceID + "/" + itemID
+        let trigger = "Surface: \(device.name)"
+        switch xyGate.submit(key, [px, py]) {
+        case .runNow: run(commandID: id, trigger: trigger, inputs: SurfaceItem.xyInputs(x: px, y: py))
+        case .merged: break
+        case .wait(let t):
+            DispatchQueue.global().asyncAfter(deadline: .now() + t) { [weak self] in
+                guard let self, let p = self.xyGate.flush(key), p.count == 2 else { return }
+                self.run(commandID: id, trigger: trigger, inputs: SurfaceItem.xyInputs(x: p[0], y: p[1]))
             }
         }
     }

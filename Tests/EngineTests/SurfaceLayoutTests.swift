@@ -167,6 +167,13 @@ final class FaderFormatTests: XCTestCase {
         XCTAssertEqual(SurfaceItem.relativeInputs(3, carry: &carry)["surfaceDelta"], .number(1), "clamped")
     }
 
+    func testXYInputs() {
+        XCTAssertEqual(SurfaceItem.xyInputs(x: 1, y: 0.5), ["surfaceX": .number(1), "surfaceY": .number(0.5), "surfaceX127": .number(127), "surfaceY127": .number(64)])
+        XCTAssertEqual(SurfaceItem.xyInputs(x: -1, y: 2)["surfaceY127"], .number(127), "clamped")
+        XCTAssertEqual(SurfaceItem.xyStateKeys(surfaceID: "s", itemID: "p").x, "surface.s.p.x")
+        XCTAssertEqual(SurfaceItem.Kind.xyPad.display, "XY pad")
+    }
+
     func testSlowDragAddsUpLikeAQuickOne() {
         // 0.05 of the travel as 33 tiny moves, then as one move: the same 6 steps either way.
         var carry = 0.0, slow = 0.0

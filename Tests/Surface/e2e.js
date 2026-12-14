@@ -34,6 +34,7 @@ fs.mkdirSync(path.join(lib, 'personal/surfaces'), { recursive: true });
 const cmd = (id, name, steps) => fs.writeFileSync(path.join(lib, `personal/commands/${id}.json`), JSON.stringify({ schemaVersion: 1, id, name, steps }));
 cmd('e2e-level', 'Set level', [{ action: 'state.set', key: 'e2e.level', value: '{{surfaceValue127}}' }, { action: 'state.set', key: 'e2e.faded', value: 'yes' }]);
 cmd('e2e-jog', 'Jog', [{ action: 'state.set', key: 'e2e.jog', value: '{{surfaceDelta127}}' }]);
+cmd('e2e-xy', 'Filter', [{ action: 'state.set', key: 'e2e.xy', value: '{{surfaceX127}}/{{surfaceY127}}' }]);
 cmd('e2e-arm', 'Arm', [{ action: 'state.set', key: 'e2e.armed', value: 'yes' }]);
 cmd('e2e-booth', 'Open the booth', [{ action: 'deck.show', deck: 'Vocal booth' }]);
 fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify({
@@ -47,7 +48,8 @@ fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify(
     { id: 'seen', kind: 'button', x: 256, y: 104, width: 104, height: 120, label: 'Not moved', commandID: 'util-hello',
       stateRules: [{ key: 'e2e.faded', equals: 'yes', label: 'Fader ran' }] },
     { id: 'jog', kind: 'fader', x: 16, y: 408, width: 360, height: 64, label: 'Jog', commandID: 'e2e-jog', relative: true },
-    { id: 'jogged', kind: 'label', x: 16, y: 480, width: 280, height: 40, label: 'Last jog {{e2e.jog ?? none}}' },
+    { id: 'jogged', kind: 'label', x: 16, y: 480, width: 280, height: 40, label: 'Last jog {{e2e.jog ?? none}} · xy {{e2e.xy ?? none}}' },
+    { id: 'filter', kind: 'xyPad', x: 16, y: 560, width: 240, height: 152, label: 'Filter', commandID: 'e2e-xy' },
     { id: 'logo', kind: 'image', x: 304, y: 480, width: 72, height: 72, label: 'Studio logo', icon: 'personal/icons/logo.png' },
   ] }));
 
@@ -131,7 +133,7 @@ function serve() {
     // The designed surface: items where the designer put them, scaled to this screen.
     await page.click('.tabs button:has-text("Vocal booth")');
     await page.waitForSelector('main.layout .fader');
-    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 9);
+    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 10);
     // An image item shows the library picture, sent by the Mac, and names it for screen readers.
     assert.ok(await page.$('main.layout .image[role=img][aria-label="Studio logo"] img.ic[src^="data:image/"]'));
     const box = await (await page.$('main.layout .canvas')).boundingBox();
@@ -186,6 +188,14 @@ function serve() {
     await page.mouse.up();
     await page.waitForFunction(() => /Last jog [1-9]/.test(document.querySelector('main.layout').textContent));
     assert.strictEqual(await page.getAttribute(`main.layout ${jog}`, 'aria-valuenow'), '50', 'it springs back');
+    // An XY pad: drag the point to the top right; the command gets both values and the Mac keeps the point.
+    const pad = await (await page.$('main.layout .xy .pad')).boundingBox();
+    await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(pad.x + pad.width + 20, pad.y - 20, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForSelector('main.layout .li:has-text("xy 127/127")');
+    assert.strictEqual(await page.textContent('main.layout .xy .val'), '100 · 100');
     // Let the drag's last moves land first: moves within one throttle window add up.
     await page.waitForTimeout(300);
     await page.focus(`main.layout ${jog}`);

@@ -14,7 +14,7 @@ interface Snapshot {
   surfaces?: SurfaceView[];
 }
 interface LayoutItem {
-  id: string; kind: 'button' | 'fader' | 'label' | 'group' | 'image'; x: number; y: number; width: number; height: number; label: string;
+  id: string; kind: 'button' | 'fader' | 'label' | 'group' | 'image' | 'xyPad'; x: number; y: number; width: number; height: number; label: string;
   color?: string; textColor?: string; icon?: string; active?: boolean; failed?: boolean; value?: number;
   /** A deck ID, or "surface:" and a surface ID, shown when pressed instead of running a command. */
   opens?: string;
@@ -22,6 +22,8 @@ interface LayoutItem {
   format?: string;
   /** Faders that spring back to the middle and send how far they moved. */
   relative?: boolean;
+  /** XY pads: the point's height, 0 at the bottom. `value` is across. */
+  valueY?: number;
 }
 /** A surface laid out in the Mac's surface designer, in points of the screen it was drawn for. */
 interface SurfaceView { id: string; name: string; width: number; height: number; items: LayoutItem[] }
@@ -53,6 +55,8 @@ const state = {
   /** Something asked to redraw during a fader drag; it happens when the finger lifts. */
   renderPending: false,
   faders: new Map<string, number>(),
+  /** XY pads being moved here, so a snapshot doesn't pull the point back mid-move. */
+  xy: new Map<string, [number, number]>(),
   settings: {
     awake: localStorage.getItem(KEYS.awake) !== 'false',
     haptic: localStorage.getItem(KEYS.haptic) !== 'false',
@@ -371,6 +375,8 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
       return h('div', { class: 'li label', style: { ...place, color: it.textColor ?? '', background: it.color ?? '' } }, it.label);
     case 'fader':
       return faderView(v, it, place);
+    case 'xyPad':
+      return xyView(v, it, place);
     case 'image':
       // A picture from the Mac (a library image or an SF Symbol). Its label, if any, is what a screen reader hears.
       return h('div', { class: 'li image', role: it.label ? 'img' : undefined, 'aria-label': it.label || undefined, 'aria-hidden': it.label ? undefined : 'true',
@@ -386,6 +392,60 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
       }, iconFor(it.icon), it.label, it.opens ? h('span', { class: 'opens', 'aria-hidden': 'true' }, '›') : null);
     }
   }
+}
+
+/** An XY pad: one finger sets two values. Sends at most about 30 points a second; the last one always goes. */
+function xyView(v: SurfaceView, it: LayoutItem, place: Record<string, string>): HTMLElement {
+  const key = `${v.id}:${it.id}`;
+  const held = state.xy.get(key);
+  let px = held?.[0] ?? it.value ?? 0.5, py = held?.[1] ?? it.valueY ?? 0.5;
+  const dot = h('div', { class: 'dot' });
+  const pad = h('div', { class: 'pad' }, dot);
+  const readout = h('span', { class: 'm val' });
+  const el = h('div', {
+    id: `xy-${key}`, class: 'li xy', role: 'group', tabindex: '0', 'aria-label': `${it.label || 'XY pad'}. Arrow keys move the point.`,
+    style: { ...place, color: it.textColor ?? '' },
+  }, h('span', { class: 'name' }, it.label || 'XY pad'), pad, readout);
+  if (it.color) dot.style.background = it.color;
+  const show = () => {
+    dot.style.left = `${px * 100}%`; dot.style.top = `${(1 - py) * 100}%`;
+    readout.textContent = `${Math.round(px * 100)} · ${Math.round(py * 100)}`;
+    el.setAttribute('aria-description', `Across ${Math.round(px * 100)}%, up ${Math.round(py * 100)}%`);
+  };
+  show();
+  const set = (x: number, y: number) => {
+    px = Math.min(1, Math.max(0, x)); py = Math.min(1, Math.max(0, y));
+    state.xy.set(key, [px, py]); show();
+    const now = Date.now(), wait = 33 - (now - (faderSent.get(key) ?? 0));
+    clearTimeout(faderTimer.get(key));
+    const go = () => {
+      faderSent.set(key, Date.now()); faderTimer.delete(key);
+      send({ type: 'xy', surfaceID: v.id, itemID: it.id, x: Math.round(px * 1000) / 1000, y: Math.round(py * 1000) / 1000 });
+    };
+    if (wait <= 0) go(); else faderTimer.set(key, window.setTimeout(go, wait));
+  };
+  const fromPointer = (e: PointerEvent) => {
+    const r = pad.getBoundingClientRect();
+    set((e.clientX - r.left) / r.width, (r.bottom - e.clientY) / r.height);
+  };
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); state.dragging = true; tap(); fromPointer(e); });
+  el.addEventListener('pointermove', (e) => { if (state.dragging && el.hasPointerCapture(e.pointerId)) fromPointer(e); });
+  const end = () => {
+    if (!state.dragging) return;
+    state.dragging = false;
+    const heldSnap = state.heldSnapshot; state.heldSnapshot = null;
+    if (!heldSnap && state.renderPending) render();
+    window.setTimeout(() => state.xy.delete(key), 400);
+    if (heldSnap) setSnapshot(heldSnap);
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 0.1 : 0.02;
+    const moves: Record<string, [number, number]> = { ArrowUp: [0, step], ArrowDown: [0, -step], ArrowLeft: [-step, 0], ArrowRight: [step, 0] };
+    if (e.key in moves) { e.preventDefault(); set(px + moves[e.key][0], py + moves[e.key][1]); }
+  });
+  return el;
 }
 
 /** Per fader, so two fingers on two faders each keep their own last value. */
@@ -437,6 +497,8 @@ function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>
     readout.textContent = readoutText(x);
   };
   if (it.color) fill.style.background = it.color;
+  // A relative fader has no position to fill up to; it rests in the middle, marked by a centre line.
+  if (relative) { fill.style.display = 'none'; el.classList.add('relative'); }
   show(value);
   // A relative fader sends how far it moved, adding up moves held back by the throttle.
   const nudge = (d: number) => {

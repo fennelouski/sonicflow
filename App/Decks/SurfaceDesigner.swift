@@ -169,6 +169,7 @@ struct SurfaceDesignerScreen: View {
         case .label: return "textformat"
         case .group: return "rectangle.dashed"
         case .image: return "photo"
+        case .xyPad: return "dot.square"
         }
     }
 
@@ -405,6 +406,23 @@ struct SurfaceItemPreview: View {
         let outline = RoundedRectangle(cornerRadius: p.radius)
         let ring = selected ? p.accent : p.border
         switch item.kind {
+        case .xyPad:
+            let keys = SurfaceItem.xyStateKeys(surfaceID: surfaceID, itemID: item.id)
+            let x = state[keys.x]?.doubleValue ?? 0.5, y = state[keys.y]?.doubleValue ?? 0.5
+            VStack(spacing: 4) {
+                Text(item.label.isEmpty ? "XY pad" : item.label).font(p.ui(11, .semibold)).foregroundStyle(p.text).lineLimit(1)
+                GeometryReader { g in
+                    ZStack(alignment: .topLeading) {
+                        RoundedRectangle(cornerRadius: 6).fill(p.background).overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(p.border))
+                        Circle().fill(item.color.map { Color(hex: $0) } ?? p.accent).frame(width: 18, height: 18)
+                            .offset(x: g.size.width * x - 9, y: g.size.height * (1 - y) - 9)
+                    }
+                }
+                if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
+            }
+            .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(p.surface, in: outline)
+            .overlay(outline.strokeBorder(ring, lineWidth: selected ? 2 : 1))
         case .image:
             Group {
                 if let icon = item.icon, !icon.isEmpty {
@@ -497,7 +515,7 @@ struct SurfaceItemInspector: View {
                     .labelsHidden()
                 }
                 if it.wrappedValue.kind.runsCommand && (it.wrappedValue.kind == .fader || it.wrappedValue.opens == nil) {
-                    FieldLabel(it.wrappedValue.kind == .fader ? "Runs as it moves" : "Runs")
+                    FieldLabel(it.wrappedValue.kind == .button ? "Runs" : "Runs as it moves")
                     CommandPicker(commandID: it.commandID) { title in
                         if it.wrappedValue.label.isEmpty, let title { it.wrappedValue.label = title }
                     }
@@ -508,6 +526,9 @@ struct SurfaceItemInspector: View {
                         } else {
                             Muted("The command gets {{surfaceValue}}, from 0 to 1, and {{surfaceValue127}}, from 0 to 127. While the fader moves it runs about 15 times a second, and the last position always runs.", size: 12)
                         }
+                    }
+                    if it.wrappedValue.kind == .xyPad {
+                        Muted("The command gets {{surfaceX}} and {{surfaceY}}, from 0 to 1 (Y is 0 at the bottom), and {{surfaceX127}} and {{surfaceY127}}, from 0 to 127. It runs about 15 times a second while the point moves, and the last point always runs.", size: 12)
                     }
                     if it.wrappedValue.kind == .fader && it.wrappedValue.relative != true {
                         FieldLabel("Value reads as")
