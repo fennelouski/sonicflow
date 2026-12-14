@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-search",
+  "name": "Pro Tools Search",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "flow.try",
+      "steps": [
+        {
+          "action": "menu.click",
+          "path": [
+            "Window",
+            "Pro Tools Search"
+          ]
+        }
+      ],
+      "catch": [
+        {
+          "action": "keys.press",
+          "key": "ctrl+shift+s"
+        }
+      ]
+    },
+    {
+      "action": "wait.time",
+      "ms": 300
+    },
+    {
+      "action": "keys.type",
+      "text": "{{name}}"
+    },
+    {
+      "action": "wait.time",
+      "ms": 400
+    },
+    {
+      "action": "keys.press",
+      "key": "return"
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens Pro Tools Search, types a name and presses Return, which runs that command or selects that track, clip, memory location or group, or opens that AudioSuite plug-in. From Avid's Pro Tools Reference Guide 2025.10, p. 31-32. Needs Pro Tools 2022.4 or later. Not yet tried in Pro Tools.",
+  "inputs": [
+    {
+      "key": "name",
+      "type": "text",
+      "prompt": "Command, track, clip, memory location, group or AudioSuite plug-in"
+    }
+  ],
+  "requires": {
+    "appVersion": ">=2022.4"
+  },
+  "presets": [
+    {
+      "id": "reverse",
+      "name": "AudioSuite Reverse",
+      "inputs": {
+        "name": "Reverse"
+      }
+    },
+    {
+      "id": "normalize",
+      "name": "AudioSuite Normalize",
+      "inputs": {
+        "name": "Normalize"
+      }
+    },
+    {
+      "id": "gain",
+      "name": "AudioSuite Gain",
+      "inputs": {
+        "name": "Gain"
+      }
+    },
+    {
+      "id": "time-shift",
+      "name": "AudioSuite Time Shift",
+      "inputs": {
+        "name": "Time Shift"
+      }
+    },
+    {
+      "id": "pitch-shift",
+      "name": "AudioSuite Pitch Shift",
+      "inputs": {
+        "name": "Pitch Shift"
+      }
+    }
+  ]
+}

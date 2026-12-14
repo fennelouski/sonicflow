@@ -189,6 +189,34 @@ pro_tools += [
     audiosuite("pt-as-invert", "Invert clip polarity", "Other", "Invert", "Flips the polarity of the selected audio with AudioSuite Invert."),
 ]
 
+# Pro Tools Search (Window > Pro Tools Search, or Control+Shift+S; Pro Tools 2022.4 and later) finds commands,
+# tracks, clips, memory locations, track groups and AudioSuite plug-ins by name, and Return runs or selects the
+# highlighted result. The menu goes first, since the shortcut can be reassigned. Not tried in Pro Tools yet:
+# whether the first result is highlighted without pressing Down, and what Return does on an AudioSuite result.
+PT_SEARCH_SRC = "From Avid's Pro Tools Reference Guide 2025.10, p. 31-32. Needs Pro Tools 2022.4 or later. Not yet tried in Pro Tools."
+def pt_search(id, name, prompt, desc, presets=None, default=None):
+    i = {"key": "name", "type": "text", "prompt": prompt}
+    if default: i["default"] = default
+    c = cmd(id, name, [
+        {"action": "flow.try", "steps": [menu("Window", "Pro Tools Search")], "catch": [key("ctrl+shift+s")]},
+        {"action": "wait.time", "ms": 300},
+        {"action": "keys.type", "text": "{{name}}"},
+        {"action": "wait.time", "ms": 400},
+        key("return")], tags=["editing"], desc=desc + " " + PT_SEARCH_SRC, inputs=[i], requires={"appVersion": ">=2022.4"})
+    if presets: c["presets"] = presets
+    return c
+
+pro_tools += [
+    pt_search("pt-search", "Pro Tools Search", "Command, track, clip, memory location, group or AudioSuite plug-in",
+              "Opens Pro Tools Search, types a name and presses Return, which runs that command or selects that track, clip, memory location or group, or opens that AudioSuite plug-in.",
+              presets=[{"id": p.lower().replace(" ", "-"), "name": f"AudioSuite {p}", "inputs": {"name": p}}
+                       for p in ("Reverse", "Normalize", "Gain", "Time Shift", "Pitch Shift")]),
+    pt_search("pt-select-track-by-name", "Select track by name", "Track name",
+              "Selects a track by name through Pro Tools Search. It asks for the name, unless a key or preset gives it."),
+    pt_search("pt-go-to-marker-by-name", "Go to marker by name", "Memory location name",
+              "Goes to a memory location by name through Pro Tools Search. It asks for the name, unless a key or preset gives it."),
+]
+
 # Open insert 1-10 on the selected track, like SoundFlow's default 1-0 keys. A script, because it needs the
 # selected track's name: the Track List row says which, and the insert is found inside that track's header.
 for n, slot in enumerate("ABCDEFGHIJ", start=1):
@@ -803,6 +831,7 @@ if (!(Number.isInteger(n) && n >= 1 && n <= 8)) throw new Error("Choose a track 
 await app("com.ableton.live").press("f" + n);
 """))
 
+ICONS.update({"Pro Tools Search": "magnifyingglass", "Select track by name": "magnifyingglass", "Go to marker by name": "flag"})
 ICONS.update({"Mixer on or off": "slider.vertical.3", "Continue": "play", "Back to arrangement": "arrow.uturn.backward.circle",
     "Arrangement record": "record.circle", "Metronome on or off": "metronome", "Duplicate time": "plus.square.on.square",
     "Delete fades": "line.diagonal", "Crop clips": "crop", "Draw mode": "pencil", "Insert scene": "rectangle.badge.plus",
@@ -951,13 +980,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.12.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.13.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.13.0", "date": "2026-12-14", "notes": ["Pro Tools Search, Select track by name and Go to marker by name, through Window > Pro Tools Search (Pro Tools 2022.4 and later), with AudioSuite presets for Reverse, Normalize, Gain, Time Shift and Pitch Shift. Not yet tried in Pro Tools."]},
         {"version": "1.12.0", "date": "2026-12-14", "notes": ["A Pro Tools inserts surface for phones: choose Insert A to E at the top, then bypass it or put EQ3, Dyn3, Channel Strip, D-Verb, Mod Delay or Trim on it."]},
         {"version": "1.11.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs. Commands that weren't on a deck before have icons of their own."]},
         {"version": "1.10.0", "date": "2026-12-14", "notes": ["Buffer size sets Playback Engine's H/W Buffer Size, with Tracking (64) and Mixing (1024) presets.",
