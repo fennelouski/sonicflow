@@ -3,7 +3,7 @@
   "id": "ableton-live-starter",
   "name": "Ableton Live starter",
   "app": "com.ableton.live",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": "SonicFlow",
   "description": "Arrangement, Session, editing, mixing and export commands for Ableton Live 12, using its default shortcuts.",
   "permissions": [],
@@ -14,6 +14,13 @@
     "export"
   ],
   "changes": [
+    {
+      "version": "1.4.0",
+      "date": "2026-12-14",
+      "notes": [
+        "Save as next version: Mix v12 becomes Mix v13, through File > Save Live Set As."
+      ]
+    },
     {
       "version": "1.3.0",
       "date": "2026-12-14",

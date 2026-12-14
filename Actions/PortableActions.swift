@@ -68,6 +68,12 @@ public enum PortableActions {
                 throw AutomationError.invalidStep(e.description)
             }
         }
+        r.register("text.nextNumber") { step, _ in
+            guard let text = step["text"]?.stringValue, !text.trimmingCharacters(in: .whitespaces).isEmpty else {
+                throw AutomationError.invalidStep("Give the name to number, such as {{name}}.")
+            }
+            return .string(Calculation.nextNumber(text, start: step["start"]?.intValue ?? 2))
+        }
         r.register("state.set") { step, ctx in
             guard let key = step["key"]?.stringValue, !key.isEmpty else { throw AutomationError.invalidStep("Name the state key.") }
             let v = step["value"] ?? .bool(true)

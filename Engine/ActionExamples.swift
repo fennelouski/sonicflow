@@ -62,6 +62,7 @@ public enum ActionExamples {
         "system.openURL": "Open a delivery folder's share link, or a session's notes file.",
         "system.log": "Write `Bounced {{name}}` to the run log while you test a command.",
         "system.calculate": "Work out `tempo + 1` after reading Live's tempo, save it as `tempo`, and send it back.",
+        "text.nextNumber": "Read the session name from the Save As window, save the next number as `name`, and type it back: Mix v12 becomes Mix v13.",
         "system.setVariable": "Set `folder` to ~/Music/Bounces once, and use `{{folder}}` in later steps.",
         "deck.show": "Show your Mixing deck on the Stream Deck when a command switches to the Mix window.",
         "state.get": "Read `live.metronome` as `on`, then send 0 if it's on and 1 if it's off, to toggle Live's metronome.",

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-save-next-version",
+  "name": "Save as next version",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "File",
+        "Save As..."
+      ]
+    },
+    {
+      "action": "wait.element",
+      "target": {
+        "role": "textField",
+        "label": "Save As:"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "action": "ui.getValue",
+      "target": {
+        "role": "textField",
+        "label": "Save As:"
+      },
+      "saveAs": "name"
+    },
+    {
+      "action": "text.nextNumber",
+      "text": "{{name}}",
+      "saveAs": "name"
+    },
+    {
+      "action": "ui.setValue",
+      "target": {
+        "role": "textField",
+        "label": "Save As:"
+      },
+      "value": "{{name}}"
+    },
+    {
+      "action": "ui.click",
+      "target": {
+        "role": "button",
+        "label": "Save"
+      }
+    }
+  ],
+  "onError": "stop",
+  "description": "Saves the project under the next version's name, through File > Save As. Reads the name the Save As window suggests and adds one to its last number: Mix v12 becomes Mix v13, and a name with no number gets 2. If the window's name field isn't found, edit steps 2 to 5 to match."
+}

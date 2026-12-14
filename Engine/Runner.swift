@@ -647,7 +647,9 @@ public final class Engine: @unchecked Sendable {
         } catch {
             let e = error as? AutomationError ?? .actionFailed(error.localizedDescription)
             // After a previewed change, a control or window that isn't there yet may be one the change would bring up.
-            if ctx.dryRun, ctx.previewedChange, e.isMissingOnScreen {
+            // So may a value: Next number or Calculate on a name a previewed window would have given is empty.
+            let pure = spec.map { !$0.sideEffect && !$0.macOnly } ?? false
+            if ctx.dryRun, ctx.previewedChange, e.isMissingOnScreen || (pure && { if case .invalidStep = e { return true }; return false }()) {
                 rec.message = Engine.notCheckedMessage + " (" + e.userMessage + ")"
                 finish(.dry)
                 return

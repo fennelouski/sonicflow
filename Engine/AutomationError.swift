@@ -215,6 +215,7 @@ public enum StepDescriber {
         case "system.log": return "Log \"\(s("message"))\""
         case "system.shell": return "Run shell command"
         case "system.setVariable": return "Set \(s("name"))"
+        case "text.nextNumber": return "Next number after \(s("text"))" + (step.saveAs.map { " as \($0)" } ?? "")
         case "system.calculate": return "Calculate \(s("expression"))" + (step.saveAs.map { " as \($0)" } ?? "")
         case "state.set": return "Set state \(s("key"))"
         case "state.get": return "Read state \(s("key"))"

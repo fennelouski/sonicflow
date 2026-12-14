@@ -14,6 +14,21 @@ def click(role, label, window=None):
     if window: t["window"] = window
     return {"action": "ui.click", "target": t}
 
+# Save as next version: opens the DAW's Save As window, reads the name it suggests, adds one to its last number
+# (Mix v12 becomes Mix v13) and saves. The name field is found by the "Save As:" label of macOS's own Save window;
+# that label hasn't been checked in each DAW yet.
+SAVE_FIELD = {"role": "textField", "label": "Save As:"}
+def save_next(id, app, menu_path, desc):
+    return cmd(id, "Save as next version", [
+        menu(*menu_path),
+        {"action": "wait.element", "target": SAVE_FIELD, "timeoutMs": 3000},
+        {"action": "ui.getValue", "target": SAVE_FIELD, "saveAs": "name"},
+        {"action": "text.nextNumber", "text": "{{name}}", "saveAs": "name"},
+        {"action": "ui.setValue", "target": SAVE_FIELD, "value": "{{name}}"},
+        click("button", "Save")], app=app, tags=["delivery"],
+        desc=desc + " Reads the name the Save As window suggests and adds one to its last number: Mix v12 becomes Mix v13, "
+                    "and a name with no number gets 2. If the window's name field isn't found, edit steps 2 to 5 to match.")
+
 def rep(step):
     """Repeats a step once per dial click. Run from anywhere else, it runs once."""
     return {"action": "flow.repeat", "times": "{{dialSteps ?? 1}}", "steps": [step]}
@@ -128,6 +143,7 @@ pro_tools = [
     cmd("pt-import-audio", "Import audio", [menu("File", "Import", "Audio...")], tags=["tracking", "editing"]),
     cmd("pt-import-session-data", "Import session data", [menu("File", "Import", "Session Data...")], tags=["mixing"]),
     cmd("pt-save", "Save session", [key("cmd+s")], tags=["delivery"]),
+    save_next("pt-save-next-version", PT, ["File", "Save As..."], "Saves the session under the next version's name, through File > Save As."),
     cmd("pt-undo", "Undo", [key("cmd+z")], tags=["editing"]),
     # For Stream Deck + dials: each runs once per turn event and repeats for fast turns.
     cmd("pt-zoom-in", "Zoom in", [rep(key("cmd+]"))], tags=["editing"]),
@@ -284,6 +300,7 @@ pt_fixes = [{"app": PT, "versions": "<2024.10", "from": f"{w}plugin", "to": f"{w
 # SF Symbols for starter deck keys, by label. Names from SF Symbols 1 to 3, so they draw on macOS 14.
 # Lint checks deck icons in packs against Engine/SFSymbols.swift, which lists every name used here.
 ICONS = {
+    "Save as next version": "square.and.arrow.down",
     **{f"Screenset {n}": "rectangle.3.group" for n in range(1, 6)},
     "Hide floating windows": "macwindow.on.rectangle", "Move to new folder": "folder", "Scroll to track": "arrow.down",
     "Commit track": "square.stack", "Rename clips": "pencil", "Layout 1": "rectangle.3.group", "Layout 2": "rectangle.3.group",
@@ -371,7 +388,7 @@ decks = [
         commands=pro_tools + [{"name": f"Layout {n}", "id": f"pt-window-config#{n}"} for n in range(1, 5)])),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
-                                                     None, None, None, "Play or stop"])),
+                                                     "Save as next version", None, None, "Play or stop"])),
 ]
 
 utilities = [
@@ -427,6 +444,7 @@ logic = [
     lk("logic-show-editors", "Show editors", "e", ["editing"]),
     lk("logic-import-audio", "Import audio", "shift+cmd+i", ["tracking", "editing"]),
     lk("logic-save", "Save project", "cmd+s", ["delivery"]),
+    save_next("logic-save-next-version", LOGIC, ["File", "Save As..."], "Saves the project under the next version's name, through File > Save As."),
     lk("logic-undo", "Undo", "cmd+z", ["editing"]),
 ]
 logic_fixes = [{"app": LOGIC, "versions": "<12", "from": "Bounce or Join", "to": "Bounce and Join",
@@ -623,6 +641,7 @@ live = [
     ak("live-export", "Export audio", "cmd+shift+r", ["delivery"], "Opens the Export Audio/Video dialog."),
     cmd("live-collect", "Collect all and save", [menu("File", "Collect All and Save")], app=LIVE, tags=["delivery"]),
     ak("live-save", "Save Live Set", "cmd+s", ["delivery"]),
+    save_next("live-save-next-version", LIVE, ["File", "Save Live Set As..."], "Saves the Live Set under the next version's name, through File > Save Live Set As."),
     ak("live-undo", "Undo", "cmd+z", ["editing"]),
 ]
 
@@ -785,7 +804,8 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
-        {"version": "1.9.0", "date": "2026-12-14", "notes": ["A Session deck: hide floating windows, move to new folder, scroll to track, commit track, rename clips, and window layouts 1 to 4 (Window layout, with presets 1 to 5)."]},
+        {"version": "1.9.0", "date": "2026-12-14", "notes": ["A Session deck: hide floating windows, move to new folder, scroll to track, commit track, rename clips, and window layouts 1 to 4 (Window layout, with presets 1 to 5).",
+            "Save as next version: Mix v12 becomes Mix v13, on the Delivery deck."]},
         {"version": "1.8.2", "date": "2026-12-14", "notes": ["Insert EQ3 and Insert Dyn3 compressor look under \"multichannel plugin\" on stereo tracks, where Pro Tools lists stereo plug-ins."]},
         {"version": "1.8.1", "date": "2026-12-14", "notes": ["The tracking surface says it's for Pro Tools, so setup offers it on a phone you pair."]},
         {"version": "1.8.0", "date": "2026-12-14", "notes": ["Loop on and Click off show whether Loop Playback and the click are on, read from Pro Tools' Options menu while it's in front.",
@@ -819,7 +839,8 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
 write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.4.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.4.0", "date": "2026-12-14", "notes": ["Screenset recalls screenset 1 to 9 with its number key, with presets for 1 to 5 and a Screensets deck."]},
+      "changes": [{"version": "1.4.0", "date": "2026-12-14", "notes": ["Screenset recalls screenset 1 to 9 with its number key, with presets for 1 to 5 and a Screensets deck.",
+            "Save as next version: Mix v12 becomes Mix v13."]},
         {"version": "1.3.0", "date": "2026-12-14", "notes": ["A Logic tracking surface for phones: play, record, cycle, click, count-in, marker, undo and save as big keys, and a key that shows the Mixing deck. Setup offers it on a phone you pair."]},
         {"version": "1.2.0", "date": "2026-12-14", "notes": [
             "About 90 more commands from Apple's default key commands: transport and locators, markers (Go to marker has presets for 1 to 9), take folders and comping, track alternatives, automation modes (one command with presets for every track), channel strip settings, stacks, region edits and nudge values.",
@@ -829,10 +850,11 @@ write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name
       [surface("logic-tracking-phone", "Logic tracking (phone)", "Tracking",
                ["Play or stop", "Record", "Cycle on or off", "Click on or off", "Count-in on or off", "Marker", "Undo", "Save project"], logic,
                opens=[("Mixing deck", "logic-mixing", "slider.vertical.3")], app=LOGIC)])
-write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.3.0",
+write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.4.0",
       "author": "SonicFlow", "description": "Arrangement, Session, editing, mixing and export commands for Ableton Live 12, using its default shortcuts.",
       "permissions": [], "tags": ["arrangement", "session", "editing", "export"],
-      "changes": [{"version": "1.3.0", "date": "2026-12-14", "notes": ["A Live arrangement surface for phones: play, record, metronome, loop, locator, Session or Arrangement, undo and save as big keys, and a key that shows the Mix and views deck. Setup offers it on a phone you pair."]},
+      "changes": [{"version": "1.4.0", "date": "2026-12-14", "notes": ["Save as next version: Mix v12 becomes Mix v13, through File > Save Live Set As."]},
+        {"version": "1.3.0", "date": "2026-12-14", "notes": ["A Live arrangement surface for phones: play, record, metronome, loop, locator, Session or Arrangement, undo and save as big keys, and a key that shows the Mix and views deck. Setup offers it on a phone you pair."]},
         {"version": "1.2.1", "date": "2026-12-14", "notes": [
             "The 3 x 4 Arrange deck is now called Essentials, so it isn't mistaken for the 5 x 3 Arrangement deck. It is still what Live shows when it comes forward."]},
         {"version": "1.2.0", "date": "2026-12-14", "notes": [

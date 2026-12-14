@@ -27,6 +27,21 @@ public enum Calculation {
         return (n < 0 ? "-" : "") + String(repeating: "0", count: max(0, digits - s.count)) + s
     }
 
+    /// The name with its last number one higher, keeping its zeros: "Mix v12" gives "Mix v13", "Take 07" gives "Take 08",
+    /// "Take 099" gives "Take 100". A file extension is left alone, so "Mix v3.wav" gives "Mix v4.wav". A name with no
+    /// number gets " 2" (or `start`) on the end, before any extension.
+    public static func nextNumber(_ text: String, start: Int = 2) -> String {
+        let ext = text.range(of: #"\.[A-Za-z][A-Za-z0-9]{0,4}$"#, options: .regularExpression)
+        let stem = ext.map { String(text[..<$0.lowerBound]) } ?? text
+        let tail = ext.map { String(text[$0]) } ?? ""
+        guard let r = stem.range(of: #"[0-9]+(?=[^0-9]*$)"#, options: .regularExpression) else {
+            return stem + " \(start)" + tail
+        }
+        let digits = String(stem[r])
+        let next = (Int(digits) ?? 0) + 1
+        return String(stem[..<r.lowerBound]) + padded(Double(next), digits: digits.count) + String(stem[r.upperBound...]) + tail
+    }
+
     /// A variable's value as a number: numbers, numeric text such as "120.5", and true (1) or false (0).
     public static func number(_ v: JSONValue?) -> Double? {
         switch v {

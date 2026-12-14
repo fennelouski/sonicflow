@@ -674,6 +674,17 @@ Example: Work out `tempo + 1` after reading Live's tempo, save it as `tempo`, an
 | `expression` | text | Calculation, required |
 | `digits` | number | Pad to digits, e.g. `No padding` |
 
+### `text.nextNumber` Next number (read-only)
+
+Add one to the last number in a name, keeping its zeros: Mix v12 becomes Mix v13, Take 07 becomes Take 08. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Read the session name from the Save As window, save the next number as `name`, and type it back: Mix v12 becomes Mix v13.
+
+| Setting | Kind | |
+|---|---|---|
+| `text` | text | Name, required |
+| `start` | number | If it has no number, add, e.g. `2` |
+
 ### `system.setVariable` Set variable (read-only)
 
 Store a value for later steps. Default timeout 5000 ms. Runs in a dry run too: it only reads.

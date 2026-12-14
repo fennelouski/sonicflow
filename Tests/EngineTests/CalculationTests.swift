@@ -92,4 +92,38 @@ final class CalculationTests: XCTestCase {
         XCTAssertEqual(run.status, .passed, run.failure?.message ?? "")
         XCTAssertEqual(r.all, ["Kick 01 0", "Snare 02 1"])
     }
+
+    func testNextNumber() async {
+        XCTAssertEqual(Calculation.nextNumber("Mix v12"), "Mix v13")
+        XCTAssertEqual(Calculation.nextNumber("Take 07"), "Take 08")
+        XCTAssertEqual(Calculation.nextNumber("Take 099"), "Take 100")
+        XCTAssertEqual(Calculation.nextNumber("Song 2 Mix 3"), "Song 2 Mix 4", "the last number")
+        XCTAssertEqual(Calculation.nextNumber("Mix v3.wav"), "Mix v4.wav")
+        XCTAssertEqual(Calculation.nextNumber("Final mix"), "Final mix 2")
+        XCTAssertEqual(Calculation.nextNumber("Final mix.ptx", start: 1), "Final mix 1.ptx")
+        let c = Command(id: "V", name: "Version up", steps: [Step(action: "text.nextNumber", ["text": "{{name}}", "saveAs": "name"]),
+                                                             Step(action: "test.record", ["value": "{{name}}"])])
+        let (engine, r, _) = makeEngine([c])
+        let run = await engine.run(commandID: "V", options: RunOptions(inputs: ["name": "Ballad v9"]))
+        XCTAssertEqual(run.status, .passed, run.failure?.message ?? "")
+        XCTAssertEqual(r.all, ["Ballad v10"])
+    }
+
+    func testDryRunDoesntBlameAValueAPreviewedWindowWouldGive() async {
+        // As in Save as next version: a previewed step, then a name it would have shown, then the next number of it.
+        let c = Command(id: "D", name: "Save next", steps: [
+            Step(action: "system.notify", ["title": "Save As"]),
+            Step(action: "text.nextNumber", ["text": "{{name}}", "saveAs": "name"]),
+            Step(action: "system.calculate", ["expression": "{{take}} + 1", "saveAs": "take"]),
+        ])
+        let (engine, _, _) = makeEngine([c])
+        let run = await engine.run(commandID: "D", options: RunOptions(dryRun: true))
+        XCTAssertEqual(run.status, .passed, run.failure?.message ?? "")
+        XCTAssertTrue(run.steps.dropFirst().allSatisfy { $0.message?.hasPrefix(Engine.notCheckedMessage) == true }, "\(run.steps.map(\.message))")
+        // Without a previewed step before it, an empty name is still an error in a dry run.
+        let bare = Command(id: "E", name: "Bare", steps: [Step(action: "text.nextNumber", ["text": "{{name}}"])])
+        let (e2, _, _) = makeEngine([bare])
+        let failed = await e2.run(commandID: "E", options: RunOptions(dryRun: true))
+        XCTAssertEqual(failed.status, .failed)
+    }
 }
