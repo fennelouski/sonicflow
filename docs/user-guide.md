@@ -14,6 +14,8 @@ Commands and decks live in a library folder: `~/Library/Application Support/Soni
 
 When a personal command has the same ID as a team command, yours wins on your Mac. The library list marks it "Overrides team".
 
+Commands you open stay open as **tabs** above the editor, up to eight, and come back next time you open SonicFlow. A tab with unsaved changes has a dot; switching to another tab and back keeps them, and closing it asks first. Shift-Cmd-] and Shift-Cmd-[ move between tabs; right-click a tab for **Close other tabs**.
+
 Search finds commands by name, tag and app. Tick **In steps and code** to look inside them instead: menu paths, control names, keys, file paths and script lines, with where each match is. It's the quickest way to find every command that chooses File > Bounce Mix… after a DAW update renames it. `sonicflow-cli grep "Bounce Mix"` does the same in Terminal. A command's settings list what uses it: decks, surfaces, triggers and other commands.
 
 Every file is plain JSON (or JavaScript for scripts), so you can read, diff and keep it in version control. See the command format.
@@ -43,9 +45,13 @@ For numbers, add a **Calculate** step and **Save as** a name: `tempo + 1`, `roun
 
 **Inputs** ask for values when the command runs, such as a track name. Presets save a set of input values under a name, like "Backing vocal".
 
+New to the editor? **Help > Editor Tour** walks through a first macro: it points at Add step, the inspector, the step list, the Test menu and Save, and waits while you add a step and do a dry run. On a script it walks through the code editor, Insert, Check, a dry run, the console and the Script API reference instead. It's offered once on a new macro and a new script.
+
 ### Presets
 
 One command can have several saved sets of answers. On the command's **Inputs** tab, add a preset, name it ("Backing vocal") and fill in the values it should use; leave a value empty to ask each time. Presets show up in search, the palette and every command picker, so each can have its own deck key or trigger.
+
+**Pin** a preset (the pin on its card) to show it first in search and the palette, and under Pinned presets in the menu bar. Pins are kept in `personal/pinned-presets.json`, so you can pin presets on pack and team commands too.
 
 Pack and team commands can't be changed, but you can still add your own presets to them. Their **Inputs** tab shows the command's presets, then **My presets**: add yours and click **Save my presets**. They're kept in `personal/my-presets.json`, so a pack update or team sync leaves them alone, and they aren't shared with anyone. If a pack later adds a preset with the same name or ID, the pack's wins.
 
@@ -73,7 +79,7 @@ When a macro isn't enough, make a script: **New script**, or Cmd-Shift-N. Script
 
 ## Decks
 
-A deck is a grid of buttons for a Stream Deck, the menu bar, the floating strip or a phone. Make one on the **Decks** screen: choose a size that matches your hardware, then drag commands from the list beside the grid onto keys. Click a key to change its label, command, icon and color; drag one key onto another to swap them. An icon can be an SF Symbol (`sf:mic.fill`), an emoji, or a PNG, JPEG or GIF in the library folder; phones and tablets show them too, but only images inside the library, so a deck can't show a phone any other file on the Mac. A key can open a sub-deck instead of running a command. On a Stream Deck, a sub-deck shows a **Back** key on its first free key, or on a key you label Back yourself; if every key is used, the last one becomes Back.
+A deck is a grid of buttons for a Stream Deck, the menu bar, the floating strip or a phone. Make one on the **Decks** screen: choose a size that matches your hardware, then drag commands from the list beside the grid onto keys. Click a key to change its label, command, icon and color; drag one key onto another to swap them. The square beside the icon field opens the **icon picker**: symbols by group or by name, emoji, or a picture pasted from the clipboard, taken from an app's icon, or chosen from a file. Pictures are made 144 pixels square and saved in `personal/icons`, up to 512 KB. An icon can be an SF Symbol (`sf:mic.fill`), an emoji, or a PNG, JPEG or GIF in the library folder; phones and tablets show them too, but only images inside the library, so a deck can't show a phone any other file on the Mac. A key can open a sub-deck instead of running a command. On a Stream Deck, a sub-deck shows a **Back** key on its first free key, or on a key you label Back yourself; if every key is used, the last one becomes Back. Each DAW starter has an **All commands** deck: a key for each kind of command opens pages that hold every command in the pack, with More to the next page and Back to All commands. Sub-decks aren't phone tabs; the phone shows Back beside the deck's name.
 
 **State rules** change a key's look while something is true, such as red while record is armed. A running command sets `command.<id>.running`; scripts set any key with `state.set(key, value)`. Packs can also keep app state up to date while the app is in front, read from ticked menu items: the Pro Tools starter sets `protools.loop` and `protools.click`, so **Loop on** reads "Loop is on" when Loop Playback is on. **Add app state** in the key's state rules lists the keys your packs keep.
 
