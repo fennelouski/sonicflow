@@ -12,6 +12,197 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 17 — Monday 14 December 2026
+
+Started at 20:41 UTC, when the owner asked for the next round, an hour
+before the 21:41 firing. Entry written at about 21:07 UTC.
+
+### Done
+- **Script tour** (`a1191ce`): round 16's item 8. The editor tour has a
+  script version with six stops: the code editor, Insert, Check, the Test
+  menu, the console and the Script API reference. It waits while you add a
+  line, check it and do a dry run. It's offered once on a new script.
+- **Docs and site** (`2d35578`, `f55b341`): the user guide covers
+  editor tabs, both tours, pins, the icon picker and All commands, and
+  shortcuts.md lists Option-Command-D and Shift-Command-] and [. The site's
+  feature cards mention them.
+- **Surface presets** (`0fcc5c9`): this does the "surface variables and
+  presets" part of carried item 10.
+  - One phone layout serves several inserts, tracks or sends. Phones
+    choose a preset from buttons above the layout, and every phone shows
+    the same choice.
+  - `{{key}}` in labels follows the chosen preset, and commands run from
+    the layout get its values as inputs, wherever they run from: buttons,
+    faders, spring-back faders, release, text fields and XY pads.
+  - The Surface Designer's **Presets** popover edits a table of names and
+    keys. It warns about blank or repeated names and about keys some
+    presets leave out, and `lint` reports the same.
+  - Setup still offers a layout without presets as a DAW's first phone
+    surface.
+  - Pro Tools starter 1.12.0 adds **Pro Tools inserts (phone)**, where
+    Insert A to E drive Bypass and six Insert plug-in keys.
+  - The e2e chooses Insert C, checks "Bypass C" and presses it.
+- **Keys from a list** (`f2d802c`): carried item 10's "data-driven decks",
+  and the research's gap 3 (picking a track or marker by name).
+  - A deck's free keys show a list kept in live state, one key per item,
+    each running one command with `{{item}}`, `{{itemTitle}}`,
+    `{{itemIndex}}` and an object's fields. `list.inputs` maps them onto
+    the command's own inputs.
+  - When there are more items than free keys, the last free key is More,
+    which pages on and wraps round. A sub-deck keeps its Back key.
+  - Phones, Stream Decks on the Mac, the deck designer (**Fill from a
+    list…**, list keys dimmed in the grid) and `lint` all handle it.
+  - An OSC feedback rule with `"list": true` keeps all of a reply's
+    arguments.
+  - Ableton Live over OSC 1.2.0 adds a **Tracks** deck, filled from
+    AbletonOSC's `track_names`, that selects the track you press. The OSC
+    e2e has the stand-in Live send names, presses Bass (index 1), then
+    sends 16 names and pages with More.
+- **Script templates** (`6b52a93`): research item 8. New > Start from >
+  Scripts has seven short scripts, set for your first DAW:
+  - a first script;
+  - ask, then type the answer;
+  - choose, then run a command;
+  - open a window and press its button;
+  - keep a list for a deck's keys;
+  - count up and show it on a key;
+  - rename every file in a folder.
+  A Swift test checks each with the script checker, and
+  `Tests/ScriptAPI/templates.test.js` runs each through the prelude.
+- **Pro Tools Search** (`4253126`), research item 1. Pro Tools starter
+  1.13.0 adds three commands that go through Window > Pro Tools Search,
+  falling back to Control-Shift-S, type the name and press Return:
+  - Pro Tools Search, with AudioSuite presets for Reverse, Normalize,
+    Gain, Time Shift and Pitch Shift;
+  - Select track by name;
+  - Go to marker by name.
+  They need Pro Tools 2022.4 or later.
+- **Window configurations by name** (`d62b321`), research item 2:
+  - Window layout by name chooses Window > Configurations > `*: {{name}}`,
+    so no numeric keypad is needed;
+  - Window configuration list (Cmd+Opt+J), New window configuration and
+    Update window configuration go with it.
+- **Site** (`2a07a73`, `1d1edd4`):
+  - the comparison table's surface row has presets and the Mac's Deck
+    window ("not on the Mac screen" was out of date);
+  - the Stream Deck row has keys from a list, beside SoundFlow's dynamic
+    decks.
+- **Design canvas:** two new boards, Surface presets editor and Mobile
+  surface presets. The canvas is at version 1797281607-9467.
+- **SoundFlow comparison:** a subagent wrote
+  `docs/research/round17-search-clips-onboarding-site.md`.
+  - Pro Tools Search came in 2022.4.
+  - `clipDoForEachSelectedClip` is undocumented and fragile; SoundFlow
+    rebuilt it in 6.0.9.
+  - Window configurations are titled "N: Name".
+  - Logic's control is I/O Buffer Size, under Settings > Audio > Devices.
+  - SoundFlow's new scripts start blank.
+  - SoundFlow's site and prices haven't changed since November.
+
+### Checks (run at about 21:06 UTC)
+- `swift build` has no warnings.
+- `swift test` runs 330 tests with 0 failures.
+- `lint` finds no problems in 393 pack files.
+- The Surfaces build and check pass.
+- `e2e.js` and `e2e-osc.js` pass.
+- The prelude, SoundFlow and template script tests pass.
+- Site tests pass, and the layout check fits 22 pages at 390 px.
+- All 29 app and Mac action files parse. None of the new Mac UI has been
+  built or run.
+
+### Next round: prioritized build list
+1. **Probe recipes for the Mac pass (M, Linux):** research item 3.
+   `sonicflow-cli probe <recipe>` dumps the UI trees that the open
+   questions depend on:
+   - the Pro Tools Search pop-up;
+   - Playback Engine;
+   - an insert selector;
+   - Window > Configurations;
+   - the counters;
+   - Logic's Settings > Audio > Devices;
+   - Live's Settings > Audio.
+   Build it on the UI inspector code, and test the runner with a stand-in
+   tree.
+2. **Selection and counter helpers (M):** research item 4. The counter in
+   Samples, then save and restore the selection. These are the base for
+   item 3.
+3. **For each selected clip (L):** research item 5. Control+Tab to the
+   next clip, comparing positions; one track only at first. Needs a Mac.
+4. **Buffer size for Logic and Live (S):** research item 6. Logic's I/O
+   Buffer Size pop-up, and whether it needs Apply. Live's control name is
+   only from a third-party page.
+5. **AudioSuite by name for imported SoundFlow scripts (S/M):** research
+   item 7. Map `audioSuiteOpenPlugin` to the menu path, or to Pro Tools
+   Search when there's no category. Add `audioSuiteRender`, plus Gain,
+   Time Shift and Vari-Fi commands.
+6. **Selected item on list decks (S):** light the key whose item matches a
+   state key, such as Live's selected track
+   (`/live/view/start_listen/selected_track`).
+7. **Track list on the phone (M):** research item 9. Keys from a list
+   covers Live; Pro Tools needs a script that reads the Track List into
+   state.
+8. **X-keys and other HID keypads (M):** research item 10. The vendor ID
+   in the report is from memory.
+9. **This round's UI on a real Mac (S):**
+   - the Surface Designer's Presets popover;
+   - the deck designer's Fill from a list popover and dimmed list keys;
+   - Start from > Scripts;
+   - the script tour.
+10. **Carried (L):**
+    - `sf.surfaces`;
+    - tables on surfaces;
+    - the Live 12 Shift+letter keys;
+    - the Live view check;
+    - Logic keys by version;
+    - copying inserts and sends, and Freeze;
+    - the real-Mac pass and universal build.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- **Publish the site:** point `sonicflow.nathanfennel.com` at a static
+  host and publish `Site/dist`, with `/packs/index.json`, `changelog.xml`,
+  `phone-deck.png` and `phone-surface.png`. Rebuild `.build/pack-index`
+  first.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+- **License:** choose one, add `LICENSE` and set `license`.
+- **Signing:** an Apple Developer ID ($99 a year) to sign and notarize.
+  Then set `downloadURL` and `notarized: true`.
+- **Real-Mac testing:** build and test on a real Mac first, including a
+  universal build. Also try:
+  - this round's Pro Tools Search and window-configuration commands;
+  - the inserts surface's presets with real inserts;
+  - the Live Tracks deck with AbletonOSC;
+  - everything round 16 listed: Find in pop-up menu, the deck window,
+    Buffer size, Insert plug-in in Logic, Load device in Live, Save as
+    next version, and the Stream Deck Modules.
+- **The changelog feed** needs the site at its real address. Its entry
+  dates come from git, so publish from the repository.
+- **AbletonOSC:** linked, not bundled.
+- **SoundFlow comparison:** re-check the rows by eye. SonicFlow is free
+  forever, with no tiers.
+
+### Unverified
+- **Pro Tools Search:**
+  - whether the menu item is titled exactly "Pro Tools Search";
+  - whether the first result is highlighted without pressing Down;
+  - what Return does on an AudioSuite result;
+  - how long the results take to list (the commands wait 400 ms).
+- **Window configurations:**
+  - the "N: Name" titles on 2025.x and 2026.x;
+  - whether the active one has a mark in its title;
+  - whether "New Configuration" ends in "...".
+- **AbletonOSC:**
+  - `/live/song/get/track_names` and `/live/view/set/selected_track` come
+    from its README and haven't been tried with Live;
+  - track names aren't asked for again when tracks change: press Refresh,
+    or Listen to Live.
+- **App UI added this round:** it parses but hasn't been built or run:
+  - the Presets popover;
+  - DeckListEditor;
+  - script templates in the New menu;
+  - the script tour's anchors;
+  - Stream Deck keys from a list on the Mac.
+- Every earlier item still listed as unverified.
+
 ## Round 16 — Monday 14 December 2026
 
 Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15 UTC after the deck window and at about 20:30 UTC after the work below "After the entry".
