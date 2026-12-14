@@ -38,6 +38,7 @@ fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify(
     { id: 'g', kind: 'group', x: 16, y: 72, width: 360, height: 320, label: 'Vocal' },
     { id: 't', kind: 'label', x: 16, y: 16, width: 360, height: 40, label: 'Vocal booth' },
     { id: 'f', kind: 'fader', x: 32, y: 104, width: 72, height: 272, label: 'Level', commandID: 'e2e-level' },
+    { id: 'pan', kind: 'fader', x: 120, y: 240, width: 240, height: 72, label: 'Pan', commandID: 'e2e-level' },
     { id: 'arm', kind: 'button', x: 120, y: 104, width: 120, height: 120, label: 'Arm', commandID: 'e2e-arm',
       stateRules: [{ key: 'e2e.armed', equals: 'yes', color: '#B3261E', label: 'Armed' }] },
     { id: 'seen', kind: 'button', x: 256, y: 104, width: 104, height: 120, label: 'Not moved', commandID: 'util-hello',
@@ -117,7 +118,7 @@ function serve() {
     // The designed surface: items where the designer put them, scaled to this screen.
     await page.click('.tabs button:has-text("Vocal booth")');
     await page.waitForSelector('main.layout .fader');
-    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 5);
+    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 6);
     const box = await (await page.$('main.layout .canvas')).boundingBox();
     const main = await (await page.$('main.layout')).boundingBox();
     assert.ok(box.width <= main.width + 1 && box.height <= main.height + 1, 'the layout fits the screen');
@@ -141,6 +142,17 @@ function serve() {
     await page.reload();
     await page.waitForSelector('main.layout .fader');
     assert.strictEqual(await page.getAttribute('main.layout .fader', 'aria-valuenow'), '100', 'the Mac keeps the fader where it was left');
+    // Two faders moved within one throttle window each keep their own last value.
+    await page.evaluate(() => {
+      const key = (label, k) => document.querySelector(`main.layout .fader[aria-label="${label}"]`).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+      key('Level', 'Home'); key('Level', 'ArrowUp'); key('Pan', 'End');
+    });
+    const level = await page.getAttribute('main.layout .fader[aria-label="Level"]', 'aria-valuenow');
+    await page.waitForTimeout(300);
+    await page.reload();
+    await page.waitForSelector('main.layout .fader[aria-label="Pan"]');
+    assert.strictEqual(await page.getAttribute('main.layout .fader[aria-label="Level"]', 'aria-valuenow'), level, 'the first fader\'s last move was sent');
+    assert.strictEqual(await page.getAttribute('main.layout .fader[aria-label="Pan"]', 'aria-valuenow'), '100');
     // The designer's QR link opens straight to the surface.
     await page.click('.tabs button:has-text("Tracking")');
     await page.waitForSelector('.grid button');

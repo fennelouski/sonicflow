@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: moving two faders on a phone surface at once could lose the first fader's last position. Each fader now keeps its own.
 - Fixed: a deck with a different width from its Stream Deck put keys in the wrong place (a 4-wide deck on a 5-wide Stream Deck shifted each row). Keys now keep their row and column, and the deck designer says which keys a smaller device, such as a Stream Deck +, leaves off.
 - Stream Deck Pedal: its three pedals work as a three-key deck (not yet tried on real hardware). The Pro Tools starter has a Pedal deck: play or stop, quick punch and marker.
 - A surface button can show a deck or another surface on the phone instead of running a command (**When pressed** in the designer). Lint and the designer flag one that points at a missing deck. The Pro Tools tracking surface has a Mixing deck key.

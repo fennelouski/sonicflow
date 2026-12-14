@@ -371,8 +371,9 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
   }
 }
 
-let faderSent = 0;
-let faderTimer = 0;
+/** Per fader, so two fingers on two faders each keep their own last value. */
+const faderSent = new Map<string, number>();
+const faderTimer = new Map<string, number>();
 
 function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>): HTMLElement {
   const key = `${v.id}:${it.id}`;
@@ -401,10 +402,10 @@ function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>
     x = Math.min(1, Math.max(0, x));
     state.faders.set(key, x); show(x);
     // About 30 messages a second at most; the last value always goes.
-    const now = Date.now(), wait = 33 - (now - faderSent);
-    clearTimeout(faderTimer);
-    const go = () => { faderSent = Date.now(); send({ type: 'fader', surfaceID: v.id, itemID: it.id, value: Math.round(x * 1000) / 1000 }); };
-    if (wait <= 0) go(); else faderTimer = window.setTimeout(go, wait);
+    const now = Date.now(), wait = 33 - (now - (faderSent.get(key) ?? 0));
+    clearTimeout(faderTimer.get(key));
+    const go = () => { faderSent.set(key, Date.now()); faderTimer.delete(key); send({ type: 'fader', surfaceID: v.id, itemID: it.id, value: Math.round(x * 1000) / 1000 }); };
+    if (wait <= 0) go(); else faderTimer.set(key, window.setTimeout(go, wait));
   };
   const fromPointer = (e: PointerEvent) => {
     const r = track.getBoundingClientRect();
