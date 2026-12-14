@@ -25,6 +25,15 @@ struct LibraryList: View {
     @State private var filter: LayerFilter = .all
     @State private var pastingSoundFlow = false
     @State private var browsingPacks = false
+    /// Search inside commands' steps and scripts, not just their names.
+    @State private var inCode = false
+
+    /// Where the query appears inside each command, when searching steps and code.
+    var codeHits: [String: [CodeHit]] {
+        _ = model.libraryVersion
+        guard inCode, !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [:] }
+        return Dictionary(grouping: model.library.searchCode(query), by: \.commandID)
+    }
 
     var items: [LibraryItem<Command>] {
         _ = model.libraryVersion
@@ -35,6 +44,10 @@ struct LibraryList: View {
             case .team: if case .team = item.layer { return true }; return false
             case .packs: if case .pack = item.layer { return true }; return false
             }
+        }
+        if inCode && !query.isEmpty {
+            let hits = codeHits
+            return all.filter { hits[$0.value.id] != nil }.sorted { $0.value.name.lowercased() < $1.value.name.lowercased() }
         }
         if query.isEmpty { return all.sorted { ($0.value.favorite ? 0 : 1, $0.value.name.lowercased()) < ($1.value.favorite ? 0 : 1, $1.value.name.lowercased()) } }
         return all.compactMap { item -> (Int, LibraryItem<Command>)? in
@@ -63,13 +76,23 @@ struct LibraryList: View {
                 .menuStyle(.borderlessButton).fixedSize()
                 .buttonStyle(.pbPrimary)
             }
-            PBTextField("Search commands", text: $query)
+            HStack {
+                PBTextField(inCode ? "Find in steps and code, such as Bounce Mix" : "Search commands", text: $query)
+                Toggle("In steps and code", isOn: $inCode).toggleStyle(.checkbox).fixedSize()
+                    .help("Find a menu item, control, key or script line inside your commands, such as after a DAW update renames a menu item.")
+            }
             Picker("Show", selection: $filter) { ForEach(LayerFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                 .pickerStyle(.segmented).labelsHidden()
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(items, id: \.value.id) { item in
-                        CommandRow(item: item, selected: model.selectedCommandID == item.value.id)
+                        VStack(alignment: .leading, spacing: 2) {
+                            CommandRow(item: item, selected: model.selectedCommandID == item.value.id)
+                            ForEach(Array((codeHits[item.value.id] ?? []).prefix(3).enumerated()), id: \.offset) { _, hit in
+                                Text("\(hit.location): \(hit.snippet)").font(p.mono(11)).foregroundStyle(p.muted).lineLimit(1)
+                                    .padding(.leading, 12).padding(.bottom, 2)
+                            }
+                        }
                             .onTapGesture { model.selectedCommandID = item.value.id }
                             .contextMenu {
                                 Button("Run") { model.run(item.value.id) }
@@ -84,7 +107,7 @@ struct LibraryList: View {
                             }
                     }
                     if items.isEmpty {
-                        Muted(query.isEmpty ? "No commands yet. Make one, or install a starter pack from Help." : "No commands match \"\(query)\".", size: 13)
+                        Muted(query.isEmpty ? "No commands yet. Make one, or install a starter pack from Help." : inCode ? "No command has \"\(query)\" in its steps or code." : "No commands match \"\(query)\".", size: 13)
                             .padding(.vertical, 20)
                     }
                 }

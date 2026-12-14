@@ -12,6 +12,8 @@ Commands and decks live in a library folder: `~/Library/Application Support/Soni
 
 When a personal command has the same ID as a team command, yours wins on your Mac. The library list marks it "Overrides team".
 
+Search finds commands by name, tag and app. Tick **In steps and code** to look inside them instead: menu paths, control names, keys, file paths and script lines, with where each match is. It's the quickest way to find every command that chooses File > Bounce Mix… after a DAW update renames it. `sonicflow-cli grep "Bounce Mix"` does the same in Terminal. A command's settings list what uses it: decks, surfaces, triggers and other commands.
+
 Every file is plain JSON (or JavaScript for scripts), so you can read, diff and keep it in version control. See the command format.
 
 ## Getting started

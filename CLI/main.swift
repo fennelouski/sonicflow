@@ -13,6 +13,7 @@ Usage: sonicflow-cli <command> [options]
 
 Commands:
   list                       List commands and decks in the library
+  grep <text>                Find text inside commands: menu paths, controls, keys and script lines
   run <id|file> [--dry-run] [--input key=value ...]
                              Run a command by ID or from a .json/.js file
   lint [paths ...]           Check command files for errors (defaults to the library)
@@ -102,6 +103,13 @@ terminalHost.showOnPhones = { [unowned workspace] ref, device in try workspace.s
 let library = workspace.library
 
 switch verb {
+case "grep":
+    let q = args.filter { !$0.hasPrefix("--") }.joined(separator: " ")
+    guard !q.isEmpty else { fail("Give some text to look for, such as: sonicflow-cli grep \"Bounce Mix\"") }
+    let hits = library.searchCode(q)
+    if hits.isEmpty { print("No command has \"\(q)\" in its steps or code."); exit(1) }
+    for h in hits { print("\(h.commandName) (\(h.commandID)), \(h.location): \(h.snippet)") }
+
 case "list":
     for c in library.commands.values.map(\.value).sorted(by: { $0.name < $1.name }) {
         print("\(c.id)  \(c.name)\(c.app.map { "  (\(AppNames.display($0)))" } ?? "")")

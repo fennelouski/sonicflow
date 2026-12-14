@@ -9,6 +9,27 @@ final class LibraryTests: XCTestCase {
         return lib
     }
 
+    func testSearchInsideStepsAndScripts() throws {
+        let lib = try makeLibrary()
+        let bounce = Command(id: "b", name: "Bounce", steps: [
+            Step(action: "keys.press", ["key": "opt+cmd+b"]),
+            Step(action: "flow.if", ["condition": ["var": "x", "equals": true],
+                                     "then": [["action": "menu.click", "path": ["File", "Bounce Mix…"]]], "else": []]),
+        ])
+        var script = Command(id: "s", name: "Print stems", steps: [])
+        script.kind = .script(source: "await keys.press(\"cmd+s\");\nawait menu(\"File\", \"Bounce Mix…\");")
+        _ = try lib.save(bounce); _ = try lib.save(script)
+        lib.reload()
+        let hits = lib.searchCode("bounce mix")
+        XCTAssertEqual(hits.map(\.commandName), ["Bounce", "Print stems"])
+        XCTAssertEqual(hits[0].location, "Step 3 (Click menu item)", "nested steps are found and numbered in order")
+        XCTAssertEqual(hits[0].snippet, "File > Bounce Mix…", "a menu path reads as a path")
+        XCTAssertEqual(hits[1].location, "Line 2")
+        XCTAssertEqual(lib.searchCode("opt+cmd+b").map(\.location), ["Step 1 (Press)"])
+        XCTAssertTrue(lib.searchCode("   ").isEmpty)
+        XCTAssertTrue(lib.searchCode("flow.if").isEmpty, "the action name itself isn't text in the step")
+    }
+
     func testSaveLoadAndOneFilePerCommand() throws {
         let lib = try makeLibrary()
         let c = Command(id: "C1", name: "New vocal track", app: "com.avid.ProTools", tags: ["vocals"], steps: [Step(action: "keys.press", ["key": "return"])])
