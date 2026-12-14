@@ -1188,3 +1188,134 @@ From the round 9 comparison report (Surfaces, Logic, onboarding):
 - Whether keypad keys (`num1`, `ctrl+num0`) reach Logic from a Mac with
   no keypad.
 - Every round 8 item still listed as unverified.
+
+## Round 10 — Monday 14 December 2026
+
+Fired at 05:41 UTC. The 03:41 firing was missed while the session's worker
+was down, so round 9 was finished and logged at the start of this round.
+
+### Done
+- **Show deck opens surfaces:** a Show deck step, and `showDeck()` in
+  scripts, can name a designed surface. Phones switch to it and Stream
+  Decks keep their deck. `sonicflow-cli serve` runs Show deck for phones.
+- **Fader drag fix:** phones no longer redraw under a finger mid-drag, so
+  a fader drag can't stop partway when its command finishes.
+- **Live labels:** `{{key}}` in a surface label's or button's text shows a
+  state key's value, with `{{key ?? fallback}}`. Labels take state rules.
+  The designer previews them and has a hint. Covered by unit tests and an
+  e2e check: the booth title reads "level 127" after the fader moves.
+- **Fader readings:** each fader can read as percent, 0 to 127, decibels
+  (0 dB at three quarters, +6 dB at the top) or pan (L100–C–R100). The
+  designer has **Value reads as**. Phones show the reading and give it to
+  screen readers. The command still gets the same values.
+- **Ableton Live starter 1.2.0:** 77 commands, up from 22. They come from
+  the Live 12 manual's keyboard shortcuts:
+  - transport;
+  - locators and loop;
+  - views;
+  - zoom and grid;
+  - launch quantization;
+  - Session clips and scenes;
+  - Arrangement time edits;
+  - arm and solo;
+  - Track on or off, with presets for tracks 1–8.
+
+  It has three new 5 × 3 decks: Arrangement, Session, and Mix and views.
+
+  Show mixer is now Mixer on or off. Keys the manual gives to two actions
+  are left out or name their view.
+
+  The table and sources are in `docs/research/live-key-commands.md`. The
+  daw-shortcuts note that Freeze was gone was wrong and is corrected.
+- **Check my DAW, for Live:** two notes. Tab switches views only while
+  Use Tab to Move Focus is off. Letter keys need the Computer MIDI
+  Keyboard off.
+- **Lint:** `sonicflow-cli lint` flags commands in a pack that press the
+  same key in the same app, unless each names its view or mode.
+- **Menu bar:** the icon shows a warning while Accessibility is missing or
+  a key light can't read its menu. Its window says why and has a
+  Troubleshoot button.
+- **Setup's tour:** lists the pause-shortcuts key.
+- **Troubleshooting:** a **Local Network** button shows while the phone
+  server is on and no phone has connected.
+- **Elgato notice:** a **Login Items** button.
+- **Website accuracy pass, from the comparison report:**
+  - The dry-run, key-light and Logic/Live answers say what hasn't run on a
+    Mac.
+  - New Macs per account row.
+  - SoundFlow's exact macOS versions.
+  - SoundFlow's Logic and Live sets need Pro.
+  - Before release, "See what's built" and "Not released yet · will need
+    macOS 14 or later" replace the changelog button and version number.
+- **Design canvas:** version 1797227559-34e4.
+  - Mobile surface: a live title ("Take 4 · 120 BPM"), a dB reading and a
+    pan fader.
+  - Surface designer: **Value reads as**.
+
+### Checks
+- `swift build`: no warnings.
+- 238 tests, 0 failures.
+- Lint: 302 files, no problems.
+- Surfaces: build and check pass.
+- e2e: passes.
+- Script prelude and SoundFlow compatibility tests pass.
+- Site: tests pass; layout passes on 19 pages at 390px.
+- Compatibility and actions docs regenerated.
+- Pack index rebuilt with 4 packs.
+- No GitHub repository in repo access, so nothing was pushed.
+
+### Next round: prioritized build list
+From the round 10 comparison report and round 9's list:
+1. **Setup ends on a device (S):** pair a phone inside setup, end with
+   your DAW's deck on it (Live's 5 × 3 Arrangement deck for Live), and a
+   Get started checklist that stays after setup.
+2. **Record a shortcut in the first-command card (S),** limited to that
+   app.
+3. **One command with presets for numbered key sets (S):** Live's grid,
+   then any others the packs repeat.
+4. **Fader relative mode (S):** springs back to the middle and passes how
+   far it moved.
+5. **More surface items (M):** image, XY pad, layer order.
+6. **Icon picker and paste (S)** for keys and surface items.
+7. **A "which Live view" check (M)** before view-only keys. Needs a Mac to
+   find a readable signal.
+8. **Logic keys that changed between versions (S),** once the version
+   boundary is known.
+9. **Pro Tools, carried:**
+   - one open-insert command with presets;
+   - Commit and Freeze;
+   - automation mode, after a Mac check.
+10. **Real-Mac pass and universal build (L, needs a Mac).** Include Live
+    12's app ID, its Tab default, `=` versus `shift+=`, and whether
+    synthetic letter keys reach Live.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- **Publish the site:** point `sonicflow.nathanfennel.com` at a static
+  host and publish `Site/dist`, with `/packs/index.json`,
+  `phone-deck.png` and `phone-surface.png`. Rebuild `.build/pack-index`
+  first.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+- **License:** choose one, add `LICENSE` and set `license`.
+- **Signing:** an Apple Developer ID ($99 a year) to sign and notarize.
+  Then set `downloadURL` and `notarized: true`; the page then shows the
+  version number.
+- **Real-Mac testing:** build and test on a real Mac first, including a
+  universal build.
+- **SoundFlow comparison:** re-check the rows by eye. The plan tiers are
+  still unused. The report read them from icon colours: Stream Deck,
+  phones, your own macros and scripts, Store installs and app/window
+  triggers are in Pro ($12) and Pro AI ($20) only. Check that by eye
+  before it goes on the site.
+
+### Unverified
+- The System Settings links for Local Network and Login Items.
+- Live 12:
+  - whether Use Tab to Move Focus is on by default;
+  - whether "+" is `=` or `shift+=`;
+  - whether synthetic letter keys reach Live;
+  - that `com.ableton.live` is its app ID.
+- The menu bar warning and popover row, which only parse-check on Linux.
+  The same goes for the designer's live text and Value reads as.
+- The decibel taper only roughly matches any real console. The reading is
+  for display only.
+- Every round 9 item still listed as unverified.
