@@ -1067,3 +1067,124 @@ at 23:41 UTC on 13 December.
 - SoundFlow: which plan includes Stream Deck and your own macros; what
   Free includes.
 - Every round 7 item still listed as unverified.
+
+## Round 9 — Monday 14 December 2026
+
+Fired at 01:41 UTC. The session's worker restarted partway through, so the
+entry was written at 05:41.
+
+### Done
+- **Keys show app state** (round 8 list, item 2):
+  - Packs declare `stateWatches`, such as `protools.loop` for
+    Options > Loop Playback. While that app is in front, `StateWatcher`
+    reads each ticked menu item about once a second, through a new
+    read-only `Engine.query`, and sets the state key. `Engine.query`
+    refuses actions that change anything.
+  - A watch that fails three times in a row pauses. Troubleshooting lists
+    it under **Key lights**.
+  - Pro Tools starter 1.8.0 lights **Loop on** and **Click off**.
+  - The state rules editor has **Add app state**, and a **Now true** tag on
+    each rule that currently matches. Lint checks watches.
+- **Packs carry surfaces** (item 6):
+  - Export takes surfaces and the commands they use
+    (`pack-export --surface`). The pack review counts them and warns about
+    a missing command.
+  - Pro Tools starter ships a phone tracking surface.
+- **Surface buttons can open a deck or another surface** (`opens`), set
+  under **When pressed** in the designer. Lint and the designer flag a
+  missing target.
+- **Stream Deck Pedal** (0x0086, three keys, no screens; layout from
+  python-elgato-streamdeck), plus a Pro Tools Pedal deck.
+- **Fixed: deck keys landed in the wrong place on Stream Decks.** Found by
+  the comparison subagent reading the code. Key N showed deck slot N, so a
+  4-wide deck on a 5-wide Stream Deck shifted rows. Keys now keep their
+  row and column, and the deck designer names the keys a smaller device
+  leaves off.
+- **Fixed: phone faders shared one send timer**, so moving two at once
+  lost the first one's last value. The e2e test reproduces this: it fails
+  without the fix and passes with it.
+- **Fixed: a flaky e2e check.** Phones now scale a designed surface as
+  soon as it's on the page instead of a frame later.
+- **Logic Pro starter 1.2.0** (item 1):
+  - About 90 more commands, each Apple's U.S.-preset key, from the key
+    command tables in Apple's Logic Pro guide. Sources are in
+    `docs/research/logic-key-commands.md`.
+  - Go to marker, automation mode for all tracks and nudge value are
+    script commands with presets.
+  - Three 5 × 3 decks.
+  - Left out: keys that differ between Apple's 11.2 and 13.0 tables, and
+    one key Apple assigns to two commands.
+- **Design canvas** (version 1797212892-5771):
+  - Surfaces is in every sidebar.
+  - Troubleshooting has a Key lights check.
+  - New **Key state rules** artboard: the Loop key lit, and the Add app
+    state menu.
+- **Website:**
+  - The hero deck mock draws each key's icon.
+  - A second phone picture shows the Pro Tools tracking surface, captured
+    by the e2e test before any run.
+  - The surface designer comparison row says what SoundFlow's has that
+    ours lacks.
+  - Pedal FAQ.
+  - The research doc's stale rows are fixed.
+  - The site build warns when the local pack index is stale; the stale
+    index had been serving Pro Tools 1.2.0 for download.
+  - SoundFlow plan-tier prices were left off: the subagent read them from
+    pricing-page icons and asked for a check by eye first.
+
+### Checks
+- `swift build`: 0 warnings. 230 tests, 0 failures.
+- `lint Packs`: 244 files clean. The compatibility and actions docs match.
+- Surfaces build and check, e2e (10 runs, including 6 with screenshots),
+  prelude, soundflow, site and layout tests (19 pages) all pass.
+- No repository is available, so nothing was pushed.
+
+### Next round: prioritized build list
+From the round 9 comparison report (Surfaces, Logic, onboarding):
+1. **Logic keys that changed between versions (S):** a step that picks a
+   key by Logic's version, for Browser, Smart Controls, track zoom, region
+   loop and Show Flex.
+2. **Open a surface from a command (S/M):** `deck.show` takes a surface.
+   Later, surfaces on the Mac screen.
+3. **More surface items (M):**
+   - A label whose text follows a state key.
+   - An image.
+   - An XY pad.
+   - Layer order.
+4. **Faders (S):** value display formats (dB, %, 0–127) and a relative
+   mode.
+5. **Setup (S):** pair a phone without leaving setup, end with your DAW's
+   deck on it, and a Get started checklist.
+6. **Icon picker and paste (S)** for keys and surface items.
+7. **Two-way MIDI fader bank surface (S/M).**
+8. **Ableton Live starter 1.2 (M)** from Ableton's manual.
+9. **Pro Tools, carried:**
+   - One open-insert command with presets.
+   - Commit and Freeze.
+   - Automation mode, after a Mac check.
+10. **Universal build and real-Mac pass (needs a Mac).**
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`: `/packs/index.json`, `phone-deck.png` and
+  `phone-surface.png`. Rebuild `.build/pack-index` first; the site build
+  now warns if it is stale.
+- A public GitHub repository, then set `projectURL`.
+- Choose a license, add `LICENSE` and set `license`.
+- An Apple Developer ID ($99 a year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`.
+- Build and test on a real Mac first, including a universal build.
+- Re-check the SoundFlow comparison rows by eye. Also check the plan
+  tiers before using them: Pro at $12 a month for Stream Deck, phones and
+  your own macros.
+
+### Unverified
+- Whether Accessibility reads a menu item's checkmark without opening the
+  menu (state watches), and how often Pro Tools tolerates the reads.
+- The Pedal on real hardware: its report offset and serial read.
+- The row/column mapping on a real Stream Deck MK.2 and Stream Deck +.
+- Logic 1.2's keys in Logic 11 and 12. Only Apple's 11.2 and 13.0 tables
+  were compared.
+- Whether keypad keys (`num1`, `ctrl+num0`) reach Logic from a Mac with
+  no keypad.
+- Every round 8 item still listed as unverified.
