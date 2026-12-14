@@ -19,6 +19,9 @@
 	<string>Commands that use AppleScript steps control other apps on your behalf. You're asked once per app.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Paired phones and tablets on this network connect to this Mac to show your decks and run commands.</string>
+	<!-- The deck window loads the phone page from this Mac over loopback, plain HTTP. -->
+	<key>NSAppTransportSecurity</key>
+	<dict><key>NSAllowsLocalNetworking</key><true/></dict>
 	<!-- Set to the public repository URL at release time to turn on community links in Help. -->
 	<key>PBProjectURL</key><string></string>
 	<key>CFBundleDocumentTypes</key>

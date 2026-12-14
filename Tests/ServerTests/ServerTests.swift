@@ -228,3 +228,16 @@ final class Locked<T>: @unchecked Sendable {
     var value: T { lock.lock(); defer { lock.unlock() }; return v }
     func mutate(_ f: (inout T) -> Void) { lock.lock(); f(&v); lock.unlock() }
 }
+
+final class LocalPairingTests: XCTestCase {
+    func testTheMacPairsItselfWithoutTouchingAPhonesCode() throws {
+        let store = PairingStore(url: nil)
+        let code = store.startPairing()
+        let (mac, token) = store.pairLocal()
+        XCTAssertEqual(mac.name, "This Mac")
+        XCTAssertEqual(store.device(forToken: token)?.id, mac.id)
+        XCTAssertEqual(store.currentCode?.code, code, "a phone pairing at the same time still can")
+        XCTAssertNoThrow(try store.pair(code: code, deviceName: "Phone"))
+        XCTAssertEqual(store.devices.count, 2)
+    }
+}

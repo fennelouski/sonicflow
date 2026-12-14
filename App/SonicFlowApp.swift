@@ -23,9 +23,16 @@ struct SonicFlowApp: App {
                 Button("Stop Everything") { delegate.model.panic() }.keyboardShortcut(".", modifiers: [.command, .option, .control])
                 PauseShortcutsButton(model: delegate.model)
                 Divider()
+                OpenDeckWindowButton()
                 OpenInspectorButton()
             }
         }
+
+        Window("Decks", id: "deck-window") {
+            Themed { DeckWindow() }
+                .environment(delegate.model)
+        }
+        .defaultSize(width: 420, height: 760)
 
         Window("UI Inspector", id: "inspector") {
             Themed { InspectorWindow() }
@@ -52,6 +59,13 @@ struct PauseShortcutsButton: View {
     var model: AppModel
     var body: some View {
         Button(model.shortcutsPaused ? "Turn Keyboard Shortcuts Back On" : "Pause Keyboard Shortcuts") { model.toggleShortcutsPaused() }
+    }
+}
+
+struct OpenDeckWindowButton: View {
+    @Environment(\.openWindow) var openWindow
+    var body: some View {
+        Button("Deck Window") { openWindow(id: "deck-window") }.keyboardShortcut("d", modifiers: [.command, .option])
     }
 }
 

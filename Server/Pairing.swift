@@ -59,11 +59,22 @@ public final class PairingStore: @unchecked Sendable {
             throw p.failures >= Self.maxFailures ? PairError.tooManyAttempts : PairError.wrongCode
         }
         pending = nil
+        return addDeviceLocked(name: deviceName, fallback: "Phone or tablet", now: now)
+    }
+
+    /// Pairs the Mac's own deck window, with no code: only the app itself calls this, and it reaches the server
+    /// over loopback. A phone's pending code is left as it was.
+    public func pairLocal(deviceName: String = "This Mac", now: Date = Date()) -> (device: PairedDevice, token: String) {
+        lock.lock(); defer { lock.unlock() }
+        return addDeviceLocked(name: deviceName, fallback: "This Mac", now: now)
+    }
+
+    private func addDeviceLocked(name deviceName: String, fallback: String, now: Date) -> (device: PairedDevice, token: String) {
         var bytes = [UInt8](repeating: 0, count: 32)
         for i in bytes.indices { bytes[i] = UInt8.random(in: 0...255) }
         let token = bytes.map { String(format: "%02x", $0) }.joined()
         let name = deviceName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let device = PairedDevice(id: IDGenerator.make(), name: name.isEmpty ? "Phone or tablet" : String(name.prefix(60)),
+        let device = PairedDevice(id: IDGenerator.make(), name: name.isEmpty ? fallback : String(name.prefix(60)),
                                   tokenHash: SHA256.hex(Data(token.utf8)), pairedAt: now, lastSeen: now)
         _devices.append(device)
         persistLocked()

@@ -389,7 +389,29 @@ public final class Workspace: @unchecked Sendable {
         return listener.boundPort
     }
 
+    private var localListener: SocketListener?
+    /// The port of the loopback-only plain-HTTP listener, for the Mac's own deck window.
+    public private(set) var localSurfacePort: UInt16?
+
+    /// Also serves the running surface server on 127.0.0.1, over plain HTTP, so a web view in the Mac app can show
+    /// decks and surfaces without trusting the self-signed certificate. Only this Mac can reach it.
+    public func startLocalSurfaceListener() throws -> UInt16 {
+        if let p = localSurfacePort { return p }
+        guard let server else { throw SurfaceServerError.notRunning }
+        let l = SocketListener(port: 0) { stream in server.handle(stream) }
+        try l.start(bindAddress: "127.0.0.1")
+        localListener = l
+        localSurfacePort = l.boundPort
+        return l.boundPort
+    }
+
+    public enum SurfaceServerError: Error, LocalizedError {
+        case notRunning
+        public var errorDescription: String? { "Turn on phones and tablets in Settings first." }
+    }
+
     public func stopSurfaceServer() {
+        localListener?.stop(); localListener = nil; localSurfacePort = nil
         listener?.stop(); listener = nil; server = nil
         #if os(macOS)
         tlsListener?.stop(); tlsListener = nil

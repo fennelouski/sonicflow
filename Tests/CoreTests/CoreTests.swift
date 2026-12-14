@@ -18,6 +18,19 @@ final class CoreTests: XCTestCase {
     }
     override func tearDown() { dirs.forEach { try? FileManager.default.removeItem(at: $0) } }
 
+    func testTheMacsOwnListenerIsLoopbackAndFollowsTheServer() throws {
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        XCTAssertThrowsError(try w.startLocalSurfaceListener(), "nothing to serve until the server is on")
+        let web = tempDir()
+        try "<html>surface</html>".write(to: web.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
+        let main = try w.startSurfaceServer(port: 0, webRoot: web, bindAddress: "127.0.0.1")
+        let local = try w.startLocalSurfaceListener()
+        XCTAssertNotEqual(local, main)
+        XCTAssertEqual(try w.startLocalSurfaceListener(), local, "started once")
+        w.stopSurfaceServer()
+        XCTAssertNil(w.localSurfacePort, "stops with the server")
+    }
+
     func testPacksCarrySurfacesAndTheirCommands() async throws {
         let a = try Workspace(root: tempDir(), host: NullHost())
         _ = try a.library.save(Command(id: "loop", name: "Loop", steps: [Step(action: "system.log", ["message": "x"])]))
