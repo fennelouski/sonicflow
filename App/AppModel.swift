@@ -218,6 +218,9 @@ final class AppModel {
         // Lights keys from ticked menu items, such as Loop Playback, while the app that owns them is in front.
         workspace.frontmostApp = { NSWorkspace.shared.frontmostApplication?.bundleIdentifier }
         workspace.startStateWatches()
+        // Packs such as Ableton Live over OSC report state, like whether Live is playing, as OSC replies.
+        let feedbackProblems = workspace.startOSCFeedback()
+        if !feedbackProblems.isEmpty { toast = feedbackProblems.joined(separator: "\n") }
         frontmostObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             let id = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
             Task { @MainActor in self?.frontmostChanged(id) }

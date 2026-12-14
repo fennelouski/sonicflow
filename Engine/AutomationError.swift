@@ -216,6 +216,7 @@ public enum StepDescriber {
         case "system.shell": return "Run shell command"
         case "system.setVariable": return "Set \(s("name"))"
         case "state.set": return "Set state \(s("key"))"
+        case "state.get": return "Read state \(s("key"))"
         case "deck.show": return s("device").isEmpty ? "Show deck \(s("deck"))" : "Show deck \(s("deck")) on \(s("device"))"
         case "files.zip": return "Zip \((s("path") as NSString).lastPathComponent)"
         case "files.list": return "List files in \((s("path") as NSString).lastPathComponent)"

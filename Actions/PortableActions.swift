@@ -61,6 +61,10 @@ public enum PortableActions {
             ctx.engine.setState(key, v)
             return v
         }
+        r.register("state.get") { step, ctx in
+            guard let key = step["key"]?.stringValue, !key.isEmpty else { throw AutomationError.invalidStep("Name the state key.") }
+            return ctx.engine.state[key] ?? step["default"] ?? .bool(false)
+        }
         r.register("system.log") { step, ctx in
             ctx.log(step["message"]?.stringValue ?? "")
             return .null
@@ -130,7 +134,7 @@ public enum PortableActions {
             guard let host = step["host"]?.stringValue, let port = step["port"]?.intValue, let address = step["address"]?.stringValue else {
                 throw AutomationError.invalidStep("OSC needs a host, a port and an address.")
             }
-            let msg = OSCMessage(address, OSCMessage.arguments(from: step["args"]))
+            let msg = OSCMessage(address, OSCMessage.arguments(from: step["args"], types: step["types"]?.stringValue))
             try UDP.send(msg.encoded(), host: host, port: UInt16(port))
             return .null
         }

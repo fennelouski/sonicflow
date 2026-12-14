@@ -119,11 +119,12 @@ public enum ActionCatalog {
         .init("system.log", group: "System", title: "Log", summary: "Write a line to the run log", params: [P("message", "Message", .text, required: true)], sideEffect: false),
         .init("system.setVariable", group: "System", title: "Set variable", summary: "Store a value for later steps", params: [P("name", "Name", .text, required: true), P("value", "Value", .text)], sideEffect: false),
         .init("deck.show", group: "System", title: "Show deck", summary: "Show a deck on your Stream Decks and phones, or a surface on phones", params: [P("deck", "Deck or surface", .deck, required: true), P("device", "Stream Deck or phone", .streamDeck, placeholder: "Every Stream Deck and phone")]),
+        .init("state.get", group: "System", title: "Read button state", summary: "Read a state key, such as one a pack's OSC feedback sets, into a variable", params: [P("key", "State key", .text, required: true), P("default", "If it isn't set", .text)], sideEffect: false),
         .init("state.set", group: "System", title: "Set button state", summary: "Change a state key that deck buttons react to", params: [P("key", "State key", .text, required: true), P("value", "Value", .text)], sideEffect: false),
         // MIDI and OSC
         .init("midi.sendNote", group: "MIDI and OSC", title: "Send note", summary: "Send a MIDI note from the app's virtual port", params: [P("note", "Note", .number, required: true), P("velocity", "Velocity", .number), P("channel", "Channel", .number), P("durationMs", "Length (ms)", .number)], macOnly: true),
         .init("midi.sendCC", group: "MIDI and OSC", title: "Send CC", summary: "Send a MIDI control change", params: [P("cc", "Controller", .number, required: true), P("value", "Value", .number, required: true), P("channel", "Channel", .number)], macOnly: true),
-        .init("osc.send", group: "MIDI and OSC", title: "Send OSC", summary: "Send an OSC message over UDP", params: [P("host", "Host", .text, required: true), P("port", "Port", .number, required: true), P("address", "Address", .text, required: true), P("args", "Arguments", .json)]),
+        .init("osc.send", group: "MIDI and OSC", title: "Send OSC", summary: "Send an OSC message over UDP", params: [P("host", "Host", .text, required: true), P("port", "Port", .number, required: true), P("address", "Address", .text, required: true), P("args", "Arguments", .json), P("types", "Argument types", .text)]),
         // Image (V2)
         .init("image.find", group: "Image", title: "Find", summary: "Find a control by how it looks", release: "V2"),
         .init("image.click", group: "Image", title: "Click", summary: "Click where an image appears", release: "V2"),

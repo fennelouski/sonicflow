@@ -178,7 +178,7 @@ function run(source, results = {}, input = {}) {
   });
   assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.setValue').map((c) => [c.target.label, c.target.within, c.value.join(' > ')]), [
     ['Insert selector B', 'Lead Vox - * Track', 'plugin > EQ > EQ3 7-Band (mono)'],
-    ['Insert selector B', 'Lead Vox - * Track', 'plugin > EQ > EQ3 7-Band (stereo)'],
+    ['Insert selector B', 'Lead Vox - * Track', 'multichannel plugin > EQ > EQ3 7-Band (stereo)'],
   ]);
   await assert.rejects(run(eq3, { 'ui.list': lists, 'ui.getValue': 'open' }), /Inserts A to E are all used on Lead Vox/);
   r = await run('log(sf.ui.proTools.trackGetByName({ name: "Gone" }).track);', { 'ui.exists': false });

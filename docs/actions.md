@@ -685,6 +685,17 @@ Example: Show your Mixing deck on the Stream Deck when a command switches to the
 | `deck` | deck ID or name | Deck or surface, required |
 | `device` | Stream Deck name | Stream Deck or phone, e.g. `Every Stream Deck and phone` |
 
+### `state.get` Read button state (read-only)
+
+Read a state key, such as one a pack's OSC feedback sets, into a variable. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Read `live.metronome` as `on`, then send 0 if it's on and 1 if it's off, to toggle Live's metronome.
+
+| Setting | Kind | |
+|---|---|---|
+| `key` | text | State key, required |
+| `default` | text | If it isn't set |
+
 ### `state.set` Set button state (read-only)
 
 Change a state key that deck buttons react to. Default timeout 5000 ms. Runs in a dry run too: it only reads.
@@ -735,6 +746,7 @@ Example: Send /live/song/start_playing to a Live set that listens for OSC.
 | `port` | number | Port, required |
 | `address` | text | Address, required |
 | `args` | JSON | Arguments |
+| `types` | text | Argument types |
 
 ## Image
 

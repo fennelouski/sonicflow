@@ -1,0 +1,418 @@
+{
+  "schemaVersion": 1,
+  "id": "aosc-phone",
+  "name": "Live over OSC (phone)",
+  "deckIDs": [],
+  "showTransport": false,
+  "showMixer": false,
+  "device": "phone",
+  "app": "com.ableton.live",
+  "items": [
+    {
+      "id": "aosc-phone-title",
+      "kind": "label",
+      "x": 16,
+      "y": 16,
+      "width": 358,
+      "height": 40,
+      "label": "Live"
+    },
+    {
+      "id": "aosc-phone-t0",
+      "kind": "button",
+      "x": 16,
+      "y": 64,
+      "width": 84,
+      "height": 56,
+      "label": "Play",
+      "commandID": "aosc-play",
+      "icon": "sf:play.fill",
+      "stateRules": [
+        {
+          "key": "live.playing",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-t1",
+      "kind": "button",
+      "x": 108,
+      "y": 64,
+      "width": 84,
+      "height": 56,
+      "label": "Stop",
+      "commandID": "aosc-stop",
+      "icon": "sf:stop.fill",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-phone-t2",
+      "kind": "button",
+      "x": 200,
+      "y": 64,
+      "width": 84,
+      "height": 56,
+      "label": "Record",
+      "commandID": "aosc-record",
+      "icon": "sf:record.circle",
+      "stateRules": [
+        {
+          "key": "live.recording",
+          "equals": true,
+          "color": "#5A1F1A",
+          "textColor": "#FF9B8C"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-t3",
+      "kind": "button",
+      "x": 292,
+      "y": 64,
+      "width": 84,
+      "height": 56,
+      "label": "Metronome",
+      "commandID": "aosc-metronome",
+      "icon": "sf:metronome",
+      "stateRules": [
+        {
+          "key": "live.metronome",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-v0",
+      "kind": "fader",
+      "x": 16,
+      "y": 128,
+      "width": 84,
+      "height": 264,
+      "label": "Track 1",
+      "commandID": "aosc-volume#1",
+      "valueFormat": "percent",
+      "touch": "drag",
+      "valueKey": "live.track.0.volume"
+    },
+    {
+      "id": "aosc-phone-arm0",
+      "kind": "button",
+      "x": 16,
+      "y": 400,
+      "width": 84,
+      "height": 48,
+      "label": "Arm",
+      "commandID": "aosc-arm#1",
+      "icon": "sf:record.circle",
+      "stateRules": [
+        {
+          "key": "live.track.0.arm",
+          "equals": true,
+          "color": "#5A1F1A",
+          "textColor": "#FF9B8C"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-mute0",
+      "kind": "button",
+      "x": 16,
+      "y": 456,
+      "width": 84,
+      "height": 48,
+      "label": "Mute",
+      "commandID": "aosc-mute#1",
+      "icon": "sf:speaker.slash",
+      "stateRules": [
+        {
+          "key": "live.track.0.mute",
+          "equals": true,
+          "color": "#4A3A12",
+          "textColor": "#F2A93B"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-solo0",
+      "kind": "button",
+      "x": 16,
+      "y": 512,
+      "width": 84,
+      "height": 48,
+      "label": "Solo",
+      "commandID": "aosc-solo#1",
+      "icon": "sf:s.circle",
+      "stateRules": [
+        {
+          "key": "live.track.0.solo",
+          "equals": true,
+          "color": "#12304A",
+          "textColor": "#7CC4FF"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-v1",
+      "kind": "fader",
+      "x": 108,
+      "y": 128,
+      "width": 84,
+      "height": 264,
+      "label": "Track 2",
+      "commandID": "aosc-volume#2",
+      "valueFormat": "percent",
+      "touch": "drag",
+      "valueKey": "live.track.1.volume"
+    },
+    {
+      "id": "aosc-phone-arm1",
+      "kind": "button",
+      "x": 108,
+      "y": 400,
+      "width": 84,
+      "height": 48,
+      "label": "Arm",
+      "commandID": "aosc-arm#2",
+      "icon": "sf:record.circle",
+      "stateRules": [
+        {
+          "key": "live.track.1.arm",
+          "equals": true,
+          "color": "#5A1F1A",
+          "textColor": "#FF9B8C"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-mute1",
+      "kind": "button",
+      "x": 108,
+      "y": 456,
+      "width": 84,
+      "height": 48,
+      "label": "Mute",
+      "commandID": "aosc-mute#2",
+      "icon": "sf:speaker.slash",
+      "stateRules": [
+        {
+          "key": "live.track.1.mute",
+          "equals": true,
+          "color": "#4A3A12",
+          "textColor": "#F2A93B"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-solo1",
+      "kind": "button",
+      "x": 108,
+      "y": 512,
+      "width": 84,
+      "height": 48,
+      "label": "Solo",
+      "commandID": "aosc-solo#2",
+      "icon": "sf:s.circle",
+      "stateRules": [
+        {
+          "key": "live.track.1.solo",
+          "equals": true,
+          "color": "#12304A",
+          "textColor": "#7CC4FF"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-v2",
+      "kind": "fader",
+      "x": 200,
+      "y": 128,
+      "width": 84,
+      "height": 264,
+      "label": "Track 3",
+      "commandID": "aosc-volume#3",
+      "valueFormat": "percent",
+      "touch": "drag",
+      "valueKey": "live.track.2.volume"
+    },
+    {
+      "id": "aosc-phone-arm2",
+      "kind": "button",
+      "x": 200,
+      "y": 400,
+      "width": 84,
+      "height": 48,
+      "label": "Arm",
+      "commandID": "aosc-arm#3",
+      "icon": "sf:record.circle",
+      "stateRules": [
+        {
+          "key": "live.track.2.arm",
+          "equals": true,
+          "color": "#5A1F1A",
+          "textColor": "#FF9B8C"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-mute2",
+      "kind": "button",
+      "x": 200,
+      "y": 456,
+      "width": 84,
+      "height": 48,
+      "label": "Mute",
+      "commandID": "aosc-mute#3",
+      "icon": "sf:speaker.slash",
+      "stateRules": [
+        {
+          "key": "live.track.2.mute",
+          "equals": true,
+          "color": "#4A3A12",
+          "textColor": "#F2A93B"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-solo2",
+      "kind": "button",
+      "x": 200,
+      "y": 512,
+      "width": 84,
+      "height": 48,
+      "label": "Solo",
+      "commandID": "aosc-solo#3",
+      "icon": "sf:s.circle",
+      "stateRules": [
+        {
+          "key": "live.track.2.solo",
+          "equals": true,
+          "color": "#12304A",
+          "textColor": "#7CC4FF"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-v3",
+      "kind": "fader",
+      "x": 292,
+      "y": 128,
+      "width": 84,
+      "height": 264,
+      "label": "Track 4",
+      "commandID": "aosc-volume#4",
+      "valueFormat": "percent",
+      "touch": "drag",
+      "valueKey": "live.track.3.volume"
+    },
+    {
+      "id": "aosc-phone-arm3",
+      "kind": "button",
+      "x": 292,
+      "y": 400,
+      "width": 84,
+      "height": 48,
+      "label": "Arm",
+      "commandID": "aosc-arm#4",
+      "icon": "sf:record.circle",
+      "stateRules": [
+        {
+          "key": "live.track.3.arm",
+          "equals": true,
+          "color": "#5A1F1A",
+          "textColor": "#FF9B8C"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-mute3",
+      "kind": "button",
+      "x": 292,
+      "y": 456,
+      "width": 84,
+      "height": 48,
+      "label": "Mute",
+      "commandID": "aosc-mute#4",
+      "icon": "sf:speaker.slash",
+      "stateRules": [
+        {
+          "key": "live.track.3.mute",
+          "equals": true,
+          "color": "#4A3A12",
+          "textColor": "#F2A93B"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-solo3",
+      "kind": "button",
+      "x": 292,
+      "y": 512,
+      "width": 84,
+      "height": 48,
+      "label": "Solo",
+      "commandID": "aosc-solo#4",
+      "icon": "sf:s.circle",
+      "stateRules": [
+        {
+          "key": "live.track.3.solo",
+          "equals": true,
+          "color": "#12304A",
+          "textColor": "#7CC4FF"
+        }
+      ]
+    },
+    {
+      "id": "aosc-phone-s0",
+      "kind": "button",
+      "x": 16,
+      "y": 576,
+      "width": 84,
+      "height": 56,
+      "label": "Scene 1",
+      "commandID": "aosc-scene#1",
+      "icon": "sf:play",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-phone-s1",
+      "kind": "button",
+      "x": 108,
+      "y": 576,
+      "width": 84,
+      "height": 56,
+      "label": "Scene 2",
+      "commandID": "aosc-scene#2",
+      "icon": "sf:play",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-phone-s2",
+      "kind": "button",
+      "x": 200,
+      "y": 576,
+      "width": 84,
+      "height": 56,
+      "label": "Scene 3",
+      "commandID": "aosc-scene#3",
+      "icon": "sf:play",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-phone-s3",
+      "kind": "button",
+      "x": 292,
+      "y": 576,
+      "width": 84,
+      "height": 56,
+      "label": "Scene 4",
+      "commandID": "aosc-scene#4",
+      "icon": "sf:play",
+      "stateRules": []
+    }
+  ]
+}

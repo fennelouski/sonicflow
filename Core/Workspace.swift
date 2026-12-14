@@ -19,6 +19,9 @@ public final class Workspace: @unchecked Sendable {
     /// Every input source feeds this. Its triggers come from the library's triggers.json.
     public private(set) var router: TriggerRouter!
     private var osc: OSCListener?
+    /// Listeners for packs' OSC feedback, by port.
+    private var feedbackListeners: [UInt16: OSCListener] = [:]
+    private var feedbackBind: String?
     /// Schedules and file arrivals. Started by the app and by `sonicflow-cli serve`.
     public private(set) var events: EventSources!
 
@@ -78,6 +81,8 @@ public final class Workspace: @unchecked Sendable {
     public func reload() {
         lock.lock(); library.reload(); lock.unlock()
         stateWatcher.set(stateWatches)
+        // A pack added or removed may change which ports to listen on.
+        if let bind = feedbackBind, Set(oscFeedback.map(\.port)) != Set(feedbackListeners.keys.map(Int.init)) { startOSCFeedback(bindAddress: bind) }
         router.triggers = library.triggers
         themes.reload()
         server?.broadcastSnapshot()
@@ -211,6 +216,64 @@ public final class Workspace: @unchecked Sendable {
     }
 
     public func stopOSC() { osc?.stop(); osc = nil }
+
+    // MARK: OSC feedback
+
+    /// Every installed pack's OSC feedback. The first pack to claim a port keeps it.
+    public var oscFeedback: [OSCFeedback] {
+        lock.lock(); defer { lock.unlock() }
+        var seen = Set<Int>()
+        return library.packs.values.sorted { $0.manifest.id < $1.manifest.id }
+            .compactMap(\.manifest.oscFeedback).filter { seen.insert($0.port).inserted }
+    }
+
+    /// Listens on each port packs' OSC feedback names, on this Mac only unless `bindAddress` says otherwise,
+    /// and sets the state keys its replies map to. Replies also reach OSC triggers. Returns a problem per port
+    /// that couldn't be opened, such as one in use.
+    @discardableResult
+    public func startOSCFeedback(bindAddress: String = "127.0.0.1") -> [String] {
+        stopOSCFeedback()
+        feedbackBind = bindAddress
+        var problems: [String] = []
+        for feedback in oscFeedback {
+            guard let port = UInt16(exactly: feedback.port) else { continue }
+            let rules = feedback.rules
+            let l = OSCListener(port: port) { [weak self] message, _ in
+                guard let self else { return }
+                for (key, value) in OSCFeedback.states(for: message, rules: rules) { self.engine.setState(key, value) }
+                if feedback.asksToResubscribe(message) { _ = Self.sendSubscription(feedback) }
+                self.router.handle(.osc(message))
+            }
+            do { try l.start(bindAddress: bindAddress); feedbackListeners[port] = l }
+            catch { problems.append("OSC feedback on port \(port): \((error as? AutomationError)?.userMessage ?? "\(error)")"); continue }
+            // The app may not be open yet; it sends its startup reply when it is, and that resends these.
+            _ = Self.sendSubscription(feedback)
+        }
+        return problems
+    }
+
+    /// Sends a feedback's subscribe messages. Returns how many went out.
+    static func sendSubscription(_ feedback: OSCFeedback) -> Int {
+        guard let sub = feedback.subscribe, let port = UInt16(exactly: sub.port) else { return 0 }
+        var sent = 0
+        for m in sub.messages {
+            if (try? UDP.send(m.osc.encoded(), host: sub.host ?? "127.0.0.1", port: port)) != nil { sent += 1 }
+        }
+        return sent
+    }
+
+    /// Asks every pack's app to send its state again, such as from a Listen to Live key.
+    @discardableResult
+    public func resubscribeOSCFeedback() -> Int { oscFeedback.reduce(0) { $0 + Self.sendSubscription($1) } }
+
+    public func stopOSCFeedback() {
+        for l in feedbackListeners.values { l.stop() }
+        feedbackListeners = [:]
+        feedbackBind = nil
+    }
+
+    /// The ports OSC feedback is listening on.
+    public var oscFeedbackPorts: [UInt16] { feedbackListeners.values.map(\.boundPort).sorted() }
 
     // MARK: Devices
 

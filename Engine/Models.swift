@@ -542,6 +542,8 @@ public struct PackManifest: Codable, Identifiable, Hashable, Sendable {
     public var changes: [Change]?
     /// App state the pack's keys can show, such as Loop Playback being on, read from ticked menu items.
     public var stateWatches: [StateWatch]?
+    /// State an app reports over OSC, such as AbletonOSC's replies, set as state keys.
+    public var oscFeedback: OSCFeedback?
 
     public struct Change: Codable, Hashable, Sendable {
         public var version: String

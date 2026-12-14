@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New pack, **Ableton Live over OSC**: transport, scenes, arm, mute, solo and track volume through AbletonOSC, with a 5 × 3 deck and a phone surface whose keys light, and faders move, from what Live reports. Not yet tried with AbletonOSC.
+- Packs can turn OSC replies into state keys (`oscFeedback`), and ask the app to start sending them, again when it restarts. **Read button state** (`state.get`) reads a state key into a variable, for toggles. **Send OSC** takes argument types (`types`, such as `"if"`), so a fader at 1 still goes out as a float.
 - Getting-started pages for Pro Tools, Logic Pro and Ableton Live: the settings each starter pack expects, the first ten minutes, five commands to try and what isn't checked yet. The FAQ and user guide link them.
 - Check my DAW's Logic notes follow the Logic version: Logic 12 has every feature on, Logic 11 needs Enable Complete Features, and older versions need Show Advanced Tools. The key commands note names Key Commands > Edit Assignments (Option-K).
 - Menu paths find an item whose title differs only in hyphens or spaces, after looking for an exact match, so `plugin` finds `plug-in`. Pro Tools respelled its plug-in menus in 2024.10.

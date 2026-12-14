@@ -2,6 +2,8 @@ import XCTest
 import Engine
 import Server
 @testable import Core
+import Actions
+import Triggers
 
 final class NullHost: AutomationHost, @unchecked Sendable {
     func prompt(_ input: CommandInput, commandName: String) async throws -> JSONValue { input.defaultValue ?? "" }
@@ -257,6 +259,73 @@ final class CoreTests: XCTestCase {
         for _ in 0..<100 where w.engine.state["went"]?.stringValue == "12" { try await Task.sleep(nanoseconds: 20_000_000) }
         XCTAssertEqual(w.engine.state["went"]?.stringValue?.count, SurfaceItem.maxTextLength)
         XCTAssertTrue(s.problems(commandExists: { _ in true }).isEmpty, "\(s.problems(commandExists: { _ in true }))")
+    }
+
+    func testOSCFeedbackSetsStateKeys() async throws {
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        let port = Int.random(in: 41000...48000)
+        let dir = tempDir().appendingPathComponent("osc-pack")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // A stand-in for Live: counts the subscribe messages it gets.
+        final class Count: @unchecked Sendable { let lock = NSLock(); var n = 0
+            func add() { lock.lock(); n += 1; lock.unlock() }
+            var value: Int { lock.lock(); defer { lock.unlock() }; return n } }
+        let subscribed = Count()
+        let live = OSCListener(port: 0) { m, _ in if m.address == "/live/song/start_listen/is_playing" { subscribed.add() } }
+        try live.start(bindAddress: "127.0.0.1")
+        defer { live.stop() }
+        var m = PackManifest(id: "osc-pack", name: "OSC pack")
+        m.oscFeedback = OSCFeedback(port: port, rules: [.init(address: "/live/song/get/is_playing", key: "live.playing"),
+                                                         .init(address: "/live/track/get/volume", key: "live.track.$1.volume")],
+                                    subscribe: .init(port: Int(live.boundPort), messages: [.init(address: "/live/song/start_listen/is_playing")],
+                                                     resendOn: ["/live/startup"]))
+        try JSONEncoder().encode(m).write(to: dir.appendingPathComponent("pack.json"))
+        try PackIO.install(try await PackIO.preview(dir, library: w.library), into: w.library)
+        w.reload()
+        XCTAssertEqual(w.startOSCFeedback(), [])
+        defer { w.stopOSCFeedback() }
+        XCTAssertEqual(w.oscFeedbackPorts, [UInt16(port)])
+        try UDP.send(OSCMessage("/live/song/get/is_playing", [.bool(true)]).encoded(), host: "127.0.0.1", port: UInt16(port))
+        try UDP.send(OSCMessage("/live/track/get/volume", [.int(3), .float(0.5)]).encoded(), host: "127.0.0.1", port: UInt16(port))
+        let deadline = Date().addingTimeInterval(2)
+        while w.engine.state["live.track.3.volume"] == nil && Date() < deadline { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(w.engine.state["live.playing"], .bool(true))
+        XCTAssertEqual(w.engine.state["live.track.3.volume"], .number(0.5))
+        XCTAssertEqual(subscribed.value, 1, "listening starts by asking Live for its state")
+        try UDP.send(OSCMessage("/live/startup").encoded(), host: "127.0.0.1", port: UInt16(port))
+        let again = Date().addingTimeInterval(2)
+        while subscribed.value < 2 && Date() < again { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(subscribed.value, 2, "Live starting its script asks again")
+    }
+
+    func testLiveOverOSCTogglesFromWhatLiveReported() async throws {
+        let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        try PackIO.install(try await PackIO.preview(packs.appendingPathComponent("ableton-live-osc"), library: w.library), into: w.library)
+        w.reload()
+        final class Sent: @unchecked Sendable { let lock = NSLock(); var all: [OSCMessage] = []
+            func add(_ m: OSCMessage) { lock.lock(); all.append(m); lock.unlock() }
+            var last: OSCMessage? { lock.lock(); defer { lock.unlock() }; return all.last } }
+        let sent = Sent()
+        w.registry.register("osc.send") { step, _ in
+            sent.add(OSCMessage(step["address"]?.stringValue ?? "", OSCMessage.arguments(from: step["args"], types: step["types"]?.stringValue)))
+            return .null
+        }
+        w.engine.setState("live.track.0.arm", true)
+        var r = await w.run(commandID: "aosc-arm#1", trigger: "test", inputs: [:]).value
+        XCTAssertEqual(r.status, .passed, "\(r.failure?.message ?? "")")
+        XCTAssertEqual(sent.last, OSCMessage("/live/track/set/arm", [.int(0), .int(0)]), "armed, so it disarms")
+        w.engine.setState("live.track.0.arm", false)
+        _ = await w.run(commandID: "aosc-arm#1", trigger: "test", inputs: [:]).value
+        XCTAssertEqual(sent.last, OSCMessage("/live/track/set/arm", [.int(0), .int(1)]))
+        r = await w.run(commandID: "aosc-metronome", trigger: "test", inputs: [:]).value
+        XCTAssertEqual(sent.last, OSCMessage("/live/song/set/metronome", [.int(1)]), "nothing reported yet counts as off")
+        _ = await w.run(commandID: "aosc-volume#2", trigger: "test", inputs: ["surfaceValue": 1]).value
+        XCTAssertEqual(sent.last, OSCMessage("/live/track/set/volume", [.int(1), .float(1)]), "a fader at the top still sends a float")
+        let feedback = try XCTUnwrap(w.oscFeedback.first)
+        XCTAssertEqual(feedback.port, 11001)
+        let listen = try XCTUnwrap(w.library.command("aosc-listen"))
+        XCTAssertEqual(listen.steps.filter { $0.action == "osc.send" }.count, feedback.subscribe?.messages.count, "Listen to Live sends the same messages")
     }
 
     func testUpdatePreviewShowsWhatChanges() async throws {

@@ -33,7 +33,7 @@ var targets: [Target] = [
     .testTarget(name: "ServerTests", dependencies: ["Server", "Engine"], path: "Tests/ServerTests"),
     .testTarget(name: "SyncTests", dependencies: ["Sync", "Engine"], path: "Tests/SyncTests"),
     .testTarget(name: "ThemesTests", dependencies: ["Themes", "Engine"], path: "Tests/ThemesTests"),
-    .testTarget(name: "CoreTests", dependencies: ["Core", "Engine", "Server"], path: "Tests/CoreTests"),
+    .testTarget(name: "CoreTests", dependencies: ["Core", "Engine", "Server", "Actions", "Triggers"], path: "Tests/CoreTests"),
 ]
 
 #if os(macOS)

@@ -611,7 +611,15 @@ struct StateRulesEditor: View {
     @Binding var rules: [StateRule]
 
     /// Keys the installed packs keep up to date from the app's menus, such as protools.loop.
-    var watched: [StateWatch] { model?.workspace.stateWatcher.current ?? [] }
+    /// App state a key can show: ticked menu items, and labelled OSC replies whose key names one thing.
+    var watched: [(key: String, display: String)] {
+        let menus = (model?.workspace.stateWatcher.current ?? []).map { (key: $0.key, display: $0.display) }
+        let osc = (model?.workspace.oscFeedback ?? []).flatMap(\.rules)
+            .filter { !$0.key.contains("$") }
+            .map { (key: $0.key, display: $0.label ?? $0.key) }
+        var seen = Set<String>()
+        return (menus + osc).filter { seen.insert($0.key).inserted }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {

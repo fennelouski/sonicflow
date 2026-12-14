@@ -5,7 +5,7 @@ final class CompatibilityTests: XCTestCase {
     func testTableFromTheRepositoryPacks() {
         let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
         let info = Compatibility.load(packsIn: packs)
-        XCTAssertEqual(Set(info.map(\.manifest.id)), ["pro-tools-starter", "logic-pro-starter", "ableton-live-starter", "studio-utilities"])
+        XCTAssertEqual(Set(info.map(\.manifest.id)), ["pro-tools-starter", "logic-pro-starter", "ableton-live-starter", "ableton-live-osc", "studio-utilities"])
         XCTAssertTrue(info.allSatisfy { $0.commandCount > 0 })
         let md = Compatibility.markdown(info)
         XCTAssertTrue(md.contains("| Pro Tools starter | Pro Tools |"), md)

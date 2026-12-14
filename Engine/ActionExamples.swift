@@ -63,6 +63,7 @@ public enum ActionExamples {
         "system.log": "Write `Bounced {{name}}` to the run log while you test a command.",
         "system.setVariable": "Set `folder` to ~/Music/Bounces once, and use `{{folder}}` in later steps.",
         "deck.show": "Show your Mixing deck on the Stream Deck when a command switches to the Mix window.",
+        "state.get": "Read `live.metronome` as `on`, then send 0 if it's on and 1 if it's off, to toggle Live's metronome.",
         "state.set": "Set `tracking.armed` to on, so an Armed key lights up.",
         "midi.sendNote": "Send note 60 on channel 1 to trigger a MIDI-mapped control in Live.",
         "midi.sendCC": "Send CC 7 with `{{surfaceValue127}}` from a phone fader to a MIDI-mapped volume.",

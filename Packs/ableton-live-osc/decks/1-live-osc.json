@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "id": "aosc-main",
+  "name": "Live over OSC",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.ableton.live",
+  "buttons": [
+    {
+      "id": "aosc-main-0",
+      "position": 0,
+      "label": "Play",
+      "commandID": "aosc-play",
+      "icon": "sf:play.fill",
+      "stateRules": [
+        {
+          "key": "live.playing",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "aosc-main-1",
+      "position": 1,
+      "label": "Stop",
+      "commandID": "aosc-stop",
+      "icon": "sf:stop.fill",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-main-2",
+      "position": 2,
+      "label": "Record",
+      "commandID": "aosc-record",
+      "icon": "sf:record.circle",
+      "stateRules": [
+        {
+          "key": "live.recording",
+          "equals": true,
+          "color": "#5A1F1A",
+          "textColor": "#FF9B8C"
+        }
+      ]
+    },
+    {
+      "id": "aosc-main-3",
+      "position": 3,
+      "label": "Session rec",
+      "commandID": "aosc-session-record",
+      "icon": "sf:record.circle",
+      "stateRules": [
+        {
+          "key": "live.sessionRecord",
+          "equals": true,
+          "color": "#5A1F1A",
+          "textColor": "#FF9B8C"
+        }
+      ]
+    },
+    {
+      "id": "aosc-main-4",
+      "position": 4,
+      "label": "Metronome",
+      "commandID": "aosc-metronome",
+      "icon": "sf:metronome",
+      "stateRules": [
+        {
+          "key": "live.metronome",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "aosc-main-5",
+      "position": 5,
+      "label": "Scene 1",
+      "commandID": "aosc-scene#1",
+      "icon": "sf:play",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-main-6",
+      "position": 6,
+      "label": "Scene 2",
+      "commandID": "aosc-scene#2",
+      "icon": "sf:play",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-main-7",
+      "position": 7,
+      "label": "Scene 3",
+      "commandID": "aosc-scene#3",
+      "icon": "sf:play",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-main-8",
+      "position": 8,
+      "label": "Scene 4",
+      "commandID": "aosc-scene#4",
+      "icon": "sf:play",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-main-9",
+      "position": 9,
+      "label": "Stop clips",
+      "commandID": "aosc-stop-clips",
+      "icon": "sf:stop",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-main-10",
+      "position": 10,
+      "label": "Arm 1",
+      "commandID": "aosc-arm#1",
+      "icon": "sf:record.circle",
+      "stateRules": [
+        {
+          "key": "live.track.0.arm",
+          "equals": true,
+          "color": "#5A1F1A",
+          "textColor": "#FF9B8C"
+        }
+      ]
+    },
+    {
+      "id": "aosc-main-11",
+      "position": 11,
+      "label": "Arm 2",
+      "commandID": "aosc-arm#2",
+      "icon": "sf:record.circle",
+      "stateRules": [
+        {
+          "key": "live.track.1.arm",
+          "equals": true,
+          "color": "#5A1F1A",
+          "textColor": "#FF9B8C"
+        }
+      ]
+    },
+    {
+      "id": "aosc-main-12",
+      "position": 12,
+      "label": "Loop",
+      "commandID": "aosc-loop",
+      "icon": "sf:repeat",
+      "stateRules": [
+        {
+          "key": "live.loop",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "aosc-main-13",
+      "position": 13,
+      "label": "Tap tempo",
+      "commandID": "aosc-tap",
+      "icon": "sf:hand.point.up.left",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-main-14",
+      "position": 14,
+      "label": "Undo",
+      "commandID": "aosc-undo",
+      "icon": "sf:arrow.uturn.backward",
+      "stateRules": []
+    }
+  ],
+  "isAppDefault": true
+}

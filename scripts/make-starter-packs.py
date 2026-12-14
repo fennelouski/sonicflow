@@ -780,4 +780,115 @@ write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter",
             "Three 5 x 3 decks, the size of a Stream Deck MK.2: Arrangement, Session, and Mix and views.",
             "Show mixer is now Mixer on or off, since the key shows or hides it. Session or Arrangement says it needs Use Tab to Move Focus off."]},
         {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Arrange deck is what Live shows when it comes forward."]}]}, live, live_decks)
+# MARK: Ableton Live over OSC (AbletonOSC)
+# AbletonOSC (github.com/ideoforms/AbletonOSC, MIT) listens on UDP 11000 and replies to 11001. Indices are 0-based.
+AOSC_SRC = "Needs AbletonOSC chosen as a Control Surface in Live. From AbletonOSC's README and source."
+def osc(address, args=None, types=None):
+    s = {"action": "osc.send", "host": "127.0.0.1", "port": 11000, "address": address}
+    if args is not None: s["args"] = args
+    if types: s["types"] = types
+    return s
+def aosc(id, name, steps, tags, desc, **kw): return cmd(id, name, steps, app=LIVE, tags=tags, desc=desc + " " + AOSC_SRC, **kw)
+def toggle(state_key, address, index=None):
+    """Reads what Live last reported and sends the opposite."""
+    on = ["{{index}}", 0] if index else [0]
+    off = ["{{index}}", 1] if index else [1]
+    return [{"action": "state.get", "key": state_key, "saveAs": "on"},
+            {"action": "flow.if", "condition": {"var": "on"}, "then": [osc(address, on, "ii" if index else "i")],
+             "else": [osc(address, off, "ii" if index else "i")]}]
+TRACKS = [{"key": "index", "type": "number", "prompt": "Track index (0 is the first track)", "default": 0}]
+track_presets = [{"id": str(n), "name": f"Track {n}", "inputs": {"index": n - 1}} for n in range(1, 9)]
+aosc_cmds = [
+    aosc("aosc-play", "Play", [osc("/live/song/start_playing")], ["transport"], "Starts playback."),
+    aosc("aosc-stop", "Stop", [osc("/live/song/stop_playing")], ["transport"], "Stops playback."),
+    aosc("aosc-continue", "Continue", [osc("/live/song/continue_playing")], ["transport"], "Continues from where playback stopped."),
+    aosc("aosc-record", "Arrangement record", toggle("live.recording", "/live/song/set/record_mode"), ["transport", "recording"],
+         "Turns Arrangement record on or off, from what Live last reported."),
+    aosc("aosc-session-record", "Session record", [osc("/live/song/trigger_session_record")], ["recording", "session"], "Starts or stops Session record."),
+    aosc("aosc-metronome", "Metronome", toggle("live.metronome", "/live/song/set/metronome"), ["transport"], "Turns the metronome on or off."),
+    aosc("aosc-loop", "Loop", toggle("live.loop", "/live/song/set/loop"), ["transport"], "Turns the Arrangement loop on or off."),
+    aosc("aosc-tap", "Tap tempo", [osc("/live/song/tap_tempo")], ["transport"], "Taps the tempo."),
+    aosc("aosc-stop-clips", "Stop all clips", [osc("/live/song/stop_all_clips")], ["session"], "Stops every playing clip."),
+    aosc("aosc-undo", "Undo", [osc("/live/song/undo")], ["editing"], "Undoes the last change."),
+    aosc("aosc-redo", "Redo", [osc("/live/song/redo")], ["editing"], "Redoes the last undone change."),
+    aosc("aosc-scene", "Launch scene", [osc("/live/scene/fire", ["{{index}}"], "i")], ["session"], "Launches a scene.",
+         inputs=[{"key": "index", "type": "number", "prompt": "Scene index (0 is the first scene)", "default": 0}],
+         presets=[{"id": str(n), "name": f"Scene {n}", "inputs": {"index": n - 1}} for n in range(1, 9)]),
+    aosc("aosc-arm", "Arm track", toggle("live.track.{{index}}.arm", "/live/track/set/arm", index=True), ["recording"],
+         "Arms or disarms a track, from what Live last reported.", inputs=TRACKS, presets=track_presets),
+    aosc("aosc-mute", "Mute track", toggle("live.track.{{index}}.mute", "/live/track/set/mute", index=True), ["mixing"],
+         "Mutes or unmutes a track.", inputs=TRACKS, presets=track_presets),
+    aosc("aosc-solo", "Solo track", toggle("live.track.{{index}}.solo", "/live/track/set/solo", index=True), ["mixing"],
+         "Solos or unsolos a track.", inputs=TRACKS, presets=track_presets),
+    aosc("aosc-volume", "Track volume", [osc("/live/track/set/volume", ["{{index}}", "{{surfaceValue}}"], "if")], ["mixing"],
+         "Sets a track's volume from a phone fader, 0 to 1 as Live's own fader runs.", inputs=TRACKS, presets=track_presets),
+    aosc("aosc-test", "Check AbletonOSC", [osc("/live/test")], ["setup"],
+         "Sends AbletonOSC's test message. Live's status bar says Received OSC OK when AbletonOSC is running."),
+    aosc("aosc-listen", "Listen to Live", [{"action": "osc.send", "host": "127.0.0.1", "port": 11000, "address": "/live/song/start_listen/is_playing"},
+                                            {"action": "system.log", "message": "Asked Live to send its state again. SonicFlow also asks when it starts and when AbletonOSC starts."}],
+         ["setup"], "Asks Live to send whether it's playing again. Use it if keys stop following Live, such as after opening another Set."),
+]
+SONG = [("is_playing", "live.playing", "Live is playing"), ("metronome", "live.metronome", "The metronome is on"),
+        ("record_mode", "live.recording", "Arrangement record is on"), ("session_record", "live.sessionRecord", "Session record is on"),
+        ("loop", "live.loop", "Loop is on"), ("tempo", "live.tempo", "Live's tempo")]
+TRACK_PROPS = [("arm", "armed"), ("mute", "muted"), ("solo", "soloed"), ("volume", None)]
+aosc_feedback = {
+    "port": 11001,
+    "rules": [{"address": f"/live/song/get/{p}", "key": k, "label": l} for p, k, l in SONG]
+           + [{"address": f"/live/track/get/{p}", "key": f"live.track.$1.{p}"} for p, _ in TRACK_PROPS]
+           + [{"address": "/live/startup", "key": "live.connected", "label": "AbletonOSC has started"}],
+    "subscribe": {"port": 11000, "resendOn": ["/live/startup"], "messages":
+        [{"address": f"/live/song/start_listen/{p}"} for p, _, _ in SONG]
+        + [{"address": f"/live/track/start_listen/{p}", "args": ["*"]} for p in ("arm", "mute", "solo")]
+        + [{"address": "/live/track/start_listen/volume", "args": [n], "types": "i"} for n in range(8)]},
+}
+# Rebuild the subscribe list in Listen to Live from the same messages, so the two never differ.
+aosc_cmds[-1]["steps"] = [dict(osc(m["address"], m.get("args"), m.get("types"))) for m in aosc_feedback["subscribe"]["messages"]] + [aosc_cmds[-1]["steps"][-1]]
+aosc_cmds[-1]["desc"] = None
+aosc_cmds[-1]["description"] = "Asks Live to send its state again: playing, record, metronome, loop, tempo and each track's arm, mute, solo and volume. Use it if keys stop following Live, such as after opening another Set. " + AOSC_SRC
+del aosc_cmds[-1]["desc"]
+
+ON = {"color": "#1F3B35", "textColor": "#4FD1B5"}
+RED = {"color": "#5A1F1A", "textColor": "#FF9B8C"}
+def lit(key, look=ON): return [{"key": key, "equals": True, **look}]
+aosc_ids = {c["name"]: c["id"] for c in aosc_cmds}
+def aosc_button(deck_id, pos, label, ref, icon, rules=()):
+    return {"id": f"{deck_id}-{pos}", "position": pos, "label": label, "commandID": ref, "icon": "sf:" + icon, "stateRules": list(rules)}
+deck_keys = [
+    ("Play", "aosc-play", "play.fill", lit("live.playing")), ("Stop", "aosc-stop", "stop.fill", []),
+    ("Record", "aosc-record", "record.circle", lit("live.recording", RED)), ("Session rec", "aosc-session-record", "record.circle", lit("live.sessionRecord", RED)),
+    ("Metronome", "aosc-metronome", "metronome", lit("live.metronome")),
+    ("Scene 1", "aosc-scene#1", "play", []), ("Scene 2", "aosc-scene#2", "play", []), ("Scene 3", "aosc-scene#3", "play", []),
+    ("Scene 4", "aosc-scene#4", "play", []), ("Stop clips", "aosc-stop-clips", "stop", []),
+    ("Arm 1", "aosc-arm#1", "record.circle", lit("live.track.0.arm", RED)), ("Arm 2", "aosc-arm#2", "record.circle", lit("live.track.1.arm", RED)),
+    ("Loop", "aosc-loop", "repeat", lit("live.loop")), ("Tap tempo", "aosc-tap", "hand.point.up.left", []), ("Undo", "aosc-undo", "arrow.uturn.backward", []),
+]
+aosc_deck = {"schemaVersion": 1, "id": "aosc-main", "name": "Live over OSC", "rows": 3, "columns": 5, "app": LIVE,
+             "buttons": [aosc_button("aosc-main", i, l, r, ic, rules) for i, (l, r, ic, rules) in enumerate(deck_keys)]}
+
+# Phone: transport across the top, then four tracks, each a fader that follows Live's own, with arm, mute and solo under it.
+items = [{"id": "aosc-phone-title", "kind": "label", "x": 16, "y": 16, "width": 358, "height": 40, "label": "Live"}]
+for i, (l, r, ic, rules) in enumerate([deck_keys[0], deck_keys[1], deck_keys[2], deck_keys[4]]):
+    items.append({"id": f"aosc-phone-t{i}", "kind": "button", "x": 16 + i * 92, "y": 64, "width": 84, "height": 56, "label": l,
+                  "commandID": r, "icon": "sf:" + ic, "stateRules": list(rules)})
+for t in range(4):
+    x = 16 + t * 92
+    items.append({"id": f"aosc-phone-v{t}", "kind": "fader", "x": x, "y": 128, "width": 84, "height": 264, "label": f"Track {t + 1}",
+                  "commandID": f"aosc-volume#{t + 1}", "valueFormat": "percent", "touch": "drag", "valueKey": f"live.track.{t}.volume"})
+    for j, (what, ref, look, icon) in enumerate([("Arm", "aosc-arm", RED, "record.circle"), ("Mute", "aosc-mute", {"color": "#4A3A12", "textColor": "#F2A93B"}, "speaker.slash"),
+                                                 ("Solo", "aosc-solo", {"color": "#12304A", "textColor": "#7CC4FF"}, "s.circle")]):
+        items.append({"id": f"aosc-phone-{what.lower()}{t}", "kind": "button", "x": x, "y": 400 + j * 56, "width": 84, "height": 48, "label": what,
+                      "commandID": f"{ref}#{t + 1}", "icon": "sf:" + icon, "stateRules": lit(f"live.track.{t}.{ref[5:]}", look)})
+for n in range(4):
+    items.append({"id": f"aosc-phone-s{n}", "kind": "button", "x": 16 + n * 92, "y": 576, "width": 84, "height": 56, "label": f"Scene {n + 1}",
+                  "commandID": f"aosc-scene#{n + 1}", "icon": "sf:play", "stateRules": []})
+aosc_phone = {"schemaVersion": 1, "id": "aosc-phone", "name": "Live over OSC (phone)", "deckIDs": [], "showTransport": False, "showMixer": False,
+              "device": "phone", "app": LIVE, "items": items}
+
+write("ableton-live-osc", {"schemaVersion": 1, "id": "ableton-live-osc", "name": "Ableton Live over OSC", "app": LIVE, "version": "1.0.0",
+      "author": "SonicFlow", "description": "Transport, scenes, arm, mute, solo and track volume for Ableton Live 11 and 12 through AbletonOSC, with keys and phone faders that follow Live. Needs AbletonOSC installed in Live.",
+      "permissions": ["network"], "tags": ["live", "osc", "session", "mixing"], "oscFeedback": aosc_feedback,
+      "changes": [{"version": "1.0.0", "date": "2026-12-14", "notes": ["First version: 18 commands, a 5 x 3 deck and a phone surface with four track faders, all lit from what Live reports over AbletonOSC."]}]},
+      aosc_cmds, [("1-live-osc", aosc_deck)], surfaces=[aosc_phone])
+
 print("ok")

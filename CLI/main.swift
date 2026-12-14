@@ -196,6 +196,7 @@ case "lint":
                 }
                 for t in PackIndex.tagProblems(m.tags) { print("\(m.id) pack.json: \(t)"); problems += 1 }
                 for p in StateWatch.problems(m.stateWatches ?? []) { print("\(m.id) pack.json: \(p)"); problems += 1 }
+                if let f = m.oscFeedback { for p in OSCFeedback.problems(f) { print("\(m.id) pack.json: \(p)"); problems += 1 } }
                 let commands = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).compactMap { try? CommandFile.load($0) }
                 for p in KeyClash.problems(commands) { print("\(m.id): \(p)"); problems += 1 }
                 if let changes = m.changes, !changes.contains(where: { $0.version == m.version }) {
@@ -376,6 +377,10 @@ case "serve":
         if let oscPort = option("--osc-port").flatMap(UInt16.init) {
             let p = try workspace.startOSC(port: oscPort)
             print("Listening for OSC on UDP \(p). Send /\(AppInfo.folderName.lowercased())/run <commandID> to run a command.")
+        }
+        for problem in workspace.startOSCFeedback() { print("Note: \(problem)") }
+        if !workspace.oscFeedbackPorts.isEmpty {
+            print("Listening for OSC feedback from packs on UDP \(workspace.oscFeedbackPorts.map(String.init).joined(separator: ", ")) (this Mac only).")
         }
         if pair {
             let code = workspace.pairing.startPairing()

@@ -82,15 +82,30 @@ public struct OSCMessage: Hashable, Sendable {
     }
 
     /// Converts JSON step arguments: integers become int32, other numbers float32.
-    public static func arguments(from json: JSONValue?) -> [Argument] {
+    /// `types` gives each argument's OSC type in order, such as "if": `i` int32, `f` float32, `s` string,
+    /// `T`/`F` true/false. A number typed as text, such as a rendered "{{surfaceValue}}", becomes a number.
+    /// Arguments past the end of `types`, or typed `-`, are converted as above.
+    public static func arguments(from json: JSONValue?, types: String? = nil) -> [Argument] {
         let list = json?.arrayValue ?? (json.map { [$0] } ?? [])
-        return list.compactMap { v in
-            switch v {
-            case .number(let n): return n.rounded() == n && abs(n) < 2_147_483_647 ? .int(Int32(n)) : .float(Float(n))
-            case .string(let s): return .string(s)
-            case .bool(let b): return .bool(b)
-            default: return nil
+        let tags = Array(types ?? "")
+        return list.enumerated().compactMap { i, v -> Argument? in
+            let number: Double? = v.doubleValue ?? v.stringValue.flatMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+            switch i < tags.count ? tags[i] : "-" {
+            case "i": return number.map { .int(Int32(clamping: Int(($0).rounded()))) }
+            case "f": return number.map { .float(Float($0)) }
+            case "s": return .string(v.stringValue ?? number.map { $0.rounded() == $0 ? String(Int($0)) : String($0) } ?? v.boolValue.map { String($0) } ?? "")
+            case "T", "F": return .bool(v.boolValue ?? (number.map { $0 != 0 }) ?? (v.stringValue.map { ["true", "yes", "on"].contains($0.lowercased()) }) ?? false)
+            default: return defaultArgument(v)
             }
+        }
+    }
+
+    static func defaultArgument(_ v: JSONValue) -> Argument? {
+        switch v {
+        case .number(let n): return n.rounded() == n && abs(n) < 2_147_483_647 ? .int(Int32(n)) : .float(Float(n))
+        case .string(let s): return .string(s)
+        case .bool(let b): return .bool(b)
+        default: return nil
         }
     }
 }

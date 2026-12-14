@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "id": "aosc-volume",
+  "name": "Track volume",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "osc.send",
+      "host": "127.0.0.1",
+      "port": 11000,
+      "address": "/live/track/set/volume",
+      "args": [
+        "{{index}}",
+        "{{surfaceValue}}"
+      ],
+      "types": "if"
+    }
+  ],
+  "onError": "stop",
+  "description": "Sets a track's volume from a phone fader, 0 to 1 as Live's own fader runs. Needs AbletonOSC chosen as a Control Surface in Live. From AbletonOSC's README and source.",
+  "inputs": [
+    {
+      "key": "index",
+      "type": "number",
+      "prompt": "Track index (0 is the first track)",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "id": "1",
+      "name": "Track 1",
+      "inputs": {
+        "index": 0
+      }
+    },
+    {
+      "id": "2",
+      "name": "Track 2",
+      "inputs": {
+        "index": 1
+      }
+    },
+    {
+      "id": "3",
+      "name": "Track 3",
+      "inputs": {
+        "index": 2
+      }
+    },
+    {
+      "id": "4",
+      "name": "Track 4",
+      "inputs": {
+        "index": 3
+      }
+    },
+    {
+      "id": "5",
+      "name": "Track 5",
+      "inputs": {
+        "index": 4
+      }
+    },
+    {
+      "id": "6",
+      "name": "Track 6",
+      "inputs": {
+        "index": 5
+      }
+    },
+    {
+      "id": "7",
+      "name": "Track 7",
+      "inputs": {
+        "index": 6
+      }
+    },
+    {
+      "id": "8",
+      "name": "Track 8",
+      "inputs": {
+        "index": 7
+      }
+    }
+  ]
+}

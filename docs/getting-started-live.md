@@ -24,9 +24,19 @@ SonicFlow drives Live from outside, through its menus and shortcuts. It doesn't 
 - **Collect all and save** chooses File > Collect All and Save.
 - **Track on or off** turns track 1 to 8 on or off with Live's F1 to F8 keys.
 
+## Keys that follow Live: the Ableton Live over OSC pack
+
+The **Ableton Live over OSC** pack works through [AbletonOSC](https://github.com/ideoforms/AbletonOSC), a free, open-source control surface script for Live 11 and later. Its keys light from what Live reports, such as Play while Live is playing and Arm while a track is armed, and its phone surface has four track faders that move when you move Live's own.
+
+1. Download AbletonOSC, rename its folder `AbletonOSC`, and copy it to `~/Music/Ableton/User Library/Remote Scripts/`.
+2. Restart Live. In Settings, Link, Tempo & MIDI (Tempo & MIDI from Live 12.4), choose **AbletonOSC** as a Control Surface. Live says it's listening on port 11000.
+3. Run **Check AbletonOSC**: Live's status bar says Received OSC OK.
+
+SonicFlow listens for Live's replies on port 11001, on this Mac only, and asks Live for its state when either app starts. If keys stop following Live, run **Listen to Live**. AbletonOSC accepts commands from any computer on your network, so use it on networks you trust. Tracks and scenes are counted from 0 in the commands' inputs; the presets say Track 1 and Scene 1.
+
 ## What isn't checked yet
 
-- Nothing in the pack has been run against a real Live.
+- Nothing in either pack has been run against a real Live, and the OSC pack hasn't been tried with AbletonOSC.
 - Live 12.4 renamed some views and settings pages; commands that name them may need updating.
 - Commands press keys briefly. In Live 12, holding a key for about half a second makes it momentary, so a slow press could act differently.
 
