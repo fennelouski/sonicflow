@@ -1195,6 +1195,148 @@ From the round 9 comparison report (Surfaces, Logic, onboarding):
   no keypad.
 - Every round 8 item still listed as unverified.
 
+## Round 13 — Monday 14 December 2026
+
+Fired at 11:41 UTC. Entry written at about 12:12 UTC.
+
+### Done
+- **Honest Check my DAW:** commands that only press keys, or do nothing a
+  check can look for, are counted as "not checked", not as found. Logic
+  and Live get notes on their default keys. Logic's notes follow its
+  version: Logic 12 has every feature, Logic 11 needs Enable Complete
+  Features (a Simplified Mode button means it's off), and older versions
+  need Show Advanced Tools. The key commands note now names Key Commands >
+  Edit Assignments (Option-K).
+- **Building commands:**
+  - Action help in the picker: settings, what a dry run does, and an
+    example for every action, with arrow keys and Return. `docs/actions.md`
+    prints the same.
+  - **New > Start from:** six templates (menu item, shortcut, ask then
+    type, fill in a window, a toggle that lights its key, rename files).
+  - A `{{name}}` that nothing sets is shown above the steps, with "Did you
+    mean" for near misses. Lint reports it too.
+  - **If this fails, say** (`failMessage`) leads a failed run's message.
+  - **Run from here:** right-click a step, or `sonicflow-cli run --from N`.
+    Earlier steps show as skipped. This also fixed step results lining up
+    with the wrong step when a step above is turned off.
+  - Library search **in steps and code**, and `sonicflow-cli grep`.
+- **Menu matching:** a menu path that doesn't match exactly finds a title
+  that differs only in hyphens or spaces, so `plugin` finds `plug-in`.
+  Pro Tools starter 1.8.2: Insert EQ3 and Insert Dyn3 look under
+  "multichannel plugin" on stereo tracks.
+- **Ableton Live over OSC:**
+  - Packs can map OSC replies to state keys (`oscFeedback`), with `$1`
+    for per-track keys. They can also send subscribe messages when
+    listening starts and again on a reply such as `/live/startup`. The app
+    and `sonicflow-cli serve` listen on this Mac only.
+  - **Read button state** (`state.get`) for toggles. **Send OSC** takes
+    argument `types`, so faders always send floats.
+  - New pack **Ableton Live over OSC**: 18 commands through AbletonOSC,
+    a 5 × 3 deck lit from Live's state, and a phone surface with four
+    track faders that follow Live's own. The deck isn't Live's default
+    deck, and setup still offers the starter's surface.
+- **Phone surfaces for every DAW:** Logic Pro starter 1.3.0 (Tracking) and
+  Ableton Live starter 1.3.0 (Arrangement). A test checks that setup
+  offers each starter's surface and deck.
+- **Docs:** getting-started pages for Pro Tools, Logic Pro and Live (with
+  AbletonOSC setup), linked from the FAQ and user guide. `docs/packs.md`
+  describes `oscFeedback`.
+- **Website:** site edits E1–E7 from round 12's report (hero line, How it
+  works, editor cards, two sourced comparison rows, the Logic and Live FAQ,
+  "Do I need to know how to code?"). The settings FAQ links the
+  getting-started pages; the Logic and Live answer mentions the OSC pack.
+- **Design canvas:** two new boards.
+  - **Macro editor:** search in steps and code, the Start from menu, a
+    variable warning, a step's failure message, and the action picker with
+    its help pane.
+  - **Mobile Live over OSC:** the phone surface with faders that follow
+    Live.
+- **Comparison:** this round's research covered plug-in menus, Logic 11
+  and 12, Live 12's browser and AbletonOSC. It is kept in
+  `docs/research/round13-plugins-live-osc.md`.
+
+### Checks
+- `swift build`: no warnings.
+- `swift test`: 271 tests, 0 failures.
+- Lint: 325 pack files, no problems.
+- Surfaces: build and check pass. e2e passes.
+- Script prelude and SoundFlow compatibility tests pass. The SoundFlow test
+  now expects the new stereo insert path.
+- Site: tests pass, including the getting-started pages and FAQ links.
+  Layout passes on 22 pages at 390px.
+- Docs regenerated and the pack index rebuilt (5 packs).
+- The app's new views only parse-check on Linux: the picker help pane,
+  Start from, the variable warnings, Run from here, and OSC keys in Add app
+  state.
+- No GitHub repository in repo access, so nothing was pushed.
+
+### Next round: prioritized build list
+From this round's research, with what's left from round 12:
+1. **Plug-in menus (M):**
+   - add `ui.popUpFind`: try a few exact paths first, then read the menu
+     tree, then type into a "search..." item;
+   - handle Pro Tools' "change the existing insert?" dialog;
+   - use it in a `popupMenuSelect` mapping that takes several paths.
+2. **Insert-any-plug-in commands (M):**
+   - Pro Tools: first free slot, after the last used, or slots A–J;
+   - Logic 11.1+: Mix > Search and Add Plug-in (Control-Command-P);
+   - Live: Cmd+F, then load;
+   - a Plugins deck for each DAW.
+3. **Check AbletonOSC in setup (S):** send `/live/test`, wait for the reply
+   on 11001, and say whether AbletonOSC is answering. Add an e2e run with a
+   stand-in for Live that checks a fader follows `live.track.N.volume`.
+4. **Arithmetic in steps (S/M):** a small expression step, so the OSC pack
+   can have tempo up/down and pan, and so track inputs can count from 1.
+5. **Live first-command items (S):** offer View > Mixer and Help > Pack
+   Overview, only if Live's real menu bar has them.
+6. **Live 12 Shift+letter keys (S):** only after checking every key for
+   clashes.
+7. **Home decks with sub-decks (M).**
+8. **Carried:**
+   - a surface on the Mac screen;
+   - surface variables and presets;
+   - `sf.surfaces` compatibility;
+   - numbered-key presets and the icon picker;
+   - the Live view check;
+   - Logic keys by version;
+   - Pro Tools copy inserts, sends, AudioSuite, and Commit and Freeze;
+   - the real-Mac pass and universal build.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- **Publish the site:** point `sonicflow.nathanfennel.com` at a static
+  host and publish `Site/dist`, with `/packs/index.json`,
+  `phone-deck.png` and `phone-surface.png`. Rebuild `.build/pack-index`
+  first.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+- **License:** choose one, add `LICENSE` and set `license`.
+- **Signing:** an Apple Developer ID ($99 a year) to sign and notarize.
+  Then set `downloadURL` and `notarized: true`; the page then shows the
+  version number.
+- **Real-Mac testing:** build and test on a real Mac first, including a
+  universal build. Also try the Live over OSC pack with AbletonOSC
+  installed.
+- **AbletonOSC:** the pack links to AbletonOSC (MIT) and doesn't bundle it.
+  Bundling it would need its license notice.
+- **SoundFlow comparison:** re-check the rows by eye. SonicFlow is free
+  forever, with no tiers, so no pricing work is needed.
+
+### Unverified
+- **Ableton Live over OSC** hasn't been run against AbletonOSC. Not known:
+  - whether `start_listen` with `"*"` and repeated subscribes behave as
+    the source reads;
+  - whether 1 and 0 work for `record_mode`, `metronome` and `arm`;
+  - how Live's 0–1 volume relates to dB;
+  - the name of Live 12.4's Tempo & MIDI settings page.
+- Pro Tools' plug-in menu spelling for each version. Loose matching now
+  covers both spellings, so it matters less.
+- "Show Advanced Tools" for Logic 10, from memory of Logic 10.
+- The Logic and Live phone surfaces haven't been tried on a phone.
+- The app's new views are parse-checked only (above).
+- From the research: whether Return chooses a result in Pro Tools' and
+  Logic's plug-in search, Live's exact menu titles, and that Live's Tab
+  setting is off by default.
+- Every round 12 item still listed as unverified.
+
 ## Round 12 — Monday 14 December 2026
 
 Fired at 09:41 UTC. The session's worker restarted partway through, which
