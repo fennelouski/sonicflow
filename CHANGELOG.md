@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Surfaces have a **Text field**: type, then Go runs its command with `{{surfaceText}}`. It can show a number or timecode keyboard. Phones keep what you're typing when the page redraws.
 - Setup offers your DAW's designed phone surface, such as Pro Tools tracking, on a phone you pair, as well as its deck. Surfaces can say which app they're for (`app`). Pro Tools starter 1.8.1 marks its tracking surface.
 - Ableton Live starter 1.2.1: the 3 × 4 Arrange deck is now Essentials, so it isn't mistaken for the 5 × 3 Arrangement deck.
 - Spring-back faders pass `{{surfaceSteps}}`, whole steps where the whole fader is worth **Steps across the whole fader** (24 unless set, `stepsPerTravel`), and never run twice at once: moves made while the command runs add up for its next run.

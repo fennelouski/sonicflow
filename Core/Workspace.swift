@@ -382,6 +382,8 @@ extension Workspace: SurfaceBackend {
                 let keys = SurfaceItem.xyStateKeys(surfaceID: surface.id, itemID: it.id)
                 view.value = state[keys.x]?.doubleValue ?? 0.5
                 view.valueY = state[keys.y]?.doubleValue ?? 0.5
+            case .textField:
+                view.keyboard = it.keyboard?.rawValue
             case .group, .image: break
             }
             return view
@@ -525,6 +527,18 @@ extension Workspace: SurfaceBackend {
             guard let self else { return }
             self.relativeRunFinished(key: key, commandID: commandID, trigger: trigger, steps: steps)
         }
+    }
+
+    /// Text was typed into a text field on a phone and sent with Go. Remembers it in the field's state key, so
+    /// a label can show it, and runs the field's command with it as {{surfaceText}}.
+    public func submitText(surfaceID: String, itemID: String, text: String, device: PairedDevice) {
+        lock.lock(); let item = library.surfaces[surfaceID]?.value.item(itemID); lock.unlock()
+        guard let item, item.kind == .textField else { return }
+        let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).filter { !$0.isNewline && $0 != "\0" }.prefix(SurfaceItem.maxTextLength))
+        guard !t.isEmpty else { return }
+        engine.setState(SurfaceItem.faderStateKey(surfaceID: surfaceID, itemID: itemID), .string(t))
+        guard let id = item.commandID, !id.isEmpty else { return }
+        run(commandID: id, trigger: "Surface: \(device.name)", inputs: ["surfaceText": .string(t)])
     }
 
     /// An XY pad moved on a phone. Remembers the point for every phone, then runs the pad's command with it,

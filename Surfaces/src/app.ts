@@ -14,7 +14,7 @@ interface Snapshot {
   surfaces?: SurfaceView[];
 }
 interface LayoutItem {
-  id: string; kind: 'button' | 'fader' | 'label' | 'group' | 'image' | 'xyPad'; x: number; y: number; width: number; height: number; label: string;
+  id: string; kind: 'button' | 'fader' | 'label' | 'group' | 'image' | 'xyPad' | 'textField'; x: number; y: number; width: number; height: number; label: string;
   color?: string; textColor?: string; icon?: string; active?: boolean; failed?: boolean; value?: number;
   /** A deck ID, or "surface:" and a surface ID, shown when pressed instead of running a command. */
   opens?: string;
@@ -24,6 +24,8 @@ interface LayoutItem {
   relative?: boolean;
   touch?: 'jump' | 'drag';
   release?: boolean;
+  /** Text fields: the keyboard to show. */
+  keyboard?: 'text' | 'number' | 'timecode';
   /** XY pads: the point's height, 0 at the bottom. `value` is across. */
   valueY?: number;
 }
@@ -59,6 +61,8 @@ const state = {
   faders: new Map<string, number>(),
   /** XY pads being moved here, so a snapshot doesn't pull the point back mid-move. */
   xy: new Map<string, [number, number]>(),
+  /** What's typed in each text field and not yet sent, so a redraw keeps it. */
+  texts: new Map<string, string>(),
   settings: {
     awake: localStorage.getItem(KEYS.awake) !== 'false',
     haptic: localStorage.getItem(KEYS.haptic) !== 'false',
@@ -246,12 +250,19 @@ function render(): void {
   state.renderPending = false;
   const root = document.getElementById('app')!;
   root.classList.toggle('left-handed', state.settings.left);
-  const focused = document.activeElement?.id;
+  const active = document.activeElement as HTMLInputElement | null;
+  const focused = active?.id;
+  // A redraw replaces the text box being typed in; put the caret back where it was.
+  const caret = active instanceof HTMLInputElement ? [active.selectionStart, active.selectionEnd] : null;
   root.replaceChildren(...(state.token && state.view !== 'macs' ? appView() : [pairView()]), ...(state.token ? [bottomNav()] : [pairNavPlaceholder()]));
   if (state.toast) root.append(h('div', { class: `c toast f`, role: 'status' }, h('span', { class: `t ${state.toastKind}` }, state.toastTag), h('span', { class: 'g' }, state.toast)));
   // Scale a designed surface now it's on the page, so it never shows a frame at full size.
   fitLayout();
-  if (focused) (document.getElementById(focused) as HTMLElement | null)?.focus();
+  if (focused) {
+    const el = document.getElementById(focused) as HTMLElement | null;
+    el?.focus();
+    if (caret && el instanceof HTMLInputElement && caret[0] !== null) el.setSelectionRange(caret[0], caret[1]);
+  }
 }
 
 function pairNavPlaceholder(): HTMLElement { return h('div'); }
@@ -379,6 +390,8 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
       return faderView(v, it, place);
     case 'xyPad':
       return xyView(v, it, place);
+    case 'textField':
+      return textFieldView(v, it, place);
     case 'image':
       // A picture from the Mac (a library image or an SF Symbol). Its label, if any, is what a screen reader hears.
       return h('div', { class: 'li image', role: it.label ? 'img' : undefined, 'aria-label': it.label || undefined, 'aria-hidden': it.label ? undefined : 'true',
@@ -394,6 +407,42 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
       }, iconFor(it.icon), it.label, it.opens ? h('span', { class: 'opens', 'aria-hidden': 'true' }, '›') : null);
     }
   }
+}
+
+/** A text field: type, then Go (or Return) sends the text, and the Mac runs the field's command with it. */
+function textFieldView(v: SurfaceView, it: LayoutItem, place: Record<string, string>): HTMLElement {
+  const key = `${v.id}:${it.id}`;
+  const kb = it.keyboard ?? 'text';
+  const input = h('input', {
+    id: `text-${key}`, type: 'text', enterkeyhint: 'go', autocomplete: 'off', autocapitalize: kb === 'text' ? 'sentences' : 'off', spellcheck: 'false',
+    inputmode: kb === 'text' ? 'text' : kb === 'number' ? 'numeric' : 'decimal', maxlength: '200',
+    placeholder: kb === 'timecode' ? '00:00:00:00' : '', 'aria-label': it.label || 'Text',
+  }) as HTMLInputElement;
+  input.value = state.texts.get(key) ?? '';
+  input.addEventListener('input', () => {
+    // Timecode: digits only, with colons put in as you type.
+    if (kb === 'timecode') {
+      const d = input.value.replace(/\D/g, '').slice(0, 8);
+      input.value = d.replace(/(\d{2})(?=\d)/g, '$1:');
+    } else if (kb === 'number') {
+      input.value = input.value.replace(/[^\d.\-]/g, '');
+    }
+    state.texts.set(key, input.value);
+  });
+  const go = () => {
+    const text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    tap();
+    send({ type: 'text', surfaceID: v.id, itemID: it.id, text });
+    state.texts.delete(key); input.value = '';
+    input.blur();
+  };
+  const form = h('form', {
+    class: 'li textfield', style: { ...place, color: it.textColor ?? '' },
+    onsubmit: (e: Event) => { e.preventDefault(); go(); },
+  }, it.label ? h('label', { class: 'name', for: input.id }, it.label) : null, h('div', { class: 'row' }, input,
+    h('button', { class: 'go', type: 'submit', style: { background: it.color ?? '' } }, 'Go')));
+  return form;
 }
 
 /** An XY pad: one finger sets two values. Sends at most about 30 points a second; the last one always goes. */

@@ -46,6 +46,7 @@ const cmd = (id, name, steps) => fs.writeFileSync(path.join(lib, `personal/comma
 cmd('e2e-level', 'Set level', [{ action: 'state.set', key: 'e2e.level', value: '{{surfaceValue127}}' }, { action: 'state.set', key: 'e2e.faded', value: 'yes' }]);
 cmd('e2e-jog', 'Jog', [{ action: 'state.set', key: 'e2e.jog', value: '{{surfaceDelta127}}' }]);
 cmd('e2e-jog-done', 'Jog done', [{ action: 'state.set', key: 'e2e.jogdone', value: '{{surfaceDelta127}}' }]);
+cmd('e2e-bar', 'Go to bar', [{ action: 'state.set', key: 'e2e.bar', value: 'bar {{surfaceText}}' }]);
 cmd('e2e-xy', 'Filter', [{ action: 'state.set', key: 'e2e.xy', value: '{{surfaceX127}}/{{surfaceY127}}' }]);
 cmd('e2e-arm', 'Arm', [{ action: 'state.set', key: 'e2e.armed', value: 'yes' }]);
 cmd('e2e-booth', 'Open the booth', [{ action: 'deck.show', deck: 'Vocal booth' }]);
@@ -60,8 +61,9 @@ fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify(
     { id: 'seen', kind: 'button', x: 256, y: 104, width: 104, height: 120, label: 'Not moved', commandID: 'util-hello',
       stateRules: [{ key: 'e2e.faded', equals: 'yes', label: 'Fader ran' }] },
     { id: 'jog', kind: 'fader', x: 16, y: 408, width: 360, height: 64, label: 'Jog', commandID: 'e2e-jog', relative: true, releaseCommandID: 'e2e-jog-done' },
-    { id: 'jogged', kind: 'label', x: 16, y: 480, width: 280, height: 40, label: 'Last jog {{e2e.jog ?? none}} · drag {{e2e.jogdone ?? none}} · xy {{e2e.xy ?? none}}' },
-    { id: 'filter', kind: 'xyPad', x: 16, y: 560, width: 240, height: 152, label: 'Filter', commandID: 'e2e-xy' },
+    { id: 'jogged', kind: 'label', x: 16, y: 480, width: 280, height: 40, label: 'Last jog {{e2e.jog ?? none}} · drag {{e2e.jogdone ?? none}} · xy {{e2e.xy ?? none}} · {{e2e.bar ?? no bar}}' },
+    { id: 'filter', kind: 'xyPad', x: 16, y: 560, width: 200, height: 152, label: 'Filter', commandID: 'e2e-xy' },
+    { id: 'bar', kind: 'textField', x: 232, y: 600, width: 144, height: 80, label: 'Bar', keyboard: 'number', commandID: 'e2e-bar' },
     { id: 'logo', kind: 'image', x: 304, y: 480, width: 72, height: 72, label: 'Studio logo', icon: 'personal/icons/logo.png' },
   ] }));
 
@@ -145,7 +147,7 @@ function serve() {
     // The designed surface: items where the designer put them, scaled to this screen.
     await page.click('.tabs button:has-text("Vocal booth")');
     await page.waitForSelector('main.layout .fader');
-    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 10);
+    assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 11);
     // An image item shows the library picture, sent by the Mac, and names it for screen readers.
     assert.ok(await page.$('main.layout .image[role=img][aria-label="Studio logo"] img.ic[src^="data:image/"]'));
     const box = await (await page.$('main.layout .canvas')).boundingBox();
@@ -224,6 +226,15 @@ function serve() {
     await page.mouse.up();
     await page.waitForSelector('main.layout .li:has-text("xy 127/127")');
     assert.strictEqual(await page.textContent('main.layout .xy .val'), '100 · 100');
+    // A text field: digits only on a number keyboard; Go sends the text, and the box empties.
+    const bar = 'main.layout .textfield input';
+    await page.fill(bar, '');
+    await page.type(bar, '1a2');
+    assert.strictEqual(await page.inputValue(bar), '12', 'a number field drops letters');
+    assert.strictEqual(await page.getAttribute(bar, 'inputmode'), 'numeric');
+    await page.press(bar, 'Enter');
+    await page.waitForSelector('main.layout .li:has-text("bar 12")');
+    assert.strictEqual(await page.inputValue(bar), '');
     // Let the drag's last moves land first: moves within one throttle window add up.
     await page.waitForTimeout(300);
     await page.focus(`main.layout ${jog}`);

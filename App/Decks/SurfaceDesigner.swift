@@ -170,6 +170,7 @@ struct SurfaceDesignerScreen: View {
         case .group: return "rectangle.dashed"
         case .image: return "photo"
         case .xyPad: return "dot.square"
+        case .textField: return "character.cursor.ibeam"
         }
     }
 
@@ -423,6 +424,22 @@ struct SurfaceItemPreview: View {
             .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(p.surface, in: outline)
             .overlay(outline.strokeBorder(ring, lineWidth: selected ? 2 : 1))
+        case .textField:
+            VStack(alignment: .leading, spacing: 3) {
+                if !item.label.isEmpty { Text(item.label).font(p.ui(11, .semibold)).foregroundStyle(p.text).lineLimit(1) }
+                HStack(spacing: 4) {
+                    Text(item.keyboard == .timecode ? "00:00:00:00" : item.keyboard == .number ? "123" : "Type here")
+                        .font(p.mono(11)).foregroundStyle(p.muted).lineLimit(1)
+                        .padding(.horizontal, 6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        .background(p.background, in: RoundedRectangle(cornerRadius: 6)).overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(p.border))
+                    Text("Go").font(p.ui(12, .semibold)).foregroundStyle(p.onAccent)
+                        .frame(width: 40).frame(maxHeight: .infinity)
+                        .background(item.color.map { Color(hex: $0) } ?? p.accent, in: RoundedRectangle(cornerRadius: 6))
+                }
+                if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
+            }
+            .padding(4).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(outline.strokeBorder(selected ? p.accent : .clear, lineWidth: 2))
         case .image:
             Group {
                 if let icon = item.icon, !icon.isEmpty {
@@ -515,7 +532,7 @@ struct SurfaceItemInspector: View {
                     .labelsHidden()
                 }
                 if it.wrappedValue.kind.runsCommand && (it.wrappedValue.kind == .fader || it.wrappedValue.opens == nil) {
-                    FieldLabel(it.wrappedValue.kind == .button ? "Runs" : "Runs as it moves")
+                    FieldLabel(it.wrappedValue.kind == .button ? "Runs" : it.wrappedValue.kind == .textField ? "Go runs" : "Runs as it moves")
                     CommandPicker(commandID: it.commandID) { title in
                         if it.wrappedValue.label.isEmpty, let title { it.wrappedValue.label = title }
                     }
@@ -541,6 +558,14 @@ struct SurfaceItemInspector: View {
                         FieldLabel("Value key")
                         PBTextField("surface.\(surface.id).\(it.wrappedValue.id)", text: Binding(get: { it.wrappedValue.valueKey ?? "" }, set: { it.wrappedValue.valueKey = $0.isEmpty ? nil : $0 }), mono: true)
                         Muted("Optional. The state key that holds the fader's position, from 0 to 1. A script or command that sets it, such as state.set mix.vocal 0.75, moves the fader on every phone.", size: 12)
+                    }
+                    if it.wrappedValue.kind == .textField {
+                        FieldLabel("Keyboard")
+                        Picker("Keyboard", selection: Binding(get: { it.wrappedValue.keyboard ?? .text }, set: { it.wrappedValue.keyboard = $0 == .text ? nil : $0 })) {
+                            ForEach(SurfaceItem.Keyboard.allCases, id: \.self) { k in Text(k.display).tag(k) }
+                        }
+                        .labelsHidden()
+                        Muted("Go runs the command with what was typed as {{surfaceText}}, such as a bar number for Go to bar or a marker name. The last text sent is kept in surface.\(surface.id).\(it.wrappedValue.id), so a label can show it.", size: 12)
                     }
                     if it.wrappedValue.kind == .xyPad {
                         Muted("The command gets {{surfaceX}} and {{surfaceY}}, from 0 to 1 (Y is 0 at the bottom), and {{surfaceX127}} and {{surfaceY127}}, from 0 to 127. It runs about 15 times a second while the point moves, and the last point always runs.", size: 12)

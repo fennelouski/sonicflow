@@ -45,8 +45,17 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
         /// A picture: an image file in the library, or an SF Symbol. Drawn behind buttons and faders, so it can
         /// be a logo, a diagram of the booth or a background.
         case image
+        /// A box to type in and a Go key. The command gets what was typed as {{surfaceText}}: a bar number, a
+        /// timecode, a marker or track name.
+        case textField
 
-        public var display: String { self == .xyPad ? "XY pad" : rawValue.capitalized }
+        public var display: String {
+            switch self {
+            case .xyPad: return "XY pad"
+            case .textField: return "Text field"
+            default: return rawValue.capitalized
+            }
+        }
         /// The size a new item starts at.
         public var defaultSize: (width: Int, height: Int) {
             switch self {
@@ -56,6 +65,7 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
             case .group: return (296, 208)
             case .image: return (120, 120)
             case .xyPad: return (200, 200)
+            case .textField: return (240, 56)
             }
         }
         /// The smallest size the designer allows. Buttons and faders keep a 44-point touch target.
@@ -67,9 +77,10 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
             case .group: return (96, 64)
             case .image: return (24, 24)
             case .xyPad: return (96, 96)
+            case .textField: return (120, 44)
             }
         }
-        public var runsCommand: Bool { self == .button || self == .fader || self == .xyPad }
+        public var runsCommand: Bool { self == .button || self == .fader || self == .xyPad || self == .textField }
     }
 
     public var id: String
@@ -105,6 +116,22 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
     /// Faders only: the state key that holds the fader's position, in place of `surface.<surface>.<item>`.
     /// A script or another command that sets it moves the fader on every phone.
     public var valueKey: String?
+    /// Text fields only: which keyboard the phone shows. Text when left out.
+    public var keyboard: Keyboard?
+
+    public enum Keyboard: String, Codable, CaseIterable, Sendable {
+        /// Letters, for names.
+        case text
+        /// Digits, for a bar or track number.
+        case number
+        /// Digits and colons, for a timecode such as 00:01:30:00.
+        case timecode
+
+        public var display: String { rawValue.capitalized }
+    }
+
+    /// The longest text a text field passes on; the rest is dropped.
+    public static let maxTextLength = 200
 
     public enum Touch: String, Codable, CaseIterable, Sendable {
         case jump, drag

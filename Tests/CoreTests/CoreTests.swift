@@ -236,6 +236,29 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(w.engine.state["last"]?.doubleValue, 9, "and no third run follows")
     }
 
+    func testTextFieldRunsItsCommandWithWhatWasTyped() async throws {
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        _ = try w.library.save(Command(id: "bar", name: "Go to bar", steps: [Step(action: "state.set", ["key": "went", "value": "{{surfaceText}}"])]))
+        var s = Surface(id: "s", name: "Edit")
+        s.items = [SurfaceItem(id: "t", kind: .textField, x: 16, y: 40, label: "Bar", commandID: "bar"),
+                   SurfaceItem(id: "f", kind: .fader, x: 16, y: 120, label: "Vol", commandID: "bar")]
+        s.items[0].keyboard = .number
+        _ = try w.library.save(s)
+        w.reload()
+        XCTAssertEqual(w.snapshot().surfaces?.first?.items.first { $0.id == "t" }?.keyboard, "number")
+        let phone = PairedDevice(id: "p", name: "iPhone", tokenHash: "", pairedAt: Date())
+        w.submitText(surfaceID: "s", itemID: "t", text: "   ", device: phone)
+        w.submitText(surfaceID: "s", itemID: "f", text: "not a text field", device: phone)
+        w.submitText(surfaceID: "s", itemID: "t", text: "  12\n", device: phone)
+        for _ in 0..<100 where w.engine.state["went"] == nil { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertEqual(w.engine.state["went"]?.stringValue, "12", "trimmed, and blank text or other items ran nothing")
+        XCTAssertEqual(w.engine.state["surface.s.t"]?.stringValue, "12", "kept for a label to show")
+        w.submitText(surfaceID: "s", itemID: "t", text: String(repeating: "x", count: 500), device: phone)
+        for _ in 0..<100 where w.engine.state["went"]?.stringValue == "12" { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertEqual(w.engine.state["went"]?.stringValue?.count, SurfaceItem.maxTextLength)
+        XCTAssertTrue(s.problems(commandExists: { _ in true }).isEmpty, "\(s.problems(commandExists: { _ in true }))")
+    }
+
     func testUpdatePreviewShowsWhatChanges() async throws {
         let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
         let w = try Workspace(root: tempDir(), host: NullHost())

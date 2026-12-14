@@ -75,6 +75,8 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         public var touch: String?
         /// Faders with a command to run when the finger lifts: the phone then says when it does.
         public var release: Bool?
+        /// Text fields: the keyboard to show, "text", "number" or "timecode".
+        public var keyboard: String?
         /// XY pads: the point's height, 0 at the bottom to 1 at the top. `value` is across.
         public var valueY: Double?
         public init(id: String, kind: String, x: Int, y: Int, width: Int, height: Int, label: String, color: String? = nil, textColor: String? = nil,
@@ -134,6 +136,8 @@ public protocol SurfaceBackend: AnyObject, Sendable {
     func nudgeFader(surfaceID: String, itemID: String, delta: Double, device: PairedDevice)
     /// The finger lifted off a fader; `total` is how far a relative fader's whole drag moved.
     func releaseFader(surfaceID: String, itemID: String, total: Double?, device: PairedDevice)
+    /// Text typed into a text field and sent with Go.
+    func submitText(surfaceID: String, itemID: String, text: String, device: PairedDevice)
     /// An XY pad moved to (x, y), each 0 to 1.
     func moveXY(surfaceID: String, itemID: String, x: Double, y: Double, device: PairedDevice)
 }
@@ -143,6 +147,7 @@ extension SurfaceBackend {
     public func moveFader(surfaceID: String, itemID: String, value: Double, device: PairedDevice) {}
     public func nudgeFader(surfaceID: String, itemID: String, delta: Double, device: PairedDevice) {}
     public func releaseFader(surfaceID: String, itemID: String, total: Double?, device: PairedDevice) {}
+    public func submitText(surfaceID: String, itemID: String, text: String, device: PairedDevice) {}
     public func moveXY(surfaceID: String, itemID: String, x: Double, y: Double, device: PairedDevice) {}
 }
 
@@ -331,6 +336,10 @@ public final class SurfaceServer: @unchecked Sendable {
         case "faderRelease":
             if let sid = msg["surfaceID"]?.stringValue, let iid = msg["itemID"]?.stringValue {
                 backend.releaseFader(surfaceID: sid, itemID: iid, total: msg["total"]?.doubleValue, device: device)
+            }
+        case "text":
+            if let sid = msg["surfaceID"]?.stringValue, let iid = msg["itemID"]?.stringValue, let t = msg["text"]?.stringValue {
+                backend.submitText(surfaceID: sid, itemID: iid, text: t, device: device)
             }
         case "xy":
             if let sid = msg["surfaceID"]?.stringValue, let iid = msg["itemID"]?.stringValue, let x = msg["x"]?.doubleValue, let y = msg["y"]?.doubleValue {
