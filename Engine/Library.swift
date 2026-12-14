@@ -172,6 +172,29 @@ public final class Library {
         pinnedPresets = (try? JSONDecoder().decode([String].self, from: Data(contentsOf: pinnedPresetsURL))) ?? []
     }
 
+    // MARK: Image icons
+
+    /// The largest image icon phones are sent. Bigger files still show on the Mac but not on phones.
+    public static let iconMaxBytes = 512 * 1024
+    public var iconsURL: URL { personalURL.appendingPathComponent("icons", isDirectory: true) }
+
+    /// Keeps an image as a key icon in personal/icons and returns its name for a key's `icon`, relative to the
+    /// library so it moves with it. The same picture saved twice gives the same file.
+    public func addIcon(_ data: Data, name: String, ext: String = "png") throws -> String {
+        let ext = ext.lowercased()
+        guard ["png", "jpg", "jpeg", "gif", "webp"].contains(ext) else { throw FormatError.invalid("Icons must be PNG, JPEG, GIF or WebP, not .\(ext).") }
+        guard !data.isEmpty, data.count <= Self.iconMaxBytes else {
+            throw FormatError.invalid("That picture is \(data.count / 1024) KB. Icons can be up to \(Self.iconMaxBytes / 1024) KB, so phones can show them.")
+        }
+        let slug = name.lowercased().map { $0.isLetter || $0.isNumber ? String($0) : "-" }.joined()
+            .split(separator: "-").prefix(6).joined(separator: "-")
+        let file = "\(slug.isEmpty ? "icon" : slug)-\(SHA256.hex(data).prefix(8)).\(ext)"
+        try FileManager.default.createDirectory(at: iconsURL, withIntermediateDirectories: true)
+        let url = iconsURL.appendingPathComponent(file)
+        if !FileManager.default.fileExists(atPath: url.path) { try data.write(to: url, options: .atomic) }
+        return "personal/icons/" + file
+    }
+
     // MARK: Pinned presets
 
     /// Presets you pinned, as references like `cmd#preset`, in the order you pinned them. Commands have

@@ -24,6 +24,25 @@ public enum SFSymbols {
     "backward.fill", "forward.fill", "arrow.left.to.line", "arrow.right.to.line", "clock.arrow.circlepath", "hand.draw", "chevron.up", "chevron.down", "square.stack.3d.down.right", "arrow.up", "arrow.down", "waveform.badge.plus", "rectangle.split.3x1", "arrow.left.arrow.right", "point.topleft.down.curvedto.point.bottomright.up", "pencil.and.outline", "rectangle.3.group", "doc.on.clipboard", "speaker.wave.2", "ear", "macwindow.on.rectangle", "power"
     ]
 
+    /// The icon picker's symbols, by group. Every one is in `known`.
+    public static let groups: [(name: String, symbols: [String])] = [
+        ("Transport", ["play.fill", "pause.fill", "stop.fill", "record.circle", "playpause", "backward.end.fill", "forward.end.fill",
+                       "backward.fill", "forward.fill", "repeat", "metronome", "timer"]),
+        ("Editing", ["scissors", "crop", "pencil", "doc.on.doc", "square.on.square", "arrow.uturn.backward", "arrow.uturn.forward",
+                     "trash", "wand.and.stars", "bandage", "magnifyingglass", "arrow.left.and.right"]),
+        ("Tracks and mixing", ["mic", "mic.fill", "headphones", "waveform", "music.note", "pianokeys", "speaker.wave.2.fill",
+                               "speaker.slash", "slider.horizontal.3", "slider.vertical.3", "s.circle", "ear"]),
+        ("Session", ["square.and.arrow.down", "square.and.arrow.up", "folder", "folder.fill", "flag", "bell", "lock", "lock.open",
+                     "eye", "eye.slash", "gearshape", "power"]),
+        ("Navigation", ["chevron.left", "chevron.right", "chevron.up", "chevron.down", "arrow.up", "arrow.down", "list.bullet",
+                        "grid", "sidebar.left", "link", "star.fill", "bolt"]),
+        ("Numbers", ["1.square", "2.square", "3.square", "4.square", "5.square", "6.square", "7.square", "8.square", "9.square", "10.square"]),
+    ]
+
+    /// Emoji the icon picker offers. Any emoji works; these are a start.
+    public static let emoji = ["🎤", "🎧", "🎹", "🎸", "🥁", "🎻", "🎺", "🎷", "🔊", "🔇", "🎚️", "🎛️", "⏺️", "▶️", "⏸️", "⏹️",
+                               "✂️", "📁", "💾", "⭐️", "🔥", "✅", "❌", "⚠️", "🔒", "🔁", "🎬", "📝"]
+
     /// The closest known name, for "did you mean".
     public static func suggestion(for name: String) -> String? {
         known.map { ($0, ScriptCheck.distance(name, $0)) }.filter { $0.1 <= max(2, name.count / 4) }.min { $0.1 < $1.1 }?.0

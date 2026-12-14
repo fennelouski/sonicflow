@@ -582,7 +582,7 @@ struct SurfaceItemInspector: View {
                 }
                 if it.wrappedValue.kind == .button || it.wrappedValue.kind == .image {
                     FieldLabel(it.wrappedValue.kind == .image ? "Picture" : "Icon")
-                    PBTextField(it.wrappedValue.kind == .image ? "A file path in the library, such as personal/icons/booth.png, or sf:mic" : "sf:mic, an emoji, or a file path", text: Binding(get: { it.wrappedValue.icon ?? "" }, set: { it.wrappedValue.icon = $0.isEmpty ? nil : $0 }), mono: true)
+                    IconField(icon: it.icon, placeholder: it.wrappedValue.kind == .image ? "A file path in the library, such as personal/icons/booth.png, or sf:mic" : "sf:mic, an emoji, or a file path")
                 }
                 HStack {
                     colorPicker(it.wrappedValue.kind == .group ? "Outline" : it.wrappedValue.kind == .fader ? "Fill" : "Color",

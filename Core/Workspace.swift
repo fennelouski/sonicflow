@@ -550,7 +550,7 @@ extension Workspace: SurfaceBackend {
     // MARK: Icons for phones
 
     /// Image icons phones may load: inside the library, of a known type, and small.
-    public static let iconMaxBytes = 512 * 1024
+    public static let iconMaxBytes = Library.iconMaxBytes
 
     /// A `data:` URL for an icon, or nil for text icons (emoji) and icons that can't be drawn or read.
     func iconDataURL(_ name: String) -> String? {

@@ -457,7 +457,7 @@ struct ButtonInspector: View {
                     }
                 }
                 FieldLabel("Icon")
-                PBTextField("sf:mic, an emoji, or a file path", text: Binding(get: { b.wrappedValue.icon ?? "" }, set: { b.wrappedValue.icon = $0.isEmpty ? nil : $0 }), mono: true)
+                IconField(icon: b.icon)
                 HStack {
                     colorPicker("Color", Binding(get: { b.wrappedValue.color }, set: { b.wrappedValue.color = $0 }))
                     colorPicker("Text", Binding(get: { b.wrappedValue.textColor }, set: { b.wrappedValue.textColor = $0 }))

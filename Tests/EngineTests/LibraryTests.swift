@@ -230,6 +230,27 @@ final class LibraryTests: XCTestCase {
         XCTAssertFalse(fresh.isPinned("VOX#lead"))
     }
 
+    func testAddIconKeepsOneFileInsideTheLibraryThatPhonesCanLoad() throws {
+        let lib = try makeLibrary()
+        let png = Data([0x89, 0x50, 0x4E, 0x47, 1, 2, 3])
+        let name = try lib.addIcon(png, name: "Logic Pro.app")
+        XCTAssertTrue(name.hasPrefix("personal/icons/logic-pro-app-"), name)
+        XCTAssertTrue(name.hasSuffix(".png"))
+        XCTAssertEqual(try lib.addIcon(png, name: "Logic Pro.app"), name, "the same picture gives the same file")
+        XCTAssertEqual(try Data(contentsOf: lib.root.appendingPathComponent(name)), png)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: lib.iconsURL.path).count, 1)
+
+        XCTAssertThrowsError(try lib.addIcon(Data(count: Library.iconMaxBytes + 1), name: "big"))
+        XCTAssertThrowsError(try lib.addIcon(png, name: "x", ext: "svg"))
+        XCTAssertEqual(try lib.addIcon(Data([1]), name: "!!!"), "personal/icons/icon-\(SHA256.hex(Data([1])).prefix(8)).png")
+    }
+
+    func testIconPickerSymbolsAreKnownAndUnique() {
+        let all = SFSymbols.groups.flatMap(\.symbols)
+        XCTAssertEqual(Set(all).count, all.count)
+        XCTAssertEqual(all.filter { !SFSymbols.known.contains($0) }, [])
+    }
+
     func testFindDeckByIDThenName() throws {
         let lib = try makeLibrary()
         _ = try lib.save(Deck(id: "pt-mix", name: "Mixing"))
