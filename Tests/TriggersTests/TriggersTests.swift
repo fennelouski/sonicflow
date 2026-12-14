@@ -107,6 +107,15 @@ final class TriggersTests: XCTestCase {
         XCTAssertEqual(plus.parse([0x01, 0x03, 0x05, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00]), .dialPress([false, true, false, false]))
     }
 
+    func testPedalHasThreeKeysAndNoScreens() {
+        let pedal = StreamDeckModel.model(productID: 0x0086)!
+        XCTAssertEqual(pedal.keyCount, 3)
+        XCTAssertFalse(pedal.supportsImages)
+        // Left and right pedals down.
+        XCTAssertEqual(pedal.parse([0x01, 0x00, 0x03, 0x00, 1, 0, 1]), .keys([true, false, true]))
+        XCTAssertNil(pedal.parse([0x01, 0x00, 0x03, 0x00, 1]))
+    }
+
     func testBrightnessReport() {
         let xl = StreamDeckModel.model(productID: 0x008F)!
         XCTAssertEqual(Array(xl.brightnessReport(150)[0..<3]), [0x03, 0x08, 100])

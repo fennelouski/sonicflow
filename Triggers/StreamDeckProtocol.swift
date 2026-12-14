@@ -17,6 +17,8 @@ public struct StreamDeckModel: Hashable, Sendable {
     /// Images are rotated 180 degrees on MK.2 and XL.
     public var rotate180: Bool
     public var dials: Int
+    /// False on the Pedal, which has three keys and no screens: no images, brightness or reset.
+    public var hasDisplay: Bool = true
 
     public var keyCount: Int { rows * columns }
 
@@ -29,11 +31,13 @@ public struct StreamDeckModel: Hashable, Sendable {
         .init(name: "Stream Deck", productID: 0x006D, rows: 3, columns: 5, imageSize: 72, generation: .v2, rotate180: true, dials: 0),
         .init(name: "Stream Deck MK.2", productID: 0x0080, rows: 3, columns: 5, imageSize: 72, generation: .v2, rotate180: true, dials: 0),
         .init(name: "Stream Deck +", productID: 0x0084, rows: 2, columns: 4, imageSize: 120, generation: .v2, rotate180: false, dials: 4),
+        // Left, middle and right pedal. Key states start at byte 4, as on the v2 decks (from python-elgato-streamdeck).
+        .init(name: "Stream Deck Pedal", productID: 0x0086, rows: 1, columns: 3, imageSize: 0, generation: .v2, rotate180: false, dials: 0, hasDisplay: false),
     ]
 
     public static func model(productID: Int) -> StreamDeckModel? { all.first { $0.productID == productID } }
 
-    public var supportsImages: Bool { generation == .v2 }
+    public var supportsImages: Bool { generation == .v2 && hasDisplay }
 
     // MARK: Output
 

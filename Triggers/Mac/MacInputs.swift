@@ -169,8 +169,8 @@ public final class StreamDeckManager: @unchecked Sendable {
         }
         deinit { reportBuffer.deallocate() }
 
-        public func setBrightness(_ percent: Int) { send(feature: model.brightnessReport(percent)) }
-        public func reset() { send(feature: model.resetReport) }
+        public func setBrightness(_ percent: Int) { if model.hasDisplay { send(feature: model.brightnessReport(percent)) } }
+        public func reset() { if model.hasDisplay { send(feature: model.resetReport) } }
 
         /// Sends a JPEG (v2 models), already sized and rotated for the device.
         public func setImage(key: Int, jpeg: Data) {

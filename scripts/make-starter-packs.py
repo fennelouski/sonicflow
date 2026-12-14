@@ -326,6 +326,8 @@ decks = [
                                           "Smart tool", "Selector tool", "Grabber tool", "Trim tool",
                                           "Previous track view", "Next track view", "Track shorter", "Track taller"])),
     ("6-inserts", deck("pt-inserts", "Inserts", [f"Open insert {n}" for n in range(1, 11)], rows=2, columns=5)),
+    # For the Stream Deck Pedal: left, middle and right pedal, hands-free while tracking.
+    ("8-pedal", deck("pt-pedal", "Pedal", ["Play or stop", "Quick punch", "Marker"], rows=1, columns=3)),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
                                                      None, None, None, "Play or stop"])),
@@ -483,6 +485,7 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
         {"version": "1.8.0", "date": "2026-12-14", "notes": ["Loop on and Click off show whether Loop Playback and the click are on, read from Pro Tools' Options menu while it's in front.",
+            "A Pedal deck for the Stream Deck Pedal: play or stop, quick punch and marker.",
             "A Pro Tools tracking surface for phones: transport, record arm, loop, click, marker, new playlist, undo and save, as big keys, and a key that shows the Mixing deck."]},
         {"version": "1.7.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]},
         {"version": "1.7.0", "date": "2026-12-13", "notes": [

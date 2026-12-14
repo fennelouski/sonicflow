@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-pedal",
+  "name": "Pedal",
+  "rows": 1,
+  "columns": 3,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-pedal-0",
+      "position": 0,
+      "label": "Play or stop",
+      "stateRules": [
+        {
+          "key": "command.pt-stop-all.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:playpause",
+      "commandID": "pt-stop-all"
+    },
+    {
+      "id": "pt-pedal-1",
+      "position": 1,
+      "label": "Quick punch",
+      "stateRules": [
+        {
+          "key": "command.pt-punch.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:bolt",
+      "commandID": "pt-punch"
+    },
+    {
+      "id": "pt-pedal-2",
+      "position": 2,
+      "label": "Marker",
+      "stateRules": [
+        {
+          "key": "command.pt-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:flag",
+      "commandID": "pt-marker"
+    }
+  ]
+}
