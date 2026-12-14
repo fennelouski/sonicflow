@@ -14,7 +14,7 @@ as facts in the comparison.
 
 ## Round 16 — Monday 14 December 2026
 
-Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15 UTC after the deck window.
+Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15 UTC after the deck window and at about 20:30 UTC after the work below "After the entry".
 
 ### Done
 - **Try:** a failure that Try caught, with its other steps working, no
@@ -90,6 +90,54 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15
   - Canvas version 1797278606-7b46.
 - **Research:** `docs/research/round16-modules-buffer-plugins.md`.
 
+### After the entry (from 20:08 UTC)
+- **Pinned presets** (`ac4001a`): a pin button on each saved preset's card.
+  - Pinned presets rank 5 higher in search and the palette, and show under
+    Pinned presets in the menu bar.
+  - Pins are kept in `personal/pinned-presets.json`, so presets on pack
+    and team commands can be pinned. A pin whose preset is gone stays on
+    disk but isn't listed.
+- **Icon picker** (`e52ee8c`) for deck keys and surface buttons:
+  - symbols by group, or searched by name;
+  - emoji;
+  - a picture pasted, taken from an app's icon, or chosen from a file. It
+    is drawn 144 px square and kept in `personal/icons`, named by content,
+    up to the 512 KB phones are sent (`Library.addIcon`).
+- **All commands decks** (`c2a6bff`) for the Pro Tools, Logic and Live
+  starters (1.11.0, 1.6.0, 1.6.0). This settles item 10's question:
+  - one All commands tab;
+  - a key per kind of command opens 5 x 3 pages of every command of that
+    kind, with More to the next page and Back to All commands;
+  - pages are sub-decks, so they aren't phone tabs. The app's default deck
+    is unchanged.
+  - The Decks screen lists sub-decks at any depth (`Deck.outline`). Before,
+    a sub-deck of a sub-deck wasn't listed.
+  - The e2e walks All commands, Editing, More and Back. It now reads
+    bounding boxes through locators, which fixes a fader step that failed
+    about two runs in three.
+- **Editor tabs** (`2244b12`):
+  - open commands stay as tabs, up to 8, and come back next launch;
+  - unsaved changes are kept per tab and marked with a dot. Before,
+    switching commands lost them.
+  - Closing a tab with changes asks first. Shift-Command-] and [ switch tabs.
+- **Editor tour** (`1b94d3d`): six stops over Add step, the inspector, the
+  step list, the Test menu and Save.
+  - It waits while you add a Notify step and do a dry run.
+  - Help > Editor Tour opens it, and the editor offers it once on a new
+    macro.
+- **Design canvas**, three new boards:
+  - Editor tabs and tour;
+  - Key icon picker;
+  - Mobile all commands.
+  - Canvas version 1797279903-2f8f.
+- **Checks after this work:**
+  - `swift build` has no warnings;
+  - `swift test` runs 315 tests with 0 failures;
+  - lint finds no problems in 382 pack files;
+  - `e2e.js` passes five runs in a row, and `e2e-osc.js` passes;
+  - site tests and layout pass;
+  - all 29 app and Mac action files parse.
+
 ### Checks (run at about 20:04 UTC)
 - `swift build`: no warnings.
 - `swift test`: 305 tests, 0 failures (after the deck window).
@@ -118,16 +166,18 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15
    control names are checked; the research left them unverified.
 4. **Window configurations fallback through Window > Configurations (S):**
    wait until the item titles are checked.
-5. **Editor tabs (M):** SoundFlow 6.1 has them.
-6. **Interactive editor tutorial (M):** highlight Add step, the inspector
-   and Dry run.
-7. **Pinned presets (S):** commands already have favourites at the top of
-   the library, palette and menu bar; presets don't.
-8. **For each selected clip (L):** SoundFlow scripts'
+5. **For each selected clip (L):** SoundFlow scripts'
    `clipDoForEachSelectedClip`. The mechanism isn't known yet.
-9. **Icon from the clipboard or an app, and the icon picker (S/M).**
-10. **Home decks with sub-decks (M).**
-11. **Carried (L):**
+6. **This round's app UI on a real Mac (S):** pin buttons, the icon picker
+   (paste, app icon, file), editor tabs with drafts, and the tour's card
+   placement on a small window.
+7. **Own icons for All commands keys (S):** 101 of the new keys use their
+   kind's icon because the command has none. Give each command an icon.
+8. **The tour for scripts (S):** it only covers macros now. Scripts need
+   stops for the code editor, the API reference and Run.
+9. Done this round (pinned presets, the icon picker, home decks with
+   sub-decks, editor tabs, the editor tour): see "After the entry".
+10. **Carried (L):**
     - data-driven decks;
     - surface variables and presets;
     - `sf.surfaces`;
@@ -182,6 +232,12 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15
   - the 32-key Module's image size, 96 px from Elgato's docs.
 - **Save sheets:** whether `@dialog` finds a Save sheet's field in each
   DAW.
+- **App UI added after the entry:** it parses but hasn't been built or run:
+  - pin buttons;
+  - the icon picker, including drawing a picture to PNG;
+  - editor tabs and drafts;
+  - the tour's anchors and card placement.
+- **All commands decks:** the pages haven't been tried on a Stream Deck.
 - Every earlier item still listed as unverified.
 
 ## Round 15 — Monday 14 December 2026
