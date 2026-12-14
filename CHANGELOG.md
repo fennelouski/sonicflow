@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Setup's first-command card can give the new command a keyboard shortcut, only while its app is in front if you like, and warns about a key already in use.
 - Setup pairs a phone in place, then offers to show your DAW's main deck on the Stream Deck or phone you connected. The Help screen has a Get started checklist that ticks itself as you go.
 - Fixed: the app never learned which phones were connected, so Troubleshooting said none were.
 - SonicFlow is free for everyone, forever, with no paid tiers: the website and README say so plainly.

@@ -398,6 +398,8 @@ struct MakeFirstCommandCard: View {
     @State private var made: Command?
     /// What happened when the command went on a deck: which deck, and where it's showing.
     @State private var shown: String?
+    @State private var addingShortcut = false
+    @State private var shortcutNote: String?
 
     var body: some View {
         let apps = FirstCommand.apps(daws: model.prefs.daws.compactMap(AppNames.bundleID(forName:)))
@@ -431,7 +433,17 @@ struct MakeFirstCommandCard: View {
             if let made {
                 HStack(spacing: 8) {
                     Tag("Saved", .ok)
-                    Muted("\u{201C}\(made.name)\u{201D} is in your library. Its Test menu can give it a shortcut; the editor adds more steps.", size: 13)
+                    Muted("\u{201C}\(made.name)\u{201D} is in your library. The editor adds more steps.", size: 13)
+                }
+                HStack(spacing: 10) {
+                    Button("Give it a shortcut") { addingShortcut = true }.buttonStyle(.pb)
+                    Muted(shortcutNote ?? "Press keys to run it\(made.app.map { " while \(AppNames.display($0)) is in front" } ?? ""), from any keyboard.", size: 13)
+                }
+                .sheet(isPresented: $addingShortcut) {
+                    AddShortcutSheet(command: made) { note in
+                        if let note { shortcutNote = note }
+                        addingShortcut = false
+                    }
                 }
                 HStack(spacing: 10) {
                     Button(shown == nil ? "Put it on a deck" : "Show the deck again") { putOnDeck(made) }.buttonStyle(.pb)
