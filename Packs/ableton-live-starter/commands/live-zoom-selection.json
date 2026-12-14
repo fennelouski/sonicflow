@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "live-zoom-selection",
+  "name": "Zoom to selection",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "z"
+    }
+  ],
+  "onError": "stop",
+  "description": "Letter keys don't reach Live's commands while the Computer MIDI Keyboard is on. From Ableton's Live 12 manual, Live Keyboard Shortcuts."
+}

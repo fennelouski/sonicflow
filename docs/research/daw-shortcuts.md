@@ -38,7 +38,8 @@ Source: Live 12 Reference Manual, https://www.ableton.com/en/live-manual/12/live
 Used in `Packs/ableton-live-starter`: Insert Audio Track cmd+t, Insert MIDI Track cmd+shift+t, Insert Return Track cmd+opt+t, Duplicate cmd+d, Group Tracks cmd+g, Consolidate cmd+j, Split cmd+e, Arrangement Record f9, Session/Arrangement tab, Metronome o, Loop Selection cmd+l, Freeze cmd+opt+shift+f, Bounce to New Track cmd+b, Create Fade In/Out cmd+opt+f, Quantize cmd+u, Insert Silence cmd+i, Mixer cmd+opt+m, Create > Add Locator, Export Audio/Video cmd+shift+r, File > Collect All and Save, Save cmd+s, Undo cmd+z.
 
 Notes:
-- Bounce Track in Place replaces Freeze and Flatten in Live 12, so there is no Flatten command.
+- Live 12's manual still lists Freeze/Unfreeze Tracks (cmd+opt+shift+f) beside Bounce Track in Place, so `live-freeze` stays. Flatten has no default shortcut, so there is no Flatten command.
+- Starter 1.2 adds about 55 more shortcuts; the table and sources are in `live-key-commands.md`.
 - cmd+i means Insert Scene in Session View, Insert Silence in Arrangement View and Insert Warp Markers in the Sample Editor.
 - The bundle ID `com.ableton.live` still needs checking against an installed Live 12.
 

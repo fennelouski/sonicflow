@@ -556,7 +556,7 @@ live = [
     ak("live-consolidate", "Consolidate", "cmd+j", ["editing"]),
     ak("live-split", "Split clip", "cmd+e", ["editing"]),
     ak("live-record", "Arrangement record", "f9", ["tracking", "transport"]),
-    ak("live-toggle-view", "Session or Arrangement", "tab", ["editing"]),
+    ak("live-toggle-view", "Session or Arrangement", "tab", ["editing"], "Works while Navigate > Use Tab to Move Focus is off; when it's on, Tab moves focus instead."),
     ak("live-metronome", "Metronome on or off", "o", ["tracking"]),
     ak("live-loop-selection", "Loop selection", "cmd+l", ["editing"]),
     ak("live-freeze", "Freeze track", "cmd+opt+shift+f", ["mixing"]),
@@ -564,19 +564,120 @@ live = [
     ak("live-fades", "Create fades", "cmd+opt+f", ["editing"]),
     ak("live-quantize", "Quantize", "cmd+u", ["editing"]),
     ak("live-insert-silence", "Insert silence", "cmd+i", ["editing"], "In Arrangement View. In Session View the same key inserts a scene."),
-    ak("live-mixer", "Show mixer", "cmd+opt+m", ["mixing"]),
+    ak("live-mixer", "Mixer on or off", "cmd+opt+m", ["mixing"], "Shows or hides the mixer."),
     cmd("live-locator", "Add locator", [menu("Create", "Add Locator")], app=LIVE, tags=["editing"]),
     ak("live-export", "Export audio", "cmd+shift+r", ["delivery"], "Opens the Export Audio/Video dialog."),
     cmd("live-collect", "Collect all and save", [menu("File", "Collect All and Save")], app=LIVE, tags=["delivery"]),
     ak("live-save", "Save Live Set", "cmd+s", ["delivery"]),
     ak("live-undo", "Undo", "cmd+z", ["editing"]),
 ]
+
+# Live starter 1.2: more of the Live 12 manual's Mac shortcuts (chapter 42, Live Keyboard Shortcuts). Keys the
+# manual gives to two different actions are left out, or say in their description which view they're for.
+LIVE_SRC = "From Ableton's Live 12 manual, Live Keyboard Shortcuts."
+def lak(id, name, k, tags, desc=None): return ak(id, name, k, tags, (desc + " " if desc else "") + LIVE_SRC)
+live += [
+    lak("live-play", "Play or stop", "space", ["transport"], "Plays from the start marker, or stops."),
+    lak("live-continue", "Continue", "shift+space", ["transport"], "Plays on from where it stopped."),
+    lak("live-stop-at-end", "Stop at end of selection", "opt+space", ["transport"], "In Arrangement View."),
+    lak("live-back-to-arrangement", "Back to arrangement", "f10", ["transport"], "Stops Session clips so the Arrangement plays again."),
+    lak("live-arm-arrangement", "Arm arrangement record", "shift+f9", ["tracking", "transport"]),
+    lak("live-session-record", "Session record", "cmd+shift+f9", ["tracking", "transport"], "Records into Session View clip slots."),
+    lak("live-redo", "Redo", "cmd+shift+z", ["editing"]),
+    lak("live-full-screen", "Full screen", "ctrl+cmd+f", ["editing"]),
+    lak("live-second-window", "Second window", "cmd+shift+w", ["editing"]),
+    lak("live-device-or-clip", "Device or clip", "f12", ["editing"], "Switches the bottom of the window between Device View and Clip View."),
+    lak("live-hot-swap", "Hot-swap device", "q", ["editing"], "Needs a device selected."),
+    lak("live-info-view", "Info view", "shift+/", ["editing"], "Shows or hides the Info View. Shift and ? on a U.S. keyboard."),
+    lak("live-browser", "Browser", "cmd+opt+b", ["editing"], "Shows or hides the browser."),
+    lak("live-sends", "Sends", "cmd+opt+s", ["mixing"], "Shows or hides the sends."),
+    lak("live-clip-view", "Clip view", "cmd+opt+3", ["editing"], "Shows or hides Clip View."),
+    lak("live-device-view", "Device view", "cmd+opt+4", ["editing"], "Shows or hides Device View."),
+    lak("live-settings", "Settings", "cmd+,", ["editing"], "Opens Live's Settings."),
+    lak("live-save-as", "Save Live Set as", "cmd+shift+s", ["delivery"], "Opens the Save dialog."),
+    lak("live-plugin-windows", "Plug-in windows", "cmd+opt+p", ["mixing"], "Shows or hides open plug-in windows."),
+    lak("live-automation-mode", "Automation mode", "a", ["mixing"], "In Arrangement View: shows or hides automation."),
+    lak("live-start-marker", "Set start marker", "cmd+f9", ["editing"]),
+    lak("live-loop-start", "Set loop start", "cmd+f10", ["editing"]),
+    lak("live-loop-end", "Set loop end", "cmd+f11", ["editing"]),
+    lak("live-end-marker", "Set end marker", "cmd+f12", ["editing"]),
+    lak("live-select-loop", "Select loop contents", "cmd+shift+l", ["editing"]),
+    lak("live-follow", "Follow playback", "opt+shift+f", ["editing", "transport"], "Scrolls the display to follow playback, or stops following."),
+    lak("live-quantize-settings", "Quantize settings", "cmd+shift+u", ["editing"], "Opens the Quantize Settings dialog."),
+    lak("live-zoom-selection", "Zoom to selection", "z", ["editing"], "Letter keys don't reach Live's commands while the Computer MIDI Keyboard is on."),
+    lak("live-zoom-back", "Zoom back", "x", ["editing"]),
+    lak("live-fit-width", "Fit to width", "w", ["editing"]),
+    lak("live-fit-height", "Fit to height", "h", ["editing"]),
+    lak("live-draw-mode", "Draw mode", "b", ["editing"]),
+    lak("live-narrow-grid", "Narrow grid", "cmd+1", ["editing"]),
+    lak("live-widen-grid", "Widen grid", "cmd+2", ["editing"]),
+    lak("live-triplet-grid", "Triplet grid", "cmd+3", ["editing"]),
+    lak("live-snap", "Snap to grid", "cmd+4", ["editing"]),
+    lak("live-launch-sixteenth", "Launch 1/16", "cmd+6", ["tracking"], "Sets global launch quantization to sixteenth notes."),
+    lak("live-launch-bar", "Launch 1 bar", "cmd+9", ["tracking"], "Sets global launch quantization to one bar."),
+    lak("live-launch-off", "Launch quantize off", "cmd+0", ["tracking"], "Turns global launch quantization off."),
+    lak("live-insert-scene", "Insert scene", "cmd+i", ["editing"], "In Session View. In Arrangement View the same key inserts silence."),
+    lak("live-insert-midi-clip", "Insert MIDI clip", "cmd+shift+m", ["editing"], "In Session View, in an empty slot of a MIDI track."),
+    lak("live-stop-track-clips", "Stop track clips", "cmd+return", ["transport"], "In Session View: stops the clips in the selected slot's track."),
+    lak("live-crop-clips", "Crop clips", "cmd+shift+j", ["editing"], "In Arrangement View."),
+    lak("live-delete-fades", "Delete fades", "cmd+opt+delete", ["editing"], "Deletes fades and crossfades in the selected clips."),
+    lak("live-cut-time", "Cut time", "cmd+shift+x", ["editing"], "In Arrangement View: removes the selected time."),
+    lak("live-duplicate-time", "Duplicate time", "cmd+shift+d", ["editing"], "In Arrangement View."),
+    lak("live-reverse", "Reverse clip", "r", ["editing"], "In Arrangement View: reverses the selected audio."),
+    lak("live-take-lanes", "Take lanes", "cmd+opt+u", ["tracking", "editing"], "Shows take lanes in Arrangement View."),
+    lak("live-ungroup", "Ungroup tracks", "cmd+shift+g", ["mixing"]),
+    lak("live-returns", "Return tracks", "cmd+opt+r", ["mixing"], "Shows or hides the return tracks."),
+    lak("live-arm", "Arm track", "c", ["tracking"], "Arms the selected tracks."),
+    lak("live-solo", "Solo track", "s", ["mixing"], "Solos the selected tracks."),
+    lak("live-fold", "Fold tracks", "u", ["editing"], "Folds or unfolds the selected tracks."),
+    lak("live-midi-map", "MIDI map", "cmd+m", ["tracking"], "MIDI Map Mode on or off."),
+]
+# Track activators: F1 to F8 turn tracks 1 to 8 on or off.
+live.append(cmd("live-track-on-off", "Track on or off", [], app=LIVE, tags=["mixing"],
+    desc="Turns track 1 to 8 on or off, with the F1 to F8 keys Live gives. " + LIVE_SRC,
+    inputs=[{"key": "track", "type": "number", "prompt": "Track number (1 to 8)", "default": 1}],
+    presets=[{"id": str(n), "name": f"Track {n}", "inputs": {"track": n}} for n in range(1, 9)],
+    script="""
+const n = Number(input.track);
+if (!(Number.isInteger(n) && n >= 1 && n <= 8)) throw new Error("Choose a track from 1 to 8.");
+await app("com.ableton.live").press("f" + n);
+"""))
+
+ICONS.update({"Mixer on or off": "slider.vertical.3", "Continue": "play", "Back to arrangement": "arrow.uturn.backward.circle",
+    "Arrangement record": "record.circle", "Metronome on or off": "metronome", "Duplicate time": "plus.square.on.square",
+    "Delete fades": "line.diagonal", "Crop clips": "crop", "Draw mode": "pencil", "Insert scene": "rectangle.badge.plus",
+    "Insert MIDI clip": "pianokeys", "Stop track clips": "stop.fill", "Session record": "record.circle", "Arm track": "record.circle",
+    "Solo track": "s.circle", "Launch 1/16": "metronome", "Launch 1 bar": "metronome", "Launch quantize off": "xmark.circle",
+    "MIDI map": "pianokeys.inverse", "Browser": "sidebar.left", "Sends": "arrow.triangle.branch", "Return tracks": "arrow.uturn.left",
+    "Plug-in windows": "macwindow.on.rectangle", "Clip view": "rectangle.bottomhalf.filled", "Device view": "slider.horizontal.3",
+    "Device or clip": "rectangle.2.swap", "Info view": "info.circle", "Full screen": "arrow.up.left.and.arrow.down.right",
+    "Group tracks": "rectangle.3.group", "Ungroup tracks": "rectangle.split.3x1", "Freeze track": "snowflake",
+    "Bounce to new track": "square.and.arrow.down.on.square", "Export audio": "square.and.arrow.up", "Insert return track": "arrow.uturn.left",
+    "Add locator": "flag", "Create fades": "line.diagonal", "Cut time": "scissors", "Follow playback": "arrow.right.to.line",
+    "Zoom to selection": "plus.magnifyingglass", "Zoom back": "minus.magnifyingglass", "Redo": "arrow.uturn.forward"})
+
 live_decks = [
     ("1-arrange", deck("live-arrange", "Arrange", ["Insert audio track", "Insert MIDI track", "Arrangement record", "Metronome on or off",
                                                    "Split clip", "Consolidate", "Duplicate", "Loop selection",
                                                    "Add locator", "Session or Arrangement", "Save Live Set", "Undo"],
                        commands=live, app=LIVE)),
+    ("2-arrangement", deck("live-arrangement", "Arrangement", ["Play or stop", "Continue", "Arrangement record", "Back to arrangement", "Metronome on or off",
+                                                               "Split clip", "Consolidate", "Duplicate time", "Cut time", "Crop clips",
+                                                               "Loop selection", "Add locator", "Create fades", "Draw mode", "Undo"],
+                           columns=5, commands=live, app=LIVE)),
+    ("3-session", deck("live-session", "Session", ["Insert scene", "Insert MIDI clip", "Stop track clips", "Session record", "Session or Arrangement",
+                                                   "Insert audio track", "Insert MIDI track", "Insert return track", "Arm track", "Solo track",
+                                                   "Launch 1/16", "Launch 1 bar", "Launch quantize off", "MIDI map", "Save Live Set"],
+                       columns=5, commands=live, app=LIVE)),
+    ("4-mix", deck("live-mix", "Mix and views", ["Mixer on or off", "Browser", "Sends", "Return tracks", "Plug-in windows",
+                                                 "Clip view", "Device view", "Device or clip", "Info view", "Full screen",
+                                                 "Group tracks", "Ungroup tracks", "Freeze track", "Bounce to new track", "Export audio"],
+                   columns=5, commands=live, app=LIVE)),
 ]
+_live_names = {c["name"] for c in live}
+for _, d in live_decks:
+    missing = [b["label"] for b in d["buttons"] if b.get("commandID") is None]
+    assert not missing, f"Live deck {d['name']} has keys with no command: {missing}"
 
 def surface(id, name, title, labels, commands, device="phone", columns=2, width=176, height=96, opens=()):
     """A phone layout: a title, then big buttons in a grid, each lighting like its deck key."""
@@ -664,8 +765,12 @@ write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name
             "Three 5 x 3 decks, the size of a Stream Deck MK.2: Transport and markers, Comping and alternatives, and Mixing.",
             "Keys that differ between Apple's Logic Pro 11.2 and 13.0 tables are left out for now: Browser, Smart Controls, track zoom, region loop and Show Flex."]},
         {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Logic Pro shows when it comes forward."]}]}, logic, logic_decks, logic_fixes)
-write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.1.1",
-      "author": "SonicFlow", "description": "Arrangement, editing and export commands for Ableton Live 12, using its default shortcuts.",
-      "permissions": [], "tags": ["arrangement", "editing", "export"],
-      "changes": [{"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Arrange deck is what Live shows when it comes forward."]}]}, live, live_decks)
+write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.2.0",
+      "author": "SonicFlow", "description": "Arrangement, Session, editing, mixing and export commands for Ableton Live 12, using its default shortcuts.",
+      "permissions": [], "tags": ["arrangement", "session", "editing", "export"],
+      "changes": [{"version": "1.2.0", "date": "2026-12-14", "notes": [
+            "About 55 more commands from the Live 12 manual's keyboard shortcuts: transport, locators and loop, views (browser, sends, returns, clip and device views), zoom and grid, launch quantization, Session View clips and scenes, Arrangement time edits, arm and solo, and Track on or off with presets for tracks 1 to 8.",
+            "Three 5 x 3 decks, the size of a Stream Deck MK.2: Arrangement, Session, and Mix and views.",
+            "Show mixer is now Mixer on or off, since the key shows or hides it. Session or Arrangement says it needs Use Tab to Move Focus off."]},
+        {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Arrange deck is what Live shows when it comes forward."]}]}, live, live_decks)
 print("ok")

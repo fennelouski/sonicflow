@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "live-launch-sixteenth",
+  "name": "Launch 1/16",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+6"
+    }
+  ],
+  "onError": "stop",
+  "description": "Sets global launch quantization to sixteenth notes. From Ableton's Live 12 manual, Live Keyboard Shortcuts."
+}

@@ -118,7 +118,7 @@ const openSource = Boolean(config.projectURL && config.license);
 const download = {
   released: { href: config.downloadURL, label: 'Download for Mac', nav: 'Download' },
   source: { href: 'docs/building.html', label: 'Build it for your Mac', nav: 'Get it' },
-  prerelease: { href: 'changelog.html', label: 'Read the changelog', nav: 'Changelog' },
+  prerelease: { href: 'changelog.html', label: "See what's built", nav: 'Changelog' },
 }[stage];
 
 function header(rootPrefix, current) {
@@ -373,7 +373,7 @@ export function build() {
       : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),
     META: meta('index.html', `${appName}: studio automation you own`, `Macros and button decks, on Stream Deck and phones, for your DAW and every other Mac app. ${openSource ? 'Free and open source.' : 'Free.'}`),
-    DOWNLOAD_DETAILS: esc([`Version ${version}`, 'macOS 14 or later', config.notarized ? 'Signed and notarized by Apple' : ''].filter(Boolean).join(' · ')),
+    DOWNLOAD_DETAILS: esc([stage === 'prerelease' ? 'Not released yet' : `Version ${version}`, stage === 'prerelease' ? 'will need macOS 14 or later' : 'macOS 14 or later', config.notarized ? 'Signed and notarized by Apple' : ''].filter(Boolean).join(' · ')),
   });
   fs.writeFileSync(path.join(out, 'index.html'), index);
   for (const f of ['styles.css', 'icon.svg', 'social.png', 'phone-deck.png', 'phone-surface.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));

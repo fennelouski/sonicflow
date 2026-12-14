@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "live-fit-width",
+  "name": "Fit to width",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "w"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Ableton's Live 12 manual, Live Keyboard Shortcuts."
+}

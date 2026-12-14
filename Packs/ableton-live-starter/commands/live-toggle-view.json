@@ -13,5 +13,6 @@
       "key": "tab"
     }
   ],
-  "onError": "stop"
+  "onError": "stop",
+  "description": "Works while Navigate > Use Tab to Move Focus is off; when it's on, Tab moves focus instead."
 }

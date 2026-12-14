@@ -3,16 +3,26 @@
   "id": "ableton-live-starter",
   "name": "Ableton Live starter",
   "app": "com.ableton.live",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "author": "SonicFlow",
-  "description": "Arrangement, editing and export commands for Ableton Live 12, using its default shortcuts.",
+  "description": "Arrangement, Session, editing, mixing and export commands for Ableton Live 12, using its default shortcuts.",
   "permissions": [],
   "tags": [
     "arrangement",
+    "session",
     "editing",
     "export"
   ],
   "changes": [
+    {
+      "version": "1.2.0",
+      "date": "2026-12-14",
+      "notes": [
+        "About 55 more commands from the Live 12 manual's keyboard shortcuts: transport, locators and loop, views (browser, sends, returns, clip and device views), zoom and grid, launch quantization, Session View clips and scenes, Arrangement time edits, arm and solo, and Track on or off with presets for tracks 1 to 8.",
+        "Three 5 x 3 decks, the size of a Stream Deck MK.2: Arrangement, Session, and Mix and views.",
+        "Show mixer is now Mixer on or off, since the key shows or hides it. Session or Arrangement says it needs Use Tab to Move Focus off."
+      ]
+    },
     {
       "version": "1.1.1",
       "date": "2026-12-14",

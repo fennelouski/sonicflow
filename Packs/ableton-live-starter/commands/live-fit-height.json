@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "live-fit-height",
+  "name": "Fit to height",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "h"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Ableton's Live 12 manual, Live Keyboard Shortcuts."
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "live-device-view",
+  "name": "Device view",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+opt+4"
+    }
+  ],
+  "onError": "stop",
+  "description": "Shows or hides Device View. From Ableton's Live 12 manual, Live Keyboard Shortcuts."
+}

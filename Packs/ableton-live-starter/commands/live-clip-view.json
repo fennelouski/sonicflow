@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "live-clip-view",
+  "name": "Clip view",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+opt+3"
+    }
+  ],
+  "onError": "stop",
+  "description": "Shows or hides Clip View. From Ableton's Live 12 manual, Live Keyboard Shortcuts."
+}

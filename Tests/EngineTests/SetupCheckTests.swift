@@ -31,6 +31,7 @@ final class SetupCheckTests: XCTestCase {
         XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: nil, displays: 1), [], "one display: Spaces don't matter")
         XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: true, displays: 2), [])
         XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: nil, displays: 2).count, 1, "no value means separate Spaces, the default")
+        XCTAssertEqual(SetupCheck.settingNotes(app: "com.ableton.live", spansDisplays: true, displays: 1).count, 2, "Live: Tab and the Computer MIDI Keyboard")
         XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: false, displays: 3).count, 1)
         let pt = SetupCheck.settingNotes(app: "com.avid.ProTools", spansDisplays: true, displays: 1)
         XCTAssertEqual(pt.count, 1)

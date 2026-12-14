@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "live-mixer",
-  "name": "Show mixer",
+  "name": "Mixer on or off",
   "app": "com.ableton.live",
   "version": 1,
   "tags": [
@@ -13,5 +13,6 @@
       "key": "cmd+opt+m"
     }
   ],
-  "onError": "stop"
+  "onError": "stop",
+  "description": "Shows or hides the mixer."
 }

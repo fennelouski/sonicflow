@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "live-duplicate-time",
+  "name": "Duplicate time",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+shift+d"
+    }
+  ],
+  "onError": "stop",
+  "description": "In Arrangement View. From Ableton's Live 12 manual, Live Keyboard Shortcuts."
+}

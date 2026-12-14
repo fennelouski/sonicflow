@@ -21,6 +21,10 @@ public enum SetupCheck {
         if app == "com.avid.ProTools" {
             notes.append("Turn on Function and Details tool tips in Pro Tools (Settings > Display). Some controls may only have a readable name while they're on. This can't be checked from outside Pro Tools.")
         }
+        if app == "com.ableton.live" {
+            notes.append("Session or Arrangement uses Tab, which switches views only while Navigate > Use Tab to Move Focus is off.")
+            notes.append("Keep the Computer MIDI Keyboard off (M) when using the letter-key commands, such as Arm track (C) and Solo track (S): while it's on, Z, X, C and V change its octave and velocity.")
+        }
         return notes
     }
 

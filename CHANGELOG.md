@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Ableton Live starter 1.2.0: about 55 more commands from the Live 12 manual's keyboard shortcuts (transport, locators and loop, views, zoom and grid, launch quantization, Session clips and scenes, Arrangement time edits, arm and solo, and Track on or off with presets for tracks 1 to 8), and three 5 × 3 decks: Arrangement, Session, and Mix and views. Show mixer is now Mixer on or off. Sources are in docs/research/live-key-commands.md.
+- Check my DAW has two notes for Live: Tab switches views only while Use Tab to Move Focus is off, and letter-key commands need the Computer MIDI Keyboard off.
+- Website: the dry-run, key-light and Logic and Live answers say plainly what hasn't been tried on a Mac yet; the comparison adds Macs per account, SoundFlow's exact macOS versions and that its Logic and Live sets need Pro; before release the page says "Not released yet" in place of a version number.
 - Surface faders can read as percent, 0 to 127, decibels or pan (**Value reads as** in the designer, `valueFormat` in surface files). Screen readers hear the same reading.
 - Surface labels and buttons can show state: `{{key}}` in their text shows the key's value as it changes, on the Mac and on phones, with `{{key ?? fallback}}` for when it isn't set. Labels take state rules, like buttons.
 - Show deck (and `showDeck()` in scripts) can name a designed surface: phones switch to it, and Stream Decks keep their deck. `sonicflow-cli serve` now runs Show deck steps for paired phones too.

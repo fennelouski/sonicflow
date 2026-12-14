@@ -5,6 +5,9 @@ import Foundation
 /// only on a Mac. A name missing here may still exist; check it in Apple's SF Symbols app and add it.
 public enum SFSymbols {
     public static let known: Set<String> = [
+    // Ableton Live starter 1.2.
+    "arrow.uturn.backward.circle", "sidebar.left", "arrow.uturn.left", "rectangle.bottomhalf.filled", "info.circle", "snowflake",
+    "rectangle.badge.plus", "xmark.circle", "pianokeys.inverse",
     "1.square", "10.square", "2.square", "3.square", "4.square", "5.square", "6.square", "7.square", "8.square", "9.square",
     "arrow.down.doc", "arrow.down.right.and.arrow.up.left", "arrow.left.and.right", "arrow.triangle.branch", "arrow.turn.down.right",
     "arrow.up.left.and.arrow.down.right", "arrow.uturn.backward", "arrow.uturn.forward", "backward.end.fill", "bandage", "bell", "bolt",

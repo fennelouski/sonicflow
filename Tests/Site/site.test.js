@@ -39,10 +39,10 @@ try {
   let site = build({ projectURL: '', downloadURL: '', license: '' });
   checkLinks(site);
   const index = site.pages['index.html'];
-  assert(index.includes('Version 0.1.0'), 'version comes from the source');
+  assert(index.includes('Not released yet · will need macOS 14 or later') && !index.includes('Version 0.1.0'), 'no version number before release');
   assert(!index.includes('View on GitHub'), 'no GitHub button without a repository');
   // Pre-release: the page says so, points at progress, and makes no open-source or download claim.
-  assert(index.includes('Read the changelog') && index.includes('href="changelog.html"'), 'progress link before release');
+  assert(index.includes('See what&#39;s built') || index.includes("See what's built") && index.includes('href="changelog.html"'), 'progress link before release');
   assert(index.includes('Free for macOS · pre-release') && !index.includes('Download for Mac'), 'pre-release wording');
   assert(!index.includes('open source under'), 'no open-source claim without a repository');
   assert(site.pages['packs.html'].includes('<title>Packs ·'), 'packs page title');

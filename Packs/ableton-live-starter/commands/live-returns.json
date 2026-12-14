@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "live-returns",
+  "name": "Return tracks",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+opt+r"
+    }
+  ],
+  "onError": "stop",
+  "description": "Shows or hides the return tracks. From Ableton's Live 12 manual, Live Keyboard Shortcuts."
+}
