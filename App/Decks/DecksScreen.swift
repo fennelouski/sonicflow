@@ -629,6 +629,7 @@ struct StateRulesEditor: View {
                         Text("is").font(p.ui(12)).foregroundStyle(p.muted)
                         TextField("true", text: Binding(get: { rules[i].equals.description }, set: { rules[i].equals = JSONValue.parseLoose($0) }))
                             .textFieldStyle(.roundedBorder).font(p.mono(12)).frame(width: 60)
+                        if let state = model?.engine.state, rules[i].matches(state) { Tag("Now true", .ok) }
                     }
                     HStack {
                         Text("use").font(p.ui(12)).foregroundStyle(p.muted)
