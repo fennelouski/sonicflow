@@ -222,6 +222,36 @@ for (const digit of n) await pt.press("num" + digit);
 await pt.press("num.");
 """))
 
+# Session housekeeping: Avid's Pro Tools Shortcuts guide 2025.10 (Mac column), Track, Window, Clip List and Edit
+# sections. Window > Hide All Floating Windows is a menu path, so a different title stops the step rather than
+# pressing keys. Clearing unused clips is left out: its dialog's buttons aren't checked yet.
+AVID_SRC = "From Avid's Pro Tools Shortcuts guide 2025.10."
+pro_tools += [
+    cmd("pt-hide-floating", "Hide floating windows", [menu("Window", "Hide All Floating Windows")], tags=["mixing", "editing"],
+        desc="Hides plug-in and other floating windows. Window > Hide All Floating Windows, Cmd-Option-Control-W."),
+    cmd("pt-move-to-folder", "Move to new folder", [key("cmd+alt+shift+n")], tags=["mixing", "editing"],
+        desc="Moves the selected tracks into a new folder track, through Track > Move to New Folder. " + AVID_SRC),
+    cmd("pt-scroll-to-track", "Scroll to track", [key("cmd+alt+f")], tags=["mixing", "editing"],
+        desc="Opens Scroll to Track, where you type a track's number or name. " + AVID_SRC),
+    cmd("pt-commit", "Commit track", [key("alt+shift+c")], tags=["mixing"],
+        desc="Commits the selected tracks, opening Pro Tools' Commit dialog first. " + AVID_SRC),
+    cmd("pt-batch-rename-clips", "Rename clips", [key("ctrl+shift+r")], tags=["editing"],
+        desc="Opens Batch Clip Rename for the selected clips, where Numbering adds 1, 2, 3 to their names. " + AVID_SRC),
+]
+pro_tools.append(cmd("pt-window-config", "Window layout", [], tags=["mixing", "editing"],
+    desc="Recalls a window configuration by number, as typing period, the number and asterisk on the numeric keypad does. "
+         "Save one first in Window > Configurations. " + AVID_SRC,
+    inputs=[{"key": "layout", "type": "number", "prompt": "Window configuration number", "default": 1}],
+    presets=[{"id": str(n), "name": f"Layout {n}", "inputs": {"layout": n}} for n in range(1, 6)],
+    script="""
+const n = String(input.layout).trim();
+if (!/^[0-9]{1,2}$/.test(n) || Number(n) < 1) throw new Error("A window configuration is a number from 1 to 99.");
+const pt = app("com.avid.ProTools");
+await pt.press("num.");
+for (const digit of n) await pt.press("num" + digit);
+await pt.press("num*");
+"""))
+
 # Edit modes, tools, track height and track view: Avid's Pro Tools Shortcuts guide 2025.10 (Mac column),
 # pages 24, 25, 28 and 37. The guide's computer-keyboard alternatives are used instead of F1-F10, so they
 # work whatever the Mac's function-key setting is. See docs/research/daw-shortcuts.md.
@@ -254,6 +284,9 @@ pt_fixes = [{"app": PT, "versions": "<2024.10", "from": f"{w}plugin", "to": f"{w
 # SF Symbols for starter deck keys, by label. Names from SF Symbols 1 to 3, so they draw on macOS 14.
 # Lint checks deck icons in packs against Engine/SFSymbols.swift, which lists every name used here.
 ICONS = {
+    "Hide floating windows": "macwindow.on.rectangle", "Move to new folder": "folder", "Scroll to track": "arrow.down",
+    "Commit track": "square.stack", "Rename clips": "pencil", "Layout 1": "rectangle.3.group", "Layout 2": "rectangle.3.group",
+    "Layout 3": "rectangle.3.group", "Layout 4": "rectangle.3.group", "Memory Locations": "flag",
     "Add locator": "flag", "Marker": "flag", "Add send": "arrow.turn.down.right", "Alt versions": "square.on.square",
     "Arrangement record": "record.circle", "Record": "record.circle", "Record arm selected": "record.circle", "Record enable track": "record.circle",
     "Bounce project": "square.and.arrow.down", "Bounce regions in place": "arrow.down.doc", "Bounce track in place": "arrow.down.doc",
@@ -331,6 +364,10 @@ decks = [
     ("6-inserts", deck("pt-inserts", "Inserts", [f"Open insert {n}" for n in range(1, 11)], rows=2, columns=5)),
     # For the Stream Deck Pedal: left, middle and right pedal, hands-free while tracking.
     ("8-pedal", deck("pt-pedal", "Pedal", ["Play or stop", "Quick punch", "Marker"], rows=1, columns=3)),
+    ("9-session", deck("pt-session", "Session", ["Hide floating windows", "Move to new folder", "Scroll to track", "Commit track",
+                                                  "Layout 1", "Layout 2", "Layout 3", "Layout 4",
+                                                  "Rename clips", "Memory Locations", "Save session", "Mix or Edit window"],
+        commands=pro_tools + [{"name": f"Layout {n}", "id": f"pt-window-config#{n}"} for n in range(1, 5)])),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
                                                      None, None, None, "Play or stop"])),
@@ -725,13 +762,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.8.2",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.9.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.9.0", "date": "2026-12-14", "notes": ["A Session deck: hide floating windows, move to new folder, scroll to track, commit track, rename clips, and window layouts 1 to 4 (Window layout, with presets 1 to 5)."]},
         {"version": "1.8.2", "date": "2026-12-14", "notes": ["Insert EQ3 and Insert Dyn3 compressor look under \"multichannel plugin\" on stereo tracks, where Pro Tools lists stereo plug-ins."]},
         {"version": "1.8.1", "date": "2026-12-14", "notes": ["The tracking surface says it's for Pro Tools, so setup offers it on a phone you pair."]},
         {"version": "1.8.0", "date": "2026-12-14", "notes": ["Loop on and Click off show whether Loop Playback and the click are on, read from Pro Tools' Options menu while it's in front.",

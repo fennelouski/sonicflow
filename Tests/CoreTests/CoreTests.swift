@@ -392,12 +392,21 @@ final class CoreTests: XCTestCase {
     func testBundledPacksLoadAndLint() async throws {
         let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
         let w = try Workspace(root: tempDir(), host: NullHost())
-        for id in ["pro-tools-starter", "studio-utilities", "logic-pro-starter", "ableton-live-starter"] {
+        for id in ["pro-tools-starter", "studio-utilities", "logic-pro-starter", "ableton-live-starter", "ableton-live-osc"] {
             let preview = try await PackIO.preview(packs.appendingPathComponent(id), library: w.library)
             XCTAssertTrue(preview.warnings.isEmpty, "\(id): \(preview.warnings)")
             XCTAssertFalse(preview.commands.isEmpty, id)
-            let ids = Set(preview.commands.map(\.id))
-            for d in preview.decks { for b in d.buttons { if let c = b.commandID { XCTAssertTrue(ids.contains(c), "\(id): \(d.id) uses \(c)") } } }
+            let byID = Dictionary(uniqueKeysWithValues: preview.commands.map { ($0.id, $0) })
+            for d in preview.decks {
+                for b in d.buttons {
+                    guard let ref = b.commandID else { continue }
+                    // "pt-window-config#1" runs a command with one of its presets.
+                    let parts = ref.split(separator: "#", maxSplits: 1).map(String.init)
+                    let c = byID[parts[0]]
+                    XCTAssertNotNil(c, "\(id): \(d.id) uses \(ref)")
+                    if parts.count == 2, let c { XCTAssertTrue(c.presets.contains { $0.id == parts[1] }, "\(id): \(d.id) uses preset \(ref)") }
+                }
+            }
             for f in preview.fixes { XCTAssertTrue(VersionRequirement.isValid(f.versions ?? "0"), "\(id): \(f)") }
         }
     }

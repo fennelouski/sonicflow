@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-batch-rename-clips",
+  "name": "Rename clips",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+shift+r"
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens Batch Clip Rename for the selected clips, where Numbering adds 1, 2, 3 to their names. From Avid's Pro Tools Shortcuts guide 2025.10."
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-scroll-to-track",
+  "name": "Scroll to track",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "mixing",
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+alt+f"
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens Scroll to Track, where you type a track's number or name. From Avid's Pro Tools Shortcuts guide 2025.10."
+}

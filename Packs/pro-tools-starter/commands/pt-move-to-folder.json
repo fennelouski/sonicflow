@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-move-to-folder",
+  "name": "Move to new folder",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "mixing",
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+alt+shift+n"
+    }
+  ],
+  "onError": "stop",
+  "description": "Moves the selected tracks into a new folder track, through Track > Move to New Folder. From Avid's Pro Tools Shortcuts guide 2025.10."
+}
