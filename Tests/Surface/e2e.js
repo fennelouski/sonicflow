@@ -7,6 +7,17 @@ const { spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
 const assert = require('assert');
 
+// The phone redraws on every state snapshot, so an element can be swapped out
+// between finding it and measuring it: measure again until it holds still.
+async function steadyBox(page, selector) {
+  for (let i = 0; i < 50; i++) {
+    const b = await page.locator(selector).boundingBox().catch(() => null);
+    if (b) return b;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`no box for ${selector}`);
+}
+
 const repo = path.resolve(__dirname, '../..');
 const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'sonicflow-e2e-'));
 fs.mkdirSync(path.join(lib, 'personal/packs'), { recursive: true });
@@ -179,7 +190,7 @@ function serve() {
     const jog = '.fader[aria-label="Jog"]';
     assert.strictEqual(await page.getAttribute(`main.layout ${jog}`, 'aria-valuenow'), '50');
     assert.ok(await page.$('main.layout .li:has-text("Last jog none")'));
-    const jt = await (await page.$(`main.layout ${jog} .track`)).boundingBox();
+    const jt = await steadyBox(page, `main.layout ${jog} .track`);
     await page.mouse.move(jt.x + jt.width / 2, jt.y + jt.height / 2);
     await page.mouse.down();
     await page.mouse.move(jt.x + jt.width * 0.6, jt.y + jt.height / 2, { steps: 2 });
@@ -189,7 +200,7 @@ function serve() {
     await page.waitForFunction(() => /Last jog [1-9]/.test(document.querySelector('main.layout').textContent));
     assert.strictEqual(await page.getAttribute(`main.layout ${jog}`, 'aria-valuenow'), '50', 'it springs back');
     // An XY pad: drag the point to the top right; the command gets both values and the Mac keeps the point.
-    const pad = await (await page.$('main.layout .xy .pad')).boundingBox();
+    const pad = await steadyBox(page, 'main.layout .xy .pad');
     await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2);
     await page.mouse.down();
     await page.mouse.move(pad.x + pad.width + 20, pad.y - 20, { steps: 4 });
