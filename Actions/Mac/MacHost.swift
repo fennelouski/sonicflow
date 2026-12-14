@@ -178,6 +178,18 @@ public enum Permission: String, CaseIterable, Identifiable, Sendable {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") { NSWorkspace.shared.open(url) }
     }
 
+    /// Other System Settings pages SonicFlow points to.
+    public enum Page: String, Sendable {
+        /// Privacy & Security > Local Network, which phones need to reach the Mac (macOS 15 and later).
+        case localNetwork = "com.apple.preference.security?Privacy_LocalNetwork"
+        /// General > Login Items, where Elgato's Stream Deck app can be stopped from opening at login.
+        case loginItems = "com.apple.LoginItems-Settings.extension"
+    }
+
+    public static func open(_ page: Page) {
+        if let url = URL(string: "x-apple.systempreferences:" + page.rawValue) { NSWorkspace.shared.open(url) }
+    }
+
     /// Automation permission for one app. Asks if not yet decided.
     public static func automation(for bundleID: String, ask: Bool) -> Bool {
         var target = AEAddressDesc()

@@ -44,7 +44,7 @@ struct TroubleshootingScreen: View {
 
     // MARK: Health
 
-    struct Check: Identifiable { var id: String { name }; var name: String; var status: String; var kind: TagKind; var fix: (() -> Void)? }
+    struct Check: Identifiable { var id: String { name }; var name: String; var status: String; var kind: TagKind; var fix: (() -> Void)?; var fixLabel = "Fix" }
 
     var healthChecks: [Check] {
         let _ = (checksTick, model.permissionsTick)
@@ -60,8 +60,11 @@ struct TroubleshootingScreen: View {
             out.append(Check(name: daw, status: running ? "Detected" : (installed ? "Not open" : "Not installed"), kind: running ? .ok : .plain, fix: nil))
         }
         out.append(Check(name: "Stream Deck", status: model.streamDecks.isEmpty ? "None connected" : "OK", kind: model.streamDecks.isEmpty ? .plain : .ok, fix: nil))
-        out.append(Check(name: "Surface server", status: model.prefs.surfaceServerOn ? (model.serverError == nil ? "On" : "Error") : "Off",
-                         kind: model.serverError != nil ? .error : (model.prefs.surfaceServerOn ? .ok : .plain), fix: nil))
+        // A phone that can't find the Mac is often macOS's Local Network permission, which apps can't read.
+        let noPhoneYet = model.prefs.surfaceServerOn && model.serverError == nil && model.connectedSurfaces.isEmpty
+        out.append(Check(name: "Surface server", status: model.prefs.surfaceServerOn ? (model.serverError == nil ? (noPhoneYet ? "On · no phone connected" : "On") : "Error") : "Off",
+                         kind: model.serverError != nil ? .error : (model.prefs.surfaceServerOn ? .ok : .plain),
+                         fix: noPhoneYet ? { Permission.open(.localNetwork) } : nil, fixLabel: "Local Network"))
         let sync: (String, TagKind) = {
             if !model.conflicts.isEmpty { return (SyncStatus.conflict(model.conflicts.count).label, .accent) }
             switch model.syncStatus {
@@ -99,7 +102,7 @@ struct TroubleshootingScreen: View {
                 HStack {
                     Text(c.name).font(p.ui(14)).foregroundStyle(p.text)
                     Spacer()
-                    if let fix = c.fix { Button("Fix") { fix() }.buttonStyle(.pbSmall) }
+                    if let fix = c.fix { Button(c.fixLabel) { fix() }.buttonStyle(.pbSmall) }
                     Tag(c.status, c.kind)
                 }
                 .padding(12).background(p.surface, in: RoundedRectangle(cornerRadius: 10))

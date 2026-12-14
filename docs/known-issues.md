@@ -22,7 +22,7 @@ Setup asks for each one and opens the right page in System Settings. **Troublesh
 | Input Monitoring | Keyboard shortcuts that work in any app. |
 | Automation | AppleScript steps, asked the first time a command talks to each app. |
 | Screen Recording | Screenshots when a step fails, and image matching. Optional. |
-| Local Network | Pairing a phone or tablet. macOS may ask when you turn on the phone server. |
+| Local Network | Pairing a phone or tablet. macOS may ask when you turn on the phone server. Apps can't read this setting, so while the server is on and no phone has connected, Troubleshooting shows a **Local Network** button that opens it. |
 
 ## Known issues
 

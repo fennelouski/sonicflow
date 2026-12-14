@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Troubleshooting: while the phone server is on and no phone has connected, a **Local Network** button opens that privacy setting, which macOS doesn't let apps read. The Elgato notice has a **Login Items** button, to stop Elgato's app opening at login.
 - `sonicflow-cli lint` flags commands in a pack that press the same key in the same app, unless each says which view or mode it's for.
 - The menu bar icon turns to a warning sign while SonicFlow lacks Accessibility or a key light can't read its menu, and the menu bar window says why with a Troubleshoot button. Setup's tour lists the pause-shortcuts key.
 - Ableton Live starter 1.2.0: about 55 more commands from the Live 12 manual's keyboard shortcuts (transport, locators and loop, views, zoom and grid, launch quantization, Session clips and scenes, Arrangement time edits, arm and solo, and Track on or off with presets for tracks 1 to 8), and three 5 × 3 decks: Arrangement, Session, and Mix and views. Show mixer is now Mixer on or off. Sources are in docs/research/live-key-commands.md.

@@ -279,6 +279,7 @@ struct ElgatoNotice: View {
                         Muted("Only one app can use a Stream Deck at a time. Quit Elgato's app and SonicFlow looks for your devices again. It may open again when you log in: to stop that, remove Stream Deck under System Settings > General > Login Items.", size: 13)
                     }
                     Spacer()
+                    Button("Login Items") { Permission.open(.loginItems) }.buttonStyle(.pb)
                     Button("Quit Elgato's app") { model.quitElgatoApp(); running = false }.buttonStyle(.pbPrimary)
                 }
             }
