@@ -99,6 +99,17 @@ before the 21:41 firing. Entry written at about 21:07 UTC.
   - SoundFlow's new scripts start blank.
   - SoundFlow's site and prices haven't changed since November.
 
+- **After the entry, selected item on list decks** (`bd5d355`), build item
+  6 below:
+  - A list deck can name a state key that holds the selected item, by name
+    or by place from 1 or 0. That item's key lights on phones and Stream
+    Decks.
+  - Live's Tracks deck lights the selected track, from AbletonOSC's
+    `selected_track` listener. The OSC e2e checks that only that key
+    lights.
+  - Checks after this: 331 tests pass, lint is clean, and `e2e-osc.js`
+    passes.
+
 ### Checks (run at about 21:06 UTC)
 - `swift build` has no warnings.
 - `swift test` runs 330 tests with 0 failures.
@@ -135,9 +146,7 @@ before the 21:41 firing. Entry written at about 21:07 UTC.
    item 7. Map `audioSuiteOpenPlugin` to the menu path, or to Pro Tools
    Search when there's no category. Add `audioSuiteRender`, plus Gain,
    Time Shift and Vari-Fi commands.
-6. **Selected item on list decks (S):** light the key whose item matches a
-   state key, such as Live's selected track
-   (`/live/view/start_listen/selected_track`).
+6. **Selected item on list decks:** done after the entry (`bd5d355`).
 7. **Track list on the phone (M):** research item 9. Keys from a list
    covers Live; Pro Tools needs a script that reads the Track List into
    state.
@@ -194,7 +203,9 @@ before the 21:41 firing. Entry written at about 21:07 UTC.
   - `/live/song/get/track_names` and `/live/view/set/selected_track` come
     from its README and haven't been tried with Live;
   - track names aren't asked for again when tracks change: press Refresh,
-    or Listen to Live.
+    or Listen to Live;
+  - `/live/view/start_listen/selected_track`, and whether its reply is
+    `/live/view/get/selected_track` with the index from 0.
 - **App UI added this round:** it parses but hasn't been built or run:
   - the Presets popover;
   - DeckListEditor;
