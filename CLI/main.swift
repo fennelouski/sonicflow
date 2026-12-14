@@ -14,8 +14,9 @@ Usage: sonicflow-cli <command> [options]
 Commands:
   list                       List commands and decks in the library
   grep <text>                Find text inside commands: menu paths, controls, keys and script lines
-  run <id|file> [--dry-run] [--from N] [--input key=value ...]
-                             Run a command by ID or from a .json/.js file
+  run <id|file> [--dry-run] [--from N] [--input key=value ...] [--json]
+                             Run a command by ID or from a .json/.js file. --json prints one JSON object:
+                             status, steps, log, failure and the command's variables, for shell scripts
   lint [paths ...]           Check command files for errors (defaults to the library)
   log [--limit N]            Show recent runs
   report [run ID] [--with-command]
@@ -144,7 +145,9 @@ case "run":
     } else {
         fail("No command matches \(target).")
     }
+    let json = flag("--json")
     workspace.engine.onEvent = { event in
+        if json { return }
         switch event {
         case .stepFinished(_, let s):
             let mark = ["passed": "ok  ", "failed": "FAIL", "skipped": "skip", "dry": "dry "][s.status.rawValue] ?? "    "
@@ -160,15 +163,33 @@ case "run":
     let from = option("--from").map { Int($0) ?? { fail("--from takes a step number, such as --from 3.") }() }
     Task {
         box.record = await workspace.engine.run(command, options: RunOptions(dryRun: dry, inputs: inputs, trigger: "CLI", reviewed: reviewed,
-                                                                              startAtStep: from))
+                                                                              startAtStep: from, returnVariables: json))
         sem.signal()
     }
     sem.wait()
     let r = box.record!
+    let ok = r.status == .passed || r.status == .passedWithErrors
+    if json {
+        var out: [String: JSONValue] = [
+            "command": .string(r.commandID), "name": .string(r.commandName), "status": .string(r.status.rawValue),
+            "headline": .string(r.headline), "durationMs": .number(Double(r.durationMs)), "dryRun": .bool(r.dryRun),
+            "log": .array(r.messages.map(JSONValue.string)),
+            "steps": .array(r.steps.map { s in
+                var o: [String: JSONValue] = ["index": .string(s.index), "action": .string(s.action), "summary": .string(s.summary),
+                                              "status": .string(s.status.rawValue), "durationMs": .number(Double(s.durationMs))]
+                if let m = s.message { o["message"] = .string(m) }
+                return .object(o)
+            }),
+            "variables": .object(r.variables ?? [:]),
+        ]
+        if let f = r.failure { out["failure"] = .object(["step": .string(f.stepIndex), "message": .string(f.message), "suggestion": .string(f.suggestion)]) }
+        print((try? JSONValue.encodeString(.object(out))) ?? "{}")
+        exit(ok ? 0 : 2)
+    }
     for m in r.messages { print("log  \(m)") }
     print("\(r.commandName): \(r.status.rawValue). \(r.headline). \(r.durationMs)ms")
     if let f = r.failure { print(f.message); print(f.suggestion) }
-    exit(r.status == .passed || r.status == .passedWithErrors ? 0 : 2)
+    exit(ok ? 0 : 2)
 
 case "lint":
     var urls: [URL] = args.map { URL(fileURLWithPath: $0) }

@@ -184,6 +184,16 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(run.messages, ["done early"])
     }
 
+    func testVariablesComeBackOnlyWhenAsked() async {
+        let (engine, _, _) = makeEngine([Command(id: "V", name: "v", steps: [
+            Step(action: "system.calculate", ["expression": "2 + 3", "saveAs": "sum"]),
+        ])])
+        let plain = await engine.run(commandID: "V")
+        XCTAssertNil(plain.variables, "not kept by default, so the run log never holds them")
+        let asked = await engine.run(commandID: "V", options: RunOptions(returnVariables: true))
+        XCTAssertEqual(asked.variables?["sum"], .number(5))
+    }
+
     func testAFailureTryCaughtDoesntCountAgainstTheRun() async {
         let (engine, _, _) = makeEngine([Command(id: "T", name: "x", steps: [
             Step(action: "flow.try", ["steps": [["action": "test.fail"]], "catch": [["action": "test.record", "value": "fallback"]]]),

@@ -54,6 +54,7 @@ To bundle IBM Plex, put its `.ttf` or `.otf` files in `third_party/fonts`; witho
 ```
 swift run sonicflow-cli list
 swift run sonicflow-cli run "New vocal track" --dry-run
+swift run sonicflow-cli run "Save as next version" --json | jq -r .variables.name
 swift run sonicflow-cli lint Packs
 swift run sonicflow-cli serve --pair
 swift run sonicflow-cli actions --markdown > docs/actions.md

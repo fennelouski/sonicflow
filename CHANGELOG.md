@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `sonicflow-cli run --json` prints one JSON object with the run's status, steps, log, failure and the command's variables, so a shell script can use what a command worked out. Variables are returned only when asked for, and never kept in the run log.
 - Logic Pro starter 1.5.0: **Insert plug-in** adds a plug-in by name through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), with a Plug-ins deck. Ableton Live starter 1.5.0: **Load device** loads a device by name from the browser's search onto the selected track, with a Devices deck. Neither is tried in the app yet.
 - SoundFlow scripts: `whoseValue` filters work, such as `popupButtons.whoseValue.endsWith(" Samples")`, alone or with one title filter.
 - A target can match a control's current **value**, such as the pop-up showing `* Samples`, so a command finds a control with no label and checks it's as expected before acting.

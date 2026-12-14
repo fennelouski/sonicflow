@@ -99,6 +99,9 @@ public struct RunRecord: Codable, Hashable, Sendable, Identifiable {
     public var totalSteps: Int
     public var failure: Failure?
     public var messages: [String]
+    /// The command's variables when it finished, only when asked for with `RunOptions.returnVariables`. Never kept
+    /// in the run log, since they can hold anything a command read.
+    public var variables: [String: JSONValue]? = nil
 
     public struct Failure: Codable, Hashable, Sendable {
         public var stepIndex: String
@@ -154,12 +157,14 @@ public struct RunOptions: Sendable {
     /// Run from here: the top-level step to start at, counted from 1 as the editor numbers them.
     /// Earlier steps are shown as skipped, and anything they would have saved isn't set.
     public var startAtStep: Int?
+    /// Return the command's variables, less this Mac's own unless the command changed them, in the run record, for `sonicflow-cli run --json`.
+    public var returnVariables: Bool
 
     public init(dryRun: Bool = false, inputs: [String: JSONValue] = [:], trigger: String? = nil,
                 stepGate: (@Sendable (StepRecord) async -> StepDecision)? = nil, reviewed: Bool = false,
-                startAtStep: Int? = nil) {
+                startAtStep: Int? = nil, returnVariables: Bool = false) {
         self.dryRun = dryRun; self.inputs = inputs; self.trigger = trigger; self.stepGate = stepGate; self.reviewed = reviewed
-        self.startAtStep = startAtStep
+        self.startAtStep = startAtStep; self.returnVariables = returnVariables
     }
 }
 
@@ -471,7 +476,11 @@ public final class Engine: @unchecked Sendable {
         if !options.dryRun && status == .failed { setState("command.\(command.id).failed", true) }
         logStore?.append(record)
         onEvent?(.runFinished(record))
-        return record
+        guard options.returnVariables else { return record }
+        var returned = record
+        let machine = host.machineVariables()
+        returned.variables = ctx.variables.filter { machine[$0.key] != $0.value }
+        return returned
     }
 
     func checkRequirements(_ command: Command) throws {
