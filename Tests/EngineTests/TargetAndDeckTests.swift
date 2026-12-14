@@ -114,3 +114,31 @@ final class TargetAndDeckTests: XCTestCase {
         XCTAssertEqual(sub.hardwareButton(at: 3)?.label, "Back")
     }
 }
+
+final class DeckOnHardwareTests: XCTestCase {
+    func deck() -> Deck {
+        Deck(id: "d", name: "Tracking", rows: 3, columns: 4,
+             buttons: (0..<12).map { DeckButton(position: $0, label: "K\($0)") })
+    }
+
+    func testKeysKeepTheirRowAndColumnOnAWiderDevice() {
+        let d = deck()
+        // A 5-wide Stream Deck MK.2: key 5 starts the second row, so it shows deck position 4.
+        XCTAssertEqual(d.position(forKey: 0, deviceColumns: 5), 0)
+        XCTAssertEqual(d.position(forKey: 3, deviceColumns: 5), 3)
+        XCTAssertNil(d.position(forKey: 4, deviceColumns: 5), "the fifth column is past the deck's edge")
+        XCTAssertEqual(d.position(forKey: 5, deviceColumns: 5), 4)
+        XCTAssertEqual(d.position(forKey: 14, deviceColumns: 5), nil)
+        XCTAssertEqual(d.position(forKey: 13, deviceColumns: 5), 11)
+        // Stream Deck +: 4 wide, 2 rows. The third row has no keys.
+        XCTAssertEqual(d.position(forKey: 7, deviceColumns: 4), 7)
+        // The Pedal: one row of three.
+        XCTAssertEqual(d.position(forKey: 2, deviceColumns: 3), 2)
+    }
+
+    func testFitNoteNamesKeysThatDontShow() {
+        let d = deck()
+        XCTAssertNil(d.fitNote(deviceName: "Stream Deck MK.2", rows: 3, columns: 5))
+        XCTAssertEqual(d.fitNote(deviceName: "Stream Deck +", rows: 2, columns: 4), "Stream Deck + has 2 × 4 keys, so 4 keys don't show: K8, K9, K10 and 1 more.")
+    }
+}

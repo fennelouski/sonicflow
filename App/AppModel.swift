@@ -509,12 +509,14 @@ final class AppModel {
             return
         }
         guard let deckID = deckOnStreamDeck[device.id] ?? defaultDeck(for: device)?.id, let deck = library.deck(deckID) else { return }
-        if learning != nil { input(.streamDeck(deckID: deckID, position: key)); return }
-        if key == deck.backPosition, let parent = deck.parentID { deckOnStreamDeck[device.id] = parent; refreshStreamDecks(); return }
-        guard let b = deck.button(at: key) else { return }
+        // Rows and columns stay put when the deck and the device are different widths.
+        guard let pos = deck.position(forKey: key, deviceColumns: device.model.columns) else { return }
+        if learning != nil { input(.streamDeck(deckID: deckID, position: pos)); return }
+        if pos == deck.backPosition, let parent = deck.parentID { deckOnStreamDeck[device.id] = parent; refreshStreamDecks(); return }
+        guard let b = deck.button(at: pos) else { return }
         if let sub = b.subDeckID { deckOnStreamDeck[device.id] = sub; refreshStreamDecks(); return }
         if let c = b.commandID { run(c, trigger: "Stream Deck key \(key + 1)") }
-        else { input(.streamDeck(deckID: deckID, position: key)) }
+        else { input(.streamDeck(deckID: deckID, position: pos)) }
     }
 
     private func streamDeckDial(_ device: StreamDeckManager.Device, _ event: DialEvent) {
@@ -648,7 +650,7 @@ final class AppModel {
             }
             guard let deck = (deckOnStreamDeck[device.id].flatMap(library.deck)) ?? defaultDeck(for: device) else { continue }
             for key in 0..<device.model.keyCount {
-                let b = deck.hardwareButton(at: key)?.resolved(with: state)
+                let b = deck.position(forKey: key, deviceColumns: device.model.columns).flatMap { deck.hardwareButton(at: $0) }?.resolved(with: state)
                 let jpeg = ButtonRenderer.jpeg(label: b?.label ?? "", background: b?.color ?? (b == nil ? "#000000" : nil), textColor: b?.textColor,
                                                icon: b?.icon, iconBase: library.root, size: device.model.imageSize, rotate180: device.model.rotate180)
                 if let jpeg { device.setImage(key: key, jpeg: jpeg) }

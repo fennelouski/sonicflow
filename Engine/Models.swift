@@ -63,6 +63,27 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
     }
 
     /// What a hardware key shows: the deck's own button, or the Back key on a sub-deck.
+    /// The deck position a hardware key shows, keeping rows and columns where they are: key 5 on a 5-wide
+    /// Stream Deck is row 2, column 1 of the deck, whatever the deck's width. Nil for a key past the deck's edge.
+    public func position(forKey key: Int, deviceColumns: Int) -> Int? {
+        guard deviceColumns > 0, key >= 0 else { return nil }
+        let row = key / deviceColumns, column = key % deviceColumns
+        guard row < rows, column < columns else { return nil }
+        return row * columns + column
+    }
+
+    /// What a device of this size leaves off, for the deck designer, or nil when the deck fits.
+    public func fitNote(deviceName: String, rows deviceRows: Int, columns deviceColumns: Int) -> String? {
+        let hiddenKeys = buttons.filter { b in
+            let row = b.position / max(columns, 1), column = b.position % max(columns, 1)
+            return row >= deviceRows || column >= deviceColumns
+        }
+        guard !hiddenKeys.isEmpty else { return nil }
+        let names = hiddenKeys.sorted { $0.position < $1.position }.map(\.label).filter { !$0.isEmpty }
+        let shown = names.prefix(3).joined(separator: ", ") + (names.count > 3 ? " and \(names.count - 3) more" : "")
+        return "\(deviceName) has \(deviceRows) × \(deviceColumns) keys, so \(hiddenKeys.count == 1 ? "1 key doesn't" : "\(hiddenKeys.count) keys don't") show" + (shown.isEmpty ? "." : ": \(shown).")
+    }
+
     public func hardwareButton(at position: Int) -> DeckButton? {
         if position == backPosition, button(at: position)?.label.caseInsensitiveCompare("Back") != .orderedSame {
             return DeckButton(id: "back", position: position, label: "Back", icon: "sf:chevron.left", color: "#33373D", textColor: "#F2F3F4")

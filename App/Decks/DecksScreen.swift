@@ -93,6 +93,12 @@ struct DecksScreen: View {
                     }
                     settings(binding)
                     grid(binding.wrappedValue)
+                    // Keys keep their row and column on a Stream Deck; say which ones a smaller device leaves off.
+                    ForEach(model.streamDecks, id: \.id) { device in
+                        if let note = binding.wrappedValue.fitNote(deviceName: model.name(of: device), rows: device.model.rows, columns: device.model.columns) {
+                            Label(note, systemImage: "rectangle.dashed").font(p.ui(12)).foregroundStyle(p.muted)
+                        }
+                    }
                     Muted("Click a button to edit it. Drag a command from the list onto a button, or one button onto another to swap them. Right-click for more.", size: 13)
                     dials(binding)
                 }
