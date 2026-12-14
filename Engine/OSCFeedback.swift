@@ -58,8 +58,13 @@ public struct OSCFeedback: Codable, Hashable, Sendable {
         public var key: String
         /// What the key means, for the deck designer's state menu: "Live is playing".
         public var label: String?
+        /// Keep every argument not used in the key, as a list, such as the names in AbletonOSC's track_names reply,
+        /// for a deck that makes a key per item (see `DeckList`).
+        public var list: Bool?
 
-        public init(address: String, key: String, label: String? = nil) { self.address = address; self.key = key; self.label = label }
+        public init(address: String, key: String, label: String? = nil, list: Bool? = nil) {
+            self.address = address; self.key = key; self.label = label; self.list = list
+        }
 
         /// Arguments named in the key, such as 1 for "$1".
         var usedArguments: [Int] {
@@ -84,7 +89,7 @@ public struct OSCFeedback: Codable, Hashable, Sendable {
     }
 
     /// The state keys a reply sets, and their values. The value is the reply's last argument not used in the key,
-    /// or true when there is none.
+    /// or true when there is none; for a `list` rule, all of them in order.
     public static func states(for message: OSCMessage, rules: [Rule]) -> [(key: String, value: JSONValue)] {
         rules.compactMap { rule in
             guard Wildcard.matches(rule.address, message.address) else { return nil }
@@ -94,7 +99,8 @@ public struct OSCFeedback: Codable, Hashable, Sendable {
             // Longest numbers first, so $12 isn't read as $1 then 2.
             for n in Set(used).sorted(by: >) { key = key.replacingOccurrences(of: "$\(n)", with: text(message.arguments[n - 1])) }
             let free = message.arguments.indices.filter { !used.contains($0 + 1) }
-            let value = free.last.map { json(message.arguments[$0]) } ?? .bool(true)
+            let value = rule.list == true ? .array(free.map { json(message.arguments[$0]) })
+                : free.last.map { json(message.arguments[$0]) } ?? .bool(true)
             return (key, value)
         }
     }

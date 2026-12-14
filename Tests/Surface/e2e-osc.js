@@ -139,6 +139,24 @@ const shots = process.env.SCREENSHOTS;
     assert.strictEqual(set.args[0], 1, 'Track 2 is index 1');
     assert.ok(set.args[1] > 0 && set.args[1] <= 1, `a volume from 0 to 1, not ${set.args[1]}`);
 
+    // Tracks: the server asks for Live's track names; a key per name selects that track by index, and More pages on.
+    await waitHeard('a track names request', (m) => m.address === '/live/song/get/track_names');
+    tell('/live/song/get/track_names', 'Drums', 'Bass', 'Vox');
+    await page.click('.tabs button:has-text("Tracks")');
+    await page.waitForSelector('.grid button:has-text("Bass")');
+    assert.deepStrictEqual(await page.$$eval('.grid button:not(.empty)', (b) => b.map((x) => x.textContent.trim())), ['Refresh', 'Drums', 'Bass', 'Vox']);
+    await page.click('.grid button:has-text("Bass")');
+    const chose = await waitHeard('a track selection', (m) => m.address === '/live/view/set/selected_track');
+    assert.deepStrictEqual([chose.types, chose.args], ['i', [1]], 'Bass is track index 1');
+    tell('/live/song/get/track_names', ...Array.from({ length: 16 }, (_, i) => `Track ${i + 1}`));
+    await page.waitForSelector('.grid button:has-text("More 1/2")');
+    assert.ok(await page.$('.grid button:has-text("Track 13")'));
+    assert.ok(!(await page.$('.grid button:has-text("Track 14")')), '13 tracks and More on the first page');
+    await page.click('.grid button:has-text("More 1/2")');
+    await page.waitForSelector('.grid button:has-text("More 2/2")');
+    assert.deepStrictEqual(await page.$$eval('.grid button:not(.empty)', (b) => b.map((x) => x.textContent.trim())), ['Refresh', 'Track 14', 'Track 15', 'Track 16', '›More 2/2'], 'More shows its chevron');
+    if (shots) await page.screenshot({ path: path.join(shots, 'live-tracks.png') });
+
     // Live restarting says so, and the server subscribes again.
     const before = heard.filter((m) => m.address === '/live/track/start_listen/volume').length;
     tell('/live/startup');
@@ -146,7 +164,7 @@ const shots = process.env.SCREENSHOTS;
     assert.ok(heard.filter((m) => m.address === '/live/track/start_listen/volume').length > before, 'subscribed again after /live/startup');
 
     if (shots) await page.screenshot({ path: path.join(shots, 'live-osc.png') });
-    assert.deepStrictEqual(errors, []);
+    assert.deepStrictEqual(errors, [], JSON.stringify(errors));
     console.log('OSC e2e passed');
   } finally {
     await browser.close();

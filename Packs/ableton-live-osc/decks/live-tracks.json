@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "aosc-tracks",
+  "name": "Tracks",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.ableton.live",
+  "buttons": [
+    {
+      "id": "aosc-tracks-0",
+      "position": 0,
+      "label": "Refresh",
+      "commandID": "aosc-track-names",
+      "icon": "sf:arrow.clockwise",
+      "stateRules": []
+    }
+  ],
+  "list": {
+    "stateKey": "live.trackNames",
+    "commandID": "aosc-select-track",
+    "icon": "sf:music.note.list",
+    "inputs": {
+      "track": "{{itemIndex}}"
+    },
+    "emptyLabel": "No tracks yet: press Refresh"
+  }
+}

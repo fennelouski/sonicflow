@@ -20,6 +20,8 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
     public var parentID: String?
     /// Knobs on a Stream Deck +, left to right. Missing in older files.
     public var dials: [DeckDial]?
+    /// Fills the deck's free keys from a list in live state, such as track or marker names, one key per item.
+    public var list: DeckList?
 
     public init(id: String = IDGenerator.make(), name: String, rows: Int = 3, columns: Int = 5, app: String? = nil,
                 buttons: [DeckButton] = [], parentID: String? = nil) {
@@ -157,6 +159,10 @@ public struct DeckButton: Codable, Identifiable, Hashable, Sendable {
     public var textColor: String?
     /// Rules that change the look from live app state, such as "red while record is armed".
     public var stateRules: [StateRule]
+    /// On a key a list deck made: the inputs its command gets, from the list item (see `DeckList`). Not saved by hand.
+    public var inputs: [String: JSONValue]?
+    /// On the More key of a list deck: pages the list on by this many pages, wrapping round.
+    public var pageStep: Int?
 
     public init(id: String = IDGenerator.make(), position: Int, label: String, commandID: String? = nil, subDeckID: String? = nil,
                 icon: String? = nil, color: String? = nil, textColor: String? = nil, stateRules: [StateRule] = []) {
@@ -205,6 +211,8 @@ extension DeckButton {
                   color: try c.decodeIfPresent(String.self, forKey: .color),
                   textColor: try c.decodeIfPresent(String.self, forKey: .textColor),
                   stateRules: try c.decodeIfPresent([StateRule].self, forKey: .stateRules) ?? [])
+        inputs = try c.decodeIfPresent([String: JSONValue].self, forKey: .inputs)
+        pageStep = try c.decodeIfPresent(Int.self, forKey: .pageStep)
     }
 }
 

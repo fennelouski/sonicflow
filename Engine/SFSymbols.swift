@@ -10,7 +10,7 @@ public enum SFSymbols {
     "rectangle.badge.plus", "xmark.circle", "pianokeys.inverse",
     "1.square", "10.square", "2.square", "3.square", "4.square", "5.square", "6.square", "7.square", "8.square", "9.square",
     "arrow.down.doc", "arrow.down.right.and.arrow.up.left", "arrow.left.and.right", "arrow.triangle.branch", "arrow.turn.down.right",
-    "arrow.up.left.and.arrow.down.right", "arrow.uturn.backward", "arrow.uturn.forward", "backward.end.fill", "bandage", "bell", "bolt",
+    "arrow.up.left.and.arrow.down.right", "arrow.clockwise", "arrow.uturn.backward", "arrow.uturn.forward", "backward.end.fill", "bandage", "bell", "bolt",
     "character.cursor.ibeam", "checkmark", "chevron.left", "chevron.right", "crop", "cursorarrow.rays", "doc.on.doc", "eye", "eye.slash",
     "flag", "folder", "folder.fill", "forward.end.fill", "gearshape", "grid", "hand.point.up.left", "hand.raised", "headphones",
     "line.diagonal", "link", "list.bullet", "lock", "lock.open", "magnifyingglass", "metronome", "mic", "mic.fill", "minus", "music.note",

@@ -423,10 +423,11 @@ final class AppModel {
 
     // MARK: Running
 
-    func run(_ commandID: String, trigger: String = "App", dryRun: Bool = false, stepGate: (@Sendable (StepRecord) async -> StepDecision)? = nil) {
+    func run(_ commandID: String, trigger: String = "App", dryRun: Bool = false, inputs: [String: JSONValue] = [:],
+             stepGate: (@Sendable (StepRecord) async -> StepDecision)? = nil) {
         let engine = self.engine
         Task.detached {
-            _ = await engine.run(commandID: commandID, options: RunOptions(dryRun: dryRun, trigger: trigger, stepGate: stepGate))
+            _ = await engine.run(commandID: commandID, options: RunOptions(dryRun: dryRun, inputs: inputs, trigger: trigger, stepGate: stepGate))
         }
     }
 
@@ -638,14 +639,17 @@ final class AppModel {
             }
             return
         }
-        guard let deckID = deckOnStreamDeck[device.id] ?? defaultDeck(for: device)?.id, let deck = library.deck(deckID) else { return }
+        guard let deckID = deckOnStreamDeck[device.id] ?? defaultDeck(for: device)?.id, let stored = library.deck(deckID) else { return }
+        let state = engine.state
+        let deck = stored.expanded(state: state)
         // Rows and columns stay put when the deck and the device are different widths.
         guard let pos = deck.position(forKey: key, deviceColumns: device.model.columns) else { return }
         if learning != nil { input(.streamDeck(deckID: deckID, position: pos)); return }
-        if pos == deck.backPosition, let parent = deck.parentID { deckOnStreamDeck[device.id] = parent; refreshStreamDecks(); return }
+        if pos == stored.backPosition, let parent = stored.parentID { deckOnStreamDeck[device.id] = parent; refreshStreamDecks(); return }
         guard let b = deck.button(at: pos) else { return }
         if let sub = b.subDeckID { deckOnStreamDeck[device.id] = sub; refreshStreamDecks(); return }
-        if let c = b.commandID { run(c, trigger: "Stream Deck key \(key + 1)") }
+        if let step = b.pageStep { engine.setState(stored.listPageKey, .number(Double(stored.listPage(after: step, state: state)))); return }
+        if let c = b.commandID { run(c, trigger: "Stream Deck key \(key + 1)", inputs: b.inputs ?? [:]) }
         else { input(.streamDeck(deckID: deckID, position: pos)) }
     }
 
@@ -780,9 +784,12 @@ final class AppModel {
                 }
                 continue
             }
-            guard let deck = (deckOnStreamDeck[device.id].flatMap(library.deck)) ?? defaultDeck(for: device) else { continue }
+            guard let shown = (deckOnStreamDeck[device.id].flatMap(library.deck)) ?? defaultDeck(for: device) else { continue }
+            let deck = shown.expanded(state: state)
             for key in 0..<device.model.keyCount {
-                let b = deck.position(forKey: key, deviceColumns: device.model.columns).flatMap { deck.hardwareButton(at: $0) }?.resolved(with: state)
+                // The Back key is where the stored deck has it: a list's keys fill the other free keys.
+                let b = deck.position(forKey: key, deviceColumns: device.model.columns)
+                    .flatMap { $0 == shown.backPosition ? shown.hardwareButton(at: $0) : deck.button(at: $0) }?.resolved(with: state)
                 let jpeg = ButtonRenderer.jpeg(label: b?.label ?? "", background: b?.color ?? (b == nil ? "#000000" : nil), textColor: b?.textColor,
                                                icon: b?.icon, iconBase: library.root, size: device.model.imageSize, rotate180: device.model.rotate180)
                 if let jpeg { device.setImage(key: key, jpeg: jpeg) }

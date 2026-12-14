@@ -1,0 +1,145 @@
+import Foundation
+
+/// A deck whose free keys come from a list in live state: one key per item, each running the same command with
+/// that item as its inputs. A script, a State set step or OSC feedback fills the list, such as
+/// `state.set("protools.markers", ["Verse", "Chorus"])`, and every Stream Deck and phone follows it.
+/// When the list is longer than the free keys, the last free key is More, which pages on and wraps round.
+public struct DeckList: Codable, Hashable, Sendable {
+    /// The state key holding the list: an array of strings or numbers, or of objects with a title or name.
+    public var stateKey: String
+    /// What each item's key runs. It gets `{{item}}` (the item: a string, or an object's id, value or title),
+    /// `{{itemTitle}}`, `{{itemIndex}}` (from 1) and, for an object, each of its fields.
+    public var commandID: String
+    public var icon: String?
+    public var color: String?
+    public var textColor: String?
+    /// What the first free key says while the list is empty or missing.
+    public var emptyLabel: String?
+    /// More inputs for each key's command, filled from the item: `{"track": "{{itemIndex}}"}` gives a command that
+    /// takes a track number the item's place in the list. A value that is only `{{name}}` keeps its kind, so a number stays a number.
+    public var inputs: [String: JSONValue]?
+
+    public init(stateKey: String, commandID: String, icon: String? = nil, color: String? = nil, textColor: String? = nil, emptyLabel: String? = nil,
+                inputs: [String: JSONValue]? = nil) {
+        self.stateKey = stateKey; self.commandID = commandID; self.icon = icon; self.color = color; self.textColor = textColor; self.emptyLabel = emptyLabel
+        self.inputs = inputs
+    }
+
+    /// One entry of the list, as a key shows and runs it.
+    public struct Item: Hashable, Sendable {
+        public var title: String
+        public var inputs: [String: JSONValue]
+    }
+
+    /// The items in `state`, in order. Entries with nothing to show (null, empty text, arrays) are left out, and
+    /// `itemIndex` is still the entry's place in the whole list, so it matches the app's track or marker number.
+    public func items(in state: [String: JSONValue]) -> [Item] {
+        guard case .array(let raw)? = state[stateKey] else { return [] }
+        var out: [Item] = []
+        for (index, v) in raw.enumerated() {
+            var inputs: [String: JSONValue] = [:]
+            let title: String, item: JSONValue
+            switch v {
+            case .object(let o):
+                guard let t = (o["title"] ?? o["name"] ?? o["label"] ?? o["id"] ?? o["value"])?.stringValue, !t.isEmpty else { continue }
+                title = t
+                item = o["id"] ?? o["value"] ?? .string(t)
+                inputs = o
+            case .string, .number, .bool:
+                guard let t = v.stringValue, !t.isEmpty else { continue }
+                title = t; item = v
+            default: continue
+            }
+            inputs["item"] = item
+            inputs["itemTitle"] = .string(title)
+            inputs["itemIndex"] = .number(Double(index + 1))
+            for (k, template) in self.inputs ?? [:] { inputs[k] = Self.fill(template, inputs) }
+            out.append(Item(title: title, inputs: inputs))
+        }
+        return out
+    }
+}
+
+extension DeckList {
+    static func fill(_ template: JSONValue, _ values: [String: JSONValue]) -> JSONValue {
+        guard case .string(let t) = template, t.contains("{{") else { return template }
+        let whole = t.trimmingCharacters(in: .whitespaces)
+        if whole.hasPrefix("{{"), whole.hasSuffix("}}"), whole.dropFirst(2).dropLast(2).allSatisfy({ $0 != "{" && $0 != "}" }),
+           let v = values[whole.dropFirst(2).dropLast(2).trimmingCharacters(in: .whitespaces)] { return v }
+        var out = t
+        for (k, v) in values { out = out.replacingOccurrences(of: "{{\(k)}}", with: v.stringValue ?? "") }
+        return .string(out)
+    }
+}
+
+extension Deck {
+    /// The state key holding which page of its list the deck shows, from 0.
+    public var listPageKey: String { "deck.\(id).listPage" }
+
+    /// The keys a list fills: every key without a button of its own, except a sub-deck's Back key.
+    public var listPositions: [Int] {
+        let back = backPosition
+        return (0..<capacity).filter { pos in pos != back && button(at: pos) == nil }
+    }
+
+    /// How many pages the list needs, at least 1.
+    public func listPageCount(state: [String: JSONValue]) -> Int {
+        guard let list else { return 1 }
+        let free = listPositions.count, n = list.items(in: state).count
+        guard free > 1, n > free else { return 1 }
+        return (n + free - 2) / (free - 1)
+    }
+
+    /// The deck as it shows now: its own buttons, with the list's keys in the free positions for the page in
+    /// `state`. A deck without a list is returned as it is.
+    public func expanded(state: [String: JSONValue]) -> Deck {
+        guard let list else { return self }
+        var d = self
+        let free = listPositions
+        guard !free.isEmpty else { return d }
+        let items = list.items(in: state)
+        if items.isEmpty {
+            d.buttons.append(DeckButton(id: "list-empty", position: free[0], label: list.emptyLabel ?? "Nothing listed yet", textColor: "#A9AFB6"))
+            d.buttons.sort { $0.position < $1.position }
+            return d
+        }
+        let pages = listPageCount(state: state)
+        let perPage = pages > 1 ? free.count - 1 : free.count
+        let page = pages > 1 ? min(max(state[listPageKey]?.intValue ?? 0, 0), pages - 1) : 0
+        for (slot, item) in items.dropFirst(page * perPage).prefix(perPage).enumerated() {
+            var b = DeckButton(id: "list-\(page * perPage + slot)", position: free[slot], label: item.title, commandID: list.commandID,
+                               icon: list.icon, color: list.color, textColor: list.textColor)
+            b.inputs = item.inputs
+            d.buttons.append(b)
+        }
+        if pages > 1 {
+            var more = DeckButton(id: "list-more", position: free[free.count - 1], label: "More \(page + 1)/\(pages)", icon: "sf:chevron.right",
+                                  color: "#33373D", textColor: "#F2A93B")
+            more.pageStep = 1
+            d.buttons.append(more)
+        }
+        d.buttons.sort { $0.position < $1.position }
+        return d
+    }
+
+    /// The page after pressing a key with `pageStep`, wrapping round.
+    public func listPage(after step: Int, state: [String: JSONValue]) -> Int {
+        let pages = listPageCount(state: state)
+        let now = min(max(state[listPageKey]?.intValue ?? 0, 0), pages - 1)
+        return ((now + step) % pages + pages) % pages
+    }
+
+    /// Problems lint and the deck designer report for the list.
+    public func listProblems(commandExists: (String) -> Bool) -> [String] {
+        guard let list else { return [] }
+        var out: [String] = []
+        let key = list.stateKey.trimmingCharacters(in: .whitespaces)
+        if key.isEmpty { out.append("\(name) fills keys from a list but doesn't name its state key.") }
+        else if key.contains(where: { $0.isWhitespace || $0 == "{" || $0 == "}" }) { out.append("\(name) reads its list from \"\(key)\", which isn't a usable state key: use letters, digits and dots.") }
+        let cmd = String(list.commandID.split(separator: "#").first ?? "")
+        if cmd.isEmpty { out.append("\(name)'s list keys don't run a command yet.") }
+        else if !commandExists(cmd) { out.append("\(name)'s list keys run \(list.commandID), which isn't in the library.") }
+        if listPositions.count < 2 { out.append("\(name) has \(listPositions.isEmpty ? "no free keys" : "one free key") for its list: clear some keys, or make the deck bigger.") }
+        return out
+    }
+}

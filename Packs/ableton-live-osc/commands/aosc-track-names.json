@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "aosc-track-names",
+  "name": "Refresh track names",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "setup"
+  ],
+  "steps": [
+    {
+      "action": "osc.send",
+      "host": "127.0.0.1",
+      "port": 11000,
+      "address": "/live/song/get/track_names"
+    }
+  ],
+  "onError": "stop",
+  "description": "Asks Live for its track names, for the Tracks deck. SonicFlow also asks when it starts and when AbletonOSC starts. Needs AbletonOSC chosen as a Control Surface in Live. From AbletonOSC's README and source."
+}

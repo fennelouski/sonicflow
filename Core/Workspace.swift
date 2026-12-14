@@ -472,7 +472,7 @@ extension Workspace: SurfaceBackend {
         }.map(\.value)
         lock.unlock()
         let state = engine.state
-        let views = decks.map { deck in
+        let views = decks.map { $0.expanded(state: state) }.map { deck in
             SurfaceSnapshot.DeckView(id: deck.id, name: deck.name, rows: deck.rows, columns: deck.columns, parentID: deck.parentID,
                                      buttons: deck.buttons.map { raw in
                                          let b = raw.resolved(with: state)
@@ -594,10 +594,17 @@ extension Workspace: SurfaceBackend {
     }
 
     public func press(deckID: String, position: Int, device: PairedDevice) {
-        lock.lock(); let button = library.deck(deckID)?.button(at: position); lock.unlock()
+        lock.lock(); let deck = library.deck(deckID); lock.unlock()
+        guard let deck else { return }
+        let state = engine.state
+        let button = deck.expanded(state: state).button(at: position)
+        if let step = button?.pageStep {
+            engine.setState(deck.listPageKey, .number(Double(deck.listPage(after: step, state: state))))
+            return
+        }
         guard let id = button?.commandID else { return }
         lock.lock(); recentRuns["pending:" + id] = ["deckID": .string(deckID), "position": .number(Double(position))]; lock.unlock()
-        run(commandID: id, trigger: "Surface: \(device.name)")
+        run(commandID: id, trigger: "Surface: \(device.name)", inputs: button?.inputs ?? [:])
     }
 
     public func run(commandID: String, device: PairedDevice) {

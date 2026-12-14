@@ -11,6 +11,7 @@ struct DecksScreen: View {
     @State private var selectedPosition: Int?
     @State private var selectedDial: Int?
     @State private var dirty = false
+    @State private var showList = false
 
     var decks: [Deck] { model.library.sortedDecks }
 
@@ -156,6 +157,13 @@ struct DecksScreen: View {
                     ForEach(decks.filter { $0.id != deck.wrappedValue.id && $0.parentID == nil }) { d in Text(d.name).tag(Optional(d.id)) }
                 }.labelsHidden().frame(width: 180)
             }
+            VStack(alignment: .leading, spacing: 6) {
+                FieldLabel("Free keys")
+                Button(deck.wrappedValue.list == nil ? "Fill from a list…" : "From \(deck.wrappedValue.list!.stateKey.isEmpty ? "a list" : deck.wrappedValue.list!.stateKey)…") { showList = true }
+                    .buttonStyle(.pbSmall)
+                    .popover(isPresented: $showList) { DeckListEditor(deck: deck).environment(model).environment(\.palette, p) }
+                    .help("Make a key for each item of a list in live state, such as track or marker names, each running the same command.")
+            }
             Spacer()
         }
     }
@@ -184,10 +192,15 @@ struct DecksScreen: View {
 
     func grid(_ deck: Deck) -> some View {
         let state = model.engine.state
+        // Free keys show what the list puts there now, dimmed, since they aren't the deck's own.
+        let shown = deck.expanded(state: state)
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 60, maximum: 120), spacing: 10), count: deck.columns), spacing: 10) {
             ForEach(0..<deck.capacity, id: \.self) { pos in
-                DeckKey(button: deck.hardwareButton(at: pos)?.resolved(with: state), selected: selectedPosition == pos,
+                let fromList = deck.list != nil && deck.button(at: pos) == nil && pos != deck.backPosition
+                DeckKey(button: (fromList ? shown.button(at: pos) : deck.hardwareButton(at: pos))?.resolved(with: state), selected: selectedPosition == pos,
                         commandName: deck.button(at: pos)?.commandID.flatMap { model.library.displayName($0) })
+                    .opacity(fromList ? 0.6 : 1)
+                    .help(fromList ? "From the list in \(deck.list?.stateKey ?? ""): put a key of your own here to replace it." : "")
                     .onTapGesture { selectedPosition = pos; selectedDial = nil }
                     .onDrag { NSItemProvider(object: "\(pos)" as NSString) }
                     .onDrop(of: [.text], isTargeted: nil) { providers in
@@ -673,5 +686,73 @@ extension JSONValue {
         if let d = Double(t) { return .number(d) }
         if t.hasPrefix("\""), t.hasSuffix("\""), t.count >= 2 { return .string(String(t.dropFirst().dropLast())) }
         return .string(t)
+    }
+}
+
+/// Sets a deck's free keys to come from a list in live state: a key per item, each running one command with the
+/// item as its inputs, and More when the list is longer than the free keys.
+struct DeckListEditor: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Binding var deck: Deck
+
+    var list: Binding<DeckList> {
+        Binding(get: { deck.list ?? DeckList(stateKey: "", commandID: "") }, set: { deck.list = $0 })
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Keys from a list").font(p.ui(15, .semibold)).foregroundStyle(p.text)
+            Muted("Each free key shows one item of a list that a script, a State set step or an app's OSC replies keep in live state, such as track or marker names. Pressing it runs the command below with that item. Your own keys stay where they are.", size: 12)
+            CheckRow("Fill free keys from a list", isOn: Binding(get: { deck.list != nil }, set: { on in
+                deck.list = on ? (deck.list ?? DeckList(stateKey: "", commandID: "")) : nil
+            }))
+            if deck.list != nil {
+                FieldLabel("List in state key")
+                PBTextField("such as live.trackNames", text: list.stateKey, mono: true)
+                Muted("A list of names, or of objects with a title or name: state.set(\"markers\", [\"Verse\", \"Chorus\"]).", size: 12)
+                FieldLabel("Each key runs")
+                CommandPicker(commandID: Binding(get: { list.wrappedValue.commandID.isEmpty ? nil : list.wrappedValue.commandID },
+                                                 set: { list.wrappedValue.commandID = $0 ?? "" }))
+                let inputs = model.library.command(String(list.wrappedValue.commandID.split(separator: "#").first ?? ""))?.inputs.map(\.key) ?? []
+                if !inputs.isEmpty {
+                    HStack(spacing: 12) {
+                        inputPicker("The item's name goes to", template: "{{itemTitle}}", inputs: inputs)
+                        inputPicker("Its place, from 1, goes to", template: "{{itemIndex}}", inputs: inputs)
+                    }
+                }
+                Muted("The command also gets {{item}}, {{itemTitle}} and {{itemIndex}} (its place in the list, from 1), and an object's own fields.", size: 12)
+                FieldLabel("Icon")
+                IconField(icon: list.icon)
+                FieldLabel("While the list is empty")
+                PBTextField("Nothing listed yet", text: Binding(get: { list.wrappedValue.emptyLabel ?? "" }, set: { list.wrappedValue.emptyLabel = $0.isEmpty ? nil : $0 }))
+                let lib = model.library
+                ForEach(deck.listProblems(commandExists: { lib.command($0) != nil }), id: \.self) { line in
+                    Label(line, systemImage: "exclamationmark.triangle").font(p.ui(12)).foregroundStyle(p.error)
+                }
+                let state = model.engine.state
+                let items = list.wrappedValue.items(in: state)
+                Muted(items.isEmpty ? "The list is empty right now." : "Now: \(items.prefix(6).map(\.title).joined(separator: ", "))\(items.count > 6 ? " and \(items.count - 6) more" : ""), on \(deck.listPageCount(state: state)) page\(deck.listPageCount(state: state) == 1 ? "" : "s").", size: 12)
+            }
+        }
+        .padding(20)
+        .frame(width: 420)
+    }
+
+    func inputPicker(_ title: String, template: String, inputs: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            FieldLabel(title)
+            Picker(title, selection: Binding(
+                get: { list.wrappedValue.inputs?.first { $0.value == .string(template) }?.key ?? "" },
+                set: { key in
+                    var m = list.wrappedValue.inputs ?? [:]
+                    for (k, v) in m where v == .string(template) { m[k] = nil }
+                    if !key.isEmpty { m[key] = .string(template) }
+                    list.wrappedValue.inputs = m.isEmpty ? nil : m
+                })) {
+                Text("No input").tag("")
+                ForEach(inputs, id: \.self) { Text($0).tag($0) }
+            }.labelsHidden()
+        }
     }
 }

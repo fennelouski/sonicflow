@@ -323,6 +323,31 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(plain.contains("presets"))
     }
 
+    func testListDeckKeysRunWithTheirItemAndMorePagesOn() async throws {
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        _ = try w.library.save(Command(id: "go", name: "Go to marker", inputs: [CommandInput(key: "item", type: .text, prompt: "Marker")],
+                                       steps: [Step(action: "state.set", ["key": "went", "value": "{{item}} #{{itemIndex}}"])]))
+        var d = Deck(id: "m", name: "Markers", rows: 1, columns: 3)
+        d.list = DeckList(stateKey: "pt.markers", commandID: "go")
+        _ = try w.library.save(d)
+        w.reload()
+        w.engine.setState("pt.markers", .array(["Intro", "Verse", "Chorus", "Bridge"]))
+        let view = { w.snapshot().decks.first { $0.id == "m" } }
+        XCTAssertEqual(view()?.buttons.map(\.label), ["Intro", "Verse", "More 1/2"])
+
+        let phone = PairedDevice(id: "p", name: "iPhone", tokenHash: "", pairedAt: Date())
+        w.press(deckID: "m", position: 1, device: phone)
+        for _ in 0..<100 where w.engine.state["went"] == nil { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertEqual(w.engine.state["went"]?.stringValue, "Verse #2")
+
+        w.press(deckID: "m", position: 2, device: phone)
+        XCTAssertEqual(view()?.buttons.map(\.label), ["Chorus", "Bridge", "More 2/2"])
+        w.engine.setState("went", .null)
+        w.press(deckID: "m", position: 0, device: phone)
+        for _ in 0..<100 where w.engine.state["went"] == .null { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertEqual(w.engine.state["went"]?.stringValue, "Chorus #3")
+    }
+
     func testOSCFeedbackSetsStateKeys() async throws {
         let w = try Workspace(root: tempDir(), host: NullHost())
         let port = Int.random(in: 41000...48000)

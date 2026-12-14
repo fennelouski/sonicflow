@@ -22,6 +22,14 @@ final class OSCFeedbackTests: XCTestCase {
         XCTAssertTrue(states(OSCMessage("/live/song/get/tempo", [.float(120)])).isEmpty)
     }
 
+    func testListRulesKeepEveryArgument() {
+        let r = [OSCFeedback.Rule(address: "/live/song/get/track_names", key: "live.trackNames", list: true)]
+        let m = OSCMessage("/live/song/get/track_names", [.string("Drums"), .string("Bass"), .string("Vox")])
+        XCTAssertEqual(OSCFeedback.states(for: m, rules: r).first?.value, .array(["Drums", "Bass", "Vox"]))
+        XCTAssertEqual(OSCFeedback.states(for: OSCMessage("/live/song/get/track_names"), rules: r).first?.value, .array([]),
+                       "no tracks is an empty list, not true")
+    }
+
     func testDoubleDigitArguments() {
         let r = [OSCFeedback.Rule(address: "/x", key: "x.$1.$12")]
         let args: [OSCMessage.Argument] = (1...13).map { .int(Int32($0)) }

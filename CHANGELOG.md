@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Keys from a list**: a deck's free keys can show a list kept in live state, such as track or marker names, one key per item, each running the same command with that item as its inputs. More pages through long lists. Set it with **Fill from a list…** in the deck designer, which shows the list's keys dimmed in the grid and warns about a missing command or too few free keys; `sonicflow-cli lint` checks it too. Fill the list from a script, a State set step or OSC replies: an OSC feedback rule with `"list": true` keeps all of a reply's arguments.
+- Ableton Live over OSC 1.2.0: a **Tracks** deck with a key for each of Live's tracks, by name, that selects it, and **Select track** and **Refresh track names** commands. From AbletonOSC's documentation; not yet tried with Live.
 - **Surface presets**: one phone layout for several inserts, tracks or sends. Phones choose a preset, such as Insert C, from buttons above the layout; labels such as `Bypass {{slot}}` follow it, and commands run from the layout get its values as inputs. Edit presets with **Presets** in the Surface Designer, which warns about blank or repeated names and keys some presets leave out. Setup still offers a surface without presets as a DAW's first phone layout.
 - Pro Tools starter 1.12.0: a **Pro Tools inserts (phone)** surface: choose Insert A to E, then bypass it or put EQ3, Dyn3, Channel Strip, D-Verb, Mod Delay or Trim on it. Not yet tried in Pro Tools.
 - The editor tour has a **script** version: on a script it points at the code editor, Insert, Check, the Test menu, the console and the Script API reference, and waits while you add a line, check it and do a dry run. It's offered once on a new script.

@@ -270,6 +270,16 @@ case "lint":
                         print("\(f.lastPathComponent): key \(b.label) has icon \(icon), which isn't a symbol SonicFlow knows.\(hint)"); problems += 1
                     }
                 }
+                if d.list != nil {
+                    let dir = f.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("commands")
+                    let local = Set(((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).compactMap { try? CommandFile.load($0).id })
+                    for p in d.listProblems(commandExists: { local.contains($0) || library.command($0) != nil }) {
+                        print("\(f.lastPathComponent): \(p)"); problems += 1
+                    }
+                    if let icon = d.list?.icon, inPack, icon.hasPrefix("sf:"), !SFSymbols.known.contains(String(icon.dropFirst(3))) {
+                        print("\(f.lastPathComponent): the list's icon \(icon) isn't a symbol SonicFlow knows."); problems += 1
+                    }
+                }
             } catch {
                 let why: String
                 switch error as? DecodingError {
