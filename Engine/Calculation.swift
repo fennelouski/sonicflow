@@ -19,6 +19,14 @@ public enum Calculation {
         return v
     }
 
+    /// A whole number with zeros in front, such as 7 as "07" for 2 digits, for names like "Take 07".
+    /// A number with a fraction is rounded first; a minus sign goes before the zeros.
+    public static func padded(_ v: Double, digits: Int) -> String {
+        let n = Int(v.rounded())
+        let s = String(abs(n))
+        return (n < 0 ? "-" : "") + String(repeating: "0", count: max(0, digits - s.count)) + s
+    }
+
     /// A variable's value as a number: numbers, numeric text such as "120.5", and true (1) or false (0).
     public static func number(_ v: JSONValue?) -> Double? {
         switch v {

@@ -75,4 +75,21 @@ final class CalculationTests: XCTestCase {
         XCTAssertEqual(ok.status, .passed, ok.failure?.message ?? "")
         XCTAssertEqual(r2.all, ["0.5"])
     }
+
+    func testDigitsAndLoopNumbers() async {
+        XCTAssertEqual(Calculation.padded(7, digits: 2), "07")
+        XCTAssertEqual(Calculation.padded(123, digits: 2), "123")
+        XCTAssertEqual(Calculation.padded(-4.6, digits: 3), "-005")
+        // For each gives iteration (1, 2, 3) as Repeat does; Calculate pads it for names like "Take 01".
+        let c = Command(id: "N", name: "Number takes", steps: [
+            Step(action: "flow.forEach", ["items": .array([.string("Kick"), .string("Snare")]), "steps": .array([
+                .object(["action": .string("system.calculate"), "expression": .string("iteration"), "digits": .number(2), "saveAs": .string("n")]),
+                .object(["action": .string("test.record"), "value": .string("{{item}} {{n}} {{index}}")]),
+            ])]),
+        ])
+        let (engine, r, _) = makeEngine([c])
+        let run = await engine.run(commandID: "N")
+        XCTAssertEqual(run.status, .passed, run.failure?.message ?? "")
+        XCTAssertEqual(r.all, ["Kick 01 0", "Snare 02 1"])
+    }
 }

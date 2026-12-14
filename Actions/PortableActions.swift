@@ -62,6 +62,7 @@ public enum PortableActions {
             let vars = ctx.variables
             do {
                 let v = try Calculation.evaluate(text) { Calculation.number(Template.lookup($0, vars)) }
+                if let digits = step["digits"]?.intValue, digits > 0 { return .string(Calculation.padded(v, digits: digits)) }
                 return .number(v)
             } catch let e as Calculation.Failure {
                 throw AutomationError.invalidStep(e.description)

@@ -699,6 +699,7 @@ public final class Engine: @unchecked Sendable {
             for (i, item) in items.enumerated() {
                 ctx.set(name, item)
                 ctx.set("index", .number(Double(i)))
+                ctx.set("iteration", .number(Double(i + 1)))
                 try await runSteps(step.nested("steps"), prefix: "\(prefix)\(i + 1).", ctx: ctx, options: options, onError: onError)
             }
         case "flow.runCommand":

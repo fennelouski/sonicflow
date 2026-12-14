@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Calculate can **pad to digits**, so 7 becomes `07` for names like Take 07.
+- Fixed: inside For each, `iteration` (1, 2, 3) wasn't set, though the variable list said it was. Repeat already had it.
 - Fixed: Calculate with `{{tempo}} + 1` gave 1 when `tempo` wasn't set. Calculate now reads names in braces itself, and stops with "tempo has no number" instead; `{{tempo ?? 120}}` gives a default.
 - Phone and tablet keys shrink a long word, such as Metronome, to fit the key, rather than splitting it over two lines.
 - Setup's **Make your own** card offers Ableton Live too, with View > Mixer and Help items, but only those Live's own menu bar has when it's open. With a DAW open, every app's list is checked against its menus first.

@@ -672,6 +672,7 @@ Example: Work out `tempo + 1` after reading Live's tempo, save it as `tempo`, an
 | Setting | Kind | |
 |---|---|---|
 | `expression` | text | Calculation, required |
+| `digits` | number | Pad to digits, e.g. `No padding` |
 
 ### `system.setVariable` Set variable (read-only)
 
