@@ -14,7 +14,7 @@ as facts in the comparison.
 
 ## Round 16 — Monday 14 December 2026
 
-Fired at 19:41 UTC. Entry written at about 20:05 UTC.
+Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15 UTC after the deck window.
 
 ### Done
 - **Try:** a failure that Try caught, with its other steps working, no
@@ -62,6 +62,15 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC.
     keys, and how to stop a command until Input Monitoring is on;
   - Pro Tools' Setup > Playback Engine is a first-command choice, offered
     only when Pro Tools' own menu bar shows it.
+- **Deck window** (Run > Deck Window, Option-Command-D, or the menu bar)
+  shows decks and surfaces in a Mac window:
+  - it's the phone page, served to this Mac only by a new loopback
+    plain-HTTP listener on the same surface server, so no self-signed
+    certificate needs trusting;
+  - it pairs itself as "This Mac" with `PairingStore.pairLocal`, which
+    leaves a phone's pending code alone;
+  - pairing and the listener are tested; the window itself is
+    parse-checked only.
 - **`sonicflow-cli run --json`** prints status, steps, log, failure and the
   command's variables. Variables are returned only when asked for, and are
   never kept in the run log.
@@ -81,7 +90,7 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC.
 
 ### Checks (run at about 20:04 UTC)
 - `swift build`: no warnings.
-- `swift test`: 303 tests, 0 failures.
+- `swift test`: 305 tests, 0 failures (after the deck window).
 - Lint: 349 pack files, no problems.
 - Surfaces: build and check pass. `e2e.js` (with the new Plug-ins tab) and
   `e2e-osc.js` pass.
@@ -94,12 +103,10 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC.
 - No GitHub repository in repo access, so nothing was pushed.
 
 ### Next round: prioritized build list
-1. **Decks and surfaces in a Mac window (M):**
-   - add a loopback-only plain-HTTP listener to the surface server, so a
-     WKWebView needn't trust the self-signed certificate;
-   - add `Pairing.pairLocal`, so the window pairs itself without replacing
-     a phone's code;
-   - a Deck window in the Run menu and the menu bar.
+1. **Deck window follow-ups (S):**
+   - hide the phone page's pairing and Macs tabs when it's the Mac's own
+     window;
+   - choose which deck the window opens on.
 2. **Pro Tools Search and AudioSuite by name (S):** Window > Pro Tools
    Search (Ctrl+Shift+S) can open AudioSuite plug-ins by name. Check what
    Return picks before wiring it.
@@ -139,6 +146,8 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC.
   universal build. Also try:
   - Find in pop-up menu on Pro Tools' insert menus, in each Organize
     Plugin Menus setting;
+  - the deck window (WKWebView, loopback HTTP, App Transport Security's
+    local networking exception);
   - Buffer size, Insert plug-in in Logic and Load device in Live;
   - Save as next version in each DAW;
   - Live over OSC with AbletonOSC;
