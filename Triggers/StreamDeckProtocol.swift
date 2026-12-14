@@ -30,6 +30,8 @@ public struct StreamDeckModel: Hashable, Sendable {
         .init(name: "Stream Deck XL", productID: 0x008F, rows: 4, columns: 8, imageSize: 96, generation: .v2, rotate180: true, dials: 0),
         .init(name: "Stream Deck", productID: 0x006D, rows: 3, columns: 5, imageSize: 72, generation: .v2, rotate180: true, dials: 0),
         .init(name: "Stream Deck MK.2", productID: 0x0080, rows: 3, columns: 5, imageSize: 72, generation: .v2, rotate180: true, dials: 0),
+        // The MK.2 with scissor keys: python-elgato-streamdeck drives it as an MK.2. Not yet tried on one.
+        .init(name: "Stream Deck MK.2", productID: 0x00A5, rows: 3, columns: 5, imageSize: 72, generation: .v2, rotate180: true, dials: 0),
         .init(name: "Stream Deck +", productID: 0x0084, rows: 2, columns: 4, imageSize: 120, generation: .v2, rotate180: false, dials: 4),
         // Left, middle and right pedal. Key states start at byte 4, as on the v2 decks (from python-elgato-streamdeck).
         .init(name: "Stream Deck Pedal", productID: 0x0086, rows: 1, columns: 3, imageSize: 0, generation: .v2, rotate180: false, dials: 0, hasDisplay: false),

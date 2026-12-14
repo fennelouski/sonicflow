@@ -154,6 +154,8 @@ function onMessage(m: Record<string, any>): void {
       break;
     case 'showDeck':
       // A Show deck step on the Mac: a deck, or "surface:" and a designed surface. Only ones this phone knows about.
+      // With follow, the Mac's front app changed: a phone on a deck tab switches, one on a designed surface stays.
+      if (m.follow && (state.deckID?.startsWith(SURFACE) || state.view !== 'deck' || state.dragging)) break;
       if (state.snapshot?.decks.some((d) => d.id === m.deckID) || state.snapshot?.surfaces?.some((s) => SURFACE + s.id === m.deckID)) {
         state.view = 'deck'; selectDeck(m.deckID);
       }

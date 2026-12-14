@@ -10,13 +10,27 @@
   ],
   "steps": [
     {
-      "action": "menu.click",
-      "path": [
-        "Window",
-        "Hide All Floating Windows"
+      "action": "flow.if",
+      "condition": {
+        "not": {
+          "action": "menu.isChecked",
+          "path": [
+            "Window",
+            "Hide All Floating Windows"
+          ]
+        }
+      },
+      "then": [
+        {
+          "action": "menu.click",
+          "path": [
+            "Window",
+            "Hide All Floating Windows"
+          ]
+        }
       ]
     }
   ],
   "onError": "stop",
-  "description": "Hides plug-in and other floating windows. Window > Hide All Floating Windows, Cmd-Option-Control-W."
+  "description": "Hides plug-in and other floating windows with Window > Hide All Floating Windows. Does nothing if they're already hidden; choose the menu item again to show them."
 }

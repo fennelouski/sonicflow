@@ -3,7 +3,7 @@
   "id": "logic-save-next-version",
   "name": "Save as next version",
   "app": "com.apple.logic10",
-  "version": 1,
+  "version": 2,
   "tags": [
     "delivery"
   ],
@@ -16,33 +16,72 @@
       ]
     },
     {
-      "action": "wait.element",
-      "target": {
-        "role": "textField",
-        "label": "Save As:"
-      },
-      "timeoutMs": 3000
-    },
-    {
-      "action": "ui.getValue",
-      "target": {
-        "role": "textField",
-        "label": "Save As:"
-      },
-      "saveAs": "name"
-    },
-    {
-      "action": "text.nextNumber",
-      "text": "{{name}}",
-      "saveAs": "name"
-    },
-    {
-      "action": "ui.setValue",
-      "target": {
-        "role": "textField",
-        "label": "Save As:"
-      },
-      "value": "{{name}}"
+      "action": "flow.try",
+      "steps": [
+        {
+          "action": "wait.element",
+          "target": {
+            "role": "textField",
+            "label": "Save As:"
+          },
+          "timeoutMs": 3000
+        },
+        {
+          "action": "ui.getValue",
+          "target": {
+            "role": "textField",
+            "label": "Save As:"
+          },
+          "saveAs": "name"
+        },
+        {
+          "action": "text.nextNumber",
+          "text": "{{name}}",
+          "saveAs": "name"
+        },
+        {
+          "action": "ui.setValue",
+          "target": {
+            "role": "textField",
+            "label": "Save As:"
+          },
+          "value": "{{name}}"
+        }
+      ],
+      "catch": [
+        {
+          "action": "wait.element",
+          "target": {
+            "role": "textField",
+            "window": "Save",
+            "index": 0
+          },
+          "timeoutMs": 3000
+        },
+        {
+          "action": "ui.getValue",
+          "target": {
+            "role": "textField",
+            "window": "Save",
+            "index": 0
+          },
+          "saveAs": "name"
+        },
+        {
+          "action": "text.nextNumber",
+          "text": "{{name}}",
+          "saveAs": "name"
+        },
+        {
+          "action": "ui.setValue",
+          "target": {
+            "role": "textField",
+            "window": "Save",
+            "index": 0
+          },
+          "value": "{{name}}"
+        }
+      ]
     },
     {
       "action": "ui.click",
@@ -53,5 +92,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Saves the project under the next version's name, through File > Save As. Reads the name the Save As window suggests and adds one to its last number: Mix v12 becomes Mix v13, and a name with no number gets 2. If the window's name field isn't found, edit steps 2 to 5 to match."
+  "description": "Saves the project under the next version's name, through File > Save As. Reads the name the Save window suggests and adds one to its last number: Mix v12 becomes Mix v13, and a name with no number gets 2. It looks for the field labelled Save As:, then the first text field of a window titled Save. If neither is found, edit step 2 to match."
 }

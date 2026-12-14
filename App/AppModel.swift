@@ -723,7 +723,8 @@ final class AppModel {
     /// Switching to another app always shows its deck. Within an app, the deck changes only when the focused
     /// window calls for a different one, so a deck picked by hand stays until then.
     private func frontmostChanged(_ bundleID: String?, windowOnly: Bool = false) {
-        guard prefs.switchDecksWithApp, !streamDecks.isEmpty else { return }
+        let phones = (workspace.server?.connectedDevices ?? []).map(\.id)
+        guard prefs.switchDecksWithApp, !streamDecks.isEmpty || !phones.isEmpty else { return }
         let ctx = Frontmost.context()
         guard let deck = Deck.forContext(library.decks.values.map(\.value), bundleID: ctx.bundleID ?? bundleID, windowTitle: ctx.windowTitle,
                                          windowOnly: windowOnly) else { return }
@@ -731,6 +732,8 @@ final class AppModel {
         lastAutoDeckID = deck.id
         for d in streamDecks { deckOnStreamDeck[d.id] = deck.id }
         refreshStreamDecks()
+        // Phones follow too, unless they're on a designed surface, which stays until changed by hand.
+        if !phones.isEmpty { workspace.server?.send(event: ["type": "showDeck", "deckID": .string(deck.id), "follow": .bool(true)], toDeviceIDs: Set(phones)) }
     }
 
     // MARK: Sync

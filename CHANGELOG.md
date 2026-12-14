@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Stream Deck MK.2 with scissor keys is recognised, as an MK.2. Not yet tried on one.
+- Phones follow the app in front, as Stream Decks do: switching to Pro Tools shows its deck on a phone that's showing a deck. A phone on a designed surface, Search or Mixer stays put. **Switch decks when I change apps** in Settings covers both.
+- Pro Tools starter: Hide floating windows does nothing if they're already hidden, since the menu item is a toggle. Move to new folder says it opens a dialog. Save as next version falls back to the first text field of a window titled Save, as Pro Tools shows it.
 - The editor's unset-variable warning and `sonicflow-cli lint` also check the names a Calculate step reads without braces, with "Did you mean" for a near miss such as `tempoo`.
 - **Next number** (`text.nextNumber`) adds one to the last number in a name, keeping its zeros and any file extension: Mix v12 becomes Mix v13. **Save as next version** in the Pro Tools, Logic Pro and Ableton Live starters (1.9.0, 1.4.0 and 1.4.0) uses it with the name the Save As window suggests. Not yet tried in each DAW's Save As window.
 - Check my DAW no longer counts a command as broken when a Next number or Calculate step has nothing to work on because the window it reads from was only previewed. It says that part isn't checked.

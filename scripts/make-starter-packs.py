@@ -17,17 +17,23 @@ def click(role, label, window=None):
 # Save as next version: opens the DAW's Save As window, reads the name it suggests, adds one to its last number
 # (Mix v12 becomes Mix v13) and saves. The name field is found by the "Save As:" label of macOS's own Save window;
 # that label hasn't been checked in each DAW yet.
+# Pro Tools shows it as a separate window titled "Save", and scripts for it use its first text field, so that's the
+# fallback when no field is labelled "Save As:" (which may change in macOS 26).
 SAVE_FIELD = {"role": "textField", "label": "Save As:"}
+FIRST_FIELD = {"role": "textField", "window": "Save", "index": 0}
+def next_name(field):
+    return [{"action": "wait.element", "target": field, "timeoutMs": 3000},
+            {"action": "ui.getValue", "target": field, "saveAs": "name"},
+            {"action": "text.nextNumber", "text": "{{name}}", "saveAs": "name"},
+            {"action": "ui.setValue", "target": field, "value": "{{name}}"}]
 def save_next(id, app, menu_path, desc):
     return cmd(id, "Save as next version", [
         menu(*menu_path),
-        {"action": "wait.element", "target": SAVE_FIELD, "timeoutMs": 3000},
-        {"action": "ui.getValue", "target": SAVE_FIELD, "saveAs": "name"},
-        {"action": "text.nextNumber", "text": "{{name}}", "saveAs": "name"},
-        {"action": "ui.setValue", "target": SAVE_FIELD, "value": "{{name}}"},
-        click("button", "Save")], app=app, tags=["delivery"],
-        desc=desc + " Reads the name the Save As window suggests and adds one to its last number: Mix v12 becomes Mix v13, "
-                    "and a name with no number gets 2. If the window's name field isn't found, edit steps 2 to 5 to match.")
+        {"action": "flow.try", "steps": next_name(SAVE_FIELD), "catch": next_name(FIRST_FIELD)},
+        click("button", "Save")], app=app, tags=["delivery"], version=2,
+        desc=desc + " Reads the name the Save window suggests and adds one to its last number: Mix v12 becomes Mix v13, "
+                    "and a name with no number gets 2. It looks for the field labelled Save As:, then the first text field "
+                    "of a window titled Save. If neither is found, edit step 2 to match.")
 
 def rep(step):
     """Repeats a step once per dial click. Run from anywhere else, it runs once."""
@@ -243,10 +249,13 @@ await pt.press("num.");
 # pressing keys. Clearing unused clips is left out: its dialog's buttons aren't checked yet.
 AVID_SRC = "From Avid's Pro Tools Shortcuts guide 2025.10."
 pro_tools += [
-    cmd("pt-hide-floating", "Hide floating windows", [menu("Window", "Hide All Floating Windows")], tags=["mixing", "editing"],
-        desc="Hides plug-in and other floating windows. Window > Hide All Floating Windows, Cmd-Option-Control-W."),
+    # Hide All Floating Windows is a toggle: choosing it again shows them, so only choose it when it's off.
+    cmd("pt-hide-floating", "Hide floating windows", [{"action": "flow.if", "condition": {"not": {"action": "menu.isChecked", "path": ["Window", "Hide All Floating Windows"]}},
+                                                      "then": [menu("Window", "Hide All Floating Windows")]}], tags=["mixing", "editing"],
+        desc="Hides plug-in and other floating windows with Window > Hide All Floating Windows. Does nothing if they're already hidden; "
+             "choose the menu item again to show them."),
     cmd("pt-move-to-folder", "Move to new folder", [key("cmd+alt+shift+n")], tags=["mixing", "editing"],
-        desc="Moves the selected tracks into a new folder track, through Track > Move to New Folder. " + AVID_SRC),
+        desc="Opens Track > Move To New Folder for the selected tracks, where you pick Basic or Routing Folder, name it and click Create. " + AVID_SRC),
     cmd("pt-scroll-to-track", "Scroll to track", [key("cmd+alt+f")], tags=["mixing", "editing"],
         desc="Opens Scroll to Track, where you type a track's number or name. " + AVID_SRC),
     cmd("pt-commit", "Commit track", [key("alt+shift+c")], tags=["mixing"],

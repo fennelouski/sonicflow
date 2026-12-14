@@ -15,5 +15,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Moves the selected tracks into a new folder track, through Track > Move to New Folder. From Avid's Pro Tools Shortcuts guide 2025.10."
+  "description": "Opens Track > Move To New Folder for the selected tracks, where you pick Basic or Routing Folder, name it and click Create. From Avid's Pro Tools Shortcuts guide 2025.10."
 }
