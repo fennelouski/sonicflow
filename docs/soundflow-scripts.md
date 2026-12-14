@@ -54,7 +54,7 @@ Every action also takes `onError: "Continue"`, an error callback or an error mes
 - **Other Pro Tools helpers:** `confirmationDialog`, `audioSuiteOpenPlugin`, `memoryLocationsGoto`, `selectionGet`, `mainCounterDoWithValue`. Use window lookups and menu steps.
 - **`sf.app.proTools`:** this uses Avid's scripting SDK, which SonicFlow doesn't connect to yet.
 - **Other gaps:**
-  - Filters by `whoseValue` or `matches`, and two text filters on one collection.
+  - Filters by `matches`, and two text filters on one collection. (`whoseValue` works, alone or with one title filter.)
   - `menuSelector`, right-click pop-ups, and `sf.ui.frontmostApp`.
   - Recursive file listing, and `sf.file` reads and writes.
 - **Looking inside a control found without a title:** `mainWindow.groups.first.buttons…` stops with advice, because SonicFlow can't tell which group is first the way SoundFlow does. Filter the outer control by title or description first, such as `groups.whoseTitle.is("Vocal - Audio Track ").first.buttons…`. Looking inside the second or later item of `allItems` stops the same way. The import lists these lines.

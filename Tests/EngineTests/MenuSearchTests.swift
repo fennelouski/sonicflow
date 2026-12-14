@@ -96,3 +96,16 @@ final class MenuSearchTests: XCTestCase {
                        [["multichannel plug-in", "D-Verb (stereo)"], ["multi-mono plug-in", "D-Verb (mono)"]])
     }
 }
+
+final class TargetValueTests: XCTestCase {
+    func testAValueTargetReadsAndDescribesItself() {
+        let t = Target(json: .object(["role": .string("popUpButton"), "window": .string("Playback Engine"), "value": .string("* Samples")]))!
+        XCTAssertEqual(t.value, "* Samples")
+        XCTAssertEqual(t.plainDescription, "the pop-up menu showing * Samples")
+        XCTAssertTrue(Target.valueMatches("* Samples", "1024 Samples"))
+        XCTAssertTrue(Target.valueMatches("1024 samples", "1024 Samples"))
+        XCTAssertFalse(Target.valueMatches("* Samples", "Pro Tools Aggregate I/O"))
+        XCTAssertFalse(Target.valueMatches("* Samples", nil))
+        XCTAssertEqual(t.toJSON().objectValue?["value"], .string("* Samples"))
+    }
+}

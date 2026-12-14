@@ -84,6 +84,8 @@ A target describes a control: `role`, `label`, `identifier`, `window`, `index`, 
 
 `window` is a title, with `*` and `?` wildcards, or `@dialog` for whichever dialog, modal window or sheet is open, whatever its title. Save sheets differ between apps, so `{ "role": "textField", "window": "@dialog", "index": 0 }` finds the name field of any of them.
 
+`value` matches the control's current value, with the same wildcards: `{ "role": "popUpButton", "window": "Playback Engine", "value": "* Samples" }` is the buffer-size pop-up whatever size it shows. Because the value changes with the control, a target with one also checks the control is as the command expects before it acts.
+
 `within` limits the search to the inside of another control whose label matches, such as one Pro Tools track's header. Labels and `within` take `*` and `?` wildcards:
 
 ```json

@@ -230,6 +230,24 @@ for pid, name, plugin in [("pt-insert-eq3", "Insert EQ3", "EQ3 7-Band"),
         desc=f"Puts {plugin} on the first free insert, A to E, of the selected track. " + INSERT_HELP,
         script=insert_script(repr(plugin).replace("'", '"')), version=3))
 
+# Buffer size: Setup > Playback Engine, its H/W Buffer Size pop-up, then OK (Avid's Reference Guide 2025.10). The pop-up
+# is found by its value ending in Samples, as scripts for it do, so a window laid out differently (HDX) or a size
+# the interface doesn't offer stops the command before anything changes. The item titles ("1024 Samples") come
+# from 2023 scripts and aren't checked on current versions.
+pro_tools.append(cmd("pt-buffer-size", "Buffer size", [
+        menu("Setup", "Playback Engine..."),
+        {"action": "wait.window", "title": "Playback Engine", "timeoutMs": 5000},
+        {"action": "ui.setValue", "target": {"role": "popUpButton", "window": "Playback Engine", "value": "* Samples"}, "value": "{{size}} Samples"},
+        click("button", "OK", window="Playback Engine")],
+    tags=["tracking", "mixing"], version=1,
+    desc="Sets the hardware buffer size in Setup > Playback Engine: small for tracking, so what you hear isn't late, large for "
+         "mixing, so plug-ins have room. If the window doesn't show a size in samples, or not the one asked for, it stops with "
+         "the window open and nothing changed.",
+    inputs=[{"key": "size", "type": "choice", "prompt": "Buffer size in samples", "default": "1024",
+             "options": ["32", "64", "128", "256", "512", "1024", "2048"]}],
+    presets=[{"id": "tracking", "name": "Tracking buffer (64)", "inputs": {"size": "64"}},
+             {"id": "mixing", "name": "Mixing buffer (1024)", "inputs": {"size": "1024"}}]))
+
 PT_PLUGINS = [("eq3", "EQ3 7-Band"), ("dyn3", "Dyn3 Compressor/Limiter"), ("channel-strip", "Channel Strip"),
               ("d-verb", "D-Verb"), ("mod-delay", "Mod Delay III"), ("trim", "Trim")]
 # Key labels on the Plug-ins deck.
@@ -851,7 +869,8 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
-        {"version": "1.10.0", "date": "2026-12-14", "notes": ["Insert plug-in puts any plug-in on the first free insert, or one you choose, finding it by name however your insert menu is organised. Presets and a Plug-ins deck for EQ3 7-Band, Dyn3 Compressor/Limiter, Channel Strip, D-Verb, Mod Delay III and Trim. Insert EQ3 and Insert Dyn3 compressor find their plug-in the same way.",
+        {"version": "1.10.0", "date": "2026-12-14", "notes": ["Buffer size sets Playback Engine's H/W Buffer Size, with Tracking (64) and Mixing (1024) presets.",
+            "Insert plug-in puts any plug-in on the first free insert, or one you choose, finding it by name however your insert menu is organised. Presets and a Plug-ins deck for EQ3 7-Band, Dyn3 Compressor/Limiter, Channel Strip, D-Verb, Mod Delay III and Trim. Insert EQ3 and Insert Dyn3 compressor find their plug-in the same way.",
             "Select unused clips and Clear clip gain, on the Session deck in place of Save session and Mix or Edit window, which are on the Delivery deck.",
             "Save as next version also checks the name took, and finds the name field in any open dialog or sheet."]},
         {"version": "1.9.0", "date": "2026-12-14", "notes": ["A Session deck: hide floating windows, move to new folder, scroll to track, commit track, rename clips, and window layouts 1 to 4 (Window layout, with presets 1 to 5).",

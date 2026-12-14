@@ -271,11 +271,22 @@ public struct Target: Hashable, Sendable, Codable {
     /// Only look inside a control whose label matches this, such as one track's header: `Vocal - * Track`.
     /// Takes `*` and `?` wildcards, like `label`.
     public var within: String?
+    /// Only a control whose current value matches, such as `* Samples` for the pop-up that shows a buffer size.
+    /// Takes `*` and `?` wildcards. Unlike the label, it changes as the control does, so a target with a value
+    /// also checks the control is in the state a command expects before it acts.
+    public var value: String?
 
     public init(role: String? = nil, label: String? = nil, identifier: String? = nil, path: [Int]? = nil, window: String? = nil,
-                index: Int? = nil, within: String? = nil) {
+                index: Int? = nil, within: String? = nil, value: String? = nil) {
         self.role = role; self.label = label; self.identifier = identifier; self.path = path; self.window = window; self.index = index
-        self.within = within
+        self.within = within; self.value = value
+    }
+
+    /// Whether a control's current value fits `value`: case aside, with wildcards.
+    public static func valueMatches(_ pattern: String, _ current: String?) -> Bool {
+        guard let current else { return false }
+        return pattern.contains("*") || pattern.contains("?") ? Wildcard.matches(pattern, current)
+            : current.caseInsensitiveCompare(pattern) == .orderedSame
     }
 
     public init?(json: JSONValue) {
@@ -301,6 +312,7 @@ public struct Target: Hashable, Sendable, Codable {
             inner.within = nil
             return inner.plainDescription + " in \(within)"
         }
+        if let value, !value.isEmpty, label?.isEmpty ?? true { return "the \(Target.friendlyRole(role)) showing \(value)" }
         if let label, !label.isEmpty { return "the \(label) \(Target.friendlyRole(role))" }
         if let identifier { return "the \(Target.friendlyRole(role)) with identifier \(identifier)" }
         if let path { return "the \(Target.friendlyRole(role)) at \(path.map(String.init).joined(separator: "."))" }

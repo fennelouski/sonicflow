@@ -58,12 +58,17 @@ class SfQuery {
 }
 
 class SfCollection {
-  constructor(owner, role, label, windows) { this.owner = owner; this.role = role; this.label = label; this.windows = windows; }
+  constructor(owner, role, label, windows, value) { this.owner = owner; this.role = role; this.label = label; this.windows = windows; this.value = value; }
   _filter(field, pattern) {
-    if (field === "role") return new SfCollection(this.owner, pattern.replace(/^AX/, ""), this.label, this.windows);
-    if (field === "value") __sfFail("whoseValue", "Filter by title, description or role.");
+    if (field === "role") return new SfCollection(this.owner, pattern.replace(/^AX/, ""), this.label, this.windows, this.value);
+    // A value filter goes in the target's value, so it combines with one title filter.
+    if (field === "value") {
+      if (this.windows) __sfFail("whoseValue on windows", "Filter windows by title.");
+      if (this.value !== undefined) __sfFail("Two value filters on one collection");
+      return new SfCollection(this.owner, this.role, this.label, this.windows, pattern);
+    }
     if (this.label !== undefined) __sfFail("Two text filters on one collection", "Use one whoseTitle or whoseDescription filter.");
-    return new SfCollection(this.owner, this.role, pattern, this.windows);
+    return new SfCollection(this.owner, this.role, pattern, this.windows, this.value);
   }
   get whoseTitle() { return new SfQuery(this, "title"); }
   get whoseDescription() { return new SfQuery(this, "description"); }
@@ -76,6 +81,7 @@ class SfCollection {
     const t = {};
     if (this.role) t.role = this.role;
     if (this.label !== undefined) t.label = this.label;
+    if (this.value !== undefined) t.value = this.value;
     if (this.owner.windowTitle !== undefined) t.window = this.owner.windowTitle;
     // Children of an element are searched inside it, not across the whole window.
     if (this.owner instanceof SfElement) {

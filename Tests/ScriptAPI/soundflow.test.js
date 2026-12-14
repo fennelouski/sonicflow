@@ -193,7 +193,10 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(r.calls.slice(1).map((c) => [c.action, c.target.index, c.value]), [
     ['ui.click', 1, undefined], ['ui.setValue', 0, ['plug-in', 'EQ', 'EQ3 7-Band (mono)']]]);
   assert.deepStrictEqual(r.calls[0].target, { role: 'popUpButton', label: 'Insert selector*' });
-  await assert.rejects(run('sf.ui.proTools.mainWindow.buttons.whoseValue.is("x").first;'), /whoseValue isn't supported/);
+  // whoseValue filters by the control's current value, alone or with one title filter.
+  r = await run('sf.ui.proTools.windows.whoseTitle.is("Playback Engine").first.popupButtons.whoseValue.endsWith(" Samples").first.popupMenuSelect({ menuPath: ["1024 Samples"] });');
+  assert.deepStrictEqual(r.calls.pop().target, { role: 'popUpButton', value: '* Samples', window: 'Playback Engine' });
+  await assert.rejects(run('sf.ui.proTools.mainWindow.buttons.whoseValue.is("x").whoseValue.is("y").first;'), /Two value filters/);
 
   // The Pro Tools starter's Insert plug-in: the first free insert, then ui.popUpFind on its selector.
   const insertJS = fs.readFileSync(path.join(__dirname, '../../Packs/pro-tools-starter/commands/pt-insert-plugin.js'), 'utf8').replace(/^\/\* @command[\s\S]*?\*\/\n/, '');

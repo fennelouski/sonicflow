@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- SoundFlow scripts: `whoseValue` filters work, such as `popupButtons.whoseValue.endsWith(" Samples")`, alone or with one title filter.
+- A target can match a control's current **value**, such as the pop-up showing `* Samples`, so a command finds a control with no label and checks it's as expected before acting.
+- Pro Tools starter: **Buffer size** sets Setup > Playback Engine's buffer, with Tracking (64) and Mixing (1024) presets. If the window doesn't show a size in samples, or not the size asked for, it stops with nothing changed. Not yet tried in Pro Tools.
 - **Find in pop-up menu** (`ui.popUpFind`, and `find()` on a control in scripts) opens a pop-up and chooses an item by name, however its submenus are arranged: flat, by category, by maker, or both. It reads one submenu at a time, prefers the width you ask for, and says what was close when nothing matches. Pro Tools asks before replacing a plug-in on a used insert; it answers Change only with Replace on.
 - Pro Tools starter: **Insert plug-in** puts any plug-in on the first free insert, A to E, or one you choose, with presets and a Plug-ins deck for EQ3, Dyn3, Channel Strip, D-Verb, Mod Delay III and Trim. Insert EQ3 and Insert Dyn3 compressor now find their plug-in the same way, so they work with any Organize Plugin Menus setting. Not yet tried in Pro Tools.
 - Stream Deck Modules: the 15- and 32-key Modules work as an MK.2 and an XL do, images included, and the 6-key Module and the Mini Discord edition as a Mini (keys, no images yet). From Elgato's HID documentation; not yet tried on one.

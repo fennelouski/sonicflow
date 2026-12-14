@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-buffer-size",
+  "name": "Buffer size",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "tracking",
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Setup",
+        "Playback Engine..."
+      ]
+    },
+    {
+      "action": "wait.window",
+      "title": "Playback Engine",
+      "timeoutMs": 5000
+    },
+    {
+      "action": "ui.setValue",
+      "target": {
+        "role": "popUpButton",
+        "window": "Playback Engine",
+        "value": "* Samples"
+      },
+      "value": "{{size}} Samples"
+    },
+    {
+      "action": "ui.click",
+      "target": {
+        "role": "button",
+        "label": "OK",
+        "window": "Playback Engine"
+      }
+    }
+  ],
+  "onError": "stop",
+  "description": "Sets the hardware buffer size in Setup > Playback Engine: small for tracking, so what you hear isn't late, large for mixing, so plug-ins have room. If the window doesn't show a size in samples, or not the one asked for, it stops with the window open and nothing changed.",
+  "inputs": [
+    {
+      "key": "size",
+      "type": "choice",
+      "prompt": "Buffer size in samples",
+      "default": "1024",
+      "options": [
+        "32",
+        "64",
+        "128",
+        "256",
+        "512",
+        "1024",
+        "2048"
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "tracking",
+      "name": "Tracking buffer (64)",
+      "inputs": {
+        "size": "64"
+      }
+    },
+    {
+      "id": "mixing",
+      "name": "Mixing buffer (1024)",
+      "inputs": {
+        "size": "1024"
+      }
+    }
+  ]
+}

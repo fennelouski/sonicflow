@@ -21,7 +21,6 @@ public enum SoundFlowScript {
         var out: [String] = []
         let extra: [(String, String)] = [
             (#"sf\.app\.proTools"#, "sf.app.proTools uses Avid's scripting SDK, which SonicFlow doesn't connect to yet."),
-            (#"\.whoseValue\b"#, "whoseValue isn't supported yet. Filter by title, description or role."),
             (#"\.matches\("#, "Regular-expression filters aren't supported yet. Use is, startsWith, endsWith or contains."),
             (#"menuSelector"#, "popupMenuSelect with menuSelector isn't supported yet. Pass a menuPath."),
             (#"sf\.file\.(readText|writeText|readJson|writeJson|readLines|copy|move|delete|directoryCreate)\b"#,

@@ -167,7 +167,8 @@ public enum AXFinder {
         }
         if let id = target.identifier, node.identifier != id { return false }
         if let l = target.label, !labelMatches(l, node) { return false }
-        return target.role != nil || target.label != nil || target.identifier != nil
+        if let v = target.value, !Target.valueMatches(v, node.value.stringValue ?? node.value.doubleValue.map { String($0) }) { return false }
+        return target.role != nil || target.label != nil || target.identifier != nil || target.value != nil
     }
 
     /// The first dialog, modal window or sheet the app has open, if any.
