@@ -9,7 +9,13 @@ struct RootView: View {
         let palette = model.palette(darkAppearance: model.prefs.mode == .auto ? scheme == .dark : model.prefs.mode == .dark)
         Group {
             if !model.prefs.onboarded {
+                // Help links during setup open here, since the Help screen isn't shown until setup is done.
                 OnboardingFlow()
+                    .sheet(isPresented: Binding(get: { model.helpTopic != nil }, set: { if !$0 { model.helpTopic = nil } })) {
+                        ArticleView(file: model.helpTopic ?? "") { model.helpTopic = nil }
+                            .frame(minWidth: 640, minHeight: 560)
+                            .environment(\.palette, palette)
+                    }
             } else {
                 switch model.prefs.design {
                 case .studio: StudioShell()

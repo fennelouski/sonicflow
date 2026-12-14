@@ -48,4 +48,13 @@ final class SetupCheckTests: XCTestCase {
         XCTAssertEqual(pt.count, 1)
         XCTAssertTrue(pt[0].contains("tool tips"))
     }
+
+    func testEveryDAWHasAGettingStartedPage() {
+        let docs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../docs").standardized
+        for app in SetupCheck.englishMenus.keys {
+            let page = SetupCheck.gettingStarted[app]
+            XCTAssertNotNil(page, "\(app) has no getting-started page")
+            if let page { XCTAssertTrue(FileManager.default.fileExists(atPath: docs.appendingPathComponent(page + ".md").path), page) }
+        }
+    }
 }

@@ -13,6 +13,9 @@ enum Docs {
 
     static let guides: [Article] = [
         Article(file: "user-guide", title: "User guide", summary: "Macros, decks, triggers and surfaces."),
+        Article(file: "getting-started-pro-tools", title: "Getting started with Pro Tools", summary: "The settings the starter pack expects, and five commands to try."),
+        Article(file: "getting-started-logic", title: "Getting started with Logic Pro", summary: "The settings the starter pack expects, and five commands to try."),
+        Article(file: "getting-started-live", title: "Getting started with Ableton Live", summary: "The settings the starter pack expects, AbletonOSC, and five commands to try."),
         Article(file: "known-issues", title: "Requirements and known issues", summary: "What it needs, permissions, and fixes for common problems."),
         Article(file: "compatibility", title: "Compatibility", summary: "Which apps each pack drives, and the renamed labels it knows."),
         Article(file: "migration", title: "Migration guide", summary: "Bring over AppleScripts and rebuild your decks."),
@@ -129,7 +132,11 @@ struct HelpScreen: View {
                 Card {
                     SectionTitle("Something not working?")
                     Muted("Start with the health checks. They catch most permission and connection problems.", size: 13)
-                    Button("Open troubleshooting") { model.screen = .troubleshooting }.buttonStyle(.pb)
+                    HStack(spacing: 10) {
+                        Button("Open troubleshooting") { model.screen = .troubleshooting }.buttonStyle(.pb)
+                        // Setup again: your DAW, packs, Check my DAW and a first command. Nothing you made is removed.
+                        Button("Run setup again") { model.prefs.onboarded = false }.buttonStyle(.pb)
+                    }
                 }
             }
             HStack {

@@ -20,7 +20,7 @@ Every file is plain JSON (or JavaScript for scripts), so you can read, diff and 
 
 ## Getting started
 
-Setup pairs a phone without leaving it: **Pair one** shows the QR code right there, and the phone's name appears once it joins. Its last screen offers to **Show** your DAW's main deck on the Stream Deck or phone you connected, picking one the Stream Deck's size if there is one. Afterwards, **Get started** on the Help screen lists six first steps (run a command, check your DAW, connect a device, make a command, give it a shortcut, design a surface) and ticks each as you do it. **Hide** puts it away.
+Setup pairs a phone without leaving it: **Pair one** shows the QR code right there, and the phone's name appears once it joins. Its last screen offers to **Show** your DAW's main deck on the Stream Deck or phone you connected, picking one the Stream Deck's size if there is one. Afterwards, **Get started** on the Help screen lists six first steps (run a command, check your DAW, connect a device, make a command, give it a shortcut, design a surface) and ticks each as you do it. **Hide** puts it away. **Run setup again**, under Something not working? on the Help screen, goes back through setup; nothing you made is removed. Checking your DAW in setup links its getting-started page, which opens over setup.
 
 ## Making a macro
 

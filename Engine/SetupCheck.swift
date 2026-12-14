@@ -2,6 +2,13 @@ import Foundation
 
 /// The "Check my DAW" step in setup: is the DAW's menu bar in English, and what did a dry run of its pack find?
 public enum SetupCheck {
+    /// The getting-started page in docs/ for a DAW, by bundle ID: its settings, first ten minutes and commands to try.
+    public static let gettingStarted: [String: String] = [
+        "com.avid.ProTools": "getting-started-pro-tools",
+        "com.apple.logic10": "getting-started-logic",
+        "com.ableton.live": "getting-started-live",
+    ]
+
     /// Menu titles each DAW shows only when its menus are in English. Packs find menu items by these names.
     public static let englishMenus: [String: [String]] = [
         "com.avid.ProTools": ["Track", "Clip", "Event"],

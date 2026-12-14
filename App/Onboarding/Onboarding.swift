@@ -524,6 +524,9 @@ struct DAWCheckCard: View {
                     .buttonStyle(.pbPrimary).disabled(checking)
             }
             if let note { Muted(note, size: 13) }
+            if let doc = SetupCheck.gettingStarted[app] {
+                LinkButton("Getting started with \(name)") { model.openHelp(doc) }
+            }
             if english == false {
                 Row { Tag("Menus", .error); Muted("\(name)'s menus don't look English. The starter commands find menu items by their English names, so switch \(name) to English for them to work.", size: 13) }
             }
