@@ -495,14 +495,16 @@ public struct Surface: Codable, Identifiable, Hashable, Sendable {
     public var device: SurfaceDevice
     /// Buttons, faders, labels and groups, placed freely in points of the device's screen. See SurfaceLayout.swift.
     public var items: [SurfaceItem]
+    /// The app this surface is for, by bundle ID, such as a pack's DAW. Setup offers it for that app's phones.
+    public var app: String?
 
     public init(id: String = IDGenerator.make(), name: String, deckIDs: [String] = [], showTransport: Bool = true, showMixer: Bool = true,
-                device: SurfaceDevice = .phone, items: [SurfaceItem] = []) {
+                device: SurfaceDevice = .phone, items: [SurfaceItem] = [], app: String? = nil) {
         self.id = id; self.name = name; self.deckIDs = deckIDs; self.showTransport = showTransport; self.showMixer = showMixer
-        self.device = device; self.items = items
+        self.device = device; self.items = items; self.app = app
     }
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, id, name, deckIDs, showTransport, showMixer, device, items }
+    enum CodingKeys: String, CodingKey { case schemaVersion, id, name, deckIDs, showTransport, showMixer, device, items, app }
 
     /// Lenient, so a hand-written surface file needs only an id and a name.
     public init(from decoder: Decoder) throws {
@@ -515,6 +517,7 @@ public struct Surface: Codable, Identifiable, Hashable, Sendable {
         showMixer = try c.decodeIfPresent(Bool.self, forKey: .showMixer) ?? true
         device = try c.decodeIfPresent(SurfaceDevice.self, forKey: .device) ?? .phone
         items = try c.decodeIfPresent([SurfaceItem].self, forKey: .items) ?? []
+        app = try c.decodeIfPresent(String.self, forKey: .app)
     }
 }
 

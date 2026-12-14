@@ -246,6 +246,14 @@ final class AppModel {
         return nil
     }
 
+    /// A phone surface made for your DAW, such as the Pro Tools pack's tracking surface: setup offers it on
+    /// paired phones in place of a deck, since it was laid out for a phone.
+    var setupSurface: Surface? {
+        let surfaces = library.surfaces.values.map(\.value)
+        for daw in prefs.daws { if let id = AppNames.bundleID(forName: daw), let s = GetStarted.surface(forApp: id, in: surfaces) { return s } }
+        return nil
+    }
+
     /// Why the menu bar icon shows a warning, or nil when nothing needs attention. Checked once a second.
     var attention: String?
 

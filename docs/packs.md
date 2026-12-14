@@ -88,7 +88,7 @@ From the command line:
 sonicflow-cli pack-export my-pack.sonicflowpack --id my-pack --name "My pack" --deck <deck id> --surface <surface id> --command <command id>
 ```
 
-Commands that the decks and surfaces use, and commands that those commands run, are included automatically. A pack's surfaces, in `surfaces/`, show up under Surfaces and as tabs on phones like your own; the pack review counts them and warns about a surface key whose command isn't in the pack or your library.
+Commands that the decks and surfaces use, and commands that those commands run, are included automatically. A pack's surfaces, in `surfaces/`, show up under Surfaces and as tabs on phones like your own; the pack review counts them and warns about a surface key whose command isn't in the pack or your library. Give a surface `"app"`, the DAW's bundle ID, and setup offers it on a phone the user pairs, in place of a deck.
 
 ## Checking
 

@@ -657,7 +657,7 @@ ICONS.update({"Mixer on or off": "slider.vertical.3", "Continue": "play", "Back 
     "Zoom to selection": "plus.magnifyingglass", "Zoom back": "minus.magnifyingglass", "Redo": "arrow.uturn.forward"})
 
 live_decks = [
-    ("1-arrange", deck("live-arrange", "Arrange", ["Insert audio track", "Insert MIDI track", "Arrangement record", "Metronome on or off",
+    ("1-arrange", deck("live-arrange", "Essentials", ["Insert audio track", "Insert MIDI track", "Arrangement record", "Metronome on or off",
                                                    "Split clip", "Consolidate", "Duplicate", "Loop selection",
                                                    "Add locator", "Session or Arrangement", "Save Live Set", "Undo"],
                        commands=live, app=LIVE)),
@@ -679,7 +679,7 @@ for _, d in live_decks:
     missing = [b["label"] for b in d["buttons"] if b.get("commandID") is None]
     assert not missing, f"Live deck {d['name']} has keys with no command: {missing}"
 
-def surface(id, name, title, labels, commands, device="phone", columns=2, width=176, height=96, opens=()):
+def surface(id, name, title, labels, commands, device="phone", columns=2, width=176, height=96, opens=(), app=None):
     """A phone layout: a title, then big buttons in a grid, each lighting like its deck key."""
     lookup = {c["name"]: c["id"] for c in commands}
     items = [{"id": f"{id}-title", "kind": "label", "x": 16, "y": 16, "width": 360, "height": 48, "label": title}]
@@ -695,7 +695,9 @@ def surface(id, name, title, labels, commands, device="phone", columns=2, width=
         row = (len(labels) + columns - 1) // columns + j
         items.append({"id": f"{id}-opens-{j}", "kind": "button", "x": 16, "y": 72 + row * (height + 8), "width": columns * width + (columns - 1) * 8,
                       "height": 64, "label": label, "icon": "sf:" + icon, "opens": target})
-    return {"schemaVersion": 1, "id": id, "name": name, "deckIDs": [], "showTransport": True, "showMixer": False, "device": device, "items": items}
+    s = {"schemaVersion": 1, "id": id, "name": name, "deckIDs": [], "showTransport": True, "showMixer": False, "device": device, "items": items}
+    if app: s["app"] = app
+    return s
 
 def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     base = os.path.join(ROOT, pack_id)
@@ -722,13 +724,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.8.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.8.1",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.8.1", "date": "2026-12-14", "notes": ["The tracking surface says it's for Pro Tools, so setup offers it on a phone you pair."]},
         {"version": "1.8.0", "date": "2026-12-14", "notes": ["Loop on and Click off show whether Loop Playback and the click are on, read from Pro Tools' Options menu while it's in front.",
             "A Pedal deck for the Stream Deck Pedal: play or stop, quick punch and marker.",
             "A Pro Tools tracking surface for phones: transport, record arm, loop, click, marker, new playlist, undo and save, as big keys, and a key that shows the Mixing deck."]},
@@ -752,7 +755,7 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
       pro_tools, decks, pt_fixes,
       [surface("pt-tracking-phone", "Pro Tools tracking (phone)", "Tracking",
                ["Play or stop", "Record arm selected", "Loop on", "Click off", "Marker", "New playlist", "Undo", "Save session"], pro_tools,
-               opens=[("Mixing deck", "pt-mixing", "slider.vertical.3")])])
+               opens=[("Mixing deck", "pt-mixing", "slider.vertical.3")], app=PT)])
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
@@ -765,10 +768,12 @@ write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name
             "Three 5 x 3 decks, the size of a Stream Deck MK.2: Transport and markers, Comping and alternatives, and Mixing.",
             "Keys that differ between Apple's Logic Pro 11.2 and 13.0 tables are left out for now: Browser, Smart Controls, track zoom, region loop and Show Flex."]},
         {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Logic Pro shows when it comes forward."]}]}, logic, logic_decks, logic_fixes)
-write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.2.0",
+write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.2.1",
       "author": "SonicFlow", "description": "Arrangement, Session, editing, mixing and export commands for Ableton Live 12, using its default shortcuts.",
       "permissions": [], "tags": ["arrangement", "session", "editing", "export"],
-      "changes": [{"version": "1.2.0", "date": "2026-12-14", "notes": [
+      "changes": [{"version": "1.2.1", "date": "2026-12-14", "notes": [
+            "The 3 x 4 Arrange deck is now called Essentials, so it isn't mistaken for the 5 x 3 Arrangement deck. It is still what Live shows when it comes forward."]},
+        {"version": "1.2.0", "date": "2026-12-14", "notes": [
             "About 55 more commands from the Live 12 manual's keyboard shortcuts: transport, locators and loop, views (browser, sends, returns, clip and device views), zoom and grid, launch quantization, Session View clips and scenes, Arrangement time edits, arm and solo, and Track on or off with presets for tracks 1 to 8.",
             "Three 5 x 3 decks, the size of a Stream Deck MK.2: Arrangement, Session, and Mix and views.",
             "Show mixer is now Mixer on or off, since the key shows or hides it. Session or Arrangement says it needs Use Tab to Move Focus off."]},

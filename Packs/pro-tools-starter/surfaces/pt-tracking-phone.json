@@ -193,5 +193,6 @@
       "icon": "sf:slider.vertical.3",
       "opens": "pt-mixing"
     }
-  ]
+  ],
+  "app": "com.avid.ProTools"
 }

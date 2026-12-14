@@ -556,8 +556,21 @@ struct ShowSetupDeckCard: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     @State private var result: String?
+    @State private var surfaceResult: String?
 
     var body: some View {
+        if let surface = model.setupSurface, !model.connectedSurfaces.isEmpty {
+            Card {
+                SectionTitle("Put \(surface.name) on your phone")
+                Muted("A layout made for \(ListFormatter.localizedString(byJoining: model.connectedSurfaces.map(\.name))) with big keys, shown now. Its keys can open your decks too.", size: 13)
+                HStack {
+                    Button("Show \(surface.name)") {
+                        do { surfaceResult = try model.showDeck(surface.id, on: nil) } catch { surfaceResult = "\(error)" }
+                    }.buttonStyle(.pb)
+                    if let surfaceResult { Muted(surfaceResult, size: 13) }
+                }
+            }
+        }
         if let deck = model.setupDeck {
             let devices = model.streamDecks.map { model.name(of: $0) } + model.connectedSurfaces.map(\.name)
             Card {

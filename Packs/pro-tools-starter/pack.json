@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -36,6 +36,13 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.8.1",
+      "date": "2026-12-14",
+      "notes": [
+        "The tracking surface says it's for Pro Tools, so setup offers it on a phone you pair."
+      ]
+    },
     {
       "version": "1.8.0",
       "date": "2026-12-14",

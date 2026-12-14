@@ -37,6 +37,13 @@ public enum GetStarted {
     /// its pack shows when the app comes forward, else its biggest top-level deck. Among decks of the right size,
     /// the app's own deck wins, then the one sharing the most commands with it (Logic's Transport and markers
     /// rather than Comping), then the name.
+    /// A designed phone surface for the app, if a pack or the user made one: setup offers it on phones in place of
+    /// a deck, since it was laid out for a phone. Phone layouts first, then by name.
+    public static func surface(forApp app: String, in surfaces: [Surface]) -> Surface? {
+        surfaces.filter { $0.app == app && !$0.items.isEmpty }
+            .min { ($0.device == .phone ? 0 : 1, $0.name) < ($1.device == .phone ? 0 : 1, $1.name) }
+    }
+
     public static func deck(forApp app: String, in decks: [Deck], fitting size: (rows: Int, columns: Int)? = nil) -> Deck? {
         let top = decks.filter { $0.app == app && $0.parentID == nil }
         let main = top.first { $0.isAppDefault == true }
