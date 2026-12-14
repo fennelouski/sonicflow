@@ -25,12 +25,16 @@ def next_name(field):
     return [{"action": "wait.element", "target": field, "timeoutMs": 3000},
             {"action": "ui.getValue", "target": field, "saveAs": "name"},
             {"action": "text.nextNumber", "text": "{{name}}", "saveAs": "name"},
-            {"action": "ui.setValue", "target": field, "value": "{{name}}"}]
+            {"action": "ui.setValue", "target": field, "value": "{{name}}"},
+            # Some Save windows ignore a value set from outside: check, and type it if it didn't take.
+            {"action": "ui.getValue", "target": field, "saveAs": "typed"},
+            {"action": "flow.if", "condition": {"var": "typed", "notEquals": "{{name}}"},
+             "then": [{"action": "ui.click", "target": field}, key("cmd+a"), {"action": "keys.type", "text": "{{name}}"}]}]
 def save_next(id, app, menu_path, desc):
     return cmd(id, "Save as next version", [
         menu(*menu_path),
         {"action": "flow.try", "steps": next_name(SAVE_FIELD), "catch": next_name(FIRST_FIELD)},
-        click("button", "Save")], app=app, tags=["delivery"], version=2,
+        click("button", "Save")], app=app, tags=["delivery"], version=3,
         desc=desc + " Reads the name the Save window suggests and adds one to its last number: Mix v12 becomes Mix v13, "
                     "and a name with no number gets 2. It looks for the field labelled Save As:, then the first text field "
                     "of a window titled Save. If neither is found, edit step 2 to match.")

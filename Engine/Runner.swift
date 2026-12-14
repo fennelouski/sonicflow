@@ -731,7 +731,16 @@ public final class Engine: @unchecked Sendable {
             do {
                 try await runSteps(step.nested("steps"), prefix: prefix, ctx: ctx, options: options, onError: .stop)
             } catch let f as StepFailed where (f.error as? AutomationError) != .stoppedByPanic && !Task.isCancelled {
-                ctx.set("error", .string((f.error as? AutomationError)?.userMessage ?? f.error.localizedDescription))
+                let message = (f.error as? AutomationError)?.userMessage ?? f.error.localizedDescription
+                ctx.set("error", .string(message))
+                // The failure is handled, so it doesn't count against the run: shown as skipped, with what went wrong.
+                _ = update(ctx.runID) { r in
+                    for i in r.steps.indices where r.steps[i].status == .failed && r.steps[i].index.hasPrefix(prefix)
+                        && !r.steps[i].index.hasPrefix(prefix + "catch.") {
+                        r.steps[i].status = .skipped
+                        r.steps[i].message = "Failed, so Try ran its other steps: " + (r.steps[i].message ?? message)
+                    }
+                }
                 try await runSteps(step.nested("catch"), prefix: prefix + "catch.", ctx: ctx, options: options, onError: onError)
             }
         default:

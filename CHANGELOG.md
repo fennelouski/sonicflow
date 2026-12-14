@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: a command whose **Try** step caught a failure, and whose other steps then worked, was marked as passed with errors, and Check my DAW counted it as missing. The step Try caught now shows as skipped, with what went wrong.
+- **Save as next version** checks the name took, by reading the field back, and types it if not. Tested against a stand-in Save window, with and without the field's label.
 - The Stream Deck MK.2 with scissor keys is recognised, as an MK.2. Not yet tried on one.
 - Phones follow the app in front, as Stream Decks do: switching to Pro Tools shows its deck on a phone that's showing a deck. A phone on a designed surface, Search or Mixer stays put. **Switch decks when I change apps** in Settings covers both.
 - Pro Tools starter: Hide floating windows does nothing if they're already hidden, since the menu item is a toggle. Move to new folder says it opens a dialog. Save as next version falls back to the first text field of a window titled Save, as Pro Tools shows it.

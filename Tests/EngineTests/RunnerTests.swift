@@ -184,6 +184,23 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(run.messages, ["done early"])
     }
 
+    func testAFailureTryCaughtDoesntCountAgainstTheRun() async {
+        let (engine, _, _) = makeEngine([Command(id: "T", name: "x", steps: [
+            Step(action: "flow.try", ["steps": [["action": "test.fail"]], "catch": [["action": "test.record", "value": "fallback"]]]),
+        ])]) { reg, _ in reg.register("test.fail") { _, _ in throw AutomationError.actionFailed("boom") } }
+        let run = await engine.run(commandID: "T")
+        XCTAssertEqual(run.status, .passed)
+        let tried = run.steps.first { $0.index == "1.1" }
+        XCTAssertEqual(tried?.status, .skipped)
+        XCTAssertTrue(tried?.message?.hasPrefix("Failed, so Try ran its other steps") ?? false, tried?.message ?? "")
+        // A failure in the other steps still counts.
+        let (e2, _, _) = makeEngine([Command(id: "U", name: "y", steps: [
+            Step(action: "flow.try", ["steps": [["action": "test.fail"]], "catch": [["action": "test.fail"]]]),
+        ])]) { reg, _ in reg.register("test.fail") { _, _ in throw AutomationError.actionFailed("boom") } }
+        let bad = await e2.run(commandID: "U")
+        XCTAssertEqual(bad.status, .failed)
+    }
+
     func testRunCommandPassesInputs() async {
         let child = Command(id: "CHILD", name: "Child", inputs: [CommandInput(key: "name", prompt: "Name")], steps: [rec("child {{name}}")])
         let parent = Command(id: "P", name: "Parent", steps: [Step(action: "flow.runCommand", ["command": "CHILD", "inputs": ["name": "Bass"]]), rec("back")])

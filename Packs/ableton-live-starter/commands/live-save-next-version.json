@@ -3,7 +3,7 @@
   "id": "live-save-next-version",
   "name": "Save as next version",
   "app": "com.ableton.live",
-  "version": 2,
+  "version": 3,
   "tags": [
     "delivery"
   ],
@@ -46,6 +46,38 @@
             "label": "Save As:"
           },
           "value": "{{name}}"
+        },
+        {
+          "action": "ui.getValue",
+          "target": {
+            "role": "textField",
+            "label": "Save As:"
+          },
+          "saveAs": "typed"
+        },
+        {
+          "action": "flow.if",
+          "condition": {
+            "var": "typed",
+            "notEquals": "{{name}}"
+          },
+          "then": [
+            {
+              "action": "ui.click",
+              "target": {
+                "role": "textField",
+                "label": "Save As:"
+              }
+            },
+            {
+              "action": "keys.press",
+              "key": "cmd+a"
+            },
+            {
+              "action": "keys.type",
+              "text": "{{name}}"
+            }
+          ]
         }
       ],
       "catch": [
@@ -80,6 +112,40 @@
             "index": 0
           },
           "value": "{{name}}"
+        },
+        {
+          "action": "ui.getValue",
+          "target": {
+            "role": "textField",
+            "window": "Save",
+            "index": 0
+          },
+          "saveAs": "typed"
+        },
+        {
+          "action": "flow.if",
+          "condition": {
+            "var": "typed",
+            "notEquals": "{{name}}"
+          },
+          "then": [
+            {
+              "action": "ui.click",
+              "target": {
+                "role": "textField",
+                "window": "Save",
+                "index": 0
+              }
+            },
+            {
+              "action": "keys.press",
+              "key": "cmd+a"
+            },
+            {
+              "action": "keys.type",
+              "text": "{{name}}"
+            }
+          ]
         }
       ]
     },
