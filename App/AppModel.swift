@@ -461,6 +461,14 @@ final class AppModel {
         return c
     }
 
+    /// A new command from a starting point, for your DAW, opened in the editor.
+    func newCommand(from template: CommandTemplate) -> Command {
+        let c = template.make(app: prefs.daws.first.flatMap(AppNames.bundleID(forName:)))
+        save(c)
+        selectedCommandID = c.id
+        return c
+    }
+
     func delete(commandID: String) {
         do { try library.deleteCommand(commandID); if selectedCommandID == commandID { selectedCommandID = nil }; reload() }
         catch { toast = "Couldn't delete: \(error.localizedDescription)" }

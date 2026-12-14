@@ -65,6 +65,11 @@ struct LibraryList: View {
                 Menu {
                     Button("New macro") { _ = model.newCommand() }
                     Button("New script") { _ = model.newCommand(kind: .script(source: "")) }
+                    Menu("Start from") {
+                        ForEach(CommandTemplates.all) { t in
+                            Button(t.title) { _ = model.newCommand(from: t) }.help(t.summary)
+                        }
+                    }
                     Divider()
                     Button("Import AppleScript…") { importAppleScript() }
                     Button("Paste SoundFlow script…") { pastingSoundFlow = true }
