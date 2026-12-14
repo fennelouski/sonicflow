@@ -3,7 +3,7 @@
   "id": "logic-pro-starter",
   "name": "Logic Pro starter",
   "app": "com.apple.logic10",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "SonicFlow",
   "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
   "permissions": [],
@@ -13,6 +13,13 @@
     "bounce"
   ],
   "changes": [
+    {
+      "version": "1.3.0",
+      "date": "2026-12-14",
+      "notes": [
+        "A Logic tracking surface for phones: play, record, cycle, click, count-in, marker, undo and save as big keys, and a key that shows the Mixing deck. Setup offers it on a phone you pair."
+      ]
+    },
     {
       "version": "1.2.0",
       "date": "2026-12-14",

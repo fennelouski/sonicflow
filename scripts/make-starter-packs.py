@@ -762,24 +762,32 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.2.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.3.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.2.0", "date": "2026-12-14", "notes": [
+      "changes": [{"version": "1.3.0", "date": "2026-12-14", "notes": ["A Logic tracking surface for phones: play, record, cycle, click, count-in, marker, undo and save as big keys, and a key that shows the Mixing deck. Setup offers it on a phone you pair."]},
+        {"version": "1.2.0", "date": "2026-12-14", "notes": [
             "About 90 more commands from Apple's default key commands: transport and locators, markers (Go to marker has presets for 1 to 9), take folders and comping, track alternatives, automation modes (one command with presets for every track), channel strip settings, stacks, region edits and nudge values.",
             "Three 5 x 3 decks, the size of a Stream Deck MK.2: Transport and markers, Comping and alternatives, and Mixing.",
             "Keys that differ between Apple's Logic Pro 11.2 and 13.0 tables are left out for now: Browser, Smart Controls, track zoom, region loop and Show Flex."]},
-        {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Logic Pro shows when it comes forward."]}]}, logic, logic_decks, logic_fixes)
-write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.2.1",
+        {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Logic Pro shows when it comes forward."]}]}, logic, logic_decks, logic_fixes,
+      [surface("logic-tracking-phone", "Logic tracking (phone)", "Tracking",
+               ["Play or stop", "Record", "Cycle on or off", "Click on or off", "Count-in on or off", "Marker", "Undo", "Save project"], logic,
+               opens=[("Mixing deck", "logic-mixing", "slider.vertical.3")], app=LOGIC)])
+write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.3.0",
       "author": "SonicFlow", "description": "Arrangement, Session, editing, mixing and export commands for Ableton Live 12, using its default shortcuts.",
       "permissions": [], "tags": ["arrangement", "session", "editing", "export"],
-      "changes": [{"version": "1.2.1", "date": "2026-12-14", "notes": [
+      "changes": [{"version": "1.3.0", "date": "2026-12-14", "notes": ["A Live arrangement surface for phones: play, record, metronome, loop, locator, Session or Arrangement, undo and save as big keys, and a key that shows the Mix and views deck. Setup offers it on a phone you pair."]},
+        {"version": "1.2.1", "date": "2026-12-14", "notes": [
             "The 3 x 4 Arrange deck is now called Essentials, so it isn't mistaken for the 5 x 3 Arrangement deck. It is still what Live shows when it comes forward."]},
         {"version": "1.2.0", "date": "2026-12-14", "notes": [
             "About 55 more commands from the Live 12 manual's keyboard shortcuts: transport, locators and loop, views (browser, sends, returns, clip and device views), zoom and grid, launch quantization, Session View clips and scenes, Arrangement time edits, arm and solo, and Track on or off with presets for tracks 1 to 8.",
             "Three 5 x 3 decks, the size of a Stream Deck MK.2: Arrangement, Session, and Mix and views.",
             "Show mixer is now Mixer on or off, since the key shows or hides it. Session or Arrangement says it needs Use Tab to Move Focus off."]},
-        {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Arrange deck is what Live shows when it comes forward."]}]}, live, live_decks)
+        {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Arrange deck is what Live shows when it comes forward."]}]}, live, live_decks,
+      surfaces=[surface("live-arrangement-phone", "Live arrangement (phone)", "Arrangement",
+               ["Play or stop", "Arrangement record", "Metronome on or off", "Loop selection", "Add locator", "Session or Arrangement", "Undo", "Save Live Set"], live,
+               opens=[("Mix and views deck", "live-mix", "slider.vertical.3")], app=LIVE)])
 # MARK: Ableton Live over OSC (AbletonOSC)
 # AbletonOSC (github.com/ideoforms/AbletonOSC, MIT) listens on UDP 11000 and replies to 11001. Indices are 0-based.
 AOSC_SRC = "Needs AbletonOSC chosen as a Control Surface in Live. From AbletonOSC's README and source."
@@ -889,6 +897,6 @@ write("ableton-live-osc", {"schemaVersion": 1, "id": "ableton-live-osc", "name":
       "author": "SonicFlow", "description": "Transport, scenes, arm, mute, solo and track volume for Ableton Live 11 and 12 through AbletonOSC, with keys and phone faders that follow Live. Needs AbletonOSC installed in Live.",
       "permissions": ["network"], "tags": ["live", "osc", "session", "mixing"], "oscFeedback": aosc_feedback,
       "changes": [{"version": "1.0.0", "date": "2026-12-14", "notes": ["First version: 18 commands, a 5 x 3 deck and a phone surface with four track faders, all lit from what Live reports over AbletonOSC."]}]},
-      aosc_cmds, [("1-live-osc", aosc_deck)], surfaces=[aosc_phone])
+      aosc_cmds, [("live-osc", aosc_deck)], surfaces=[aosc_phone])
 
 print("ok")

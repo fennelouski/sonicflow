@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Logic Pro starter 1.3.0 and Ableton Live starter 1.3.0 have a phone surface each, Logic tracking and Live arrangement, which setup offers on a phone you pair.
 - New pack, **Ableton Live over OSC**: transport, scenes, arm, mute, solo and track volume through AbletonOSC, with a 5 × 3 deck and a phone surface whose keys light, and faders move, from what Live reports. Not yet tried with AbletonOSC.
 - Packs can turn OSC replies into state keys (`oscFeedback`), and ask the app to start sending them, again when it restarts. **Read button state** (`state.get`) reads a state key into a variable, for toggles. **Send OSC** takes argument types (`types`, such as `"if"`), so a fader at 1 still goes out as a float.
 - Getting-started pages for Pro Tools, Logic Pro and Ableton Live: the settings each starter pack expects, the first ten minutes, five commands to try and what isn't checked yet. The FAQ and user guide link them.

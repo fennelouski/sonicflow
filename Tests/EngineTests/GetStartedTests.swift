@@ -41,4 +41,23 @@ final class GetStartedTests: XCTestCase {
         XCTAssertEqual(GetStarted.surface(forApp: "com.avid.ProTools", in: [tablet, tabs])?.id, "t")
         XCTAssertNil(GetStarted.surface(forApp: "com.avid.ProTools", in: [tabs, mine]), "a surface with no layout, or no app, isn't offered")
     }
+
+    func testBundledPacksOfferTheStarterSurfaceAndDeck() throws {
+        let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packs").standardized
+        let fm = FileManager.default
+        func load<T: Decodable>(_ folder: String, _ type: T.Type) throws -> [T] {
+            try fm.contentsOfDirectory(atPath: packs.path).flatMap { pack -> [T] in
+                let dir = packs.appendingPathComponent(pack).appendingPathComponent(folder)
+                let files = (try? fm.contentsOfDirectory(atPath: dir.path)) ?? []
+                return try files.filter { $0.hasSuffix(".json") }.map { try JSONDecoder().decode(T.self, from: Data(contentsOf: dir.appendingPathComponent($0))) }
+            }
+        }
+        let surfaces = try load("surfaces", Surface.self), decks = try load("decks", Deck.self)
+        let want = ["com.avid.ProTools": ("pt-tracking-phone", "pt-tracking"), "com.apple.logic10": ("logic-tracking-phone", "logic-tracking"),
+                    "com.ableton.live": ("live-arrangement-phone", "live-arrange")]
+        for (app, (surface, deck)) in want {
+            XCTAssertEqual(GetStarted.surface(forApp: app, in: surfaces)?.id, surface, "\(app): the starter's phone surface, not one that needs AbletonOSC")
+            XCTAssertEqual(GetStarted.deck(forApp: app, in: decks)?.id, deck, app)
+        }
+    }
 }

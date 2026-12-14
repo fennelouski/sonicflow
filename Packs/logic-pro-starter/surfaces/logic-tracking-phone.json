@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-tracking-phone",
+  "name": "Logic tracking (phone)",
+  "deckIDs": [],
+  "showTransport": true,
+  "showMixer": false,
+  "device": "phone",
+  "items": [
+    {
+      "id": "logic-tracking-phone-title",
+      "kind": "label",
+      "x": 16,
+      "y": 16,
+      "width": 360,
+      "height": 48,
+      "label": "Tracking"
+    },
+    {
+      "id": "logic-tracking-phone-0",
+      "kind": "button",
+      "x": 16,
+      "y": 72,
+      "width": 176,
+      "height": 96,
+      "label": "Play or stop",
+      "commandID": "logic-play-stop",
+      "stateRules": [
+        {
+          "key": "command.logic-play-stop.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:playpause"
+    },
+    {
+      "id": "logic-tracking-phone-1",
+      "kind": "button",
+      "x": 200,
+      "y": 72,
+      "width": 176,
+      "height": 96,
+      "label": "Record",
+      "commandID": "logic-record",
+      "stateRules": [
+        {
+          "key": "command.logic-record.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:record.circle"
+    },
+    {
+      "id": "logic-tracking-phone-2",
+      "kind": "button",
+      "x": 16,
+      "y": 176,
+      "width": 176,
+      "height": 96,
+      "label": "Cycle on or off",
+      "commandID": "logic-cycle",
+      "stateRules": [
+        {
+          "key": "command.logic-cycle.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:repeat"
+    },
+    {
+      "id": "logic-tracking-phone-3",
+      "kind": "button",
+      "x": 200,
+      "y": 176,
+      "width": 176,
+      "height": 96,
+      "label": "Click on or off",
+      "commandID": "logic-metronome",
+      "stateRules": [
+        {
+          "key": "command.logic-metronome.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:metronome"
+    },
+    {
+      "id": "logic-tracking-phone-4",
+      "kind": "button",
+      "x": 16,
+      "y": 280,
+      "width": 176,
+      "height": 96,
+      "label": "Count-in on or off",
+      "commandID": "logic-count-in",
+      "stateRules": [
+        {
+          "key": "command.logic-count-in.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:timer"
+    },
+    {
+      "id": "logic-tracking-phone-5",
+      "kind": "button",
+      "x": 200,
+      "y": 280,
+      "width": 176,
+      "height": 96,
+      "label": "Marker",
+      "commandID": "logic-marker",
+      "stateRules": [
+        {
+          "key": "command.logic-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:flag"
+    },
+    {
+      "id": "logic-tracking-phone-6",
+      "kind": "button",
+      "x": 16,
+      "y": 384,
+      "width": 176,
+      "height": 96,
+      "label": "Undo",
+      "commandID": "logic-undo",
+      "stateRules": [
+        {
+          "key": "command.logic-undo.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.uturn.backward"
+    },
+    {
+      "id": "logic-tracking-phone-7",
+      "kind": "button",
+      "x": 200,
+      "y": 384,
+      "width": 176,
+      "height": 96,
+      "label": "Save project",
+      "commandID": "logic-save",
+      "stateRules": [
+        {
+          "key": "command.logic-save.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.down"
+    },
+    {
+      "id": "logic-tracking-phone-opens-0",
+      "kind": "button",
+      "x": 16,
+      "y": 488,
+      "width": 360,
+      "height": 64,
+      "label": "Mixing deck",
+      "icon": "sf:slider.vertical.3",
+      "opens": "logic-mixing"
+    }
+  ],
+  "app": "com.apple.logic10"
+}
