@@ -272,7 +272,7 @@ public enum MacActions {
             for (i, name) in path.enumerated() {
                 let from = parent
                 let item = try await ctx.poll(intervalMs: 40, timeoutMs: 2000) { () -> AXNode? in
-                    items(in: from).first { AXFinder.labelMatches(name, $0) }
+                    AXFinder.menuItem(name, in: items(in: from))
                 }
                 guard let item else {
                     close()

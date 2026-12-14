@@ -8,7 +8,7 @@
   "tags": [
     "mixing"
   ],
-  "version": 1
+  "version": 2
 }
 */
 const track = sf.ui.proTools.selectedTrack;
@@ -19,5 +19,6 @@ const selector = track.buttons.whoseTitle.is("Insert selector " + slot).first;
 try {
   selector.popupMenuSelect({ menuPath: ["plugin", "Dynamics", "Dyn3 Compressor/Limiter (mono)"] });
 } catch (e) {
-  selector.popupMenuSelect({ menuPath: ["plugin", "Dynamics", "Dyn3 Compressor/Limiter (stereo)"] });
+  // Stereo tracks list stereo plug-ins under "multichannel plugin".
+  selector.popupMenuSelect({ menuPath: ["multichannel plugin", "Dynamics", "Dyn3 Compressor/Limiter (stereo)"] });
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Menu paths find an item whose title differs only in hyphens or spaces, after looking for an exact match, so `plugin` finds `plug-in`. Pro Tools respelled its plug-in menus in 2024.10.
+- Pro Tools starter 1.8.2: Insert EQ3 and Insert Dyn3 compressor look under "multichannel plugin" on stereo tracks.
 - **Run from here** (right-click a step) starts a macro at that step and shows the ones above it as skipped. `sonicflow-cli run <command> --from N` does the same.
 - Fixed: with a step turned off, the steps below it showed the results of the wrong step from the last run.
 - **New > Start from** makes a command from one of six starting points, filled in with your DAW, with a note on each step saying what to change.

@@ -183,7 +183,8 @@ const selector = track.buttons.whoseTitle.is("Insert selector " + slot).first;
 try {{
   selector.popupMenuSelect({{ menuPath: ["plugin", "{category}", "{plugin} (mono)"] }});
 }} catch (e) {{
-  selector.popupMenuSelect({{ menuPath: ["plugin", "{category}", "{plugin} (stereo)"] }});
+  // Stereo tracks list stereo plug-ins under "multichannel plugin".
+  selector.popupMenuSelect({{ menuPath: ["multichannel plugin", "{category}", "{plugin} (stereo)"] }});
 }}
 """
 
@@ -191,7 +192,7 @@ for pid, name, category, plugin in [("pt-insert-eq3", "Insert EQ3", "EQ", "EQ3 7
                                     ("pt-insert-dyn3", "Insert Dyn3 compressor", "Dynamics", "Dyn3 Compressor/Limiter")]:
     pro_tools.append(cmd(pid, name, [], tags=["mixing"],
         desc=f"Puts {plugin} on the first free insert, A to E, of the selected track. The track must be on screen with Inserts A-E shown in the Edit window.",
-        script=insert_script(category, plugin)))
+        script=insert_script(category, plugin), version=2))
 
 # Bypass insert 1-10 on the selected track: Command-click on an insert toggles its bypass.
 pro_tools.append(cmd("pt-bypass-insert", "Bypass insert", [], tags=["mixing"],
@@ -724,13 +725,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.8.1",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.8.2",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.8.2", "date": "2026-12-14", "notes": ["Insert EQ3 and Insert Dyn3 compressor look under \"multichannel plugin\" on stereo tracks, where Pro Tools lists stereo plug-ins."]},
         {"version": "1.8.1", "date": "2026-12-14", "notes": ["The tracking surface says it's for Pro Tools, so setup offers it on a phone you pair."]},
         {"version": "1.8.0", "date": "2026-12-14", "notes": ["Loop on and Click off show whether Loop Playback and the click are on, read from Pro Tools' Options menu while it's in front.",
             "A Pedal deck for the Stream Deck Pedal: play or stop, quick punch and marker.",

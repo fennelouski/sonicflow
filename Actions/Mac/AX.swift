@@ -153,6 +153,13 @@ public enum AXFinder {
         return candidates.contains { $0.caseInsensitiveCompare(p) == .orderedSame }
     }
 
+    /// A menu item by title: an exact (or wildcard) match first, then one that differs only in hyphens and spaces,
+    /// such as "plugin" for "plug-in".
+    public static func menuItem(_ name: String, in items: [AXNode]) -> AXNode? {
+        if let exact = items.first(where: { labelMatches(name, $0) }) { return exact }
+        return MenuMatch.pick(name, in: items.map { $0.title }).map { items[$0] }
+    }
+
     public static func matches(_ target: Target, _ node: AXNode) -> Bool {
         if let r = target.role, node.role != axRole(r) {
             // A "button" target also matches pop-up and menu buttons that look like buttons.
@@ -255,7 +262,7 @@ public enum AXMenu {
         var level = bar.children
         var current: AXNode?
         for (i, name) in path.enumerated() {
-            guard let hit = level.first(where: { AXFinder.labelMatches(name, $0) }) else { return nil }
+            guard let hit = AXFinder.menuItem(name, in: level) else { return nil }
             current = hit
             if i < path.count - 1 {
                 // A menu bar item or a submenu item holds one AXMenu, which holds the items.

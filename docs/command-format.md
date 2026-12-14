@@ -90,6 +90,8 @@ A target describes a control: `role`, `label`, `identifier`, `window`, `index`, 
 
 `ui.click` normally presses a control the way VoiceOver does. Add `"modifiers": "cmd"` (or `shift`, `opt`, `ctrl`) to click it with the pointer while holding keys, `"mouse": true` to click it with the pointer, and `offsetX`/`offsetY` to click at a point measured from its top-left corner. Pro Tools needs this to select tracks: pressing a track's name opens Rename instead.
 
+Menu paths (`menu.click`, and a list given to `ui.setValue` on a pop-up) match titles regardless of case, and `...` matches `…`. If no title matches exactly, one that differs only in hyphens or spaces is chosen, so `plugin` finds `plug-in`.
+
 ## Variables
 
 `{{name}}` in any text setting is replaced at run time. Names come from inputs, `saveAs`, per-Mac variables set in Settings (such as `{{bounceFolder}}`), and `{{room}}`.
