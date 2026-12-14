@@ -196,6 +196,15 @@ public enum MacActions {
             }
             return step["value"] ?? .bool(true)
         }
+        r.register("ui.popUpFind") { step, ctx in
+            guard let name = step["name"]?.stringValue, !name.isEmpty else { throw AutomationError.invalidStep("Add the name of the item to find.") }
+            let node = try await resolve(step, ctx)
+            if ctx.dryRun { return .null }
+            let path = try await popUpFind(node, name: name, width: step["width"]?.stringValue,
+                                           prefer: step["prefer"]?.arrayValue?.compactMap(\.stringValue), ctx: ctx)
+            try await answerChangeDialog(step, ctx)
+            return .array(path.map { .string($0) })
+        }
         r.register("ui.getValue") { step, ctx in
             let node = try await resolve(step, ctx)
             return node.value
@@ -308,6 +317,65 @@ public enum MacActions {
             }
             node.perform(kAXConfirmAction)
         }
+    }
+
+    /// Opens a pop-up menu and finds `name` in it, however the menu nests, reading one submenu at a time
+    /// (MenuSearch), then chooses it. Returns the path chosen.
+    static func popUpFind(_ node: AXNode, name: String, width: String?, prefer: [String]?, ctx: RunContext) async throws -> [String] {
+        guard node.perform(kAXPressAction) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
+        func close() {
+            SyntheticInput.releaseAll()
+            _ = try? SyntheticInput.press(KeyChord("escape"))
+        }
+        func items(in parent: AXNode) -> [AXNode] { parent.children.filter { $0.role == kAXMenuRole }.flatMap(\.children) }
+        // The menu item at a path, with its submenu open. Moving to a sibling closes the one opened before.
+        func item(at path: [String]) async throws -> AXNode {
+            var parent = node
+            for title in path {
+                let from = parent
+                guard let next = try await ctx.poll(intervalMs: 40, timeoutMs: 1500, { items(in: from).first { $0.title == title } }) else {
+                    throw AutomationError.actionFailed("The menu changed while it was being read: \(path.joined(separator: " > ")) is gone.")
+                }
+                if items(in: next).isEmpty {
+                    _ = next.set(kAXSelectedAttribute, kCFBooleanTrue)
+                    if items(in: next).isEmpty { next.perform(kAXPressAction) }
+                }
+                parent = next
+            }
+            return parent
+        }
+        let pickedWidth = width?.lowercased() == "auto" ? nil : width
+        let result: MenuSearch.Result
+        do {
+            result = try await MenuSearch.find(name, width: pickedWidth, prefer: prefer ?? MenuSearch.proToolsLevels(width: pickedWidth)) { path in
+                let parent = path.isEmpty ? node : try await item(at: path)
+                let list = try await ctx.poll(intervalMs: 40, timeoutMs: 1000) { () -> [AXNode]? in let l = items(in: parent); return l.isEmpty ? nil : l } ?? []
+                return list.map { MenuSearch.Item($0.title ?? "", submenu: $0.children.contains { $0.role == kAXMenuRole }) }
+            }
+        } catch {
+            close()
+            throw error
+        }
+        switch result {
+        case .notFound(let near):
+            close()
+            throw AutomationError.actionFailed("The menu has nothing called \(name)." + (near.isEmpty ? "" : " Did you mean \(near.joined(separator: ", "))?"))
+        case .found(let path):
+            let leaf = try await item(at: path)
+            guard leaf.perform(kAXPressAction) else { close(); throw AutomationError.actionFailed("Couldn't choose \(path.last ?? name).") }
+            return path
+        }
+    }
+
+    /// Pro Tools asks before it replaces a plug-in on a used insert. `replace: true` answers Change; otherwise
+    /// the run stops with the insert as it was.
+    static func answerChangeDialog(_ step: Step, _ ctx: RunContext) async throws {
+        let (app, _) = try appNode(step, ctx)
+        let change = Target(role: "button", label: "Change", window: Target.openDialog)
+        guard let button = try await ctx.poll(intervalMs: 50, timeoutMs: 500, { AXFinder.find(change, in: app) }) else { return }
+        if step["replace"]?.boolValue == true { button.perform(kAXPressAction); return }
+        if let cancel = AXFinder.find(Target(role: "button", label: "Cancel", window: Target.openDialog), in: app) { cancel.perform(kAXPressAction) }
+        throw AutomationError.actionFailed("That insert already has a plug-in. Turn on Replace to change it.")
     }
 
     // MARK: Windows

@@ -169,16 +169,15 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(r.calls.map((c) => c.key), ['num.', 'num1', 'num2', 'num.']);
   assert(r.calls.every((c) => c.action === 'keys.press' && c.app === pt));
   await assert.rejects(run(packScript('pt-memory-location'), {}, { location: 'intro' }), /is a number/);
-  // Insert EQ3 finds the first unassigned slot, tries the mono plug-in, then the stereo one.
+  // Insert EQ3 finds the first unassigned slot, then finds EQ3 7-Band by name in its menu.
   const eq3 = fs.readFileSync(path.join(__dirname, '../../Packs/pro-tools-starter/commands/pt-insert-eq3.js'), 'utf8').replace(/^\/\* @command[\s\S]*?\*\/\n/, '');
   r = await run(eq3, {
     'ui.list': lists,
     'ui.getValue': (p) => (p.target.label === 'Insert Assignment A' ? 'open' : 'unassigned'),
-    'ui.setValue': (p) => (String(p.value[2]).endsWith('(mono)') ? new Error('The pop-up menu has no item called EQ3 7-Band (mono).') : true),
+    'ui.popUpFind': ['multichannel plugin', 'EQ', 'EQ3 7-Band (stereo)'],
   });
-  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.setValue').map((c) => [c.target.label, c.target.within, c.value.join(' > ')]), [
-    ['Insert selector B', 'Lead Vox - * Track', 'plugin > EQ > EQ3 7-Band (mono)'],
-    ['Insert selector B', 'Lead Vox - * Track', 'multichannel plugin > EQ > EQ3 7-Band (stereo)'],
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.popUpFind').map((c) => [c.target.label, c.target.within, c.name]), [
+    ['Insert selector B', 'Lead Vox - * Track', 'EQ3 7-Band'],
   ]);
   await assert.rejects(run(eq3, { 'ui.list': lists, 'ui.getValue': 'open' }), /Inserts A to E are all used on Lead Vox/);
   r = await run('log(sf.ui.proTools.trackGetByName({ name: "Gone" }).track);', { 'ui.exists': false });
@@ -195,6 +194,18 @@ function run(source, results = {}, input = {}) {
     ['ui.click', 1, undefined], ['ui.setValue', 0, ['plug-in', 'EQ', 'EQ3 7-Band (mono)']]]);
   assert.deepStrictEqual(r.calls[0].target, { role: 'popUpButton', label: 'Insert selector*' });
   await assert.rejects(run('sf.ui.proTools.mainWindow.buttons.whoseValue.is("x").first;'), /whoseValue isn't supported/);
+
+  // The Pro Tools starter's Insert plug-in: the first free insert, then ui.popUpFind on its selector.
+  const insertJS = fs.readFileSync(path.join(__dirname, '../../Packs/pro-tools-starter/commands/pt-insert-plugin.js'), 'utf8').replace(/^\/\* @command[\s\S]*?\*\/\n/, '');
+  const assigned = (p) => (/Insert Assignment [AB]$/.test(p.target.label) ? 'Dyn3' : 'unassigned');
+  r = await run(insertJS, { 'ui.list': lists, 'ui.getValue': assigned, 'ui.popUpFind': ['multichannel plugin', 'Reverb', 'D-Verb (stereo)'] }, { plugin: 'D-Verb', slot: 'First free' });
+  const find = r.calls.find((c) => c.action === 'ui.popUpFind');
+  assert.deepStrictEqual(find, { action: 'ui.popUpFind', app: pt, target: { role: 'button', label: 'Insert selector C', window: 'Edit: *', within: 'Lead Vox - * Track' }, name: 'D-Verb', replace: false });
+  assert.deepStrictEqual(r.logs, ['info: Inserted D-Verb (stereo) on insert C.']);
+  r = await run(insertJS, { 'ui.list': lists, 'ui.popUpFind': ['plugin', 'Trim (mono)'] }, { plugin: 'Trim', slot: 'A', replace: true });
+  assert.strictEqual(r.calls.find((c) => c.action === 'ui.popUpFind').target.label, 'Insert selector A');
+  assert.strictEqual(r.calls.find((c) => c.action === 'ui.popUpFind').replace, true);
+  await assert.rejects(run(insertJS, { 'ui.list': lists }, { plugin: ' ', slot: 'A' }), /Name the plug-in/);
 
   // The SonicFlow API still works alongside, and confirm works with await too.
   r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });

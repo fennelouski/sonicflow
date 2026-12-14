@@ -200,29 +200,47 @@ if (!track) throw new Error("Select a track first.");
 track.buttons.whoseTitle.is("Insert Assignment {slot}").first.elementClick();
 """))
 
-# Plug-ins into the first free insert, A to E, of the selected track. Names are the 2024.10 and later ones
-# ("plugin"); the pack's fixes.json swaps in "plug-in" for older versions. A mono track lists (mono) plug-ins
-# and a stereo track (stereo) ones, so it tries mono first.
-def insert_script(category, plugin):
+# Plug-ins onto an insert of the selected track, found by name with ui.popUpFind, which reads the insert menu one
+# submenu at a time and folds "plugin" and "plug-in", so it works before and after Pro Tools 2024.10 and with any
+# Organize Plugin Menus setting. A mono track lists (mono) plug-ins and a stereo track (stereo) ones.
+def insert_script(plugin_expr):
     return f"""
+const plugin = String({plugin_expr}).trim();
+if (!plugin) throw new Error("Name the plug-in to insert, such as EQ3 7-Band.");
 const track = sf.ui.proTools.selectedTrack;
 if (!track) throw new Error("Select a track first.");
-const slot = ["A", "B", "C", "D", "E"].find((s) => track.buttons.whoseTitle.is("Insert Assignment " + s).first.value.value === "unassigned");
+const wanted = String(input.slot || "First free");
+const slot = wanted === "First free"
+  ? ["A", "B", "C", "D", "E"].find((s) => track.buttons.whoseTitle.is("Insert Assignment " + s).first.value.value === "unassigned")
+  : wanted;
 if (!slot) throw new Error("Inserts A to E are all used on " + track.normalizedTrackName + ".");
 const selector = track.buttons.whoseTitle.is("Insert selector " + slot).first;
-try {{
-  selector.popupMenuSelect({{ menuPath: ["plugin", "{category}", "{plugin} (mono)"] }});
-}} catch (e) {{
-  // Stereo tracks list stereo plug-ins under "multichannel plugin".
-  selector.popupMenuSelect({{ menuPath: ["multichannel plugin", "{category}", "{plugin} (stereo)"] }});
-}}
+// Finds it by name in the insert menu, however Pro Tools arranges it (Flat List, Category, Manufacturer or both),
+// under plugin, multichannel plugin or multi-mono plugin for the track's width.
+const path = await action("ui.popUpFind", selector._p({{ name: plugin, replace: input.replace === true }}));
+log("Inserted " + path[path.length - 1] + " on insert " + slot + ".");
 """
 
-for pid, name, category, plugin in [("pt-insert-eq3", "Insert EQ3", "EQ", "EQ3 7-Band"),
-                                    ("pt-insert-dyn3", "Insert Dyn3 compressor", "Dynamics", "Dyn3 Compressor/Limiter")]:
+INSERT_HELP = ("Finds the plug-in by name wherever your insert menu keeps it, by category, by maker or in a flat list. "
+               "The track must be on screen with Inserts A-E shown in the Edit window. A plug-in already on a chosen "
+               "insert stays unless Replace is on.")
+for pid, name, plugin in [("pt-insert-eq3", "Insert EQ3", "EQ3 7-Band"),
+                          ("pt-insert-dyn3", "Insert Dyn3 compressor", "Dyn3 Compressor/Limiter")]:
     pro_tools.append(cmd(pid, name, [], tags=["mixing"],
-        desc=f"Puts {plugin} on the first free insert, A to E, of the selected track. The track must be on screen with Inserts A-E shown in the Edit window.",
-        script=insert_script(category, plugin), version=2))
+        desc=f"Puts {plugin} on the first free insert, A to E, of the selected track. " + INSERT_HELP,
+        script=insert_script(repr(plugin).replace("'", '"')), version=3))
+
+PT_PLUGINS = [("eq3", "EQ3 7-Band"), ("dyn3", "Dyn3 Compressor/Limiter"), ("channel-strip", "Channel Strip"),
+              ("d-verb", "D-Verb"), ("mod-delay", "Mod Delay III"), ("trim", "Trim")]
+# Key labels on the Plug-ins deck.
+PT_PLUGIN_KEYS = {"eq3": "EQ3", "dyn3": "Dyn3", "channel-strip": "Channel Strip", "d-verb": "D-Verb", "mod-delay": "Mod Delay", "trim": "Trim"}
+pro_tools.append(cmd("pt-insert-plugin", "Insert plug-in", [], tags=["mixing"],
+    desc="Puts any plug-in on the selected track: the first free insert, A to E, or the one you choose. " + INSERT_HELP,
+    inputs=[{"key": "plugin", "type": "text", "prompt": "Plug-in name", "default": "EQ3 7-Band"},
+            {"key": "slot", "type": "choice", "prompt": "Insert", "default": "First free", "options": ["First free", "A", "B", "C", "D", "E"]},
+            {"key": "replace", "type": "bool", "prompt": "Replace a plug-in already there", "default": False}],
+    presets=[{"id": i, "name": n, "inputs": {"plugin": n}} for i, n in PT_PLUGINS],
+    script=insert_script("input.plugin")))
 
 # Bypass insert 1-10 on the selected track: Command-click on an insert toggles its bypass.
 pro_tools.append(cmd("pt-bypass-insert", "Bypass insert", [], tags=["mixing"],
@@ -329,6 +347,8 @@ ICONS = {
     "Commit track": "square.stack", "Rename clips": "pencil", "Layout 1": "rectangle.3.group", "Layout 2": "rectangle.3.group",
     "Layout 3": "rectangle.3.group", "Layout 4": "rectangle.3.group", "Memory Locations": "flag",
     "Select unused clips": "checkmark", "Clear clip gain": "xmark.circle",
+    "EQ3": "slider.horizontal.3", "Dyn3": "waveform.path", "Channel Strip": "slider.vertical.3",
+    "D-Verb": "waveform.circle", "Mod Delay": "repeat", "Trim": "speaker.wave.2",
     "Add locator": "flag", "Marker": "flag", "Add send": "arrow.turn.down.right", "Alt versions": "square.on.square",
     "Arrangement record": "record.circle", "Record": "record.circle", "Record arm selected": "record.circle", "Record enable track": "record.circle",
     "Bounce project": "square.and.arrow.down", "Bounce regions in place": "arrow.down.doc", "Bounce track in place": "arrow.down.doc",
@@ -410,6 +430,9 @@ decks = [
                                                   "Layout 1", "Layout 2", "Layout 3", "Layout 4",
                                                   "Rename clips", "Select unused clips", "Clear clip gain", "Memory Locations"],
         commands=pro_tools + [{"name": f"Layout {n}", "id": f"pt-window-config#{n}"} for n in range(1, 5)])),
+    # Insert plug-in's presets, each found by name in the insert menu.
+    ("9b-plugins", deck("pt-plugins", "Plug-ins", list(PT_PLUGIN_KEYS.values()), rows=2, columns=3,
+        commands=pro_tools + [{"name": PT_PLUGIN_KEYS[i], "id": f"pt-insert-plugin#{i}"} for i, _ in PT_PLUGINS])),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
                                                      "Save as next version", None, None, "Play or stop"])),
@@ -828,7 +851,8 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
-        {"version": "1.10.0", "date": "2026-12-14", "notes": ["Select unused clips and Clear clip gain, on the Session deck in place of Save session and Mix or Edit window, which are on the Delivery deck.",
+        {"version": "1.10.0", "date": "2026-12-14", "notes": ["Insert plug-in puts any plug-in on the first free insert, or one you choose, finding it by name however your insert menu is organised. Presets and a Plug-ins deck for EQ3 7-Band, Dyn3 Compressor/Limiter, Channel Strip, D-Verb, Mod Delay III and Trim. Insert EQ3 and Insert Dyn3 compressor find their plug-in the same way.",
+            "Select unused clips and Clear clip gain, on the Session deck in place of Save session and Mix or Edit window, which are on the Delivery deck.",
             "Save as next version also checks the name took, and finds the name field in any open dialog or sheet."]},
         {"version": "1.9.0", "date": "2026-12-14", "notes": ["A Session deck: hide floating windows, move to new folder, scroll to track, commit track, rename clips, and window layouts 1 to 4 (Window layout, with presets 1 to 5).",
             "Save as next version: Mix v12 becomes Mix v13, on the Delivery deck."]},

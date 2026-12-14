@@ -16,6 +16,7 @@ public enum ActionExamples {
         "ui.setValue": "Type a file name into the Bounce window's File Name field, or pick WAV from a format pop-up.",
         "ui.getValue": "Read the selected track's name into `trackName` for a later step.",
         "ui.select": "Pick the Session tab in a settings window, or a row in a list.",
+        "ui.popUpFind": "Put EQ3 7-Band on insert A in Pro Tools, wherever your plug-in menu keeps it.",
         "ui.scrollTo": "Scroll a long plug-in list until the one you want is on screen, then click it.",
         "ui.list": "List every button in a window while you work out which one a command should press.",
         "ui.exists": "Save whether a Save dialog is showing, and answer it only if it is.",

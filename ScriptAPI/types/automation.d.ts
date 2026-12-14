@@ -33,6 +33,8 @@ interface Control {
   /** Pick from a pop-up, tick or untick a box, type into a field or move a slider. */
   set(value: string | number | boolean, options?: StepOptions): Promise<JSONValue>;
   select(value?: string, options?: StepOptions): Promise<JSONValue>;
+  /** Opens a pop-up menu and chooses an item by name, however its submenus are arranged. Returns the path chosen. */
+  find(name: string, options?: StepOptions & { width?: "mono" | "stereo"; replace?: boolean; prefer?: string[] }): Promise<string[]>;
   get(options?: StepOptions): Promise<JSONValue>;
   scrollTo(options?: StepOptions): Promise<boolean>;
   /** Checks once, without waiting. */

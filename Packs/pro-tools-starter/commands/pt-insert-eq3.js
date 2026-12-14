@@ -1,24 +1,27 @@
 /* @command
 {
   "app": "com.avid.ProTools",
-  "description": "Puts EQ3 7-Band on the first free insert, A to E, of the selected track. The track must be on screen with Inserts A-E shown in the Edit window.",
+  "description": "Puts EQ3 7-Band on the first free insert, A to E, of the selected track. Finds the plug-in by name wherever your insert menu keeps it, by category, by maker or in a flat list. The track must be on screen with Inserts A-E shown in the Edit window. A plug-in already on a chosen insert stays unless Replace is on.",
   "id": "pt-insert-eq3",
   "name": "Insert EQ3",
   "schemaVersion": 1,
   "tags": [
     "mixing"
   ],
-  "version": 2
+  "version": 3
 }
 */
+const plugin = String("EQ3 7-Band").trim();
+if (!plugin) throw new Error("Name the plug-in to insert, such as EQ3 7-Band.");
 const track = sf.ui.proTools.selectedTrack;
 if (!track) throw new Error("Select a track first.");
-const slot = ["A", "B", "C", "D", "E"].find((s) => track.buttons.whoseTitle.is("Insert Assignment " + s).first.value.value === "unassigned");
+const wanted = String(input.slot || "First free");
+const slot = wanted === "First free"
+  ? ["A", "B", "C", "D", "E"].find((s) => track.buttons.whoseTitle.is("Insert Assignment " + s).first.value.value === "unassigned")
+  : wanted;
 if (!slot) throw new Error("Inserts A to E are all used on " + track.normalizedTrackName + ".");
 const selector = track.buttons.whoseTitle.is("Insert selector " + slot).first;
-try {
-  selector.popupMenuSelect({ menuPath: ["plugin", "EQ", "EQ3 7-Band (mono)"] });
-} catch (e) {
-  // Stereo tracks list stereo plug-ins under "multichannel plugin".
-  selector.popupMenuSelect({ menuPath: ["multichannel plugin", "EQ", "EQ3 7-Band (stereo)"] });
-}
+// Finds it by name in the insert menu, however Pro Tools arranges it (Flat List, Category, Manufacturer or both),
+// under plugin, multichannel plugin or multi-mono plugin for the track's width.
+const path = await action("ui.popUpFind", selector._p({ name: plugin, replace: input.replace === true }));
+log("Inserted " + path[path.length - 1] + " on insert " + slot + ".");

@@ -40,6 +40,7 @@
       "version": "1.10.0",
       "date": "2026-12-14",
       "notes": [
+        "Insert plug-in puts any plug-in on the first free insert, or one you choose, finding it by name however your insert menu is organised. Presets and a Plug-ins deck for EQ3 7-Band, Dyn3 Compressor/Limiter, Channel Strip, D-Verb, Mod Delay III and Trim. Insert EQ3 and Insert Dyn3 compressor find their plug-in the same way.",
         "Select unused clips and Clear clip gain, on the Session deck in place of Save session and Mix or Edit window, which are on the Delivery deck.",
         "Save as next version also checks the name took, and finds the name field in any open dialog or sheet."
       ]

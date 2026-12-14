@@ -24,6 +24,7 @@ class Element {
   rightClick(o) { return __call("ui.rightClick", this._p(o)); }
   set(value, o) { return __call("ui.setValue", this._p(Object.assign({ value }, o))); }
   select(value, o) { return __call("ui.select", this._p(Object.assign({ value }, o))); }
+  find(name, o) { return __call("ui.popUpFind", this._p(Object.assign({ name }, o))); }
   get(o) { return __call("ui.getValue", this._p(o)); }
   scrollTo(o) { return __call("ui.scrollTo", this._p(o)); }
   exists() { return __call("ui.exists", this._p()); }

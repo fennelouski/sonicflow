@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Find in pop-up menu** (`ui.popUpFind`, and `find()` on a control in scripts) opens a pop-up and chooses an item by name, however its submenus are arranged: flat, by category, by maker, or both. It reads one submenu at a time, prefers the width you ask for, and says what was close when nothing matches. Pro Tools asks before replacing a plug-in on a used insert; it answers Change only with Replace on.
+- Pro Tools starter: **Insert plug-in** puts any plug-in on the first free insert, A to E, or one you choose, with presets and a Plug-ins deck for EQ3, Dyn3, Channel Strip, D-Verb, Mod Delay III and Trim. Insert EQ3 and Insert Dyn3 compressor now find their plug-in the same way, so they work with any Organize Plugin Menus setting. Not yet tried in Pro Tools.
 - Stream Deck Modules: the 15- and 32-key Modules work as an MK.2 and an XL do, images included, and the 6-key Module and the Mini Discord edition as a Mini (keys, no images yet). From Elgato's HID documentation; not yet tried on one.
 - Setup's Permissions step shows the Stop everything and Pause shortcuts keys before anything runs, and says how to stop a command from the menu bar until Input Monitoring is on.
 - Setup's **Make your own** card offers Pro Tools' Setup > Playback Engine, but only when Pro Tools' own menu bar shows it.

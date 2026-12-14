@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-plugins",
+  "name": "Plug-ins",
+  "rows": 2,
+  "columns": 3,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-plugins-0",
+      "position": 0,
+      "label": "EQ3",
+      "stateRules": [
+        {
+          "key": "command.pt-insert-plugin#eq3.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:slider.horizontal.3",
+      "commandID": "pt-insert-plugin#eq3"
+    },
+    {
+      "id": "pt-plugins-1",
+      "position": 1,
+      "label": "Dyn3",
+      "stateRules": [
+        {
+          "key": "command.pt-insert-plugin#dyn3.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:waveform.path",
+      "commandID": "pt-insert-plugin#dyn3"
+    },
+    {
+      "id": "pt-plugins-2",
+      "position": 2,
+      "label": "Channel Strip",
+      "stateRules": [
+        {
+          "key": "command.pt-insert-plugin#channel-strip.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:slider.vertical.3",
+      "commandID": "pt-insert-plugin#channel-strip"
+    },
+    {
+      "id": "pt-plugins-3",
+      "position": 3,
+      "label": "D-Verb",
+      "stateRules": [
+        {
+          "key": "command.pt-insert-plugin#d-verb.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:waveform.circle",
+      "commandID": "pt-insert-plugin#d-verb"
+    },
+    {
+      "id": "pt-plugins-4",
+      "position": 4,
+      "label": "Mod Delay",
+      "stateRules": [
+        {
+          "key": "command.pt-insert-plugin#mod-delay.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:repeat",
+      "commandID": "pt-insert-plugin#mod-delay"
+    },
+    {
+      "id": "pt-plugins-5",
+      "position": 5,
+      "label": "Trim",
+      "stateRules": [
+        {
+          "key": "command.pt-insert-plugin#trim.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:speaker.wave.2",
+      "commandID": "pt-insert-plugin#trim"
+    }
+  ]
+}

@@ -149,6 +149,20 @@ Example: Pick the Session tab in a settings window, or a row in a list.
 | `target` | control target | Control, required |
 | `value` | text | Item |
 
+### `ui.popUpFind` Find in pop-up menu (Mac app)
+
+Open a pop-up menu and choose an item by name, however its submenus are arranged, such as a plug-in by category, by maker or in a flat list. Default timeout 5000 ms. In a dry run it finds its target without acting on it.
+
+Example: Put EQ3 7-Band on insert A in Pro Tools, wherever your plug-in menu keeps it.
+
+| Setting | Kind | |
+|---|---|---|
+| `target` | control target | Control, required |
+| `name` | text | Item name, required, e.g. `EQ3 7-Band` |
+| `width` | mono / stereo | Width |
+| `replace` | true/false | Replace a plug-in already there |
+| `saveAs` | text | Save path as |
+
 ### `ui.scrollTo` Scroll to (Mac app)
 
 Scroll a control into view. Default timeout 5000 ms. In a dry run it finds its target without acting on it.
