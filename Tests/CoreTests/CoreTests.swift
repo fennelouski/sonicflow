@@ -29,6 +29,20 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(try w.startLocalSurfaceListener(), local, "started once")
         w.stopSurfaceServer()
         XCTAssertNil(w.localSurfacePort, "stops with the server")
+
+        // A preferred port is used when free; when it's taken, any free port.
+        _ = try w.startSurfaceServer(port: 0, webRoot: web, bindAddress: "127.0.0.1")
+        let taken = try w.startLocalSurfaceListener(preferredPort: 0)
+        let other = try Workspace(root: tempDir(), host: NullHost())
+        _ = try other.startSurfaceServer(port: 0, webRoot: web, bindAddress: "127.0.0.1")
+        let fallback = try other.startLocalSurfaceListener(preferredPort: taken)
+        XCTAssertNotEqual(fallback, taken)
+        other.stopSurfaceServer()
+        w.stopSurfaceServer()
+        let again = try Workspace(root: tempDir(), host: NullHost())
+        _ = try again.startSurfaceServer(port: 0, webRoot: web, bindAddress: "127.0.0.1")
+        XCTAssertEqual(try again.startLocalSurfaceListener(preferredPort: taken), taken, "free again, so it's reused")
+        again.stopSurfaceServer()
     }
 
     func testPacksCarrySurfacesAndTheirCommands() async throws {

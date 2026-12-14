@@ -523,7 +523,7 @@ final class AppModel {
     /// Where the Mac's own deck window loads the phone page, and the token it signs in with. The window pairs
     /// itself once, as "This Mac"; removing it from paired devices makes it pair again next time.
     func deckWindowAddress() throws -> (url: URL, token: String) {
-        let port = try workspace.startLocalSurfaceListener()
+        let port = try workspace.startLocalSurfaceListener(preferredPort: UInt16(clamping: prefs.surfacePort + 1))
         let key = "sf.deckWindowToken"
         var token = UserDefaults.standard.string(forKey: key)
         if workspace.pairing.device(forToken: token) == nil {

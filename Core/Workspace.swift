@@ -395,11 +395,16 @@ public final class Workspace: @unchecked Sendable {
 
     /// Also serves the running surface server on 127.0.0.1, over plain HTTP, so a web view in the Mac app can show
     /// decks and surfaces without trusting the self-signed certificate. Only this Mac can reach it.
-    public func startLocalSurfaceListener() throws -> UInt16 {
+    /// `preferredPort` is tried first, so the page keeps its origin, and with it the deck it showed last, between
+    /// launches; if it's taken, any free port is used.
+    public func startLocalSurfaceListener(preferredPort: UInt16 = 0) throws -> UInt16 {
         if let p = localSurfacePort { return p }
         guard let server else { throw SurfaceServerError.notRunning }
-        let l = SocketListener(port: 0) { stream in server.handle(stream) }
-        try l.start(bindAddress: "127.0.0.1")
+        var l = SocketListener(port: preferredPort) { stream in server.handle(stream) }
+        do { try l.start(bindAddress: "127.0.0.1") } catch where preferredPort != 0 {
+            l = SocketListener(port: 0) { stream in server.handle(stream) }
+            try l.start(bindAddress: "127.0.0.1")
+        }
         localListener = l
         localSurfacePort = l.boundPort
         return l.boundPort

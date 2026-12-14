@@ -105,10 +105,12 @@ Fired at 19:41 UTC. Entry written at about 20:05 UTC, and updated at about 20:15
 - No GitHub repository in repo access, so nothing was pushed.
 
 ### Next round: prioritized build list
-1. **Deck window follow-up (S):** choose which deck the window opens on.
-   (Done this round: the page opened with `#mac` has no Macs tab, and if
-   it's signed out it says to reopen the window rather than asking for a
-   code; e2e covers both.)
+1. **Deck window on a real Mac (S):** check it remembers its deck between
+   launches. Done this round: the page opened with `#mac` has no Macs
+   tab, and signed out it says to reopen the window rather than asking
+   for a code (e2e-tested). The loopback listener tries the surface port
+   + 1 first, so the page's origin, and its last deck, stay the same
+   between launches.
 2. **Pro Tools Search and AudioSuite by name (S):** Window > Pro Tools
    Search (Ctrl+Shift+S) can open AudioSuite plug-ins by name. Check what
    Return picks before wiring it.
