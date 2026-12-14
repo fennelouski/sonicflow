@@ -397,7 +397,7 @@ Example: Pause half a second for an app that has no window or control to wait fo
 
 Wait until a condition is true. Default timeout 5000 ms. Runs in a dry run too: it only reads.
 
-Example: Wait until `{{state.protools.loop}}` is on.
+Example: Wait until the bounced file exists (a Files > Exists check) before moving it.
 
 | Setting | Kind | |
 |---|---|---|

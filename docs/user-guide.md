@@ -33,7 +33,9 @@ The **UI inspector** (Run > UI Inspector, Option-Cmd-I, or the menu bar) shows w
 
 To put a command on a deck or a key without leaving it, use the **Test** menu: **Add to deck** puts it on the deck's first free key, and **Add keyboard shortcut…** records keys for it, in its app or everywhere, and warns if they're already used. Its shortcuts show under its name and in the palette.
 
-Steps can retry, be optional, save their result with **Save as** for later steps (`{{name}}`), and nest inside **If**, **Repeat** and **For each** steps.
+Steps can retry, be optional, save their result with **Save as** for later steps (`{{name}}`), and nest inside **If**, **Repeat** and **For each** steps. A step can also say what to tell you if it fails (**If this fails, say**), such as "Select a track first".
+
+A `{{name}}` that nothing sets (no input, Save as, Set variable, For each, trigger or this Mac's variables) shows a warning above the steps, with "Did you mean" when it's close to one that is set, so a typo doesn't type an empty name into your DAW. Add `?? fallback` to use a value when it isn't set: `{{take ?? 1}}`. `sonicflow-cli lint` checks the same.
 
 **Inputs** ask for values when the command runs, such as a track name. Presets save a set of input values under a name, like "Backing vocal".
 

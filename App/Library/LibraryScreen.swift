@@ -286,6 +286,16 @@ struct CommandEditor: View {
                     ScriptEditor(source: Binding(get: { if case .script(let s) = command.kind { return s }; return "" },
                                                  set: { command.kind = .script(source: $0) }), locked: locked, app: command.app, run: liveRun, inputKeys: command.inputs.map(\.key))
                 } else {
+                    // {{names}} that nothing sets, such as a typo of an input: shown above the steps.
+                    let unknown = VariableScope.unknown(in: command, extra: Set(model.host.machineVariables().keys))
+                    if !unknown.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(Array(unknown.prefix(3).enumerated()), id: \.offset) { _, u in
+                                Row { Tag("Variable", .accent); Muted(u.message.prefix(1).uppercased() + u.message.dropFirst(), size: 12) }
+                            }
+                        }
+                        .padding(.horizontal, 24).padding(.vertical, 8)
+                    }
                     HSplitView {
                         StepList(steps: $command.steps, selection: $selectedStep, run: liveRun, locked: locked, app: command.app)
                             .frame(minWidth: 320)

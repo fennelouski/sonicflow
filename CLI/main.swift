@@ -298,6 +298,13 @@ case "lint":
                     problems += 1
                 }
             }
+            // A near miss is a problem. Any other unknown name may be a per-Mac variable, which only the Mac app
+            // knows, so outside a pack it's a note that doesn't fail the lint.
+            let inPack = FileManager.default.fileExists(atPath: f.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("pack.json").path)
+            for u in VariableScope.unknown(in: c, extra: Set(terminalHost.machineVariables().keys)) {
+                if u.suggestion != nil || inPack { print("\(f.lastPathComponent): \(u.message)"); problems += 1 }
+                else { print("\(f.lastPathComponent): note: \(u.message)") }
+            }
             for (i, s) in c.allSteps.enumerated() {
                 if let spec = ActionCatalog.byName[s.action] {
                     for p in spec.params where p.required && s.json[p.key] == nil && !(p.key == "target" && s.target != nil) {

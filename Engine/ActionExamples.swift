@@ -37,7 +37,7 @@ public enum ActionExamples {
         "wait.element": "Wait for the OK button to appear in a window that draws its controls late.",
         "wait.elementGone": "Wait for a progress bar to go away before moving the bounced file.",
         "wait.time": "Pause half a second for an app that has no window or control to wait for.",
-        "wait.condition": "Wait until `{{state.protools.loop}}` is on.",
+        "wait.condition": "Wait until the bounced file exists (a Files > Exists check) before moving it.",
         "flow.if": "If the menu item is ticked, untick it; otherwise do nothing.",
         "flow.repeat": "Press the down arrow 8 times to move eight tracks down.",
         "flow.forEach": "For each file in a folder, rename it with the session name in front.",
