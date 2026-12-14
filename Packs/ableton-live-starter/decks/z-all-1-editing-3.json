@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "id": "live-all-editing-3",
+  "name": "Editing 3 of 4",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.ableton.live",
+  "buttons": [
+    {
+      "id": "live-all-editing-3-0",
+      "position": 0,
+      "label": "Quantize settings",
+      "stateRules": [
+        {
+          "key": "command.live-quantize-settings.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-quantize-settings",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-3-1",
+      "position": 1,
+      "label": "Redo",
+      "stateRules": [
+        {
+          "key": "command.live-redo.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.uturn.forward",
+      "commandID": "live-redo"
+    },
+    {
+      "id": "live-all-editing-3-2",
+      "position": 2,
+      "label": "Reverse clip",
+      "stateRules": [
+        {
+          "key": "command.live-reverse.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-reverse",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-3-3",
+      "position": 3,
+      "label": "Second window",
+      "stateRules": [
+        {
+          "key": "command.live-second-window.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-second-window",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-3-4",
+      "position": 4,
+      "label": "Select loop contents",
+      "stateRules": [
+        {
+          "key": "command.live-select-loop.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-select-loop",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-3-5",
+      "position": 5,
+      "label": "Session or Arrangement",
+      "stateRules": [
+        {
+          "key": "command.live-toggle-view.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:rectangle.2.swap",
+      "commandID": "live-toggle-view"
+    },
+    {
+      "id": "live-all-editing-3-6",
+      "position": 6,
+      "label": "Set end marker",
+      "stateRules": [
+        {
+          "key": "command.live-end-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-end-marker",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-3-7",
+      "position": 7,
+      "label": "Set loop end",
+      "stateRules": [
+        {
+          "key": "command.live-loop-end.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-loop-end",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-3-8",
+      "position": 8,
+      "label": "Set loop start",
+      "stateRules": [
+        {
+          "key": "command.live-loop-start.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-loop-start",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-3-9",
+      "position": 9,
+      "label": "Set start marker",
+      "stateRules": [
+        {
+          "key": "command.live-start-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-start-marker",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-3-10",
+      "position": 10,
+      "label": "Settings",
+      "stateRules": [
+        {
+          "key": "command.live-settings.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-settings",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-3-11",
+      "position": 11,
+      "label": "Snap to grid",
+      "stateRules": [
+        {
+          "key": "command.live-snap.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-snap",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-3-12",
+      "position": 12,
+      "label": "Split clip",
+      "stateRules": [
+        {
+          "key": "command.live-split.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:scissors",
+      "commandID": "live-split"
+    },
+    {
+      "id": "live-all-editing-3-more",
+      "position": 13,
+      "label": "More",
+      "icon": "sf:chevron.right",
+      "subDeckID": "live-all-editing-4",
+      "stateRules": []
+    }
+  ],
+  "parentID": "live-all"
+}

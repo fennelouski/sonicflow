@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-all-mixing-2",
+  "name": "Mixing 2 of 2",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.apple.logic10",
+  "buttons": [
+    {
+      "id": "logic-all-mixing-2-0",
+      "position": 0,
+      "label": "Next channel strip setting",
+      "stateRules": [
+        {
+          "key": "command.logic-next-channel-strip.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.right",
+      "commandID": "logic-next-channel-strip"
+    },
+    {
+      "id": "logic-all-mixing-2-1",
+      "position": 1,
+      "label": "Open mixer window",
+      "stateRules": [
+        {
+          "key": "command.logic-mixer-window.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-mixer-window",
+      "icon": "sf:slider.vertical.3"
+    },
+    {
+      "id": "logic-all-mixing-2-2",
+      "position": 2,
+      "label": "Paste channel strip setting",
+      "stateRules": [
+        {
+          "key": "command.logic-paste-channel-strip.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:doc.on.clipboard",
+      "commandID": "logic-paste-channel-strip"
+    },
+    {
+      "id": "logic-all-mixing-2-3",
+      "position": 3,
+      "label": "Previous channel strip setting",
+      "stateRules": [
+        {
+          "key": "command.logic-previous-channel-strip.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.left",
+      "commandID": "logic-previous-channel-strip"
+    },
+    {
+      "id": "logic-all-mixing-2-4",
+      "position": 4,
+      "label": "Show automation",
+      "stateRules": [
+        {
+          "key": "command.logic-show-automation.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:point.topleft.down.curvedto.point.bottomright.up",
+      "commandID": "logic-show-automation"
+    },
+    {
+      "id": "logic-all-mixing-2-5",
+      "position": 5,
+      "label": "Show mixer",
+      "stateRules": [
+        {
+          "key": "command.logic-show-mixer.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:slider.vertical.3",
+      "commandID": "logic-show-mixer"
+    },
+    {
+      "id": "logic-all-mixing-2-6",
+      "position": 6,
+      "label": "Show plug-in windows",
+      "stateRules": [
+        {
+          "key": "command.logic-plugin-windows.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:macwindow.on.rectangle",
+      "commandID": "logic-plugin-windows"
+    },
+    {
+      "id": "logic-all-mixing-2-7",
+      "position": 7,
+      "label": "Track on or off",
+      "stateRules": [
+        {
+          "key": "command.logic-track-on-off.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:power",
+      "commandID": "logic-track-on-off"
+    },
+    {
+      "id": "logic-all-mixing-2-8",
+      "position": 8,
+      "label": "Unmute all",
+      "stateRules": [
+        {
+          "key": "command.logic-unmute-all.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:speaker.wave.2",
+      "commandID": "logic-unmute-all"
+    }
+  ],
+  "parentID": "logic-all"
+}

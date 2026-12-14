@@ -43,17 +43,12 @@ struct DecksScreen: View {
             }.padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(topLevel) { d in
-                        deckRow(d, indent: 0)
-                        ForEach(decks.filter { $0.parentID == d.id }) { sub in deckRow(sub, indent: 1) }
-                    }
+                    ForEach(Deck.outline(decks), id: \.deck.id) { row in deckRow(row.deck, indent: row.depth) }
                 }.padding(.horizontal, 12)
             }
         }
         .background(p.sidebar)
     }
-
-    var topLevel: [Deck] { decks.filter { $0.parentID == nil || model.library.deck($0.parentID!) == nil } }
 
     func deckRow(_ d: Deck, indent: Int) -> some View {
         let on = draft?.id == d.id

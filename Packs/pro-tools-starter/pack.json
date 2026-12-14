@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -36,6 +36,13 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.11.0",
+      "date": "2026-12-14",
+      "notes": [
+        "An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs."
+      ]
+    },
     {
       "version": "1.10.0",
       "date": "2026-12-14",

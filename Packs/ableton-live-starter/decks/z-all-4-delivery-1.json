@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "live-all-delivery-1",
+  "name": "Delivery",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.ableton.live",
+  "buttons": [
+    {
+      "id": "live-all-delivery-1-0",
+      "position": 0,
+      "label": "Collect all and save",
+      "stateRules": [
+        {
+          "key": "command.live-collect.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-collect",
+      "icon": "sf:square.and.arrow.up"
+    },
+    {
+      "id": "live-all-delivery-1-1",
+      "position": 1,
+      "label": "Export audio",
+      "stateRules": [
+        {
+          "key": "command.live-export.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.up",
+      "commandID": "live-export"
+    },
+    {
+      "id": "live-all-delivery-1-2",
+      "position": 2,
+      "label": "Save as next version",
+      "stateRules": [
+        {
+          "key": "command.live-save-next-version.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.down",
+      "commandID": "live-save-next-version"
+    },
+    {
+      "id": "live-all-delivery-1-3",
+      "position": 3,
+      "label": "Save Live Set",
+      "stateRules": [
+        {
+          "key": "command.live-save.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.down",
+      "commandID": "live-save"
+    },
+    {
+      "id": "live-all-delivery-1-4",
+      "position": 4,
+      "label": "Save Live Set as",
+      "stateRules": [
+        {
+          "key": "command.live-save-as.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-save-as",
+      "icon": "sf:square.and.arrow.up"
+    }
+  ],
+  "parentID": "live-all"
+}

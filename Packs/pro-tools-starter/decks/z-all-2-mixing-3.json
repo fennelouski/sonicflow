@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-all-mixing-3",
+  "name": "Mixing 3 of 3",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-all-mixing-3-0",
+      "position": 0,
+      "label": "Scroll to track",
+      "stateRules": [
+        {
+          "key": "command.pt-scroll-to-track.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.down",
+      "commandID": "pt-scroll-to-track"
+    },
+    {
+      "id": "pt-all-mixing-3-1",
+      "position": 1,
+      "label": "Window layout",
+      "stateRules": [
+        {
+          "key": "command.pt-window-config.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-window-config",
+      "icon": "sf:slider.vertical.3"
+    }
+  ],
+  "parentID": "pt-all"
+}

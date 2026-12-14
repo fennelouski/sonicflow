@@ -104,12 +104,25 @@ function serve() {
     await page.fill('#pc', code);
     await page.click('button[type=submit]:has-text("Pair")');
     await page.waitForSelector('.grid button');
-    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Icons', 'Pro Tools tracking (phone)', 'Vocal booth']);
+    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'All commands', 'Icons', 'Pro Tools tracking (phone)', 'Vocal booth']);
     assert.match(await page.textContent('header.top'), /Room A.*Connected/);
     // For the website: the pack's phone surface before anything has run, so no run result shows.
     await page.click('.tabs button:has-text("Pro Tools tracking")');
     await page.waitForSelector('main.layout .li');
     await shot(page, 'site-surface');
+
+    // All commands: a key per kind of command opens its sub-decks, which aren't tabs; More pages on, Back goes up.
+    const tabNames = () => page.$$eval('.tabs button', b => b.map(x => x.textContent));
+    await page.click('.tabs button:has-text("All commands")');
+    await page.click('.grid button:has-text("Editing (46)")');
+    await page.waitForSelector('.tabs button:has-text("Editing 1 of 4")');
+    assert.deepStrictEqual(await tabNames(), ['Back', 'Editing 1 of 4']);
+    assert.strictEqual(await page.$$eval('.grid button:not(.empty)', b => b.length), 14, '13 commands and More; phones show Back as a tab');
+    await page.click('.grid button:has-text("More")');
+    await page.waitForSelector('.tabs button:has-text("Editing 2 of 4")');
+    await page.click('.tabs button:has-text("Back")');
+    await page.waitForSelector('.grid button:has-text("Mixing (28)")');
+    assert.ok((await tabNames()).includes('Tracking'), 'back on a top-level deck, the tabs are back');
 
     await page.click('.tabs button:has-text("Mixing")');
     assert.strictEqual(await page.$$eval('.grid button:not(.empty)', b => b.length), 12);
@@ -150,14 +163,14 @@ function serve() {
     assert.strictEqual(await page.$$eval('main.layout .li', e => e.length), 11);
     // An image item shows the library picture, sent by the Mac, and names it for screen readers.
     assert.ok(await page.$('main.layout .image[role=img][aria-label="Studio logo"] img.ic[src^="data:image/"]'));
-    const box = await (await page.$('main.layout .canvas')).boundingBox();
-    const main = await (await page.$('main.layout')).boundingBox();
+    const box = await page.locator('main.layout .canvas').boundingBox();
+    const main = await page.locator('main.layout').boundingBox();
     assert.ok(box.width <= main.width + 1 && box.height <= main.height + 1, 'the layout fits the screen');
     assert.ok(await page.$('main.layout .li:has-text("Vocal booth · level 0")'), 'a label shows its fallback before the key is set');
     await page.click('main.layout button:has-text("Arm")');
     await page.waitForSelector('main.layout button[aria-pressed=true]:has-text("Armed")');
     // Drag the fader to the top: the Mac remembers the value and runs the fader's command.
-    const track = await (await page.$('main.layout .fader .track')).boundingBox();
+    const track = await page.locator('main.layout .fader .track').first().boundingBox();
     await page.mouse.move(track.x + track.width / 2, track.y + track.height - 2);
     await page.mouse.down();
     await page.mouse.move(track.x + track.width / 2, track.y + track.height / 2, { steps: 5 });

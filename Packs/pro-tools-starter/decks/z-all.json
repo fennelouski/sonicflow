@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-all",
+  "name": "All commands",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-all-0",
+      "position": 0,
+      "label": "Tracking (13)",
+      "icon": "sf:mic",
+      "subDeckID": "pt-all-tracking-1",
+      "stateRules": []
+    },
+    {
+      "id": "pt-all-1",
+      "position": 1,
+      "label": "Editing (46)",
+      "icon": "sf:scissors",
+      "subDeckID": "pt-all-editing-1",
+      "stateRules": []
+    },
+    {
+      "id": "pt-all-2",
+      "position": 2,
+      "label": "Mixing (28)",
+      "icon": "sf:slider.vertical.3",
+      "subDeckID": "pt-all-mixing-1",
+      "stateRules": []
+    },
+    {
+      "id": "pt-all-3",
+      "position": 3,
+      "label": "Transport (1)",
+      "icon": "sf:play.fill",
+      "subDeckID": "pt-all-transport-1",
+      "stateRules": []
+    },
+    {
+      "id": "pt-all-4",
+      "position": 4,
+      "label": "Delivery (4)",
+      "icon": "sf:square.and.arrow.up",
+      "subDeckID": "pt-all-delivery-1",
+      "stateRules": []
+    }
+  ]
+}

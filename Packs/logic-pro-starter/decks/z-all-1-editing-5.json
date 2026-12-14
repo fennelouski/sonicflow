@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-all-editing-5",
+  "name": "Editing 5 of 5",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.apple.logic10",
+  "buttons": [
+    {
+      "id": "logic-all-editing-5-0",
+      "position": 0,
+      "label": "Snap to grid on or off",
+      "stateRules": [
+        {
+          "key": "command.logic-snap.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-snap",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-5-1",
+      "position": 1,
+      "label": "Split at locators",
+      "stateRules": [
+        {
+          "key": "command.logic-split-at-locators.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-split-at-locators",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-5-2",
+      "position": 2,
+      "label": "Split at playhead",
+      "stateRules": [
+        {
+          "key": "command.logic-split.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:scissors",
+      "commandID": "logic-split"
+    },
+    {
+      "id": "logic-all-editing-5-3",
+      "position": 3,
+      "label": "Start to playhead",
+      "stateRules": [
+        {
+          "key": "command.logic-start-to-playhead.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-start-to-playhead",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-5-4",
+      "position": 4,
+      "label": "Tempo list",
+      "stateRules": [
+        {
+          "key": "command.logic-tempo-list.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-tempo-list",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-5-5",
+      "position": 5,
+      "label": "Time signature change",
+      "stateRules": [
+        {
+          "key": "command.logic-time-signature.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-time-signature",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-5-6",
+      "position": 6,
+      "label": "Undo",
+      "stateRules": [
+        {
+          "key": "command.logic-undo.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.uturn.backward",
+      "commandID": "logic-undo"
+    },
+    {
+      "id": "logic-all-editing-5-7",
+      "position": 7,
+      "label": "Unhide all tracks",
+      "stateRules": [
+        {
+          "key": "command.logic-unhide-all.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-unhide-all",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-5-8",
+      "position": 8,
+      "label": "Waveform zoom in",
+      "stateRules": [
+        {
+          "key": "command.logic-waveform-taller.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-waveform-taller",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-5-9",
+      "position": 9,
+      "label": "Waveform zoom out",
+      "stateRules": [
+        {
+          "key": "command.logic-waveform-shorter.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-waveform-shorter",
+      "icon": "sf:scissors"
+    }
+  ],
+  "parentID": "logic-all"
+}

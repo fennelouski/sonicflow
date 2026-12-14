@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "id": "live-all-editing-2",
+  "name": "Editing 2 of 4",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.ableton.live",
+  "buttons": [
+    {
+      "id": "live-all-editing-2-0",
+      "position": 0,
+      "label": "Fit to height",
+      "stateRules": [
+        {
+          "key": "command.live-fit-height.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-fit-height",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-2-1",
+      "position": 1,
+      "label": "Fit to width",
+      "stateRules": [
+        {
+          "key": "command.live-fit-width.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-fit-width",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-2-2",
+      "position": 2,
+      "label": "Fold tracks",
+      "stateRules": [
+        {
+          "key": "command.live-fold.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-fold",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-2-3",
+      "position": 3,
+      "label": "Follow playback",
+      "stateRules": [
+        {
+          "key": "command.live-follow.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.right.to.line",
+      "commandID": "live-follow"
+    },
+    {
+      "id": "live-all-editing-2-4",
+      "position": 4,
+      "label": "Full screen",
+      "stateRules": [
+        {
+          "key": "command.live-full-screen.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.up.left.and.arrow.down.right",
+      "commandID": "live-full-screen"
+    },
+    {
+      "id": "live-all-editing-2-5",
+      "position": 5,
+      "label": "Hot-swap device",
+      "stateRules": [
+        {
+          "key": "command.live-hot-swap.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-hot-swap",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-2-6",
+      "position": 6,
+      "label": "Info view",
+      "stateRules": [
+        {
+          "key": "command.live-info-view.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:info.circle",
+      "commandID": "live-info-view"
+    },
+    {
+      "id": "live-all-editing-2-7",
+      "position": 7,
+      "label": "Insert MIDI clip",
+      "stateRules": [
+        {
+          "key": "command.live-insert-midi-clip.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:pianokeys",
+      "commandID": "live-insert-midi-clip"
+    },
+    {
+      "id": "live-all-editing-2-8",
+      "position": 8,
+      "label": "Insert scene",
+      "stateRules": [
+        {
+          "key": "command.live-insert-scene.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:rectangle.badge.plus",
+      "commandID": "live-insert-scene"
+    },
+    {
+      "id": "live-all-editing-2-9",
+      "position": 9,
+      "label": "Insert silence",
+      "stateRules": [
+        {
+          "key": "command.live-insert-silence.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-insert-silence",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-2-10",
+      "position": 10,
+      "label": "Loop selection",
+      "stateRules": [
+        {
+          "key": "command.live-loop-selection.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:repeat",
+      "commandID": "live-loop-selection"
+    },
+    {
+      "id": "live-all-editing-2-11",
+      "position": 11,
+      "label": "Narrow grid",
+      "stateRules": [
+        {
+          "key": "command.live-narrow-grid.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-narrow-grid",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-2-12",
+      "position": 12,
+      "label": "Quantize",
+      "stateRules": [
+        {
+          "key": "command.live-quantize.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:squareshape.split.2x2",
+      "commandID": "live-quantize"
+    },
+    {
+      "id": "live-all-editing-2-more",
+      "position": 13,
+      "label": "More",
+      "icon": "sf:chevron.right",
+      "subDeckID": "live-all-editing-3",
+      "stateRules": []
+    }
+  ],
+  "parentID": "live-all"
+}

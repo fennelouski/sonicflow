@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-all",
+  "name": "All commands",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.apple.logic10",
+  "buttons": [
+    {
+      "id": "logic-all-0",
+      "position": 0,
+      "label": "Tracking (21)",
+      "icon": "sf:mic",
+      "subDeckID": "logic-all-tracking-1",
+      "stateRules": []
+    },
+    {
+      "id": "logic-all-1",
+      "position": 1,
+      "label": "Editing (62)",
+      "icon": "sf:scissors",
+      "subDeckID": "logic-all-editing-1",
+      "stateRules": []
+    },
+    {
+      "id": "logic-all-2",
+      "position": 2,
+      "label": "Mixing (22)",
+      "icon": "sf:slider.vertical.3",
+      "subDeckID": "logic-all-mixing-1",
+      "stateRules": []
+    },
+    {
+      "id": "logic-all-3",
+      "position": 3,
+      "label": "Transport (7)",
+      "icon": "sf:play.fill",
+      "subDeckID": "logic-all-transport-1",
+      "stateRules": []
+    },
+    {
+      "id": "logic-all-4",
+      "position": 4,
+      "label": "Delivery (4)",
+      "icon": "sf:square.and.arrow.up",
+      "subDeckID": "logic-all-delivery-1",
+      "stateRules": []
+    },
+    {
+      "id": "logic-all-5",
+      "position": 5,
+      "label": "Setup (3)",
+      "icon": "sf:gearshape",
+      "subDeckID": "logic-all-setup-1",
+      "stateRules": []
+    }
+  ]
+}

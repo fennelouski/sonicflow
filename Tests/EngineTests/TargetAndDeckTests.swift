@@ -141,4 +141,15 @@ final class DeckOnHardwareTests: XCTestCase {
         XCTAssertNil(d.fitNote(deviceName: "Stream Deck MK.2", rows: 3, columns: 5))
         XCTAssertEqual(d.fitNote(deviceName: "Stream Deck +", rows: 2, columns: 4), "Stream Deck + has 2 × 4 keys, so 4 keys don't show: K8, K9, K10 and 1 more.")
     }
+
+    func testOutlineListsEveryDeckOnceUnderItsParent() {
+        let decks = [Deck(id: "home", name: "All"), Deck(id: "p1", name: "Page 1", parentID: "home"),
+                     Deck(id: "p1a", name: "Inner", parentID: "p1"), Deck(id: "solo", name: "Solo"),
+                     Deck(id: "orphan", name: "Orphan", parentID: "gone"),
+                     Deck(id: "x", name: "X", parentID: "y"), Deck(id: "y", name: "Y", parentID: "x"),
+                     Deck(id: "self", name: "Self", parentID: "self")]
+        let rows = Deck.outline(decks)
+        XCTAssertEqual(rows.map(\.deck.id), ["home", "p1", "p1a", "solo", "orphan", "self", "x", "y"])
+        XCTAssertEqual(rows.map(\.depth), [0, 1, 2, 0, 0, 0, 0, 1])
+    }
 }

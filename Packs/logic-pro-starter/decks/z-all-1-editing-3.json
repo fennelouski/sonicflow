@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-all-editing-3",
+  "name": "Editing 3 of 5",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.apple.logic10",
+  "buttons": [
+    {
+      "id": "logic-all-editing-3-0",
+      "position": 0,
+      "label": "Next track alternative",
+      "stateRules": [
+        {
+          "key": "command.logic-next-alternative.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.up",
+      "commandID": "logic-next-alternative"
+    },
+    {
+      "id": "logic-all-editing-3-1",
+      "position": 1,
+      "label": "Normalize region gain",
+      "stateRules": [
+        {
+          "key": "command.logic-normalize.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:speaker.wave.3",
+      "commandID": "logic-normalize"
+    },
+    {
+      "id": "logic-all-editing-3-2",
+      "position": 2,
+      "label": "Nudge left",
+      "stateRules": [
+        {
+          "key": "command.logic-nudge-left.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-nudge-left",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-3-3",
+      "position": 3,
+      "label": "Nudge right",
+      "stateRules": [
+        {
+          "key": "command.logic-nudge-right.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-nudge-right",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-3-4",
+      "position": 4,
+      "label": "Open track stack",
+      "stateRules": [
+        {
+          "key": "command.logic-open-stack.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-open-stack",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-3-5",
+      "position": 5,
+      "label": "Previous marker",
+      "stateRules": [
+        {
+          "key": "command.logic-previous-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.left",
+      "commandID": "logic-previous-marker"
+    },
+    {
+      "id": "logic-all-editing-3-6",
+      "position": 6,
+      "label": "Previous track alternative",
+      "stateRules": [
+        {
+          "key": "command.logic-previous-alternative.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.down",
+      "commandID": "logic-previous-alternative"
+    },
+    {
+      "id": "logic-all-editing-3-7",
+      "position": 7,
+      "label": "Quantize",
+      "stateRules": [
+        {
+          "key": "command.logic-quantize.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:squareshape.split.2x2",
+      "commandID": "logic-quantize"
+    },
+    {
+      "id": "logic-all-editing-3-8",
+      "position": 8,
+      "label": "Quick swipe comping",
+      "stateRules": [
+        {
+          "key": "command.logic-quick-swipe.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:hand.draw",
+      "commandID": "logic-quick-swipe"
+    },
+    {
+      "id": "logic-all-editing-3-9",
+      "position": 9,
+      "label": "Redo",
+      "stateRules": [
+        {
+          "key": "command.logic-redo.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.uturn.forward",
+      "commandID": "logic-redo"
+    },
+    {
+      "id": "logic-all-editing-3-10",
+      "position": 10,
+      "label": "Remove overlaps",
+      "stateRules": [
+        {
+          "key": "command.logic-remove-overlaps.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:rectangle.split.3x1",
+      "commandID": "logic-remove-overlaps"
+    },
+    {
+      "id": "logic-all-editing-3-11",
+      "position": 11,
+      "label": "Rename marker",
+      "stateRules": [
+        {
+          "key": "command.logic-rename-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:pencil",
+      "commandID": "logic-rename-marker"
+    },
+    {
+      "id": "logic-all-editing-3-12",
+      "position": 12,
+      "label": "Rename regions",
+      "stateRules": [
+        {
+          "key": "command.logic-rename-regions.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-rename-regions",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-3-more",
+      "position": 13,
+      "label": "More",
+      "icon": "sf:chevron.right",
+      "subDeckID": "logic-all-editing-4",
+      "stateRules": []
+    }
+  ],
+  "parentID": "logic-all"
+}

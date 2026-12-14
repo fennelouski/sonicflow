@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-all-tracking-2",
+  "name": "Tracking 2 of 2",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.apple.logic10",
+  "buttons": [
+    {
+      "id": "logic-all-tracking-2-0",
+      "position": 0,
+      "label": "New tracks",
+      "stateRules": [
+        {
+          "key": "command.logic-new-tracks.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-new-tracks",
+      "icon": "sf:mic"
+    },
+    {
+      "id": "logic-all-tracking-2-1",
+      "position": 1,
+      "label": "Next take",
+      "stateRules": [
+        {
+          "key": "command.logic-next-take.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.down",
+      "commandID": "logic-next-take"
+    },
+    {
+      "id": "logic-all-tracking-2-2",
+      "position": 2,
+      "label": "Open or close take folder",
+      "stateRules": [
+        {
+          "key": "command.logic-take-folder.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:folder",
+      "commandID": "logic-take-folder"
+    },
+    {
+      "id": "logic-all-tracking-2-3",
+      "position": 3,
+      "label": "Previous take",
+      "stateRules": [
+        {
+          "key": "command.logic-previous-take.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.up",
+      "commandID": "logic-previous-take"
+    },
+    {
+      "id": "logic-all-tracking-2-4",
+      "position": 4,
+      "label": "Record",
+      "stateRules": [
+        {
+          "key": "command.logic-record.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:record.circle",
+      "commandID": "logic-record"
+    },
+    {
+      "id": "logic-all-tracking-2-5",
+      "position": 5,
+      "label": "Record enable track",
+      "stateRules": [
+        {
+          "key": "command.logic-record-enable.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:record.circle",
+      "commandID": "logic-record-enable"
+    },
+    {
+      "id": "logic-all-tracking-2-6",
+      "position": 6,
+      "label": "Rename track",
+      "stateRules": [
+        {
+          "key": "command.logic-rename-track.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-rename-track",
+      "icon": "sf:mic"
+    },
+    {
+      "id": "logic-all-tracking-2-7",
+      "position": 7,
+      "label": "Solo selected track",
+      "stateRules": [
+        {
+          "key": "command.logic-solo.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:s.circle",
+      "commandID": "logic-solo"
+    }
+  ],
+  "parentID": "logic-all"
+}

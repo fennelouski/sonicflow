@@ -876,6 +876,40 @@ def surface(id, name, title, labels, commands, device="phone", columns=2, width=
     if app: s["app"] = app
     return s
 
+# The All commands deck: a key per kind of command, each opening sub-decks that hold every command in the pack, so any
+# command is a few presses away on a phone or Stream Deck. Sub-decks aren't phone tabs; each has a Back key to All
+# commands, and a More key when the kind has more commands than one page holds.
+GROUP_ORDER = ["tracking", "recording", "editing", "mixing", "transport", "session", "delivery", "setup"]
+GROUP_ICONS = {"tracking": "mic", "recording": "record.circle", "editing": "scissors", "mixing": "slider.vertical.3", "transport": "play.fill",
+               "session": "folder", "delivery": "square.and.arrow.up", "setup": "gearshape", "other": "square.stack"}
+
+def all_commands(prefix, commands, app, rows=3, columns=5):
+    groups = {}
+    for c in commands:
+        tag = (c.get("tags") or ["other"])[0]
+        groups.setdefault(tag if tag in GROUP_ICONS else "other", []).append(c)
+    order = [g for g in GROUP_ORDER if g in groups] + (["other"] if "other" in groups else [])
+    assert len(order) <= rows * columns, prefix
+    per_page = rows * columns - 2  # leaves a key for More and one for Back
+    home = {"schemaVersion": 1, "id": f"{prefix}-all", "name": "All commands", "rows": rows, "columns": columns, "app": app, "buttons": []}
+    out = [("z-all", home)]
+    for gi, g in enumerate(order):
+        cs = sorted(groups[g], key=lambda c: c["name"].lower())
+        pages = [cs[i:i + per_page] for i in range(0, len(cs), per_page)]
+        title = g.capitalize()
+        home["buttons"].append({"id": f"{prefix}-all-{gi}", "position": gi, "label": f"{title} ({len(cs)})", "icon": "sf:" + GROUP_ICONS[g],
+                                "subDeckID": f"{prefix}-all-{g}-1", "stateRules": []})
+        for pi, page in enumerate(pages):
+            name = title if len(pages) == 1 else f"{title} {pi + 1} of {len(pages)}"
+            d = deck(f"{prefix}-all-{g}-{pi + 1}", name, [c["name"] for c in page], rows=rows, columns=columns,
+                     parent=home["id"], commands=commands, app=app)
+            for k in d["buttons"]: k.setdefault("icon", "sf:" + GROUP_ICONS[g])  # commands with no icon of their own
+            if pi + 1 < len(pages):
+                d["buttons"].append({"id": f"{d['id']}-more", "position": rows * columns - 2, "label": "More", "icon": "sf:chevron.right",
+                                     "subDeckID": f"{prefix}-all-{g}-{pi + 2}", "stateRules": []})
+            out.append((f"z-all-{gi}-{g}-{pi + 1}", d))
+    return out
+
 def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     base = os.path.join(ROOT, pack_id)
     shutil.rmtree(base, ignore_errors=True)
@@ -901,13 +935,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.10.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.11.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.11.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs."]},
         {"version": "1.10.0", "date": "2026-12-14", "notes": ["Buffer size sets Playback Engine's H/W Buffer Size, with Tracking (64) and Mixing (1024) presets.",
             "Insert plug-in puts any plug-in on the first free insert, or one you choose, finding it by name however your insert menu is organised. Presets and a Plug-ins deck for EQ3 7-Band, Dyn3 Compressor/Limiter, Channel Strip, D-Verb, Mod Delay III and Trim. Insert EQ3 and Insert Dyn3 compressor find their plug-in the same way.",
             "Select unused clips and Clear clip gain, on the Session deck in place of Save session and Mix or Edit window, which are on the Delivery deck.",
@@ -936,7 +971,7 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
         {"version": "1.3.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Pro Tools shows when it comes forward."]}],
       # Like SoundFlow's default keys: 1-0 open inserts 1-10 on the selected track. Off until turned on in Triggers.
       "shortcuts": [{"key": str(n % 10), "commandID": f"pt-open-insert-{n}", "window": "Edit: *"} for n in range(1, 11)]},
-      pro_tools, decks, pt_fixes,
+      pro_tools, decks + all_commands("pt", pro_tools, PT), pt_fixes,
       [surface("pt-tracking-phone", "Pro Tools tracking (phone)", "Tracking",
                ["Play or stop", "Record arm selected", "Loop on", "Click off", "Marker", "New playlist", "Undo", "Save session"], pro_tools,
                opens=[("Mixing deck", "pt-mixing", "slider.vertical.3")], app=PT)])
@@ -944,10 +979,11 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.5.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.6.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.5.0", "date": "2026-12-14", "notes": ["Insert plug-in adds a plug-in by name through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), with presets and a Plug-ins deck for Channel EQ, Compressor, ChromaVerb, Tape Delay, Limiter and Gain."]},
+      "changes": [{"version": "1.6.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs."]},
+        {"version": "1.5.0", "date": "2026-12-14", "notes": ["Insert plug-in adds a plug-in by name through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), with presets and a Plug-ins deck for Channel EQ, Compressor, ChromaVerb, Tape Delay, Limiter and Gain."]},
         {"version": "1.4.1", "date": "2026-12-14", "notes": ["Save as next version checks the name took, and finds the name field in any open dialog or sheet."]},
         {"version": "1.4.0", "date": "2026-12-14", "notes": ["Screenset recalls screenset 1 to 9 with its number key, with presets for 1 to 5 and a Screensets deck.",
             "Save as next version: Mix v12 becomes Mix v13."]},
@@ -956,14 +992,15 @@ write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name
             "About 90 more commands from Apple's default key commands: transport and locators, markers (Go to marker has presets for 1 to 9), take folders and comping, track alternatives, automation modes (one command with presets for every track), channel strip settings, stacks, region edits and nudge values.",
             "Three 5 x 3 decks, the size of a Stream Deck MK.2: Transport and markers, Comping and alternatives, and Mixing.",
             "Keys that differ between Apple's Logic Pro 11.2 and 13.0 tables are left out for now: Browser, Smart Controls, track zoom, region loop and Show Flex."]},
-        {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Logic Pro shows when it comes forward."]}]}, logic, logic_decks, logic_fixes,
+        {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Tracking deck is what Logic Pro shows when it comes forward."]}]}, logic, logic_decks + all_commands("logic", logic, LOGIC), logic_fixes,
       [surface("logic-tracking-phone", "Logic tracking (phone)", "Tracking",
                ["Play or stop", "Record", "Cycle on or off", "Click on or off", "Count-in on or off", "Marker", "Undo", "Save project"], logic,
                opens=[("Mixing deck", "logic-mixing", "slider.vertical.3")], app=LOGIC)])
-write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.5.0",
+write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.6.0",
       "author": "SonicFlow", "description": "Arrangement, Session, editing, mixing and export commands for Ableton Live 12, using its default shortcuts.",
       "permissions": [], "tags": ["arrangement", "session", "editing", "export"],
-      "changes": [{"version": "1.5.0", "date": "2026-12-14", "notes": ["Load device loads a device or plug-in by name from the browser's search onto the selected track, with presets and a Devices deck for EQ Eight, Compressor, Glue Compressor, Reverb, Delay and Utility."]},
+      "changes": [{"version": "1.6.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs."]},
+        {"version": "1.5.0", "date": "2026-12-14", "notes": ["Load device loads a device or plug-in by name from the browser's search onto the selected track, with presets and a Devices deck for EQ Eight, Compressor, Glue Compressor, Reverb, Delay and Utility."]},
         {"version": "1.4.1", "date": "2026-12-14", "notes": ["Save as next version checks the name took, and finds the name field in any open dialog or sheet."]},
         {"version": "1.4.0", "date": "2026-12-14", "notes": ["Save as next version: Mix v12 becomes Mix v13, through File > Save Live Set As."]},
         {"version": "1.3.0", "date": "2026-12-14", "notes": ["A Live arrangement surface for phones: play, record, metronome, loop, locator, Session or Arrangement, undo and save as big keys, and a key that shows the Mix and views deck. Setup offers it on a phone you pair."]},
@@ -973,7 +1010,7 @@ write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter",
             "About 55 more commands from the Live 12 manual's keyboard shortcuts: transport, locators and loop, views (browser, sends, returns, clip and device views), zoom and grid, launch quantization, Session View clips and scenes, Arrangement time edits, arm and solo, and Track on or off with presets for tracks 1 to 8.",
             "Three 5 x 3 decks, the size of a Stream Deck MK.2: Arrangement, Session, and Mix and views.",
             "Show mixer is now Mixer on or off, since the key shows or hides it. Session or Arrangement says it needs Use Tab to Move Focus off."]},
-        {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Arrange deck is what Live shows when it comes forward."]}]}, live, live_decks,
+        {"version": "1.1.1", "date": "2026-12-14", "notes": ["Every deck key has an icon, an SF Symbol drawn on the Stream Deck and on phones."]}, {"version": "1.1.0", "date": "2026-12-13", "notes": ["The Arrange deck is what Live shows when it comes forward."]}]}, live, live_decks + all_commands("live", live, LIVE),
       surfaces=[surface("live-arrangement-phone", "Live arrangement (phone)", "Arrangement",
                ["Play or stop", "Arrangement record", "Metronome on or off", "Loop selection", "Add locator", "Session or Arrangement", "Undo", "Save Live Set"], live,
                opens=[("Mix and views deck", "live-mix", "slider.vertical.3")], app=LIVE)])

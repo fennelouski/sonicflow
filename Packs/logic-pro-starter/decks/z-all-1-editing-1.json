@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-all-editing-1",
+  "name": "Editing 1 of 5",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.apple.logic10",
+  "buttons": [
+    {
+      "id": "logic-all-editing-1-0",
+      "position": 0,
+      "label": "Bounce regions in place",
+      "stateRules": [
+        {
+          "key": "command.logic-bounce-regions.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.down.doc",
+      "commandID": "logic-bounce-regions"
+    },
+    {
+      "id": "logic-all-editing-1-1",
+      "position": 1,
+      "label": "Close track stack",
+      "stateRules": [
+        {
+          "key": "command.logic-close-stack.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-close-stack",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-1-2",
+      "position": 2,
+      "label": "Color regions by track",
+      "stateRules": [
+        {
+          "key": "command.logic-color-by-track.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-color-by-track",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-1-3",
+      "position": 3,
+      "label": "Convert to new audio files",
+      "stateRules": [
+        {
+          "key": "command.logic-new-audio-files.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:waveform.badge.plus",
+      "commandID": "logic-new-audio-files"
+    },
+    {
+      "id": "logic-all-editing-1-4",
+      "position": 4,
+      "label": "Crop outside locators",
+      "stateRules": [
+        {
+          "key": "command.logic-crop-outside.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:crop",
+      "commandID": "logic-crop-outside"
+    },
+    {
+      "id": "logic-all-editing-1-5",
+      "position": 5,
+      "label": "Default crossfade",
+      "stateRules": [
+        {
+          "key": "command.logic-crossfade.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.left.arrow.right",
+      "commandID": "logic-crossfade"
+    },
+    {
+      "id": "logic-all-editing-1-6",
+      "position": 6,
+      "label": "Delete marker",
+      "stateRules": [
+        {
+          "key": "command.logic-delete-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-delete-marker",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-1-7",
+      "position": 7,
+      "label": "Delete track",
+      "stateRules": [
+        {
+          "key": "command.logic-delete-track.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-delete-track",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-1-8",
+      "position": 8,
+      "label": "Dequantize",
+      "stateRules": [
+        {
+          "key": "command.logic-dequantize.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-dequantize",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-1-9",
+      "position": 9,
+      "label": "Duplicate track alternative",
+      "stateRules": [
+        {
+          "key": "command.logic-duplicate-alternative.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.on.square",
+      "commandID": "logic-duplicate-alternative"
+    },
+    {
+      "id": "logic-all-editing-1-10",
+      "position": 10,
+      "label": "End to playhead",
+      "stateRules": [
+        {
+          "key": "command.logic-end-to-playhead.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-end-to-playhead",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-1-11",
+      "position": 11,
+      "label": "Find track",
+      "stateRules": [
+        {
+          "key": "command.logic-find-track.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-find-track",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-1-12",
+      "position": 12,
+      "label": "Flatten and merge takes",
+      "stateRules": [
+        {
+          "key": "command.logic-flatten-merge-takes.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.stack.3d.down.right",
+      "commandID": "logic-flatten-merge-takes"
+    },
+    {
+      "id": "logic-all-editing-1-more",
+      "position": 13,
+      "label": "More",
+      "icon": "sf:chevron.right",
+      "subDeckID": "logic-all-editing-2",
+      "stateRules": []
+    }
+  ],
+  "parentID": "logic-all"
+}

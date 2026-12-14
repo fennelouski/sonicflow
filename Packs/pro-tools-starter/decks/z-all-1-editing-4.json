@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-all-editing-4",
+  "name": "Editing 4 of 4",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-all-editing-4-0",
+      "position": 0,
+      "label": "Track shorter",
+      "stateRules": [
+        {
+          "key": "command.pt-track-shorter.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.down.right.and.arrow.up.left",
+      "commandID": "pt-track-shorter"
+    },
+    {
+      "id": "pt-all-editing-4-1",
+      "position": 1,
+      "label": "Track taller",
+      "stateRules": [
+        {
+          "key": "command.pt-track-taller.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.up.left.and.arrow.down.right",
+      "commandID": "pt-track-taller"
+    },
+    {
+      "id": "pt-all-editing-4-2",
+      "position": 2,
+      "label": "Trim tool",
+      "stateRules": [
+        {
+          "key": "command.pt-tool-trim.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:crop",
+      "commandID": "pt-tool-trim"
+    },
+    {
+      "id": "pt-all-editing-4-3",
+      "position": 3,
+      "label": "Undo",
+      "stateRules": [
+        {
+          "key": "command.pt-undo.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.uturn.backward",
+      "commandID": "pt-undo"
+    },
+    {
+      "id": "pt-all-editing-4-4",
+      "position": 4,
+      "label": "Zoom in",
+      "stateRules": [
+        {
+          "key": "command.pt-zoom-in.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-zoom-in",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "pt-all-editing-4-5",
+      "position": 5,
+      "label": "Zoom out",
+      "stateRules": [
+        {
+          "key": "command.pt-zoom-out.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-zoom-out",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "pt-all-editing-4-6",
+      "position": 6,
+      "label": "Zoomer tool",
+      "stateRules": [
+        {
+          "key": "command.pt-tool-zoomer.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-tool-zoomer",
+      "icon": "sf:scissors"
+    }
+  ],
+  "parentID": "pt-all"
+}

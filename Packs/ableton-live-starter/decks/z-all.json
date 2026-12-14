@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "live-all",
+  "name": "All commands",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.ableton.live",
+  "buttons": [
+    {
+      "id": "live-all-0",
+      "position": 0,
+      "label": "Tracking (12)",
+      "icon": "sf:mic",
+      "subDeckID": "live-all-tracking-1",
+      "stateRules": []
+    },
+    {
+      "id": "live-all-1",
+      "position": 1,
+      "label": "Editing (44)",
+      "icon": "sf:scissors",
+      "subDeckID": "live-all-editing-1",
+      "stateRules": []
+    },
+    {
+      "id": "live-all-2",
+      "position": 2,
+      "label": "Mixing (13)",
+      "icon": "sf:slider.vertical.3",
+      "subDeckID": "live-all-mixing-1",
+      "stateRules": []
+    },
+    {
+      "id": "live-all-3",
+      "position": 3,
+      "label": "Transport (5)",
+      "icon": "sf:play.fill",
+      "subDeckID": "live-all-transport-1",
+      "stateRules": []
+    },
+    {
+      "id": "live-all-4",
+      "position": 4,
+      "label": "Delivery (5)",
+      "icon": "sf:square.and.arrow.up",
+      "subDeckID": "live-all-delivery-1",
+      "stateRules": []
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-all-transport-1",
+  "name": "Transport",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-all-transport-1-0",
+      "position": 0,
+      "label": "Play or stop",
+      "stateRules": [
+        {
+          "key": "command.pt-stop-all.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:playpause",
+      "commandID": "pt-stop-all"
+    }
+  ],
+  "parentID": "pt-all"
+}

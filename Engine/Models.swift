@@ -53,6 +53,23 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
 
     public func button(at position: Int) -> DeckButton? { buttons.first { $0.position == position } }
 
+    /// Decks in list order, each under its parent at any depth, with how deep it is. A deck whose parent is missing,
+    /// or in a loop of parents, is listed at the top level, so every deck shows once.
+    public static func outline(_ decks: [Deck]) -> [(deck: Deck, depth: Int)] {
+        let ids = Set(decks.map(\.id))
+        var children: [String: [Deck]] = [:]
+        for d in decks { if let p = d.parentID, ids.contains(p), p != d.id { children[p, default: []].append(d) } }
+        var out: [(deck: Deck, depth: Int)] = [], seen = Set<String>()
+        func visit(_ d: Deck, _ depth: Int) {
+            guard seen.insert(d.id).inserted else { return }
+            out.append((d, depth))
+            for c in children[d.id] ?? [] { visit(c, depth + 1) }
+        }
+        for d in decks where d.parentID == nil || !ids.contains(d.parentID!) || d.parentID == d.id { visit(d, 0) }
+        for d in decks where !seen.contains(d.id) { visit(d, 0) }  // parents in a loop
+        return out
+    }
+
     /// On a sub-deck, the key that goes back to the parent: a key you labelled "Back", else the first free key,
     /// else the last key. Nil on a top-level deck.
     public var backPosition: Int? {

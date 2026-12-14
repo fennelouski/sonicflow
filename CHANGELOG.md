@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pro Tools, Logic Pro and Ableton Live starters: an **All commands** deck. Its keys, one for each kind of command, open 5 x 3 pages that hold every command in the pack, with a More key to the next page and Back to All commands. Pages are sub-decks, so phones don't show them as tabs.
+- The Decks screen lists sub-decks at any depth, each under its parent. Before, a sub-deck of a sub-deck wasn't listed.
 - **Icon picker** for deck keys and surface buttons: choose a symbol by group or by searching its name, an emoji, or a picture pasted from the clipboard, taken from an app's icon, or chosen from a file. Pictures are made 144 pixels square and kept in personal/icons in your library, so they sync with it and phones show them. Typing an icon's name still works.
 - **Pinned presets**: pin a preset from its card under the command's Inputs tab. Pinned presets show first in search and the command palette, and under Pinned presets in the menu bar. Pins are kept in your personal folder, so presets on pack and team commands can be pinned too.
 - **Deck window** (Run > Deck Window, Option-Command-D, or the menu bar): your decks and surfaces in a Mac window, as a phone shows them. It's the phone page served to this Mac only, over loopback, and it pairs itself as This Mac, without disturbing a phone that's pairing. It has no Macs tab, and never asks for a pairing code. Needs phones and tablets turned on. Not yet tried on a Mac.

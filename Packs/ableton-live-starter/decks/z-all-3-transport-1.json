@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "live-all-transport-1",
+  "name": "Transport",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.ableton.live",
+  "buttons": [
+    {
+      "id": "live-all-transport-1-0",
+      "position": 0,
+      "label": "Back to arrangement",
+      "stateRules": [
+        {
+          "key": "command.live-back-to-arrangement.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.uturn.backward.circle",
+      "commandID": "live-back-to-arrangement"
+    },
+    {
+      "id": "live-all-transport-1-1",
+      "position": 1,
+      "label": "Continue",
+      "stateRules": [
+        {
+          "key": "command.live-continue.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:play",
+      "commandID": "live-continue"
+    },
+    {
+      "id": "live-all-transport-1-2",
+      "position": 2,
+      "label": "Play or stop",
+      "stateRules": [
+        {
+          "key": "command.live-play.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:playpause",
+      "commandID": "live-play"
+    },
+    {
+      "id": "live-all-transport-1-3",
+      "position": 3,
+      "label": "Stop at end of selection",
+      "stateRules": [
+        {
+          "key": "command.live-stop-at-end.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-stop-at-end",
+      "icon": "sf:play.fill"
+    },
+    {
+      "id": "live-all-transport-1-4",
+      "position": 4,
+      "label": "Stop track clips",
+      "stateRules": [
+        {
+          "key": "command.live-stop-track-clips.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:stop.fill",
+      "commandID": "live-stop-track-clips"
+    }
+  ],
+  "parentID": "live-all"
+}

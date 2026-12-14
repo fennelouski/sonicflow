@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-all-setup-1",
+  "name": "Setup",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.apple.logic10",
+  "buttons": [
+    {
+      "id": "logic-all-setup-1-0",
+      "position": 0,
+      "label": "Key commands",
+      "stateRules": [
+        {
+          "key": "command.logic-key-commands.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-key-commands",
+      "icon": "sf:gearshape"
+    },
+    {
+      "id": "logic-all-setup-1-1",
+      "position": 1,
+      "label": "Logic settings",
+      "stateRules": [
+        {
+          "key": "command.logic-settings.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-settings",
+      "icon": "sf:gearshape"
+    },
+    {
+      "id": "logic-all-setup-1-2",
+      "position": 2,
+      "label": "Project settings",
+      "stateRules": [
+        {
+          "key": "command.logic-project-settings.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-project-settings",
+      "icon": "sf:gearshape"
+    }
+  ],
+  "parentID": "logic-all"
+}
