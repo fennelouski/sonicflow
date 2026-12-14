@@ -400,10 +400,12 @@ struct MakeFirstCommandCard: View {
     @State private var shown: String?
     @State private var addingShortcut = false
     @State private var shortcutNote: String?
+    /// The menu paths of each picked DAW that's open, read once, so only items it really has are offered.
+    @State private var menus: [String: [[String]]] = [:]
 
     var body: some View {
-        let apps = FirstCommand.apps(daws: model.prefs.daws.compactMap(AppNames.bundleID(forName:)))
-        let choices = FirstCommand.choices(app: app)
+        let apps = FirstCommand.apps(daws: model.prefs.daws.compactMap(AppNames.bundleID(forName:)), menus: menus)
+        let choices = FirstCommand.choices(app: app, menuPaths: menus[app])
         let picked = choice.flatMap { c in choices.contains(c) ? c : nil } ?? choices.first
         Card {
             SectionTitle("Make your own")
@@ -412,7 +414,9 @@ struct MakeFirstCommandCard: View {
                 ChoiceRow(options: apps, selection: Binding(get: { app }, set: { app = $0; choice = nil; made = nil })) { AppNames.display($0) }
             }
             FieldLabel("Choose")
-            ChoiceRow(options: choices, selection: Binding(get: { picked ?? choices[0] }, set: { choice = $0; made = nil })) { $0.path.last ?? "" }
+            if !choices.isEmpty {
+                ChoiceRow(options: choices, selection: Binding(get: { picked ?? choices[0] }, set: { choice = $0; made = nil })) { $0.path.last ?? "" }
+            }
             if let picked {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("1  Bring \(AppNames.display(picked.app)) forward").font(p.mono(13)).foregroundStyle(p.text)
@@ -452,10 +456,24 @@ struct MakeFirstCommandCard: View {
                 }
             }
         }
+        .onAppear(perform: readMenus)
     }
 }
 
 extension MakeFirstCommandCard {
+    /// Reads the menu bar of each picked DAW that's open. An app that isn't open, or can't be read without
+    /// Accessibility, is left out of `menus`, which keeps its usual list (or none, for apps that need confirming).
+    func readMenus() {
+        guard AXIsProcessTrusted() else { return }
+        var found: [String: [[String]]] = [:]
+        for id in model.prefs.daws.compactMap(AppNames.bundleID(forName:)) {
+            guard let running = NSRunningApplication.runningApplications(withBundleIdentifier: id).first else { continue }
+            let paths = AXFinder.allPaths(in: AXNode.app(pid: running.processIdentifier))
+            if !paths.isEmpty { found[id] = paths }
+        }
+        menus = found
+    }
+
     /// Puts the new command on a key and shows that deck on every connected Stream Deck and phone, so the
     /// first thing made in setup ends up on the hardware.
     func putOnDeck(_ command: Command) {

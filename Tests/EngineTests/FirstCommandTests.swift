@@ -6,7 +6,20 @@ final class FirstCommandTests: XCTestCase {
         XCTAssertEqual(FirstCommand.apps(daws: ["com.avid.ProTools", "com.ableton.live"]), ["com.avid.ProTools", "com.apple.finder"],
                        "DAWs without safe items are left out; Finder is always offered")
         XCTAssertEqual(FirstCommand.choices(app: "com.apple.finder").map(\.menuTitle).first, "Go > Home")
-        XCTAssertTrue(FirstCommand.choices(app: "com.ableton.live").isEmpty)
+        XCTAssertTrue(FirstCommand.choices(app: "com.ableton.live").isEmpty, "Live's items need its menu bar to confirm them")
+    }
+
+    func testLiveItemsComeFromItsOwnMenuBar() {
+        let live = "com.ableton.live"
+        let bar = [["File", "New Live Set"], ["View", "mixer"], ["View", "Browser"], ["Help", "Help View"]]
+        let picks = FirstCommand.choices(app: live, menuPaths: bar)
+        XCTAssertEqual(picks.map(\.path), [["View", "mixer"], ["Help", "Help View"]],
+                       "only items the running app has, spelled as it spells them; Pack Overview isn't there")
+        XCTAssertEqual(FirstCommand.apps(daws: [live], menus: [live: bar]), [live, "com.apple.finder"])
+        XCTAssertEqual(FirstCommand.apps(daws: [live], menus: [live: [["File", "Save"]]]), ["com.apple.finder"])
+        // A menu bar that's been read also trims the other apps' lists.
+        XCTAssertEqual(FirstCommand.choices(app: "com.apple.logic10", menuPaths: [["Window", "Open Mixer"]]).count, 1)
+        XCTAssertTrue(FirstCommand.choices(app: "com.apple.logic10", menuPaths: []).isEmpty)
     }
 
     func testMakesAValidTwoStepMacro() throws {

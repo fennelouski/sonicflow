@@ -20,17 +20,35 @@ public enum FirstCommand {
         finder: [["Go", "Home"], ["Go", "Desktop"], ["Go", "Documents"], ["Go", "Downloads"], ["Go", "Applications"]],
         "com.avid.ProTools": [["Window", "Memory Locations"], ["Window", "Color Palette"]],
         "com.apple.logic10": [["Window", "Open Mixer"]],
+        "com.ableton.live": [["View", "Mixer"], ["Help", "Pack Overview"], ["Help", "Help View"]],
     ]
 
+    /// Apps whose item names aren't confirmed across versions: they're offered only when the running app's
+    /// own menu bar shows them, never from the list alone.
+    static let confirmOnly: Set<String> = ["com.ableton.live"]
+
     /// Apps to offer: the DAWs picked during setup that have safe items, then Finder, which is always there.
-    public static func apps(daws: [String]) -> [String] {
-        var out = daws.filter { safe[$0] != nil && $0 != finder }
+    /// `menus` holds each running app's menu paths, when they could be read.
+    public static func apps(daws: [String], menus: [String: [[String]]] = [:]) -> [String] {
+        var out = daws.filter { $0 != finder && !choices(app: $0, menuPaths: menus[$0]).isEmpty }
         out.append(finder)
         return out
     }
 
     public static func choices(app: String) -> [Choice] {
-        (safe[app] ?? []).map { Choice(app: app, path: $0) }
+        choices(app: app, menuPaths: nil)
+    }
+
+    /// The safe items, checked against the app's real menu bar when it could be read: an item is kept only if
+    /// the app has it, spelled as the app spells it. With no menu bar to check, apps in `confirmOnly` get none.
+    public static func choices(app: String, menuPaths: [[String]]?) -> [Choice] {
+        let items = safe[app] ?? []
+        guard let menuPaths else { return confirmOnly.contains(app) ? [] : items.map { Choice(app: app, path: $0) } }
+        return items.compactMap { want in
+            menuPaths.first { have in
+                have.count == want.count && zip(want, have).allSatisfy { MenuMatch.loosely($0, $1) }
+            }.map { Choice(app: app, path: $0) }
+        }
     }
 
     /// A name like "Finder: Downloads".
