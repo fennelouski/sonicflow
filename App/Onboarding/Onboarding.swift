@@ -509,7 +509,11 @@ struct DAWCheckCard: View {
             }
             ForEach(settingNotes, id: \.self) { n in Row { Tag("Setting", .accent); Muted(n, size: 13) } }
             if let summary {
-                Row { Tag(summary.missing.isEmpty ? "Ready" : "Check", summary.missing.isEmpty ? .ok : .accent); Text(summary.headline).font(p.ui(14)).foregroundStyle(p.text) }
+                let unchecked = summary.missing.isEmpty && summary.found.isEmpty && !summary.notCheckable.isEmpty
+                Row { Tag(unchecked ? "Not checked" : summary.missing.isEmpty ? "Ready" : "Check", summary.missing.isEmpty && !unchecked ? .ok : .accent); Text(summary.headline).font(p.ui(14)).foregroundStyle(p.text) }
+                if !summary.notCheckable.isEmpty {
+                    Muted("Commands that press keys rely on \(name)'s default shortcuts. Try one, such as \(summary.notCheckable[0]), from the deck to be sure.", size: 12)
+                }
                 ForEach(Array(summary.missing.prefix(5).enumerated()), id: \.offset) { _, m in
                     Row { VStack(alignment: .leading, spacing: 2) { Text(m.name).font(p.ui(13, .semibold)).foregroundStyle(p.text); Muted(m.why, size: 12) } }
                 }

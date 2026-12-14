@@ -21,7 +21,12 @@ public enum SetupCheck {
         if app == "com.avid.ProTools" {
             notes.append("Turn on Function and Details tool tips in Pro Tools (Settings > Display). Some controls may only have a readable name while they're on. This can't be checked from outside Pro Tools.")
         }
+        if app == "com.apple.logic10" {
+            notes.append("The Logic commands press Logic's default key commands. If you changed a key in Key Commands > Edit, the command for it does something else, and this check can't tell.")
+            notes.append("Some Logic commands, such as Autopunch and Quick Swipe Comping, need Settings > Advanced > Enable Complete Features turned on, if your Logic has that setting.")
+        }
         if app == "com.ableton.live" {
+            notes.append("The Live commands press Live's default shortcuts, so this check can't tell whether they'll work. Try one from the deck once Live is open.")
             notes.append("Session or Arrangement uses Tab, which switches views only while Navigate > Use Tab to Move Focus is off.")
             notes.append("Keep the Computer MIDI Keyboard off (M) when using the letter-key commands, such as Arm track (C) and Solo track (S): while it's on, Z, X, C and V change its octave and velocity.")
         }
@@ -43,25 +48,39 @@ public enum SetupCheck {
         public var missing: [(name: String, why: String)] = []
         /// Commands that passed but have steps behind a dialog the dry run didn't open.
         public var partlyChecked: [String] = []
+        /// Commands with nothing a dry run can look for, such as ones that only press keys: they ran without
+        /// error, which says nothing about whether they'll work.
+        public var notCheckable: [String] = []
 
         public static func == (a: Summary, b: Summary) -> Bool {
-            a.found == b.found && a.partlyChecked == b.partlyChecked
+            a.found == b.found && a.partlyChecked == b.partlyChecked && a.notCheckable == b.notCheckable
                 && a.missing.map(\.name) == b.missing.map(\.name) && a.missing.map(\.why) == b.missing.map(\.why)
         }
 
-        public var total: Int { found.count + missing.count + partlyChecked.count }
+        public var total: Int { found.count + missing.count + partlyChecked.count + notCheckable.count }
 
         /// "41 of 57 commands found everything they need. 9 couldn't be fully checked without running them. 7 couldn't find something."
         public var headline: String {
             guard total > 0 else { return "Nothing was checked." }
             var parts = ["\(found.count) of \(total) \(total == 1 ? "command" : "commands") found everything \(found.count == 1 ? "it needs" : "they need")."]
+            if !notCheckable.isEmpty {
+                parts.append(notCheckable.count == 1 ? "1 only presses keys or does nothing a check can look for, so it isn't checked."
+                             : "\(notCheckable.count) only press keys or do nothing a check can look for, so they aren't checked.")
+            }
             if !partlyChecked.isEmpty { parts.append("\(partlyChecked.count) couldn't be fully checked without running \(partlyChecked.count == 1 ? "it" : "them").") }
             if !missing.isEmpty { parts.append("\(missing.count) couldn't find something.") }
             return parts.joined(separator: " ")
         }
     }
 
-    /// Sorts dry runs of a pack's commands into found, partly checked and missing.
+    /// Whether a dry run of this step looked for something in the app: a menu item, window or control. Key
+    /// presses, waits and shell steps are skipped or just pass, so they say nothing about the app.
+    static func lookedFor(_ step: StepRecord) -> Bool {
+        guard let spec = ActionCatalog.spec(step.action) else { return false }
+        return spec.dryRunAware || (!spec.sideEffect && spec.macOnly && !step.action.hasPrefix("wait.time"))
+    }
+
+    /// Sorts dry runs of a pack's commands into found, partly checked, not checkable and missing.
     public static func summarize(_ runs: [RunRecord]) -> Summary {
         var s = Summary()
         for r in runs.sorted(by: { $0.commandName.localizedCaseInsensitiveCompare($1.commandName) == .orderedAscending }) {
@@ -70,7 +89,7 @@ public enum SetupCheck {
             } else if r.steps.contains(where: { $0.message?.hasPrefix(Engine.notCheckedMessage) == true }) {
                 s.partlyChecked.append(r.commandName)
             } else if r.status == .passed {
-                s.found.append(r.commandName)
+                if r.steps.contains(where: lookedFor) { s.found.append(r.commandName) } else { s.notCheckable.append(r.commandName) }
             }
         }
         return s

@@ -18,21 +18,27 @@ final class SetupCheckTests: XCTestCase {
         var partly = runs[0]; partly.commandName = "Alt versions"
         partly.steps = [StepRecord(index: "1", action: "ui.click", summary: "", status: .dry, durationMs: 0, attempts: 1, message: Engine.notCheckedMessage)]
         runs.append(partly)
+        var menu = runs[0]; menu.commandName = "Bounce mix"
+        menu.steps = [StepRecord(index: "1", action: "menu.click", summary: "", status: .dry, durationMs: 0, attempts: 1)]
+        runs.append(menu)
         let s = SetupCheck.summarize(runs)
-        XCTAssertEqual(s.found, ["Bounce"])
+        XCTAssertEqual(s.found, ["Bounce mix"], "a menu item was found")
+        XCTAssertEqual(s.notCheckable, ["Bounce"], "a wait (or key press) alone looks for nothing")
         XCTAssertEqual(s.partlyChecked, ["Alt versions"])
         XCTAssertEqual(s.missing.map(\.name), ["Add marker"])
         XCTAssertTrue(s.missing[0].why.contains("nope.nothing"))
-        XCTAssertEqual(s.headline, "1 of 3 commands found everything it needs. 1 couldn't be fully checked without running it. 1 couldn't find something.")
+        XCTAssertEqual(s.headline, "1 of 4 commands found everything it needs. 1 only presses keys or does nothing a check can look for, so it isn't checked. 1 couldn't be fully checked without running it. 1 couldn't find something.")
         XCTAssertEqual(SetupCheck.summarize([]).headline, "Nothing was checked.")
     }
 
     func testSettingNotes() {
-        XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: nil, displays: 1), [], "one display: Spaces don't matter")
-        XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: true, displays: 2), [])
-        XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: nil, displays: 2).count, 1, "no value means separate Spaces, the default")
-        XCTAssertEqual(SetupCheck.settingNotes(app: "com.ableton.live", spansDisplays: true, displays: 1).count, 2, "Live: Tab and the Computer MIDI Keyboard")
-        XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: false, displays: 3).count, 1)
+        let logic = SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: nil, displays: 1)
+        XCTAssertEqual(logic.count, 2, "one display: Spaces don't matter; key commands and Complete Features do")
+        XCTAssertTrue(logic[0].contains("default key commands") && logic[1].contains("Complete Features"))
+        XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: true, displays: 2).count, 2)
+        XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: nil, displays: 2).count, 3, "no value means separate Spaces, the default")
+        XCTAssertEqual(SetupCheck.settingNotes(app: "com.ableton.live", spansDisplays: true, displays: 1).count, 3, "Live: default shortcuts, Tab and the Computer MIDI Keyboard")
+        XCTAssertEqual(SetupCheck.settingNotes(app: "com.apple.logic10", spansDisplays: false, displays: 3).count, 3)
         let pt = SetupCheck.settingNotes(app: "com.avid.ProTools", spansDisplays: true, displays: 1)
         XCTAssertEqual(pt.count, 1)
         XCTAssertTrue(pt[0].contains("tool tips"))

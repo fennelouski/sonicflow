@@ -58,6 +58,7 @@ SoundFlow, which also drives Pro Tools through macOS Accessibility, [asks its us
 
 - **Pro Tools tool tips on:** in Pro Tools, Settings > Display, turn on **Function** and **Details** tool tips. Some controls may only have a readable name while they're on. There's no way to read this setting from outside, so **Check my DAW** just reminds you.
 - **"Displays have separate Spaces" off:** in System Settings > Desktop & Dock. With it on, windows on another display can be out of reach. **Check my DAW** warns when it's on.
+- **Logic and Live keep their default shortcuts.** Most Logic and Live starter commands press keys, and a check can't see what a key will do, so **Check my DAW** lists them as not checked. If you changed a key command in Logic (Key Commands > Edit) or a shortcut in Live, the command for it does something else. Logic 11's Settings > Advanced > **Enable Complete Features** must be on for Autopunch, Quick Swipe Comping and similar commands.
 - **Date and time set automatically,** in System Settings > General > Date & Time. Schedule triggers use the Mac's clock.
 
 The changelog will say when these are confirmed.
