@@ -349,7 +349,7 @@ export function build() {
     APP_NAME: esc(appName), VERSION: esc(version), ROOT: '', PROJECT_URL: esc(config.projectURL || ''),
     DOWNLOAD_HREF: esc(download.href), DOWNLOAD_LABEL: download.label,
     CTA_TEXT: {
-      released: 'Download it, pick your DAW, and run your first command in a few minutes.',
+      released: 'Download it, pick your DAW, and see your first command on your Stream Deck or phone in a few minutes.',
       source: 'Build it from source with Xcode, pick your DAW, and run your first command.',
       prerelease: 'It hasn\'t run on a Mac yet. Read <a href="changelog.html">what\'s built</a>, browse <a href="packs.html">the packs</a>, or <a href="check.html">check a SoundFlow script</a> now.',
     }[stage],

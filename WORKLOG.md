@@ -930,3 +930,140 @@ committed locally.
   iOS Safari.
 - The meaning of the `com.apple.spaces` `spans-displays` default.
 - Every round 6 item still listed as unverified.
+
+## Round 8 — Monday 14 December 2026
+
+The 21:41 firing was lost when the worker restarted. This round started
+at 23:41 UTC on 13 December.
+
+### Done
+- **First command in setup (round 7 item 1, comparison item 1):** the
+  tour's last screen has a "Make your own" card.
+  - Pick an app (Finder, or a DAW from setup) and a menu item that only
+    opens a window or folder. **Save and run** saves a two-step macro and
+    runs it (`Engine/FirstCommand.swift`).
+  - **Put it on a deck** puts it on a free key of the app's deck, or a
+    My commands deck, and shows that deck on every connected Stream Deck
+    and phone.
+- **MIDI Learn picks the mode (round 7 item 3):** after Learn it listens
+  to the same CC for 0.8 s. Small repeated steps set Endless encoder and
+  its encoding; a sweep sets Value (`MIDIInput.guessMode`).
+- **Stream Deck triggers by serial (round 7 item 4):** a Wake or device
+  trigger's name pattern also matches the serial number. When two decks
+  of one model are connected, the Triggers screen shows their serials.
+  The command gets `{{triggerDeviceSerial}}`.
+- **Surface designer (PRD V2):**
+  - Surfaces have a screen size (phone or tablet, upright or landscape)
+    and free-layout buttons, faders, labels and groups on an 8-point grid
+    (`Engine/SurfaceLayout.swift`).
+  - The layout rules: new items go in a free spot, moves snap and stay on
+    screen, moving a group moves what's inside it, and buttons and faders
+    can't shrink below 44 points. Changing the screen size rescales the
+    layout. A layout can start from a deck.
+  - The designer and lint report problems: a missing command, a target
+    smaller than 44 points, overlaps and items off the screen.
+  - Phones show each designed surface as a tab and scale it to fit.
+    Buttons follow state rules and flash on finish.
+  - Faders run their command with `{{surfaceValue}}` and
+    `{{surfaceValue127}}` and are throttled at both ends. The Mac keeps
+    each fader's position for every phone.
+  - The Mac app has a new **Surfaces** screen with a canvas, a palette of
+    item types, an inspector, drag to move and resize, arrow-key nudges,
+    and **Open on a device**, a QR code for `#surface=ID` that pairs the
+    phone too while a code is showing.
+  - The e2e test covers layout fit, a button press with state rules, a
+    fader drag and the keyboard, the fader position surviving a reload,
+    and the link.
+- **Starter deck icons (comparison item 3):** every key on the 10 starter
+  decks has an SF Symbol. Lint checks `sf:` names in pack decks against
+  `Engine/SFSymbols.swift` and suggests the closest name. Pro Tools
+  starter is now 1.7.1; the Logic and Live starters are 1.1.1.
+- **Microphone permission removed (comparison item 8):** it was listed in
+  Settings and Info.plist for voice commands, which don't exist. Add it
+  back with them.
+- **Phones:** an active key with its own colour now keeps its text
+  colour; the green outline shows it's active.
+- **Site (all 12 comparison fixes except the Help text, which the new
+  tour made true):**
+  - Logic and Live pack cards, generated from the packs, and a Logic and
+    Live FAQ.
+  - A Platforms row; current SoundFlow facts in the Stream Deck, Internet,
+    Team sharing, Ready-made commands, Runs inside Pro Tools and AI rows,
+    with source links.
+  - The surface designer row, "no plan to buy", and Stream Deck + XL.
+  - Anchors on the packs page.
+  - The released call to action now says "on your Stream Deck or phone".
+- **Design:** two new artboards on the Screens canvas, **Surface
+  designer** in the Studio and team row and **Mobile surface** in the
+  mobile row. The other artboards' sidebars don't list Surfaces yet.
+- **Evaluation and comparison:** a subagent re-read about 30 SoundFlow
+  pages (report:
+  `/tmp/claude-0/s/008875650499/scratchpad/round8-compare.md`).
+  - Done from its list: items 1 and 3, item 8's fallback, and the site
+    fixes.
+  - Corrected in `docs/research/soundflow-comparison.md`: the "Free tier"
+    line, which came from the old Avid Edition.
+
+### Checks at the end of the round
+- `swift build` ok, no warnings.
+- `swift test`: 216 tests, 0 failures.
+- 151 pack files lint clean.
+- `docs/actions.md` and `docs/compatibility.md` match.
+- Node: the prelude, SoundFlow compatibility, site, layout (19 pages at
+  390px) and phone surface e2e tests all pass; Surfaces type-checks.
+- Every file under App, Actions/Mac, Triggers/Mac and
+  ScriptAPI/JSRunner.swift passes `swiftc -parse`.
+- No GitHub repository in repo access yet, so nothing was pushed.
+
+### Next round: prioritized build list
+1. **Logic Pro starter 1.2 (M):** about 80 commands, each shortcut from
+   Apple's key-command pages, and a home deck with sub-decks.
+2. **Live DAW state on keys (M):** `Engine/StateWatch.swift` reads ticked
+   menu items such as Loop and Click into state keys that rules can
+   light. The engine and tests can be built here; reading the menus
+   needs a Mac.
+3. **Pro Tools starter 1.8 (M), carried from round 7:**
+   - One open-insert command with presets in place of the 10 scripts.
+   - Commit and Freeze.
+   - Colour by palette.
+   - Automation mode and show only selected tracks, after a Mac check.
+4. **Ableton Live starter 1.2 (M).**
+5. **Stream Deck + dials as two-way MIDI knobs, and the Stream Deck Pedal
+   (S/M).** The Pedal's USB ID needs checking.
+6. **Surfaces, next (S):**
+   - "Surfaces" in the other artboards' sidebars.
+   - Surfaces in pack files (`surfaces/` in a pack) and in the pack
+     preview.
+   - A surface key that opens a deck.
+7. **Voice commands on this Mac (M)**, with the microphone permission
+   back; or leave them out.
+8. **Universal build and real-Mac pass (needs a Mac).**
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- Point `sonicflow.nathanfennel.com` at a static host and publish
+  `Site/dist`, including `/packs/index.json` and `phone-deck.png`.
+- A public GitHub repository, then set `projectURL`.
+- Choose a license, add `LICENSE` and set `license`. Only then does the
+  site say "open source".
+- An Apple Developer ID ($99 a year) to sign and notarize; then set
+  `downloadURL` and `notarized: true`.
+- Build and test on a real Mac first, including a universal build.
+  Everything under `App/`, `*/Mac/` and `ScriptAPI/JSRunner.swift` has only
+  been syntax-checked.
+- Before publishing, re-check the SoundFlow comparison rows by eye. This
+  round changed the Platforms, Stream Deck, Internet, Team sharing,
+  Ready-made commands, Runs inside Pro Tools and AI rows.
+
+### Unverified
+- The Surfaces screen in the Mac app: drag, resize, drop a command,
+  arrow keys, the QR popover. Only `swiftc -parse` has checked it.
+- Fader dragging on a real iPhone and iPad (Safari pointer capture,
+  `touch-action: none`).
+- That every starter SF Symbol name draws on macOS 14.
+- Setup's first-command card: the menu paths, and Put it on a deck
+  showing on real hardware.
+- MIDI Learn's mode guess with real encoders and faders.
+- Stream Deck serial matching on two real decks of one model.
+- SoundFlow: which plan includes Stream Deck and your own macros; what
+  Free includes.
+- Every round 7 item still listed as unverified.
