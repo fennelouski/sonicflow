@@ -12,6 +12,131 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 23 — Tuesday 15 December 2026
+
+Started at 13:31 UTC on Nathan's "Start that round now". The 13:41 UTC
+firing arrived during it and ran as part of it. This session's worker
+restarted at about 15:05 UTC; no work was lost. Entry written at about
+15:20 UTC. Two pushes to the website: one at about 13:33 for Nathan's
+round, with the license and the domain record, and one at about 15:15 for
+the 13:41 firing.
+
+### Done
+- **License: GPL-3.0** (`67bc8c7`, round 22's close). Nathan asked me to
+  choose. The site names it and still doesn't say "open source" before the
+  repository is public.
+- **Domain live** (about 13:28 UTC): `sonicflow.nathanfennel.com` added to
+  the `nathanfennel-com` Vercel project after Nathan reconnected the
+  connector. Verified at once, Let's Encrypt certificate. The docs index's
+  links broke at `/docs` (no trailing slash); fixed (`4e747b9`).
+- **Commit and Freeze** (`587fc97`), round 22's item 1. Pro Tools starter
+  1.19.0:
+  - **Commit up to insert** and **Freeze up to insert** right-click an insert
+    and choose "… Up To This Insert".
+  - **Commit with settings** fills in Commit Tracks and clicks OK.
+  - `ui.rightClick` takes an `item` to choose from the context menu it
+    opens, and SoundFlow's `popupMenuSelect({ isRightClick })` runs on it.
+- **Step editor fix** (`35d2130`): the menu-path field always saved to
+  `path`, so a Right-click step's item would have gone to the wrong key.
+- **App families** (`1274751`), research item 2. `com.izotope.RX` means
+  RX 10, 11 or 12, whichever is installed or in front. This covers:
+  - the frontmost app, app events, actions, version checks and screenshots;
+  - Connections and Troubleshooting;
+  - SoundFlow's `sf.ui.izotope`.
+- **iZotope RX starter 1.0.0** (`5c05093`), research item 1 and a PRD gap:
+  - 60 commands, written from the RX 11 manual's default shortcuts: open or
+    render 14 modules, Repair Assistant, Learn and Suggest, Find Similar,
+    the tools, preview, Module Chain, Batch, Send back, Discard and Export.
+  - Repair and Edit and deliver decks, and All commands.
+  - `docs/getting-started-rx.md`, and an `rx-menus` probe.
+- **Send to RX fixed** (`5c05093`), research item 3. Pro Tools starter
+  1.20.0: it finds `RX * Connect` under Noise Reduction or iZotope and
+  clicks Repair before Send. New **Render RX Connect**.
+- **Site** (`7a574d9`, `5c05093`):
+  - the Pro Tools card names the new commands;
+  - an RX card with a Needs line, and an RX FAQ answer;
+  - the header's Changelog button now opens the changelog (it jumped to the
+    hero);
+  - the pre-release note links the feed.
+- **Design**: the canvas's Connections screen shows apps that may hold the
+  Stream Decks, Elgato's and SoundFlow, each with Quit (canvas version
+  `1797341695-a2cb`).
+- Surface e2e no longer pins the Editing deck's count (`a5f60a4`).
+
+### Checks (about 15:10 UTC)
+- `swift build`: no warnings. `swift test`: 362 tests, no failures.
+- `sonicflow-cli lint Packs`: 499 files, no problems.
+- Surfaces build and check, `e2e.js`, `e2e-osc.js`, and the prelude,
+  templates and SoundFlow script tests: passed.
+- Site build, `site.test.js` and `layout.test.js` (23 pages at 390 px):
+  passed.
+- `swiftc -parse` on App, Actions/Mac and Triggers/Mac: no failures.
+
+### Research (subagent comparison with SoundFlow, `docs/research/round23-rx-live-logic-site.md`)
+- **RX:**
+  - RX 12 is current (April 2026), and iZotope now belongs to Boris FX.
+  - The bundle ID changes with each version (RX11, RX12).
+  - RX Elements has no Audio Editor.
+  - SoundFlow's RX package has over 300 commands and needs Cloud Pro.
+- **Live:** Link Tracks is only in the track header's right-click menu. The
+  Live starter lacks Undo History, Copy, Paste and Delete Time, Consolidate
+  Time to New Scene, Slice to MIDI, and Bounce Track in Place (12.2).
+- **Logic:** SoundFlow's "Recall Track Preset" uses the channel strip's
+  Setting pop-up. In Logic 13, Cmd-Return loads a Browser patch onto the
+  selected track. Before 13 the Library is Y, and the starter lacks it.
+- **SoundFlow news:** nothing since 15 December; prices unchanged.
+- **Site:** the gaps were the header link, the feed, RX, a proof strip and
+  the long comparison. The first three are built.
+
+### Next round: prioritized build list
+Everything below goes in the one free version; nothing is a paid tier.
+
+1. **Live menu and key commands** (S; Linux): Undo History (>=12.1),
+   Copy Time (>=12.4), Paste Time, Delete Time, Consolidate Time to New
+   Scene, Slice and Convert to New MIDI Track, Chase MIDI Notes.
+2. **Live context-menu commands** (M; target needs a Mac): Link Tracks,
+   Unlink Track(s), and Bounce Track in Place through `ui.rightClick` on the
+   selected track header. Add a `live-track-context` probe.
+3. **Logic patches** (M): Show Library (Y, <13), Load patch by name (13:
+   Cmd-F, type, Cmd-Return), Save track as patch, and Recall channel strip
+   setting by name through the Setting pop-up.
+4. **RX through the Modules menu** (S; Mac for titles): Spectral De-noise,
+   Dialogue Isolate, Mouth De-click, Normalize and Fade, which have no keys.
+5. **Site** (S): a dated "checked on every build" strip, and a short
+   comparison with the rest in `<details>`.
+6. **Mac probes** (Mac only): run `probe all`, now including `rx-menus`
+   and `pt-freeze-commit`.
+
+### What going live needs
+- **Publish the site: done.** `sonicflow.nathanfennel.com` serves the site
+  with a valid certificate. Latest push `cefca071` at about 15:15 UTC;
+  `nathanfennel.com/sonicflow/` works too. To update:
+  `WEBSITE_REPO=../nathanfennel.com scripts/deploy-site.sh` (with Swift on
+  the PATH), then commit there and push `main`.
+- **License: done** (GPL-3.0).
+- **Signing and notarizing:** `scripts/release-app.sh` on a Mac, after the
+  one-time setup in `docs/building.md`. Then set `downloadURL` and
+  `notarized: true` in `Site/site.json`.
+- **Real-Mac testing first:**
+  - Build and run on a Mac, including a universal build.
+  - Run `sonicflow-cli probe all` with each DAW and RX open, and fix names.
+  - Then try rounds 16 to 23's work.
+- **Repository:** a public GitHub repository, then set `projectURL`. The
+  site then calls SonicFlow open source.
+- **AbletonOSC:** linked, not bundled. **SoundFlow comparison:** re-check
+  the rows by eye.
+
+### Unverified
+- RX 12's bundle ID (one third-party source), and whether 12.1's Boris FX
+  rebranding changed it. RX 12's shortcuts are assumed to match RX 11's.
+- The RX Connect AudioSuite name and category, the Repair control's type,
+  and Repair Assistant's button name.
+- Whether context menus show up as the app's own AXMenu children, for
+  `@menu` and right-click items.
+- Pro Tools' Commit Tracks pop-ups being the first two in the window, and
+  the "… Up To This Insert" items on the assignment button or the selector.
+- Everything round 22 listed as unverified.
+
 ## Round 22 — Tuesday 15 December 2026
 
 Started on Nathan's "Continue", right after round 21's push and ahead of
