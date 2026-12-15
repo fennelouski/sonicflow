@@ -232,12 +232,11 @@ public enum PortableActions {
             return .null
         }
 
-        #if !os(macOS)
+        // Headless hosts log notifications; the macOS app overrides this handler.
         r.register("system.notify") { step, ctx in
             ctx.log("Notification: \(step["message"]?.stringValue ?? "")")
             return .null
         }
-        #endif
     }
 
     static func expand(_ p: String) -> String { (p as NSString).expandingTildeInPath }
