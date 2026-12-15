@@ -84,6 +84,16 @@ try {
     assert(site.pages['index.html'].includes(`href="docs/${guide}.html">First ten minutes`), `front page links ${guide} from a Needs line`);
   }
   assert((site.pages['index.html'].match(/<strong>Needs:<\/strong>/g) || []).length === 4, 'a Needs line for each DAW and RX');
+  // The dated line says what every build checks, from the packs themselves.
+  const checked = /<strong>Checked on every build<\/strong>, last on (\d{1,2} [A-Z][a-z]+ \d{4}|each build): all ([\d,]+) pack files/.exec(site.pages['index.html']);
+  assert(checked, 'the checked-on-every-build line, dated');
+  assert(Number(checked[2].replace(/,/g, '')) > 400, 'it counts the pack files');
+  // The comparison shows the rows people decide on, with the rest one click away.
+  const [shortTable, rest] = site.pages['index.html'].split('<details class="more-compare">');
+  assert(rest, 'the full comparison is in a disclosure');
+  const visible = (shortTable.split('<section id="switch"')[1].match(/<th scope="row">/g) || []).length;
+  assert(visible === 8, `8 comparison rows show at first, not ${visible}`);
+  assert(/<th scope="row">Price<\/th>/.test(shortTable) && /<th scope="row">AI assistant<\/th>/.test(rest), 'price up top, the rest folded');
   // Before release the header's main button says Changelog, so it must go there, not to the hero.
   assert(/<a class="b p" href="changelog.html">Changelog<\/a>/.test(site.pages['index.html']), 'header Changelog button links the changelog');
   assert(site.pages['index.html'].includes('comp with Quick Swipe') && site.pages['index.html'].includes('load any device or plug-in by name'), 'Logic and Live cards list jobs');

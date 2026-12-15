@@ -92,3 +92,9 @@ textarea.code:focus-visible{outline:2px solid #F2A93B;outline-offset:2px}
 .checklist li{border-left:3px solid #F2A93B;padding:6px 0 6px 12px;overflow-wrap:anywhere}
 .checklist .m{display:block;margin-bottom:2px}
 #result:focus{outline:none}
+.more-compare{border:1px solid #33373D;border-radius:10px}
+.more-compare summary{cursor:pointer;padding:14px 18px;font-size:15px;font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none}
+.more-compare summary::-webkit-details-marker{display:none}
+.more-compare summary::after{content:'+';font-family:'IBM Plex Mono',monospace;color:#F2A93B}
+.more-compare[open] summary::after{content:'−'}
+.more-compare .tablewrap{margin:0 12px 12px}

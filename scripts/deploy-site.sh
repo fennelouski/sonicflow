@@ -19,6 +19,9 @@ rm -rf .build/pack-index
 "$(swift build --show-bin-path)/sonicflow-cli" --library "$LIB" pack-index Packs/* --out .build/pack-index --name "SonicFlow packs"
 rm -rf "$LIB"
 
+echo "• Linting the packs (the site says every build does)"
+"$(swift build --show-bin-path)/sonicflow-cli" lint Packs
+
 echo "• Building the site"
 node scripts/build-site.mjs
 node Tests/Site/site.test.js

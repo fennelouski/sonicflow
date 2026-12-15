@@ -262,6 +262,26 @@ function packStrip(packID, title) {
     + `<p class="s">${plural(n, 'command')}: ${esc(what)}.${esc(deckText)}${esc(extra)} Not yet run against a real ${esc(title)}. <a href="packs.html#${esc(packID)}">See every command</a>.</p>${needs}</div>`;
 }
 
+/// Every JSON file in the packs, which `sonicflow-cli lint` checks before a deploy.
+function packFileCount() {
+  let n = 0;
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (e.isDirectory()) walk(path.join(d, e.name)); else if (/\.(json|js)$/.test(e.name)) n += 1; } };
+  walk(path.join(root, 'Packs'));
+  return n;
+}
+
+/// What every build checks, dated by the last commit so building the same commit twice gives the same page.
+function checkedStrip() {
+  let date = '';
+  try { date = execFileSync('git', ['log', '-1', '--format=%cs'], { cwd: root, encoding: 'utf8' }).trim(); } catch {}
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const when = m ? `${Number(m[3])} ${months[Number(m[2]) - 1]} ${m[1]}` : 'each build';
+  return `<p class="s checked" style="font-size:13px;margin-top:16px;border-left:3px solid #57B26A;padding-left:12px"><strong>Checked on every build</strong>, last on ${when}: all ${packFileCount().toLocaleString('en-US')} pack files pass SonicFlow's linter, which checks every step's settings, keys and icons, and every deck's keys, so a typo doesn't ship. `
+    + `On your Mac, Troubleshooting's update check looks for every menu item and control a pack uses, without running anything (<a href="docs/compatibility.html">compatibility</a>). Not checked yet: running the commands in a real DAW.</p>`;
+}
+
 function packCounts() {
   const dir = path.join(root, 'Packs');
   const names = { 'com.avid.ProTools': 'Pro Tools', 'com.apple.logic10': 'Logic Pro', 'com.ableton.live': 'Ableton Live', 'com.izotope.RX': 'iZotope RX' };
@@ -393,6 +413,7 @@ export function build() {
     PACK_COUNTS: packCounts(),
     PT_COUNT: `${commandCount('pro-tools-starter')} commands`,
     DAW_PACKS: packStrip('logic-pro-starter', 'Logic Pro') + packStrip('ableton-live-starter', 'Ableton Live') + packStrip('izotope-rx-starter', 'iZotope RX'),
+    CHECKED: checkedStrip(),
     LOGIC_COUNT: String(commandCount('logic-pro-starter')), LIVE_COUNT: String(commandCount('ableton-live-starter')),
     CTA_TITLE: stage === 'released' ? 'Get your evenings back' : 'Not released yet',
     SOURCE_ROW: openSource ? `Open, ${esc(config.license)} license` : (config.license ? `${esc(config.license)} license; source published at release` : 'To be published at release; license not chosen yet'),

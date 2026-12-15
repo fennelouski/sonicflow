@@ -493,13 +493,24 @@ public struct KeyChord: Codable, Hashable, Sendable, CustomStringConvertible {
         KeyChord(parsing: text + "+a")?.modifiers ?? []
     }
 
+    /// Every key name a step can press: the names Actions/Mac/Input.swift's `keyCodes` table has codes for.
+    /// Kept here so lint can check keys on any machine; change both together.
+    public static let keyNames: Set<String> = [
+        "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "minus", "=", "equal", "[", "]", "\\", "backslash", ";", "'", ",", "comma", ".", "period", "/", "slash", "`", "grave", "return", "enter", "tab", "space", "delete", "backspace", "forwarddelete", "escape", "esc", "left", "right", "up", "down", "home", "end", "pageup", "pagedown", "help", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12", "f13", "f14", "f15", "f16", "f17", "f18", "f19", "f20", "num0", "num1", "num2", "num3", "num4", "num5", "num6", "num7", "num8", "num9", "num.", "num+", "num-", "num*", "num/", "num=", "clear",
+    ]
+
+    /// Whether SonicFlow has a key code for this chord's key, so a step can press it.
+    public var isPressable: Bool { Self.keyNames.contains(key) }
+
     public init?(parsing text: String) {
         var mods = Set<Modifier>()
         var s = text
         let symbols: [(String, Modifier)] = [("⌘", .cmd), ("⌥", .opt), ("⇧", .shift), ("⌃", .ctrl)]
         for (sym, m) in symbols where s.contains(sym) { mods.insert(m); s = s.replacingOccurrences(of: sym, with: "+") }
-        let parts = s.split(whereSeparator: { $0 == "+" || $0 == " " }).map { $0.lowercased() }
         var key: String?
+        // The keypad's plus key, "num+", ends in the separator, so it's taken off before splitting.
+        if s.lowercased().hasSuffix("num+") { key = "num+"; s = String(s.dropLast(4)) }
+        let parts = s.split(whereSeparator: { $0 == "+" || $0 == " " }).map { $0.lowercased() }
         for p in parts where !p.isEmpty {
             switch p {
             case "cmd", "command", "meta": mods.insert(.cmd)
@@ -507,7 +518,9 @@ public struct KeyChord: Codable, Hashable, Sendable, CustomStringConvertible {
             case "opt", "option", "alt": mods.insert(.opt)
             case "shift": mods.insert(.shift)
             case "fn": mods.insert(.fn)
-            default: key = p
+            default:
+                if key == "num+" { return nil }
+                key = p
             }
         }
         guard let k = key else { return nil }

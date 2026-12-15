@@ -125,6 +125,12 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(k.display, "Ctrl Shift N")
         XCTAssertEqual(KeyChord(parsing: "Ctrl N"), KeyChord("n", [.ctrl]))
         XCTAssertEqual(KeyChord(parsing: "⌘⇧S"), KeyChord("s", [.cmd, .shift]))
+        // The keypad's plus key ends in the separator.
+        XCTAssertEqual(KeyChord(parsing: "num+"), KeyChord("num+", []))
+        XCTAssertEqual(KeyChord(parsing: "cmd+num+"), KeyChord("num+", [.cmd]))
+        XCTAssertEqual(KeyChord(parsing: KeyChord("num+", [.opt]).description), KeyChord("num+", [.opt]))
+        XCTAssertTrue(KeyChord(parsing: "num-")!.isPressable)
+        XCTAssertFalse(KeyChord(parsing: "cmd+zz")!.isPressable, "lint catches a key with no code")
         XCTAssertEqual(KeyChord(parsing: "cmd+f5")?.display, "Cmd F5")
         XCTAssertNil(KeyChord(parsing: "cmd+"))
     }

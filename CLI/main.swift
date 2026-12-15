@@ -392,6 +392,11 @@ case "lint":
                     print("\(f.lastPathComponent): step \(i + 1)'s app versions (\(v)) aren't a version range such as \"<13\" or \">=12.3\".")
                     problems += 1
                 }
+                // A key that doesn't parse would only fail on a Mac, when the command runs.
+                if s.action == "keys.press", let k = s["key"]?.stringValue ?? s["keys"]?.stringValue, !k.contains("{{"), KeyChord(parsing: k)?.isPressable != true {
+                    print("\(f.lastPathComponent): step \(i + 1) presses \(k), which isn't a shortcut SonicFlow can press. Write it like cmd+shift+s.")
+                    problems += 1
+                }
                 if let spec = ActionCatalog.byName[s.action] {
                     for p in spec.params where p.required && s.json[p.key] == nil && !(p.key == "target" && s.target != nil) {
                         print("\(f.lastPathComponent): step \(i + 1) (\(s.action)) needs \(p.label.lowercased()).")

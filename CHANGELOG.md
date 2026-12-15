@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `sonicflow-cli lint` checks that every key a step presses is one SonicFlow can press. It found **Nudge later** in the Pro Tools starter pressing the keypad's plus key as an unknown key, `num`; shortcuts ending in `num+` now read correctly.
+- Website: a dated **Checked on every build** line says what the linter checks before each deploy (the deploy script now runs it), and the SoundFlow comparison shows eight rows, with the other 14 one click away.
 - iZotope RX starter 1.1.0: **Spectral De-noise**, **Dialogue Isolate**, **Mouth De-click**, **Breath Control**, **De-ess**, **Normalize** and **Fade**, which have no keys in RX, open or render through the Modules menu, and **Learn Spectral De-noise** learns a noise profile. The Repair deck has Spectral De-noise and Dialogue Isolate. Not yet tried in RX.
 - Ableton Live starter 1.9.0: **Undo history**, **Copy time** (Command-Shift-C from Live 12.4, Edit > Copy Time before), **Paste time** and **Delete time**; **Consolidate time to new scene**, **Slice to new MIDI track**, **Convert harmony, melody or drums to new MIDI track** and **Chase MIDI notes** through Live's menus; and **Link tracks**, **Unlink tracks** and **Bounce track in place** (Live 12.2), which right-click the header of the track you name. Not yet tried in Live.
 - `sonicflow-cli probe live-track-context` records Live's window and what right-clicking a track header offers.
