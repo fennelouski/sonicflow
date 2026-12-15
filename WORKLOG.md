@@ -12,6 +12,116 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 24 — Tuesday 15 December 2026
+
+The 15:41 UTC firing. One push to the website, at about 15:52 UTC.
+
+### Done
+- **Live starter 1.9.0** (`86ef2b1`), round 23's items 1 and 2:
+  - Undo history; Copy time (Command-Shift-C from 12.4, Edit > Copy Time
+    before); Paste time; Delete time.
+  - Through Live's menus: Consolidate time to new scene, Slice to new MIDI
+    track, Convert harmony, melody or drums to new MIDI track, and Chase
+    MIDI notes.
+  - Link tracks, Unlink tracks and Bounce track in place (12.2) right-click
+    the header of the track you name.
+  - A `live-track-context` probe, with a test.
+- **RX starter 1.1.0** (`de1daca`), item 4: Spectral De-noise, Dialogue
+  Isolate, Mouth De-click, Breath Control, De-ess, Normalize and Fade open or
+  render through the Modules menu, plus Learn Spectral De-noise. Opening
+  tries Modules > Open Module Window > the module, then the module straight
+  under Modules.
+- **Lint checks keys** (`fdd8ec8`). A `keys.press` step whose key SonicFlow
+  has no code for now fails lint. That found a real bug: Pro Tools' **Nudge
+  later** pressed `num+`, which parsed as `num` and couldn't be pressed on a
+  Mac. The parser now reads a trailing `num+`, and the key names live in the
+  engine so Linux can check them. `deploy-site.sh` lints before it builds.
+- **Site** (`fdd8ec8`, `de1daca`), item 5:
+  - A dated **Checked on every build** line, under the pack cards.
+  - The SoundFlow comparison shows 8 rows (price, account, internet, Macs,
+    team sharing, commands, release, source), with 14 more in a disclosure.
+  - Price says "Free for everyone, forever: no paid tiers, no trial, no
+    account".
+  - The Live and RX cards name the new commands.
+- **Logic starter 1.10.0 and 1.11.0** (`e8e8996`, `c043fa7`), item 3:
+  - Show Library (Y before 13, B in 13); Next and Previous patch (] and [).
+  - Logic 13 only: Load patch by name (Cmd-F, type, choose **Name
+    Contains**, Down, Cmd-Return). Research found that Return there runs
+    "Sounds like", a search by description. Save track as patch chooses
+    "Save as Patch" on the track header.
+  - A `logic-inspector` probe, for the Setting pop-up's name and the track
+    header menu (`feab78e`).
+  - Recall channel strip setting waits for that probe: no public script
+    shows the pop-up's accessibility name.
+- **Setup offers iZotope RX** (`28e7e54`), the research's first onboarding
+  gap. Picking it installs the RX starter, checks for an English Modules
+  menu and links the guide. The user guide lists RX.
+- **Design:** Check my DAW shows a row for the track header commands: found
+  the header, but its menu is only read when a command runs (canvas version
+  `1797349764-cd5f`).
+
+### Checks (about 15:50 UTC)
+- `swift build`: no warnings. `swift test`: 362 tests, no failures.
+- `sonicflow-cli lint Packs`: 537 files, no problems.
+- Surfaces build and check, `e2e.js`, `e2e-osc.js`, and the prelude,
+  templates and SoundFlow script tests: passed.
+- Site build, `site.test.js` (with new checks for the dated line and the
+  folded comparison) and `layout.test.js` (23 pages at 390 px): passed.
+- `swiftc -parse` on App, Actions/Mac and Triggers/Mac: no failures.
+
+### Research (subagent comparison with SoundFlow, `docs/research/round24-logic-onboarding-cubase-site.md`)
+- **Logic:** Y opens the Library in 11 and 12; its Save button is at the
+  lower right. Library rows only select with a real mouse click, according
+  to SoundFlow staff. In 13, Return after typing runs "Sounds like". Apple's
+  guide says Cmd-Enter loads onto the selected track, the release notes say
+  Cmd-Return; this needs a Mac.
+- **Onboarding gaps:** RX wasn't offered (built). "Something else" leads
+  nowhere. Login Items help covers only Elgato's app, not SoundFlow's.
+  Setup doesn't say that one key can trigger both apps. The "Bring my
+  SoundFlow scripts" chip assumes scripts.
+- **Cubase and Nuendo:** SoundFlow has supported them since 2022. Their
+  bundle IDs carry the version (`com.steinberg.cubase12` to `15`). An app
+  family by prefix would cover new versions on day one.
+- **Site:** name RX in the hero and meta; mention Stream Deck + dials; give
+  each pack card an anchor; add structured data saying it's free.
+
+### Next round: prioritized build list
+Everything below goes in the one free version; nothing is a paid tier.
+
+1. **Cubase and Nuendo** (S, then M): an app family that matches
+   `com.steinberg.cubase` or `nuendo` and any version number. Then a starter
+   pack of about 35 commands from Steinberg's default keys, with a guide.
+2. **Onboarding** (S each): "Something else" picks any running app for the
+   first macro; SoundFlow gets the Login Items help that Elgato's app has;
+   setup says when one key could trigger both apps; reword the SoundFlow
+   chip.
+3. **Site** (S): RX in the hero and meta; Stream Deck + dials; pack card
+   anchors; structured data marking it free.
+4. **Logic 11 and 12 Load patch by name** (M; Mac): Y, set the Library's
+   search field, then a real mouse click on the row.
+5. **Recall channel strip setting** once `probe logic-inspector` has run.
+6. **Mac probes** (Mac only): `probe all`, now with `live-track-context`
+   and `logic-inspector`.
+
+### What going live needs
+- **Publish the site: done.** Latest push `6a60c59d` at about 15:52 UTC,
+  verified live (production `dpl_DBs28tqj1F4q4f2WQHPcmzrd1MyV` READY):
+  - On the subdomain: `/`, `/docs`, the Live guide, `/packs/index.json` and
+    the Logic 1.10.0 pack return 200, and a missing page 404. The page has
+    the dated line, the folded comparison and the new Price cell.
+  - `nathanfennel.com/sonicflow/` redirects (308) to `/sonicflow`, which is
+    200. `nathanfennel.com/`, `/super-kid-maker` and `superkidmaker.` are
+    200, and `weather.` is 307.
+  - The next push adds this to the release record.
+  - Logic 1.11.0 and setup's RX choice are committed but not yet published.
+- **License: done** (GPL-3.0).
+- **Signing and notarizing:** `scripts/release-app.sh` on a Mac, after the
+  one-time setup in `docs/building.md`.
+- **Real-Mac testing first:** build and run on a Mac, run `sonicflow-cli
+  probe all` with each DAW and RX open, and fix names. Then try rounds 16 to
+  24's work.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+
 ## Round 23 — Tuesday 15 December 2026
 
 Started at 13:31 UTC on Nathan's "Start that round now". The 13:41 UTC
