@@ -61,7 +61,7 @@ public enum ActionCatalog {
         // UI
         .init("ui.click", group: "UI", title: "Click", summary: "Press a button or control. Hold keys or Mouse clicks it with the pointer, for apps that ignore a plain press", params: [target, P("modifiers", "Hold keys", .text, placeholder: "shift+cmd"), P("mouse", "Click with the mouse", .bool), P("offsetX", "From the left edge", .number), P("offsetY", "From the top edge", .number)], dryRunAware: true, macOnly: true),
         .init("ui.doubleClick", group: "UI", title: "Double-click", summary: "Double-click a control", params: [target], dryRunAware: true, macOnly: true),
-        .init("ui.rightClick", group: "UI", title: "Right-click", summary: "Open a control's context menu", params: [target], dryRunAware: true, macOnly: true),
+        .init("ui.rightClick", group: "UI", title: "Right-click", summary: "Open a control's context menu, and choose an item in it if you name one", params: [target, P("item", "Menu item", .menuPath)], dryRunAware: true, macOnly: true),
         .init("ui.setValue", group: "UI", title: "Set value", summary: "Fill a field or choose from a pop-up menu. A list of names opens submenus", params: [target, P("value", "Value", .text, required: true)], dryRunAware: true, macOnly: true),
         .init("ui.getValue", group: "UI", title: "Get value", summary: "Read a control's value into a variable", params: [target, P("saveAs", "Save as", .text)], sideEffect: false, macOnly: true),
         .init("ui.select", group: "UI", title: "Select", summary: "Select a row, tab or item", params: [target, P("value", "Item", .text)], dryRunAware: true, macOnly: true),

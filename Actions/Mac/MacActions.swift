@@ -190,8 +190,30 @@ public enum MacActions {
         }
         r.register("ui.rightClick") { step, ctx in
             let node = try await resolve(step, ctx)
-            if !ctx.dryRun, !node.perform(kAXShowMenuAction) { SyntheticInput.click(at: try center(node), button: .right) }
-            return .bool(true)
+            // An item (a title, or a path into submenus) is chosen from the context menu that opens.
+            let item = step["item"].map { $0.arrayValue?.compactMap(\.stringValue) ?? [$0.stringValue].compactMap { $0 } } ?? []
+            if ctx.dryRun { return .bool(true) }
+            if !node.perform(kAXShowMenuAction) { SyntheticInput.click(at: try center(node), button: .right) }
+            guard !item.isEmpty else { return .bool(true) }
+            let (app, _) = try appNode(step, ctx)
+            // An open context menu is the app's own child (see ui.dump's @menu).
+            guard let menu = try await ctx.poll(intervalMs: 50, timeoutMs: 1500, { app.children.first { $0.role == kAXMenuRole } }) else {
+                throw AutomationError.actionFailed("Right-clicking \(node.summary) didn't open a menu.")
+            }
+            var level = menu.children
+            for (i, name) in item.enumerated() {
+                guard let hit = AXFinder.menuItem(name, in: level), hit.isEnabled else {
+                    _ = try? SyntheticInput.press(KeyChord("escape"))
+                    throw AutomationError.menuItemNotFound(item)
+                }
+                if i == item.count - 1 {
+                    guard hit.perform(kAXPressAction) else { throw AutomationError.actionFailed("The menu item didn't respond.") }
+                } else {
+                    hit.perform(kAXPressAction)
+                    level = hit.children.flatMap { $0.role == kAXMenuRole ? $0.children : [$0] }
+                }
+            }
+            return .string(item.joined(separator: " > "))
         }
         r.register("ui.setValue") { step, ctx in
             let node = try await resolve(step, ctx)

@@ -30,7 +30,7 @@ The import picks the app from the script's first `sf.ui.proTools`, `sf.ui.logic`
 | A control's own collections, such as `track.buttons.whoseTitle.is("Mute").first` | a target with `within` set, so only that control's inside is searched |
 | `elementWaitFor({ waitType, timeout })` | `wait.element`, `wait.elementGone`, `wait.window` |
 | `checkboxSet({ targetValue })` | `ui.setValue` or `ui.click` for Toggle |
-| `popupMenuSelect({ menuPath })`, including submenus such as `["plug-in", "EQ", "EQ3 7-Band (mono)"]` | `ui.setValue` on the pop-up menu with the path; renamed-label fixes apply to each name |
+| `popupMenuSelect({ menuPath })`, including submenus such as `["plug-in", "EQ", "EQ3 7-Band (mono)"]` | `ui.setValue` on the pop-up menu with the path; renamed-label fixes apply to each name. With `isRightClick: true`, `ui.rightClick` with `item`, which opens the control's context menu and chooses the item, such as `["Commit..."]` on a track name. Not yet tried on a Mac |
 | `elementSetTextFieldWithAreaValue({ value })` | `ui.setValue` |
 | `.exists`, `.value.value`, `.value.intValue`, `.isCheckBoxChecked`, `.invalidate()` | `ui.exists`, `ui.getValue`; `invalidate` does nothing, because SonicFlow always looks controls up fresh |
 | `sf.keyboard.press({ keys, repetitions })`, `sf.keyboard.type({ text })` | `keys.press` for each key in a comma-separated list, `keys.type` |
@@ -65,7 +65,7 @@ Every action also takes `onError: "Continue"`, an error callback or an error mes
 - **`sf.app.proTools`:** this uses Avid's scripting SDK, which SonicFlow doesn't connect to yet.
 - **Other gaps:**
   - Filters by `matches`, and two text filters on one collection. (`whoseValue` works, alone or with one title filter.)
-  - `menuSelector`, right-click pop-ups, and `sf.ui.frontmostApp`.
+  - `menuSelector` and `sf.ui.frontmostApp`.
   - Recursive file listing, and `sf.file` reads and writes.
 - **Looking inside a control found without a title:** `mainWindow.groups.first.buttons…` stops with advice, because SonicFlow can't tell which group is first the way SoundFlow does. Filter the outer control by title or description first, such as `groups.whoseTitle.is("Vocal - Audio Track ").first.buttons…`. Looking inside the second or later item of `allItems` stops the same way. The import lists these lines.
 

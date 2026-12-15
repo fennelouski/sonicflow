@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pro Tools starter 1.19.0: **Commit up to insert** and **Freeze up to insert** choose Commit or Freeze Up To This Insert on an insert's right-click menu, for inserts 1 to 10. **Commit with settings** fills in Commit Tracks (Selected Tracks or Edit Selection, what happens to the source tracks, and its checkboxes) and clicks OK, with presets to hide or keep the source. Not yet tried in Pro Tools.
+- **Right-click menus**: a Right-click step can choose an item in the menu it opens, and SoundFlow scripts' `popupMenuSelect({ isRightClick: true, menuPath })` now runs. Not yet tried on a Mac.
 - **License**: SonicFlow is licensed under GPL-3.0 (`LICENSE`). The website names the license now, and links the source once the repository is public.
 - `sonicflow-cli probe pt-freeze-commit` records Pro Tools' Track menu, the Commit Tracks window (opened from Commit..., then cancelled) and what right-clicking a track name and insert A offer, for Freeze and Commit commands. `ui.dump` takes `@menu` for an open context menu. Probe reports now keep what steps inside a Try read, such as the Memory Locations table, which they used to leave out.
 - Website: the Logic Pro and Ableton Live cards say what each pack does by job, in place of the first 14 command names, and every DAW card has a **Needs** line with a link to its getting-started guide.

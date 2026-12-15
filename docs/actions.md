@@ -120,13 +120,14 @@ Example: Double-click a track name to rename it.
 
 ### `ui.rightClick` Right-click (Mac app)
 
-Open a control's context menu. Default timeout 5000 ms. In a dry run it finds its target without acting on it.
+Open a control's context menu, and choose an item in it if you name one. Default timeout 5000 ms. In a dry run it finds its target without acting on it.
 
 Example: Open a clip's context menu, then choose an item in it.
 
 | Setting | Kind | |
 |---|---|---|
 | `target` | control target | Control, required |
+| `item` | menu path | Menu item |
 
 ### `ui.setValue` Set value (Mac app)
 

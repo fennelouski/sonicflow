@@ -486,6 +486,31 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(r.calls.filter((c) => c.action === 'menu.click').map((c) => c.path), [['Track', 'Unfreeze']]);
   await assert.rejects(run(packScript('pt-freeze'), { 'menu.isEnabled': false }), /greyed out/);
 
+  // Up to this insert: a right-click on the insert, choosing the item; the selector is tried when the assignment button has no menu.
+  r = await run(packScript('pt-freeze-up-to-insert'), { 'ui.list': lists, 'ui.rightClick': (p) => (p.target.label === 'Insert selector C' ? 'ok' : new Error("The menu item isn't there.")) }, { insert: 3 });
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.rightClick').map((c) => [c.target.label, c.target.within, c.item]), [
+    ['Insert Assignment C', 'Lead Vox - * Track', ['Freeze Up To This Insert']], ['Insert selector C', 'Lead Vox - * Track', ['Freeze Up To This Insert']]]);
+  assert.deepStrictEqual(r.logs, ['info: Chose Freeze Up To This Insert on insert 3 of Lead Vox.']);
+  await assert.rejects(run(packScript('pt-commit-up-to-insert'), { 'ui.list': lists, 'ui.rightClick': new Error('no') }, { insert: 7 }), /Commit Up To This Insert on insert 7.*Inserts F-J/);
+  await assert.rejects(run(packScript('pt-commit-up-to-insert'), { 'ui.list': lists }, { insert: 11 }), /from 1 to 10/);
+  // Commit with settings: both pop-ups by order, each checkbox that's there, then OK.
+  const commitList = (p) => (p.target.role === 'popUpButton' ? [{}, {}] : lists(p));
+  r = await run(packScript('pt-commit-settings'), { 'ui.list': commitList, 'menu.isEnabled': true, 'ui.exists': (p) => p.target.label !== 'Offline' },
+    { commit: 'Edit Selection', source: 'Do Nothing', consolidate: true, volumeMute: false, pan: false, sends: true, groups: true, insertAfter: true, offline: true });
+  const commitCalls = r.calls.filter((c) => ['menu.click', 'ui.click', 'ui.setValue', 'wait.element'].includes(c.action));
+  assert.deepStrictEqual(commitCalls.map((c) => [c.action, c.path || c.target.label || c.target.index || 0, c.value]), [
+    ['menu.click', ['Track', 'Commit...'], undefined],
+    ['ui.setValue', 0, 'Edit Selection'], ['ui.setValue', 1, 'Do Nothing'],
+    ['ui.setValue', 'Consolidate Clips', true], ['ui.setValue', 'Volume and Mute', false], ['ui.setValue', 'Pan', false],
+    ['ui.setValue', 'Sends', true], ['ui.setValue', 'Group Assignments', true], ['ui.setValue', 'Insert After Last Selected Track', true],
+    ['ui.click', 'OK', undefined]]);
+  assert.ok(r.calls.some((c) => c.action === 'wait.window' && c.title === 'Commit Tracks'), r.calls.map((c) => c.action).join());
+  assert.ok(r.logs.includes("info: Offline isn't in this Commit Tracks window, so it was left as it is."), r.logs.join('\n'));
+  await assert.rejects(run(packScript('pt-commit-settings'), { 'menu.isEnabled': false }), /greyed out/);
+  // popupMenuSelect with isRightClick opens the control's context menu and chooses the path.
+  r = await run('sf.ui.proTools.mainWindow.groups.whoseTitle.is("Bass - Audio Track ").first.popupButtons.first.popupMenuSelect({ isRightClick: true, menuPath: ["Commit..."] });');
+  assert.deepStrictEqual([r.calls[0].action, r.calls[0].item], ['ui.rightClick', ['Commit...']]);
+
   // The SonicFlow API still works alongside, and confirm works with await too.
   r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });
   assert.deepStrictEqual(r.calls.map((c) => c.action), ['input.confirm']);

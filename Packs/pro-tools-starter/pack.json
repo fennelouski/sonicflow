@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -36,6 +36,13 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.19.0",
+      "date": "2026-12-15",
+      "notes": [
+        "Commit up to insert and Freeze up to insert choose Commit or Freeze Up To This Insert on an insert's right-click menu. Commit with settings fills in Commit Tracks (what to commit, the source tracks, and its checkboxes) and clicks OK. Not yet tried in Pro Tools."
+      ]
+    },
     {
       "version": "1.18.0",
       "date": "2026-12-15",

@@ -404,6 +404,76 @@ for (const name of ["Freeze", "Unfreeze"]) {
 throw new Error("Track > Freeze is greyed out. Select the tracks to freeze first.");
 """))
 
+# Commit or Freeze Up To This Insert: right-click the insert, then choose the item (Reference Guide 2025.10, pp. 1321
+# and 1325). Which control takes the right-click hasn't been probed, so the assignment button is tried, then the selector.
+def up_to_insert(item):
+    return """
+const n = Number(input.insert);
+if (!(n >= 1 && n <= 10)) throw new Error("Choose an insert from 1 to 10.");
+const slot = "ABCDEFGHIJ"[n - 1];
+const track = sf.ui.proTools.selectedTrack;
+if (!track) throw new Error("Select a track first.");
+for (const title of ["Insert Assignment " + slot, "Insert selector " + slot]) {
+  try {
+    track.buttons.whoseTitle.is(title).first.popupMenuSelect({ isRightClick: true, menuPath: ["%s"] });
+    log("Chose %s on insert " + n + " of " + track.name + ".");
+    return;
+  } catch (e) {}
+}
+throw new Error("Couldn't find %s on insert " + n + ". It needs a plug-in on that insert, with Inserts " + (n <= 5 ? "A-E" : "F-J") + " shown in the Edit window.");
+""" % (item, item, item)
+
+UP_TO_INPUTS = [{"key": "insert", "type": "number", "prompt": "Insert (1 to 10)", "default": 1}]
+pro_tools.append(cmd("pt-commit-up-to-insert", "Commit up to insert", [], tags=["mixing"],
+    desc="Commits the selected track up to an insert, 1 to 10, with Commit Up To This Insert on that insert's menu. "
+         "Pro Tools then opens Commit Tracks, with your last settings. The track must be on screen with that insert's row "
+         "shown in the Edit window. Not yet tried in Pro Tools.",
+    inputs=UP_TO_INPUTS, presets=[{"id": str(n), "name": f"Up to insert {n}", "inputs": {"insert": n}} for n in range(1, 6)],
+    script=up_to_insert("Commit Up To This Insert")))
+pro_tools.append(cmd("pt-freeze-up-to-insert", "Freeze up to insert", [], tags=["mixing"],
+    desc="Freezes the selected track up to an insert, 1 to 10, with Freeze Up To This Insert on that insert's menu; the "
+         "inserts after it stay live. The track must be on screen with that insert's row shown in the Edit window. "
+         "Not yet tried in Pro Tools.",
+    inputs=UP_TO_INPUTS, presets=[{"id": str(n), "name": f"Up to insert {n}", "inputs": {"insert": n}} for n in range(1, 6)],
+    script=up_to_insert("Freeze Up To This Insert")))
+
+# Commit with the Commit Tracks window's settings filled in (Reference Guide 2025.10, pp. 1319-1321; titles as SoundFlow
+# scripts find them, forum -5020). Its two pop-ups have no description, so they're told apart by order.
+COMMIT_BOXES = [("consolidate", "Consolidate Clips", "Consolidate clips", False), ("volumeMute", "Volume and Mute", "Render volume and mute automation", False),
+                ("pan", "Pan", "Render pan automation", False), ("sends", "Sends", "Copy sends", True),
+                ("groups", "Group Assignments", "Copy group assignments", True), ("insertAfter", "Insert After Last Selected Track", "Insert after the last selected track", True),
+                ("offline", "Offline", "Commit offline", False)]
+pro_tools.append(cmd("pt-commit-settings", "Commit with settings", [], tags=["mixing"],
+    desc="Commits the selected tracks or the edit selection with the Commit Tracks settings you choose, then clicks OK. "
+         "Source Tracks set to Delete removes the originals. Not yet tried in Pro Tools.",
+    inputs=[{"key": "commit", "type": "choice", "prompt": "Commit", "default": "Selected Tracks", "options": ["Selected Tracks", "Edit Selection"]},
+            {"key": "source", "type": "choice", "prompt": "Source tracks", "default": "Hide and Make Inactive",
+             "options": ["Hide and Make Inactive", "Make Inactive", "Delete", "Do Nothing"]}]
+           + [{"key": k, "type": "bool", "prompt": prompt, "default": d} for k, _, prompt, d in COMMIT_BOXES],
+    presets=[{"id": "hide", "name": "Commit and hide the source", "inputs": {"source": "Hide and Make Inactive"}},
+             {"id": "keep", "name": "Commit and keep the source", "inputs": {"source": "Do Nothing"}},
+             {"id": "selection", "name": "Commit the edit selection", "inputs": {"commit": "Edit Selection", "consolidate": True}}],
+    script="""
+const pt = sf.ui.proTools;
+const item = pt.getMenuItem("Track", "Commit...");
+if (!item.exists || !item.isEnabled) throw new Error("Track > Commit is greyed out. Select the tracks to commit first.");
+item.elementClick();
+const win = pt.windows.whoseTitle.is("Commit Tracks").first;
+win.elementWaitFor({ timeout: 3000 });
+const pops = win.popupButtons.allItems;
+if (pops.length < 2) throw new Error("Commit Tracks didn't show its Commit and Source Tracks menus.");
+pops[0].popupMenuSelect({ menuPath: [input.commit] });
+pops[1].popupMenuSelect({ menuPath: [input.source] });
+const boxes = %s;
+for (const [key, title] of boxes) {
+  const box = win.checkBoxes.whoseTitle.is(title).first;
+  if (!box.exists) { log(title + " isn't in this Commit Tracks window, so it was left as it is."); continue; }
+  box.checkboxSet({ targetValue: input[key] === true ? "Enable" : "Disable" });
+}
+win.buttons.whoseTitle.is("OK").first.elementClick();
+log("Committed with " + input.commit + ", source tracks: " + input.source + ".");
+""" % json.dumps([[k, title] for k, title, _, _ in COMMIT_BOXES])))
+
 # Bypass insert 1-10 on the selected track: Command-click on an insert toggles its bypass.
 pro_tools.append(cmd("pt-bypass-insert", "Bypass insert", [], tags=["mixing"],
     desc="Turns bypass on or off for an insert, 1 to 10, on the selected track. The track must be on screen with that insert's row (A-E or F-J) shown in the Edit window.",
@@ -523,7 +593,7 @@ ICONS = {
     "Save as next version": "square.and.arrow.down",
     **{f"Screenset {n}": "rectangle.3.group" for n in range(1, 6)},
     "Hide floating windows": "macwindow.on.rectangle", "Move to new folder": "folder", "Scroll to track": "arrow.down",
-    "Commit track": "square.stack", "Rename clips": "pencil", "Layout 1": "rectangle.3.group", "Layout 2": "rectangle.3.group",
+    "Commit track": "square.stack", "Commit up to insert": "square.stack.3d.down.right", "Freeze up to insert": "snowflake", "Commit with settings": "slider.horizontal.3", "Rename clips": "pencil", "Layout 1": "rectangle.3.group", "Layout 2": "rectangle.3.group",
     "Layout 3": "rectangle.3.group", "Layout 4": "rectangle.3.group", "Memory Locations": "flag",
     "Select unused clips": "checkmark", "Clear clip gain": "xmark.circle",
     "EQ3": "slider.horizontal.3", "Dyn3": "waveform.path", "Channel Strip": "slider.vertical.3",
@@ -1213,13 +1283,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.18.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.19.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.19.0", "date": "2026-12-15", "notes": ["Commit up to insert and Freeze up to insert choose Commit or Freeze Up To This Insert on an insert's right-click menu. Commit with settings fills in Commit Tracks (what to commit, the source tracks, and its checkboxes) and clicks OK. Not yet tried in Pro Tools."]},
         {"version": "1.18.0", "date": "2026-12-15", "notes": ["Copy inserts to selected tracks puts the plug-ins on inserts A to E of the first selected track onto the same inserts of the others, by name, without their settings. Freeze or unfreeze tracks chooses Track > Freeze or Unfreeze, whichever applies. Not yet tried in Pro Tools."]},
         {"version": "1.17.0", "date": "2026-12-15", "notes": ["A Markers and tracks layout for phones: a scrolling list of markers and one of tracks, by name, each row going to the marker or selecting the track and lit while it's the current one, with Refresh keys, Add marker, Nudge earlier and later, and nudge set to 1 frame or 100 ms.", "Next marker and Previous marker go to the location after or before the current one, in number order; the Markers deck has keys for them. Go to marker by name asks which marker, from the list Memory Locations shows. Not yet tried in Pro Tools."]},
         {"version": "1.16.0", "date": "2026-12-15", "notes": ["A Markers deck, on Stream Decks and phones: a key for each marker and memory location, by name, that goes to it, with Refresh, Add marker and the Memory Locations window. Refresh markers reads them from Window > Memory Locations. Not yet tried in Pro Tools."]},

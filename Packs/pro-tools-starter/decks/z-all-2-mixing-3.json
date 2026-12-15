@@ -9,6 +9,51 @@
     {
       "id": "pt-all-mixing-3-0",
       "position": 0,
+      "label": "Open insert 7",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-7.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:7.square",
+      "commandID": "pt-open-insert-7"
+    },
+    {
+      "id": "pt-all-mixing-3-1",
+      "position": 1,
+      "label": "Open insert 8",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-8.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:8.square",
+      "commandID": "pt-open-insert-8"
+    },
+    {
+      "id": "pt-all-mixing-3-2",
+      "position": 2,
+      "label": "Open insert 9",
+      "stateRules": [
+        {
+          "key": "command.pt-open-insert-9.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:9.square",
+      "commandID": "pt-open-insert-9"
+    },
+    {
+      "id": "pt-all-mixing-3-3",
+      "position": 3,
       "label": "Print mix",
       "stateRules": [
         {
@@ -22,8 +67,8 @@
       "commandID": "pt-print-mix"
     },
     {
-      "id": "pt-all-mixing-3-1",
-      "position": 1,
+      "id": "pt-all-mixing-3-4",
+      "position": 4,
       "label": "Print stems",
       "stateRules": [
         {
@@ -37,8 +82,8 @@
       "commandID": "pt-print-stems"
     },
     {
-      "id": "pt-all-mixing-3-2",
-      "position": 2,
+      "id": "pt-all-mixing-3-5",
+      "position": 5,
       "label": "Refresh track names",
       "stateRules": [
         {
@@ -52,8 +97,8 @@
       "icon": "sf:slider.vertical.3"
     },
     {
-      "id": "pt-all-mixing-3-3",
-      "position": 3,
+      "id": "pt-all-mixing-3-6",
+      "position": 6,
       "label": "Route to bus",
       "stateRules": [
         {
@@ -67,8 +112,8 @@
       "commandID": "pt-route-bus"
     },
     {
-      "id": "pt-all-mixing-3-4",
-      "position": 4,
+      "id": "pt-all-mixing-3-7",
+      "position": 7,
       "label": "Scroll to track",
       "stateRules": [
         {
@@ -82,8 +127,8 @@
       "commandID": "pt-scroll-to-track"
     },
     {
-      "id": "pt-all-mixing-3-5",
-      "position": 5,
+      "id": "pt-all-mixing-3-8",
+      "position": 8,
       "label": "Select track",
       "stateRules": [
         {
@@ -97,8 +142,8 @@
       "icon": "sf:slider.vertical.3"
     },
     {
-      "id": "pt-all-mixing-3-6",
-      "position": 6,
+      "id": "pt-all-mixing-3-9",
+      "position": 9,
       "label": "Update window configuration",
       "stateRules": [
         {
@@ -112,8 +157,8 @@
       "commandID": "pt-window-config-update"
     },
     {
-      "id": "pt-all-mixing-3-7",
-      "position": 7,
+      "id": "pt-all-mixing-3-10",
+      "position": 10,
       "label": "Window configuration list",
       "stateRules": [
         {
@@ -127,8 +172,8 @@
       "commandID": "pt-window-config-list"
     },
     {
-      "id": "pt-all-mixing-3-8",
-      "position": 8,
+      "id": "pt-all-mixing-3-11",
+      "position": 11,
       "label": "Window layout",
       "stateRules": [
         {
@@ -142,8 +187,8 @@
       "commandID": "pt-window-config"
     },
     {
-      "id": "pt-all-mixing-3-9",
-      "position": 9,
+      "id": "pt-all-mixing-3-12",
+      "position": 12,
       "label": "Window layout by name",
       "stateRules": [
         {

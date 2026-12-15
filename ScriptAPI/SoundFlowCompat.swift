@@ -156,9 +156,10 @@ class SfElement extends SfNode {
   popupMenuSelect(o, second) {
     return __act(o, second, (opts) => {
       if (opts.menuSelector) __sfFail("popupMenuSelect with menuSelector", "Pass a menuPath.");
-      if (opts.isRightClick) __sfFail("popupMenuSelect with isRightClick");
       const path = (opts.menuPath || []).map(String);
       if (!path.length) throw new Error("popupMenuSelect needs a menuPath.");
+      // A right-click menu: open it on this control and choose the item.
+      if (opts.isRightClick) return void __sync("ui.rightClick", this._p({ item: path }));
       __sync("ui.setValue", this._p({ value: path.length === 1 ? path[0] : path }));
     });
   }
