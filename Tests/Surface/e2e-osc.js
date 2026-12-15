@@ -144,7 +144,7 @@ const shots = process.env.SCREENSHOTS;
     tell('/live/song/get/track_names', 'Drums', 'Bass', 'Vox');
     await page.click('.tabs button:has-text("Tracks")');
     await page.waitForSelector('.grid button:has-text("Bass")');
-    assert.deepStrictEqual(await page.$$eval('.grid button:not(.empty)', (b) => b.map((x) => x.textContent.trim())), ['Refresh', 'Drums', 'Bass', 'Vox']);
+    assert.deepStrictEqual(await page.$$eval('.grid button:not(.empty)', (b) => b.map((x) => x.textContent.trim())), ['↻Refresh', '♫Drums', '♫Bass', '♫Vox']);
     await page.click('.grid button:has-text("Bass")');
     const chose = await waitHeard('a track selection', (m) => m.address === '/live/view/set/selected_track');
     assert.deepStrictEqual([chose.types, chose.args], ['i', [1]], 'Bass is track index 1');
@@ -161,8 +161,25 @@ const shots = process.env.SCREENSHOTS;
     assert.ok(!(await page.$('.grid button:has-text("Track 14")')), '13 tracks and More on the first page');
     await page.click('.grid button:has-text("More 1/2")');
     await page.waitForSelector('.grid button:has-text("More 2/2")');
-    assert.deepStrictEqual(await page.$$eval('.grid button:not(.empty)', (b) => b.map((x) => x.textContent.trim())), ['Refresh', 'Track 14', 'Track 15', 'Track 16', '›More 2/2'], 'More shows its chevron');
+    assert.deepStrictEqual(await page.$$eval('.grid button:not(.empty)', (b) => b.map((x) => x.textContent.trim())), ['↻Refresh', '♫Track 14', '♫Track 15', '♫Track 16', '›More 2/2'], 'More shows its chevron');
     if (shots) await page.screenshot({ path: path.join(shots, 'live-tracks.png') });
+
+    // Markers: cue points come back as name, time pairs; a key per marker jumps to it by index from 0.
+    await waitHeard('a markers request', (m) => m.address === '/live/song/get/cue_points');
+    tell('/live/song/get/cue_points', 'Intro', { f: 0 }, 'Verse', { f: 16 }, 'Chorus', { f: 48 });
+    await page.click('.tabs button:has-text("Markers")');
+    await page.waitForSelector('.grid button:has-text("Chorus")');
+    assert.deepStrictEqual(await page.$$eval('.grid button:not(.empty)', (b) => b.map((x) => x.textContent.trim())),
+      ['‹Previous', '›Next', '⚑Add or delete', '↻Refresh', '⚑Intro', '⚑Verse', '⚑Chorus'], 'icons show as glyphs before the labels');
+    await page.click('.grid button:has-text("Chorus")');
+    const jump = await waitHeard('a marker jump', (m) => m.address === '/live/song/cue_point/jump');
+    assert.deepStrictEqual([jump.types, jump.args], ['i', [2]], 'Chorus is cue point index 2');
+    const asked = heard.filter((m) => m.address === '/live/song/get/cue_points').length;
+    await page.click('.grid button:has-text("Add or delete")');
+    await waitHeard('add or delete', (m) => m.address === '/live/song/cue_point/add_or_delete');
+    for (let i = 0; i < 100 && heard.filter((m) => m.address === '/live/song/get/cue_points').length === asked; i++) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(heard.filter((m) => m.address === '/live/song/get/cue_points').length > asked, 'adding a marker asks for the list again');
+    if (shots) await page.screenshot({ path: path.join(shots, 'live-markers.png') });
 
     // Live restarting says so, and the server subscribes again.
     const before = heard.filter((m) => m.address === '/live/track/start_listen/volume').length;

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "aosc-next-marker",
+  "name": "Next marker",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "arrangement"
+  ],
+  "steps": [
+    {
+      "action": "osc.send",
+      "host": "127.0.0.1",
+      "port": 11000,
+      "address": "/live/song/jump_to_next_cue"
+    }
+  ],
+  "onError": "stop",
+  "description": "Moves the playhead to the next marker. Needs AbletonOSC chosen as a Control Surface in Live. From AbletonOSC's README and source."
+}

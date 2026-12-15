@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "aosc-add-marker",
+  "name": "Add or delete marker",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "arrangement"
+  ],
+  "steps": [
+    {
+      "action": "osc.send",
+      "host": "127.0.0.1",
+      "port": 11000,
+      "address": "/live/song/cue_point/add_or_delete"
+    },
+    {
+      "action": "wait.time",
+      "ms": 150
+    },
+    {
+      "action": "osc.send",
+      "host": "127.0.0.1",
+      "port": 11000,
+      "address": "/live/song/get/cue_points"
+    }
+  ],
+  "onError": "stop",
+  "description": "Adds a marker at the playhead, or deletes the one there, as Live's Add/Delete button does, then asks for the markers again. Needs AbletonOSC chosen as a Control Surface in Live. From AbletonOSC's README and source."
+}

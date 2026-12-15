@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "aosc-marker",
+  "name": "Go to marker",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "arrangement"
+  ],
+  "steps": [
+    {
+      "action": "system.calculate",
+      "expression": "marker - 1",
+      "saveAs": "index"
+    },
+    {
+      "action": "osc.send",
+      "host": "127.0.0.1",
+      "port": 11000,
+      "address": "/live/song/cue_point/jump",
+      "args": [
+        "{{index}}"
+      ],
+      "types": "i"
+    }
+  ],
+  "onError": "stop",
+  "description": "Moves the playhead to a marker, by number, counting from 1 in the order Live lists them. The Markers deck has a key for each marker by name. Needs AbletonOSC chosen as a Control Surface in Live. From AbletonOSC's README and source.",
+  "inputs": [
+    {
+      "key": "marker",
+      "type": "number",
+      "prompt": "Marker (from 1)",
+      "default": 1
+    }
+  ]
+}

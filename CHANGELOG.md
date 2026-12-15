@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Ableton Live over OSC 1.3.0: a **Markers** deck with a key for each of Live's markers, by name, that moves the playhead to it, plus Previous, Next, Add or delete and Refresh. An OSC feedback rule can now group a reply's arguments into items with `"fields"`, such as AbletonOSC's marker names and times. Phones without the Mac's icons now show stand-ins for the refresh, track list and search icons. From AbletonOSC's documentation and code; not yet tried with Live.
 - SoundFlow scripts: the selection and counter helpers now run: `selectionGet`, `selectionSet`, `selectionGetInSamples`, `selectionSetInSamples`, `mainCounterSetValue`, `mainCounterDoWithValue` and `getCurrentTimecode`. They read and type into the Edit window's counter fields, and the samples calls switch the Main Counter to Samples and back. Not yet tried in Pro Tools.
 - Pro Tools starter 1.14.0: a **Tracks** deck, on Stream Decks and phones, with a key for each track the Edit window shows, by name. A key selects its track and lights while it's selected, and More pages through long sessions. **Refresh track names** reads the names again after tracks change; **Select track** clicks a track's name, so it works in any Pro Tools version. Not yet tried in Pro Tools.
 - SoundFlow scripts: `audioSuiteOpenPlugin`, `getAudioSuiteWindow`, `firstAudioSuiteWindow` and `audioSuiteRender` now run. A plug-in opens from the AudioSuite menu when the script names its category, or through Pro Tools Search when it doesn't, and Render waits for the render to finish. Not yet tried in Pro Tools.

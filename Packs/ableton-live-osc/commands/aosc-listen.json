@@ -164,6 +164,12 @@
       "address": "/live/view/start_listen/selected_track"
     },
     {
+      "action": "osc.send",
+      "host": "127.0.0.1",
+      "port": 11000,
+      "address": "/live/song/get/cue_points"
+    },
+    {
       "action": "system.log",
       "message": "Asked Live to send its state again. SonicFlow also asks when it starts and when AbletonOSC starts."
     }

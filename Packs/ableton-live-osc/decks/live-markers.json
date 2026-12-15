@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "aosc-markers",
+  "name": "Markers",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.ableton.live",
+  "buttons": [
+    {
+      "id": "aosc-markers-0",
+      "position": 0,
+      "label": "Previous",
+      "commandID": "aosc-previous-marker",
+      "icon": "sf:chevron.left",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-markers-1",
+      "position": 1,
+      "label": "Next",
+      "commandID": "aosc-next-marker",
+      "icon": "sf:chevron.right",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-markers-2",
+      "position": 2,
+      "label": "Add or delete",
+      "commandID": "aosc-add-marker",
+      "icon": "sf:flag",
+      "stateRules": []
+    },
+    {
+      "id": "aosc-markers-3",
+      "position": 3,
+      "label": "Refresh",
+      "commandID": "aosc-marker-names",
+      "icon": "sf:arrow.clockwise",
+      "stateRules": []
+    }
+  ],
+  "list": {
+    "stateKey": "live.markers",
+    "commandID": "aosc-marker",
+    "icon": "sf:flag",
+    "inputs": {
+      "marker": "{{itemIndex}}"
+    },
+    "emptyLabel": "No markers yet: press Add"
+  }
+}

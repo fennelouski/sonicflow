@@ -30,6 +30,19 @@ final class OSCFeedbackTests: XCTestCase {
                        "no tracks is an empty list, not true")
     }
 
+    func testFieldRulesGroupArgumentsIntoItems() {
+        let r = [OSCFeedback.Rule(address: "/live/song/get/cue_points", key: "live.cuePoints", fields: ["name", "time"])]
+        let m = OSCMessage("/live/song/get/cue_points", [.string("Verse"), .float(16), .string("Chorus"), .float(48.5), .string("Half")])
+        XCTAssertEqual(OSCFeedback.states(for: m, rules: r).first?.value,
+                       .array([.object(["name": "Verse", "time": .number(16)]), .object(["name": "Chorus", "time": .number(48.5)])]),
+                       "pairs, with the unpaired last argument left out")
+        XCTAssertEqual(OSCFeedback.states(for: OSCMessage("/live/song/get/cue_points"), rules: r).first?.value, .array([]))
+        let list = DeckList(stateKey: "live.cuePoints", commandID: "jump", inputs: ["cue": "{{itemIndex0}}"])
+        let items = list.items(in: ["live.cuePoints": OSCFeedback.states(for: m, rules: r)[0].value])
+        XCTAssertEqual(items.map(\.title), ["Verse", "Chorus"])
+        XCTAssertEqual(items[1].inputs["cue"], .number(1))
+    }
+
     func testDoubleDigitArguments() {
         let r = [OSCFeedback.Rule(address: "/x", key: "x.$1.$12")]
         let args: [OSCMessage.Argument] = (1...13).map { .int(Int32($0)) }

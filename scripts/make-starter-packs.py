@@ -1178,6 +1178,17 @@ aosc_cmds = [
          "Selects a track in Live, by number. The Tracks deck has a key for each track by name.", inputs=TRACKS, presets=track_presets),
     aosc("aosc-track-names", "Refresh track names", [osc("/live/song/get/track_names")], ["setup"],
          "Asks Live for its track names, for the Tracks deck. SonicFlow also asks when it starts and when AbletonOSC starts."),
+    # Markers are Live's cue points. AbletonOSC has no listener for them, so changing one asks for the list again.
+    aosc("aosc-marker", "Go to marker", [calc("marker - 1", "index"), osc("/live/song/cue_point/jump", ["{{index}}"], "i")], ["arrangement"],
+         "Moves the playhead to a marker, by number, counting from 1 in the order Live lists them. The Markers deck has a key for each marker by name.",
+         inputs=[{"key": "marker", "type": "number", "prompt": "Marker (from 1)", "default": 1}]),
+    aosc("aosc-next-marker", "Next marker", [osc("/live/song/jump_to_next_cue")], ["arrangement"], "Moves the playhead to the next marker."),
+    aosc("aosc-previous-marker", "Previous marker", [osc("/live/song/jump_to_prev_cue")], ["arrangement"], "Moves the playhead to the previous marker."),
+    aosc("aosc-add-marker", "Add or delete marker", [osc("/live/song/cue_point/add_or_delete"), {"action": "wait.time", "ms": 150},
+         osc("/live/song/get/cue_points")], ["arrangement"],
+         "Adds a marker at the playhead, or deletes the one there, as Live's Add/Delete button does, then asks for the markers again."),
+    aosc("aosc-marker-names", "Refresh markers", [osc("/live/song/get/cue_points")], ["setup"],
+         "Asks Live for its markers, for the Markers deck. SonicFlow also asks when it starts and when AbletonOSC starts; ask again after renaming or moving markers in Live."),
     aosc("aosc-test", "Check AbletonOSC", [osc("/live/test")], ["setup"],
          "Sends AbletonOSC's test message. Live's status bar says Received OSC OK when AbletonOSC is running."),
     aosc("aosc-listen", "Listen to Live", [{"action": "osc.send", "host": "127.0.0.1", "port": 11000, "address": "/live/song/start_listen/is_playing"},
@@ -1195,13 +1206,15 @@ aosc_feedback = {
     "rules": [{"address": f"/live/song/get/{p}", "key": k, "label": l} for p, k, l in SONG]
            + [{"address": f"/live/track/get/{p}", "key": f"live.track.$1.{p}"} for p, _ in TRACK_PROPS]
            + [{"address": "/live/song/get/track_names", "key": "live.trackNames", "label": "Live's track names", "list": True},
-              {"address": "/live/view/get/selected_track", "key": "live.selectedTrack", "label": "Live's selected track, from 0"}]
+              {"address": "/live/view/get/selected_track", "key": "live.selectedTrack", "label": "Live's selected track, from 0"},
+              {"address": "/live/song/get/cue_points", "key": "live.markers", "label": "Live's markers, by name and time in beats", "fields": ["name", "time"]}]
            + [{"address": "/live/startup", "key": "live.connected", "label": "AbletonOSC has started"}],
     "subscribe": {"port": 11000, "resendOn": ["/live/startup"], "messages":
         [{"address": f"/live/song/start_listen/{p}"} for p, _, _ in SONG]
         + [{"address": f"/live/track/start_listen/{p}", "args": ["*"]} for p in ("arm", "mute", "solo")]
         + [{"address": "/live/track/start_listen/volume", "args": [n], "types": "i"} for n in range(8)]
-        + [{"address": "/live/song/get/track_names"}, {"address": "/live/view/start_listen/selected_track"}]},
+        + [{"address": "/live/song/get/track_names"}, {"address": "/live/view/start_listen/selected_track"},
+           {"address": "/live/song/get/cue_points"}]},
 }
 # Rebuild the subscribe list in Listen to Live from the same messages, so the two never differ.
 aosc_cmds[-1]["steps"] = [dict(osc(m["address"], m.get("args"), m.get("types"))) for m in aosc_feedback["subscribe"]["messages"]] + [aosc_cmds[-1]["steps"][-1]]
@@ -1234,6 +1247,15 @@ aosc_tracks = {"schemaVersion": 1, "id": "aosc-tracks", "name": "Tracks", "rows"
                         "inputs": {"track": "{{itemIndex}}"}, "emptyLabel": "No tracks yet: press Refresh",
                         "selectedKey": "live.selectedTrack", "selectedValue": "{{itemIndex0}}"}}
 
+# Markers: previous, next and add along the top, then a key per marker, by name, that jumps to it.
+aosc_markers = {"schemaVersion": 1, "id": "aosc-markers", "name": "Markers", "rows": 3, "columns": 5, "app": LIVE,
+                "buttons": [aosc_button("aosc-markers", 0, "Previous", "aosc-previous-marker", "chevron.left"),
+                            aosc_button("aosc-markers", 1, "Next", "aosc-next-marker", "chevron.right"),
+                            aosc_button("aosc-markers", 2, "Add or delete", "aosc-add-marker", "flag"),
+                            aosc_button("aosc-markers", 3, "Refresh", "aosc-marker-names", "arrow.clockwise")],
+                "list": {"stateKey": "live.markers", "commandID": "aosc-marker", "icon": "sf:flag",
+                         "inputs": {"marker": "{{itemIndex}}"}, "emptyLabel": "No markers yet: press Add"}}
+
 # Phone: transport across the top, then four tracks, each a fader that follows Live's own, with arm, mute and solo under it.
 items = [{"id": "aosc-phone-title", "kind": "label", "x": 16, "y": 16, "width": 358, "height": 40, "label": "Live"}]
 for i, (l, r, ic, rules) in enumerate([deck_keys[0], deck_keys[1], deck_keys[2], deck_keys[4]]):
@@ -1253,13 +1275,14 @@ for n in range(4):
 aosc_phone = {"schemaVersion": 1, "id": "aosc-phone", "name": "Live over OSC (phone)", "deckIDs": [], "showTransport": False, "showMixer": False,
               "device": "phone", "app": LIVE, "items": items}
 
-write("ableton-live-osc", {"schemaVersion": 1, "id": "ableton-live-osc", "name": "Ableton Live over OSC", "app": LIVE, "version": "1.2.0",
+write("ableton-live-osc", {"schemaVersion": 1, "id": "ableton-live-osc", "name": "Ableton Live over OSC", "app": LIVE, "version": "1.3.0",
       "author": "SonicFlow", "description": "Transport, scenes, arm, mute, solo and track volume for Ableton Live 11 and 12 through AbletonOSC, with keys and phone faders that follow Live. Needs AbletonOSC installed in Live.",
       "permissions": ["network"], "tags": ["live", "osc", "session", "mixing"], "oscFeedback": aosc_feedback,
-      "changes": [{"version": "1.2.0", "date": "2026-12-14", "notes": ["A Tracks deck: a key for each of Live's tracks, by name, that selects it and lights while it's selected, with More when there are more tracks than keys. Refresh track names asks Live again after you add or rename tracks."]},
+      "changes": [{"version": "1.3.0", "date": "2026-12-15", "notes": ["A Markers deck: a key for each of Live's markers, by name, that moves the playhead to it, with Previous, Next, Add or delete and Refresh. Go to marker, Next marker, Previous marker, Add or delete marker and Refresh markers are commands too. From AbletonOSC's documentation and code; not yet tried with Live."]},
+                  {"version": "1.2.0", "date": "2026-12-14", "notes": ["A Tracks deck: a key for each of Live's tracks, by name, that selects it and lights while it's selected, with More when there are more tracks than keys. Refresh track names asks Live again after you add or rename tracks."]},
                   {"version": "1.1.0", "date": "2026-12-14", "notes": ["Tempo up, Tempo down and Track pan.", "Track and scene numbers count from 1, as Live shows them."]},
                   {"version": "1.0.1", "date": "2026-12-14", "notes": ["Check my DAW and `sonicflow-cli osc-check` say whether AbletonOSC is answering."]},
                   {"version": "1.0.0", "date": "2026-12-14", "notes": ["First version: 18 commands, a 5 x 3 deck and a phone surface with four track faders, all lit from what Live reports over AbletonOSC."]}]},
-      aosc_cmds, [("live-osc", aosc_deck), ("live-tracks", aosc_tracks)], surfaces=[aosc_phone])
+      aosc_cmds, [("live-osc", aosc_deck), ("live-tracks", aosc_tracks), ("live-markers", aosc_markers)], surfaces=[aosc_phone])
 
 print("ok")
