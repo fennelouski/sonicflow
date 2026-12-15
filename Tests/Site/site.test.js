@@ -66,6 +66,10 @@ try {
   assert(/<meta name="description" content="Keyboard shortcuts for/.test(site.pages['docs/shortcuts.html']), 'doc descriptions are prose');
   assert(site.pages['docs/index.html'] && !/<p class="s">\|/.test(site.pages['docs/index.html']), 'doc summaries are prose, not tables');
   assert(site.pages['index.html'].includes('the license is being chosen'), 'license wording without a license');
+  // A chosen license before the repository is public: named, and the source still to come.
+  const licensed = build({ projectURL: '', downloadURL: '', license: 'GPL-3.0' });
+  assert(licensed.pages['index.html'].includes('free, under the GPL-3.0 license. Its source will be published'), 'license wording before the repository');
+  assert(!licensed.pages['index.html'].includes('open source under'), 'not called open source before the source is out');
   for (const [rel, html] of Object.entries(site.pages)) assert(!/open source/i.test(html), `${rel} claims open source before release`);
   for (const name of ['user-guide', 'script-api', 'actions', 'building']) assert(site.pages[`docs/${name}.html`], `docs/${name}.html built`);
   for (const daw of ['pro-tools', 'logic', 'live']) {

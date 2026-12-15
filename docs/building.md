@@ -61,4 +61,4 @@ RELEASE_ZIP=build/SonicFlow-0.1.0.zip WEBSITE_REPO=../nathanfennel.com scripts/d
 
 The script builds the pack index and the site, runs the site tests and copies `Site/dist` into `public/sonicflow`. Then commit and push the website repository; Vercel deploys it from `main`.
 
-`Site/site.json` holds the values that change at release: set `downloadURL` (for example `https://sonicflow.nathanfennel.com/download/SonicFlow-0.1.0.zip`) and `notarized: true` once a notarized build is up, and `projectURL` and `license` once the repository is public. The page's wording follows them: before a download exists it says it's a pre-release.
+`Site/site.json` holds the values that change at release: set `downloadURL` (for example `https://sonicflow.nathanfennel.com/download/SonicFlow-0.1.0.zip`) and `notarized: true` once a notarized build is up, and `projectURL` once the repository is public (`license` is set: GPL-3.0). The page's wording follows them: before a download exists it says it's a pre-release.

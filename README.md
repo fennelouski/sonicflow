@@ -66,4 +66,4 @@ Version 0.1.0. The V1 feature set from the product requirements is in place: lib
 
 ## License
 
-Not chosen yet: MIT or GPL, still an open question in the product requirements. Until a license file is added, no license is granted.
+SonicFlow is licensed under the GNU General Public License, version 3 (GPL-3.0). See [LICENSE](LICENSE). It's free for everyone, and anyone who shares a changed version must share its source under the same license, so every copy stays free.

@@ -135,6 +135,7 @@ function header(rootPrefix, current) {
 function footer(rootPrefix) {
   const license = openSource
     ? `${esc(appName)} is open source under the ${esc(config.license)} license.`
+    : config.license ? `${esc(appName)} is free, under the ${esc(config.license)} license. Its source will be published with the first release.`
     : `${esc(appName)} is free. Its source will be published; the license is being chosen.`;
   return `<footer style="border-top:1px solid #33373D"><div class="w wrap" style="padding:28px 24px;gap:24px;justify-content:space-between">
 <span class="s">${license}</span>
@@ -388,7 +389,7 @@ export function build() {
     DAW_PACKS: packStrip('logic-pro-starter', 'Logic Pro') + packStrip('ableton-live-starter', 'Ableton Live'),
     LOGIC_COUNT: String(commandCount('logic-pro-starter')), LIVE_COUNT: String(commandCount('ableton-live-starter')),
     CTA_TITLE: stage === 'released' ? 'Get your evenings back' : 'Not released yet',
-    SOURCE_ROW: openSource ? `Open, ${esc(config.license)} license` : 'To be published at release; license not chosen yet',
+    SOURCE_ROW: openSource ? `Open, ${esc(config.license)} license` : (config.license ? `${esc(config.license)} license; source published at release` : 'To be published at release; license not chosen yet'),
     FREE_SHORT: openSource ? 'Free and open source.' : 'Free.',
     EYEBROW: openSource ? 'Free and open source for macOS' : (stage === 'released' ? 'Free for macOS' : 'Free for macOS · pre-release'),
     STATUS: stage === 'released' ? ''
