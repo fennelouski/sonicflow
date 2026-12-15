@@ -3,7 +3,7 @@ import XCTest
 
 final class LibraryTests: XCTestCase {
     func makeLibrary() throws -> Library {
-        let lib = Library(root: tempDir(), author: "Jeremy", macName: "Room A")
+        let lib = Library(root: tempDir(), author: "Sam", macName: "Room A")
         try lib.ensureLayout()
         lib.reload()
         return lib
@@ -107,7 +107,7 @@ final class LibraryTests: XCTestCase {
         try lib.restore(commandID: "H", from: versions[0])
         XCTAssertEqual(lib.command("H")?.name, "v23")
         let changes = lib.recentChanges()
-        XCTAssertEqual(changes.first?.author, "Jeremy")
+        XCTAssertEqual(changes.first?.author, "Sam")
         XCTAssertEqual(changes.first?.mac, "Room A")
     }
 

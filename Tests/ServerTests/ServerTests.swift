@@ -65,7 +65,7 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(code.count, 6)
         let wrong = code == "000000" ? "111111" : "000000"
         XCTAssertThrowsError(try store.pair(code: wrong, deviceName: "x")) { XCTAssertEqual($0 as? PairingStore.PairError, .wrongCode) }
-        let (device, token) = try store.pair(code: code, deviceName: "Jeremy's iPad")
+        let (device, token) = try store.pair(code: code, deviceName: "Sam's iPad")
         XCTAssertEqual(store.device(forToken: token)?.id, device.id)
         XCTAssertNil(store.device(forToken: "nope"))
         XCTAssertThrowsError(try store.pair(code: code, deviceName: "again"), "codes are single use")

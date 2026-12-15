@@ -12,8 +12,8 @@ final class SyncTests: XCTestCase {
     func testConflictNamesFromEveryProvider() {
         XCTAssertEqual(ConflictDetector.originalName(for: "C1.conflict-RoomB-20260101T1200.json")?.0, "C1.json")
         XCTAssertEqual(ConflictDetector.originalName(for: "C1.conflict-RoomB-20260101T1200.json")?.1, "RoomB")
-        let dropbox = ConflictDetector.originalName(for: "C1 (Jeremy's conflicted copy 2026-01-01).json")
-        XCTAssertEqual(dropbox?.0, "C1.json"); XCTAssertEqual(dropbox?.1, "Jeremy")
+        let dropbox = ConflictDetector.originalName(for: "C1 (Sam's conflicted copy 2026-01-01).json")
+        XCTAssertEqual(dropbox?.0, "C1.json"); XCTAssertEqual(dropbox?.1, "Sam")
         XCTAssertEqual(ConflictDetector.originalName(for: "C1 (1).json")?.0, "C1.json")
         XCTAssertEqual(ConflictDetector.originalName(for: "C1 2.js")?.0, "C1.js")
         XCTAssertNil(ConflictDetector.originalName(for: "C1.json"))
@@ -57,14 +57,14 @@ final class SyncTests: XCTestCase {
     }
 
     func testInviteCodeRoundTrip() throws {
-        let invite = TeamInvite(team: "Recording Studio Loser", method: .git, gitRemote: "git@github.com:loser/library.git", gitBranch: "main", role: .editor, invitedBy: "Nathan")
+        let invite = TeamInvite(team: "Northside Studio", method: .git, gitRemote: "git@github.com:northside/library.git", gitBranch: "main", role: .editor, invitedBy: "Nathan")
         let code = invite.code
         XCTAssertTrue(code.hasPrefix("SF1-"))
         XCTAssertFalse(code.contains("/") || code.contains("+") || code.contains("="))
         XCTAssertEqual(try TeamInvite(code: code), invite)
         XCTAssertThrowsError(try TeamInvite(code: "hello"))
         let cfg = invite.config(libraryRoot: URL(fileURLWithPath: "/lib"))
-        XCTAssertEqual(cfg.path, "/lib/teams/Recording Studio Loser")
+        XCTAssertEqual(cfg.path, "/lib/teams/Northside Studio")
         XCTAssertEqual(cfg.role, .editor)
     }
 
@@ -88,7 +88,7 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(try syncA.sync(), 0)
 
         let syncB = try GitSync.clone(remote: remote.path, branch: "main", into: b)
-        syncB.author = "Jeremy"; syncB.macName = "Room B"
+        syncB.author = "Sam"; syncB.macName = "Room B"
         XCTAssertFalse(FileManager.default.fileExists(atPath: b.appendingPathComponent("triggers.json").path), "triggers never sync")
 
         try "from A".write(to: a.appendingPathComponent("commands/V.json"), atomically: true, encoding: .utf8)

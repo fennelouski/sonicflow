@@ -3517,7 +3517,7 @@ From the research and the PRD, highest value first. S/M/L is rough size.
 - Optional: demo video or GIF for the hero, screenshots of the real app.
 
 ### Where the build stands against the PRD
-V1 (Jeremy can switch): all rows are built — UI automation, smart waits,
+V1 (a SoundFlow user can switch): all rows are built — UI automation, smart waits,
 keys and mouse, files and shell, run log, macro editor, scripting, AppleScript
 import, UI inspector, variables and prompts, hotkeys, Stream Deck, MIDI and
 OSC, decks, phone surfaces, palette, packs, import and export.

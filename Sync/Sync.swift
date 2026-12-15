@@ -61,7 +61,7 @@ public enum ConflictDetector {
             let source = stem[r.upperBound...].split(separator: "-").first.map(String.init)
             return ("\(stem[..<r.lowerBound]).\(ext)", source)
         }
-        // Dropbox: C1 (Jeremy's conflicted copy 2026-01-01).json
+        // Dropbox: C1 (Sam's conflicted copy 2026-01-01).json
         if let r = stem.range(of: " ("), stem.hasSuffix(")"), stem.contains("conflicted copy") {
             let inner = stem[r.upperBound..<stem.index(before: stem.endIndex)]
             let who = inner.components(separatedBy: "'s conflicted copy").first
