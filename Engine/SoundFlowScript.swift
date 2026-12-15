@@ -12,7 +12,7 @@ public enum SoundFlowScript {
         for n in ["confirmationDialog", "audioSuiteSetOptions",
                   "memoryLocationsGoto", "memoryLocationsCreate", "selectionGetInfo", "selectionSetTimecode",
                   "selectionDoStartAndEndOfSelection", "nudgeSet", "colorsSelect", "editModeSet", "toolsSelect", "isPlaying",
-                  "memoryLocationsWindow", "clipDoForEachSelectedClip"] { m[n] = ptOther }
+                  "memoryLocationsWindow", "clipDoForEachClipInTrack"] { m[n] = ptOther }
         return m
     }()
 

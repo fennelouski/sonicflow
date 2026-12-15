@@ -250,6 +250,37 @@ function run(source, results = {}, input = {}) {
   await assert.rejects(run('sf.ui.proTools.mainCounterSetValue({ targetValue: "Beats" });'), /no mode "Beats"/);
   await assert.rejects(run('sf.ui.proTools.selectionSetInSamples({ selectionStart: 1.5 });', { 'menu.isChecked': true }), /whole number of samples/);
 
+  // For each selected clip, against a simulated timeline: the counter fields hold the selection, typing into a field
+  // and pressing Return sets it, and Control-Tab selects the next clip after the selection's start.
+  const timeline = (clips, sel) => {
+    let field = null, typed = '';
+    const names = { 'Edit Selection Start': 'start', 'Edit Selection End': 'end', 'Edit Selection Length': 'length' };
+    return {
+      sel,
+      'menu.isChecked': (p) => p.path[2] === 'Samples',
+      'ui.getValue': (p) => names[p.target.label] === 'length' ? String(sel.end - sel.start) : names[p.target.label] ? String(sel[names[p.target.label]]) : '0',
+      'ui.click': (p) => { field = names[p.target.label]; typed = ''; return true; },
+      'keys.type': (p) => { typed += p.text; return true; },
+      'keys.press': (p) => {
+        if (p.key === 'return' && field) { const v = Number(typed); if (field === 'length') sel.end = sel.start + v; else { sel[field] = v; if (sel.end < sel.start) sel.end = sel.start; } field = null; }
+        if (p.key === 'ctrl+tab') { const next = clips.find(([a]) => sel.start === sel.end ? a >= sel.start : a > sel.start); if (next) { sel.start = next[0]; sel.end = next[1]; } }
+        return true;
+      },
+    };
+  };
+  const sim = timeline([[0, 1000], [1500, 3000], [3000, 3010], [4000, 5000], [6000, 7000]], { start: 0, end: 4500 });
+  r = await run(`
+    const seen = [];
+    const res = sf.ui.proTools.clipDoForEachSelectedClip({ minimumLength: 100, action: (c) => { seen.push(c.index + ":" + c.start + "-" + c.end); sf.ui.proTools.selectionSetInSamples({ selectionLength: 1, skipCounter: true }); } });
+    log(seen.join(" "), res.clipCount);
+  `, sim);
+  assert.deepStrictEqual(r.logs, ['info: 0:0-1000 1:1500-3000 2:4000-5000 3'], 'the 10-sample clip is skipped; the clip after the selection is not');
+  assert.deepStrictEqual(sim.sel, { start: 0, end: 4500 }, 'the selection is put back');
+  await assert.rejects(run('sf.ui.proTools.clipDoForEachSelectedClip({ action: () => {} });', timeline([], { start: 5, end: 5 })), /Select the clips first/);
+  const stuck = timeline([[0, 1000]], { start: 0, end: 9000 });
+  r = await run('log(sf.ui.proTools.clipDoForEachSelectedClip({ action: () => {} }).clipCount);', stuck);
+  assert.deepStrictEqual(r.logs, ['info: 1'], 'stops when Control-Tab finds no next clip');
+
   // Surfaces: a SoundFlow surface ID names a SonicFlow surface by its last part; state is surface.<id>.<key>.
   r = await run(`
     const s = sf.surfaces.get("user:abc123:vocal-booth");

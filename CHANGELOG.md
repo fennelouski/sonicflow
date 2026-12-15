@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- SoundFlow scripts: `clipDoForEachSelectedClip` runs an action on each clip in the selection, one track at a time, by stepping through clips with Control-Tab and putting the selection back afterwards. Not yet tried in Pro Tools.
 - SoundFlow scripts: `sf.surfaces.get(...)` and `event.surface` now run. Setting a surface's state sets `surface.<id>.<key>`, which labels show; `show` opens the surface on phones. Commands run from a surface also get `{{triggerSurface}}`, the surface's ID.
 - **X-keys keypads and foot pedals** as triggers: the XK-24, XK-60, XK-80 and the X-keys foot pedal. Press Learn and press a key; keys are named by column and row, pedals left, middle and right. A keypad set to Hardware Mode, where it types its own stored keys, is reported when it connects. Written from P.I. Engineering's documentation; not yet tried on a keypad.
 - Logic Pro starter 1.7.0: **Buffer size** sets the I/O buffer size in Settings > Audio > Devices and clicks Apply when Logic offers it, with Recording (64) and Mixing (1024) presets. Not yet tried in Logic Pro. Live has no buffer size command yet: its Settings window may not be reachable through Accessibility, which the `live-audio-settings` probe will show.

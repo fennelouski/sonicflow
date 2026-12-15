@@ -396,6 +396,38 @@ class SfProTools extends SfApp {
       this.mainCounterDoWithValue({ targetValue: "Samples", skipCounter: opts.skipCounter, action: () => { this.selectionSet(values); } });
     });
   }
+  // For each selected clip, on one track: save the selection, put the cursor at its start, then Control-Tab selects
+  // each next clip until one starts past the saved end, or the selection stops moving. The action gets
+  // { index, start, end } in samples; each clip is selected again after it, and the saved selection at the end.
+  // Not yet tried in Pro Tools: what Control-Tab selects next to fades and crossfades is for the first Mac run.
+  clipDoForEachSelectedClip(o, second) {
+    return __act(o, second, (opts) => {
+      if (typeof opts.action !== "function") throw new Error("clipDoForEachSelectedClip needs an action.");
+      const shortest = Number(opts.minimumLength) || 0, most = Number(opts.maxClips) || 500;
+      let count = 0;
+      this.mainCounterDoWithValue({ targetValue: "Samples", action: () => {
+        const read = () => { const s = this.selectionGet(); return { start: __samples(s.selectionStart), end: __samples(s.selectionEnd) }; };
+        const at = (start, end) => this.selectionSet({ selectionStart: String(start), selectionEnd: String(end) });
+        const saved = read();
+        if (saved.start === null || saved.end === null || saved.end <= saved.start) throw new Error("Select the clips first: the selection is empty.");
+        at(saved.start, saved.start);
+        let last = -1;
+        try {
+          for (let n = 0; n < most; n++) {
+            __sync("keys.press", { app: this.app, key: "ctrl+tab" });
+            __sync("wait.time", { ms: 60 });
+            const s = read();
+            if (s.start === null || s.end === null || s.start >= saved.end || s.start <= last) break;
+            last = s.start;
+            if (s.end - s.start < shortest) continue;
+            opts.action({ index: count++, start: s.start, end: s.end });
+            at(s.start, s.end);
+          }
+        } finally { at(saved.start, saved.end); }
+      } });
+      return { clipCount: count };
+    });
+  }
   // AudioSuite: with a category, the AudioSuite menu; without one, Pro Tools Search (2022.4 and later).
   // The window's title is matched loosely as "Audio*Suite: <name>*"; check it on a real Mac with the probes.
   getAudioSuiteWindow(name) { return new SfAudioSuiteWindow(this.app, "Audio*Suite: " + String(name) + "*"); }
