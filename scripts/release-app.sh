@@ -43,4 +43,4 @@ echo "• Checking Gatekeeper accepts it"
 spctl --assess --type execute --verbose "$APP"
 codesign --display --entitlements - "$APP" | grep -q automation.apple-events
 shasum -a 256 "$ZIP"
-echo "Released $ZIP. Upload it, set downloadURL and notarized: true in Site/site.json, then run scripts/deploy-site.sh."
+echo "Released $ZIP. Upload it, set downloadURL and notarized: true in Site/site.json, then run scripts/deploy-site.sh with RELEASE_ZIP set."

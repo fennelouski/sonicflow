@@ -1,20 +1,16 @@
 #!/bin/bash
-# Builds the website and publishes it to Vercel at https://sonicflow.nathanfennel.com.
-# Run it on a machine where the Vercel CLI is signed in (npx vercel login) to the account or team that holds
-# nathanfennel.com; set VERCEL_SCOPE to that team's slug if it isn't the CLI's default.
-#   scripts/deploy-site.sh             build, then deploy to production
-#   PREVIEW=1 scripts/deploy-site.sh   build, then deploy a preview only (no domain change)
-#   RELEASE_ZIP=build/SonicFlow-0.1.0.zip scripts/deploy-site.sh
-#                                      also serve that zip at /download/<its name>; set downloadURL in Site/site.json to match
-# The first run creates the Vercel project (VERCEL_PROJECT, default sonicflow-site) and adds the domain to it.
-# nathanfennel.com uses Vercel DNS, so adding the subdomain to the project is all the DNS it needs.
+# Builds the website and copies it into the nathanfennel.com repository, which serves it at
+# https://sonicflow.nathanfennel.com: its next.config.ts rewrites that host to public/sonicflow/.
+#   WEBSITE_REPO=../nathanfennel.com scripts/deploy-site.sh
+# Then commit and push in the website repository; Vercel deploys it from main.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SCOPE=()
-if [ -n "${VERCEL_SCOPE:-}" ]; then SCOPE=(--scope "$VERCEL_SCOPE"); fi
-PROJECT="${VERCEL_PROJECT:-sonicflow-site}"
-DOMAIN="${SITE_DOMAIN:-sonicflow.nathanfennel.com}"
-VERCEL=(npx --yes vercel@latest ${SCOPE[@]+"${SCOPE[@]}"})
+WEBSITE_REPO="${WEBSITE_REPO:-../nathanfennel.com}"
+DEST="$WEBSITE_REPO/public/sonicflow"
+if [ ! -f "$WEBSITE_REPO/next.config.ts" ]; then
+  echo "No website repository at $WEBSITE_REPO (set WEBSITE_REPO)." >&2
+  exit 1
+fi
 
 echo "• Building the pack index"
 swift build --product sonicflow-cli >/dev/null
@@ -27,23 +23,14 @@ echo "• Building the site"
 node scripts/build-site.mjs
 node Tests/Site/site.test.js
 
+echo "• Copying Site/dist to $DEST"
+rm -rf "$DEST"
+mkdir -p "$DEST"
+cp -R Site/dist/. "$DEST/"
 if [ -n "${RELEASE_ZIP:-}" ]; then
-  mkdir -p Site/dist/download
-  cp "$RELEASE_ZIP" Site/dist/download/
+  mkdir -p "$DEST/download"
+  cp "$RELEASE_ZIP" "$DEST/download/"
   echo "• Serving /download/$(basename "$RELEASE_ZIP")"
 fi
-
-echo "• Deploying Site/dist to $PROJECT"
-cd Site/dist
-# Create the project on the first run (an error just means it exists), then link this folder to it.
-"${VERCEL[@]}" project add "$PROJECT" >/dev/null 2>&1 || true
-"${VERCEL[@]}" link --yes --project "$PROJECT" >/dev/null
-trap 'rm -rf .vercel' EXIT
-if [ "${PREVIEW:-}" = 1 ]; then
-  "${VERCEL[@]}" deploy --yes .
-  exit 0
-fi
-"${VERCEL[@]}" deploy --prod --yes .
-# Adding the domain again on later runs fails harmlessly.
-"${VERCEL[@]}" domains add "$DOMAIN" "$PROJECT" || true
-echo "Published https://$DOMAIN"
+git -C "$WEBSITE_REPO" status --short -- public/sonicflow | head -20
+echo "Now commit and push public/sonicflow in $WEBSITE_REPO."

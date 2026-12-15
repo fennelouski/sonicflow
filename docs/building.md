@@ -52,12 +52,13 @@ It signs with the first Developer ID Application certificate it finds (or `SIGN_
 
 ## Publishing the website
 
-The site is static: `node scripts/build-site.mjs` builds it into `Site/dist`. `scripts/deploy-site.sh` builds the pack index and the site, runs the site tests, and deploys to Vercel at `sonicflow.nathanfennel.com`. Sign in to the Vercel CLI once with `npx vercel login`. The first run creates the `sonicflow-site` project and adds the domain; the domain's DNS is already on Vercel, so nothing else is needed.
+The site is static: `node scripts/build-site.mjs` builds it into `Site/dist`. It is served at `sonicflow.nathanfennel.com` from the nathanfennel.com website repository, whose `next.config.ts` maps that host onto its `public/sonicflow` folder. To update it:
 
 ```
-scripts/deploy-site.sh                 # production
-PREVIEW=1 scripts/deploy-site.sh       # a preview URL only
-RELEASE_ZIP=build/SonicFlow-0.1.0.zip scripts/deploy-site.sh   # also serve the release at /download/
+WEBSITE_REPO=../nathanfennel.com scripts/deploy-site.sh
+RELEASE_ZIP=build/SonicFlow-0.1.0.zip WEBSITE_REPO=../nathanfennel.com scripts/deploy-site.sh   # also serve the release at /download/
 ```
+
+The script builds the pack index and the site, runs the site tests and copies `Site/dist` into `public/sonicflow`. Then commit and push the website repository; Vercel deploys it from `main`.
 
 `Site/site.json` holds the values that change at release: set `downloadURL` (for example `https://sonicflow.nathanfennel.com/download/SonicFlow-0.1.0.zip`) and `notarized: true` once a notarized build is up, and `projectURL` and `license` once the repository is public. The page's wording follows them: before a download exists it says it's a pre-release.

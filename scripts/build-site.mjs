@@ -226,10 +226,15 @@ function commandCount(packID) {
 function packStrip(packID, title) {
   const dir = path.join(root, 'Packs', packID);
   if (!fs.existsSync(path.join(dir, 'pack.json'))) return '';
-  const read = (sub) => fs.existsSync(path.join(dir, sub)) ? fs.readdirSync(path.join(dir, sub)).filter((f) => f.endsWith('.json')).sort()
-    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, sub, f), 'utf8'))) : [];
-  const names = read('commands').map((c) => c.name).filter(Boolean);
-  const decks = read('decks').filter((d) => !d.parentID).map((d) => d.name);
+  // Script commands (.js) keep their manifest in a leading /* @command ... */ block.
+  const parse = (file) => {
+    const text = fs.readFileSync(file, 'utf8');
+    try { return JSON.parse(file.endsWith('.js') ? /\/\* @command\n([\s\S]*?)\n\*\//.exec(text)[1] : text); } catch { return null; }
+  };
+  const read = (sub, exts) => fs.existsSync(path.join(dir, sub)) ? fs.readdirSync(path.join(dir, sub)).filter((f) => exts.some((e) => f.endsWith(e))).sort()
+    .map((f) => parse(path.join(dir, sub, f))).filter(Boolean) : [];
+  const names = read('commands', ['.json', '.js']).map((c) => c.name).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  const decks = read('decks', ['.json']).filter((d) => !d.parentID).map((d) => d.name);
   const shown = names.slice(0, 14).map((n, i) => (i === 0 ? n : n.charAt(0).toLowerCase() + n.slice(1)));
   const more = names.length > shown.length ? `, and ${names.length - shown.length} more` : '';
   const deckText = decks.length ? ` ${decks.length === 1 ? 'Deck' : 'Decks'}: ${decks.join(', ')}.` : '';
@@ -248,7 +253,8 @@ function packCounts() {
     const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
     const n = fs.existsSync(path.join(dir, d, 'commands')) ? fs.readdirSync(path.join(dir, d, 'commands')).filter((f) => /\.(json|js)$/.test(f)).length : 0;
     total += n;
-    if (names[m.app]) parts.push([n, names[m.app]]);
+    // A DAW's starter pack is named by its app; any other pack for that app (such as Live over OSC) by its own name.
+    if (names[m.app]) parts.push([n, d.endsWith('-starter') ? names[m.app] : m.name]);
   }
   parts.sort((a, b) => b[0] - a[0]);
   return `About ${Math.round(total / 10) * 10}: ${parts.map(([n, a]) => `${n} ${a}`).join(', ')}`;
@@ -382,8 +388,6 @@ export function build() {
   fs.writeFileSync(path.join(out, 'index.html'), index);
   for (const f of ['styles.css', 'icon.svg', 'social.png', 'phone-deck.png', 'phone-surface.png', 'phone-lists.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));
   fs.cpSync(path.join(site, 'fonts'), path.join(out, 'fonts'), { recursive: true });
-  // Hosting settings for Vercel (content types and caching); other static hosts ignore it.
-  fs.copyFileSync(path.join(site, 'vercel.json'), path.join(out, 'vercel.json'));
   for (const [f, t] of docs) fs.writeFileSync(path.join(out, 'docs', f + '.html'), docPage(f, t));
   fs.writeFileSync(path.join(out, 'docs', 'index.html'), docsIndex());
   fs.writeFileSync(path.join(out, 'packs.html'), packsPage());

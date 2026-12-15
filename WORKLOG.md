@@ -85,10 +85,10 @@ UTC. Entry written at about 08:00 UTC.
   summary below.
 - **Ready to publish and release** (after the entry above, at Nathan's
   word):
-  - `Site/vercel.json`, copied into `Site/dist`, sets content types and
-    caching for packs, the feed and fonts;
-  - `scripts/deploy-site.sh` deploys to Vercel. A dry run with a stand-in
-    CLI made the expected calls;
+  - the site is served from the nathanfennel.com website repository:
+    `scripts/deploy-site.sh` builds it and copies it into that repo's
+    `public/sonicflow`, which host rewrites map to
+    `sonicflow.nathanfennel.com` (see "What going live needs");
   - `scripts/release-app.sh` signs, notarizes, staples and zips;
   - `App/SonicFlow.entitlements` adds the Apple Events entitlement. The
     hardened runtime that notarization needs blocks AppleScript steps
@@ -97,7 +97,7 @@ UTC. Entry written at about 08:00 UTC.
     distribution;
   - the Local Network prompt's text mentions OSC;
   - `docs/building.md` covers releasing and publishing.
-  None of it has run on a Mac or against Vercel.
+  The signing scripts haven't run on a Mac.
 - **Site** (`70eda4b`, and this entry's commit).
   - A third phone picture, the Live markers and tracks lists, from the OSC
     e2e at 2x. The test now takes `SCALE` and saves a `site-lists` shot.
@@ -187,13 +187,14 @@ Everything below goes in the one free version; nothing is a paid tier.
 Nathan has said (15 December) that the site can be published at
 `sonicflow.nathanfennel.com`, and that there is an Apple Developer account.
 No domain purchase, email or spending is needed.
-- **Publish the site:** run `scripts/deploy-site.sh` on a machine where
-  `npx vercel login` is done. It builds the pack index and the site, tests
-  it, creates the `sonicflow-site` Vercel project, deploys `Site/dist` and
-  adds the domain. `nathanfennel.com` is a Vercel DNS zone, so no other DNS
-  change is needed. This session couldn't deploy: the Vercel connector
-  can't create projects (403), and no Vercel token was given.
-  `PREVIEW=1` deploys a preview only.
+- **Publish the site:** the site is committed to the nathanfennel.com
+  repository (`public/sonicflow`, plus host rewrites in `next.config.ts`),
+  as Super Kid Maker is. It's recorded there in
+  `docs/sonicflow-site-release-2026-12-15.md`. That is a Vercel-only
+  release under the site's AWS migration policy: cutover hasn't happened.
+  STATUS_PLACEHOLDER
+  To update it later: `WEBSITE_REPO=../nathanfennel.com
+  scripts/deploy-site.sh`, then commit and push there.
 - **Signing and notarizing:** `scripts/release-app.sh` on a Mac, after the
   one-time setup in `docs/building.md`: a Developer ID Application
   certificate and a `notarytool` keychain profile. It leaves
