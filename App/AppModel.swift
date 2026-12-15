@@ -172,6 +172,7 @@ final class AppModel {
     private let xkeys = XKeysManager()
     /// X-keys keypads connected now, by model name.
     var keypads: [String] = []
+    @ObservationIgnored private var keypadEventsReady = false
     private var watcher: FolderWatcher?
     private var syncTimer: Timer?
     private var frontmostObserver: NSObjectProtocol?
@@ -264,7 +265,13 @@ final class AppModel {
         }
         streamDeck.start()
         xkeys.onChange = { [weak self] devices in
-            Task { @MainActor in self?.keypads = devices.map(\.model.name) }
+            Task { @MainActor in
+                guard let self else { return }
+                self.keypads = devices.map(\.model.name)
+                // By model name, such as "X-keys XK-24", for "A device connects" triggers, once launch's keypads are in.
+                if self.keypadEventsReady { self.workspace.devicesChanged(.keypad, names: self.keypads) }
+                self.refreshKeypadLights()
+            }
         }
         xkeys.onKey = { [weak self] device, key in
             let name = device.model.name
@@ -276,6 +283,12 @@ final class AppModel {
             }
         }
         xkeys.start()
+        // Keypads plugged in at launch arrive in the first moments; they are what was already there, not connections.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self else { return }
+            self.workspace.devicesChanged(.keypad, names: self.keypads)
+            self.keypadEventsReady = true
+        }
         if prefs.surfaceServerOn { startSurfaceServer() }
         if prefs.oscOn { startOSC() }
         startSync()
@@ -459,6 +472,7 @@ final class AppModel {
         case .runStarted(let r):
             running.removeAll { $0.id == r.id }
             running.append(r)
+            refreshKeypadLights()
         case .stepStarted(let id, _), .stepFinished(let id, _):
             if let i = running.firstIndex(where: { $0.id == id }) {
                 running[i] = engine.runningRecords.first { $0.id == id } ?? running[i]
@@ -471,8 +485,19 @@ final class AppModel {
                 toast = "\(r.commandName): \(r.headline)"
                 if !r.dryRun { showFailure(r) }
             }
+            refreshKeypadLights()
         case .stateChanged:
             refreshStreamDecks()
+        }
+    }
+
+    /// Keypad backlights: keys with a trigger lit, the second colour flashing while their command runs and on for a
+    /// few seconds after it fails.
+    func refreshKeypadLights() {
+        let triggers = library.triggers, runningIDs = Set(running.map(\.commandID))
+        let failed: Set<String> = recentFailure.map { [$0.commandID] } ?? []
+        for d in xkeys.devices {
+            d.show(XKeysLights(model: d.model, bound: XKeysLights.bound(triggers, model: d.model), running: runningIDs, failed: failed))
         }
     }
 
@@ -484,7 +509,7 @@ final class AppModel {
         recentFailure = r
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 8_000_000_000)
-            if self.recentFailure?.id == r.id { self.recentFailure = nil }
+            if self.recentFailure?.id == r.id { self.recentFailure = nil; self.refreshKeypadLights() }
             let latest = self.runs.first { $0.commandID == r.commandID }
             if latest?.id == r.id, !self.running.contains(where: { $0.commandID == r.commandID }) {
                 self.engine.setState("command.\(r.commandID).failed", false)
@@ -501,6 +526,7 @@ final class AppModel {
         libraryVersion += 1
         conflicts = ConflictDetector.scan(library.root)
         refreshStreamDecks()
+        refreshKeypadLights()
     }
 
     func save(_ command: Command, layer: Layer = .personal) {

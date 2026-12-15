@@ -158,6 +158,19 @@ final class EventTriggerTests: XCTestCase {
         XCTAssertTrue(TriggerInput.system(SystemEventInput(kind: .wake)).isEvent)
     }
 
+    func testKeypadConnectsByModelName() {
+        let xk24 = Trigger(id: "k", input: .system(SystemEventInput(kind: .deviceConnected, device: .keypad, namePattern: "*XK-24")), commandID: "pt-layout")
+        let fired = Locked<[String]>([])
+        let router = TriggerRouter(fire: { t, _ in fired.mutate { $0.append(t.commandID) } })
+        router.triggers = [xk24]
+        let tracker = DeviceChangeTracker()
+        XCTAssertEqual(tracker.update(.keypad, names: ["X-keys XK-24"]).count, 0, "what was there at launch doesn't count")
+        XCTAssertEqual(tracker.update(.keypad, names: []).count, 1)
+        for e in tracker.update(.keypad, names: ["X-keys XK-24", "X-keys foot pedal"]) { router.handle(e) }
+        XCTAssertEqual(fired.value, ["pt-layout"], "the pedal is another model")
+        XCTAssertEqual(SystemEventInput(kind: .deviceConnected, device: .keypad).display, "X-keys connects")
+    }
+
     func testEventsDontFeedLearnModeOrMatchInputs() {
         let key = Trigger(input: .hotkey(KeyChord(parsing: "ctrl+1")!), commandID: "k")
         let router = TriggerRouter(fire: { _, _ in })

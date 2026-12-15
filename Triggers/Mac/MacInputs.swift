@@ -288,6 +288,15 @@ public final class XKeysManager: @unchecked Sendable {
         public func setLight(key: Int, _ light: XKeysModel.Light, secondColor: Bool = false) {
             if let r = model.backlightReport(key: key, light, secondColor: secondColor) { send(r) }
         }
+
+        /// What the backlights show now, after the last `show`; nil until the first, so it sends every key.
+        public private(set) var lights: XKeysLights?
+
+        /// Sets the backlights, sending only the lights that changed.
+        public func show(_ new: XKeysLights) {
+            for r in new.reports(from: lights) { send(r) }
+            lights = new
+        }
     }
 
     private let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))

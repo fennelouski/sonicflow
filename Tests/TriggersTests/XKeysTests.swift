@@ -75,4 +75,36 @@ final class XKeysTests: XCTestCase {
         let data = try! JSONEncoder().encode(xk24)
         XCTAssertEqual(try! JSONDecoder().decode(Trigger.self, from: data), xk24)
     }
+
+    func testBacklightsFollowTriggersAndRuns() {
+        let xk24 = XKeysModel.model(named: "X-keys XK-24")!
+        let triggers = [
+            Trigger(input: .keypad(KeypadInput(key: 0)), commandID: "save"),
+            Trigger(input: .keypad(KeypadInput(device: "X-keys XK-80", key: 1)), commandID: "other-model"),
+            Trigger(input: .keypad(KeypadInput(device: "X-keys XK-24", key: 8)), commandID: "bounce"),
+            Trigger(input: .keypad(KeypadInput(key: 8)), commandID: "any-keypad"),
+            Trigger(input: .keypad(KeypadInput(key: 9)), commandID: "off", enabled: false),
+            Trigger(input: .hotkey(KeyChord(parsing: "cmd+s")!), commandID: "save"),
+        ]
+        let bound = XKeysLights.bound(triggers, model: xk24)
+        XCTAssertEqual(bound, [0: "save", 8: "bounce"], "this model's trigger wins; other models and turned-off triggers don't light")
+
+        let idle = XKeysLights(model: xk24, bound: bound)
+        XCTAssertEqual(idle.keys[0], .init(first: .on, second: .off))
+        XCTAssertEqual(idle.keys[1], .dark)
+        let first = idle.reports(from: nil)
+        XCTAssertEqual(first.count, 48, "every key's two lights when the keypad connects")
+        XCTAssertEqual(Array(first[0].prefix(4)), [0, 181, 0, 1])
+        XCTAssertEqual(Array(first[1].prefix(4)), [0, 181, 32, 0], "the second colour is 32 keys on")
+        XCTAssertTrue(first.allSatisfy { $0.count == 36 })
+
+        let running = XKeysLights(model: xk24, bound: bound, running: ["bounce"])
+        XCTAssertEqual(running.reports(from: idle).map { Array($0.prefix(4)) }, [[0, 181, 8, 0], [0, 181, 40, 2]], "only the running key changes: blue off, red flashing")
+        let failed = XKeysLights(model: xk24, bound: bound, failed: ["bounce"])
+        XCTAssertEqual(failed.reports(from: running).map { Array($0.prefix(4)) }, [[0, 181, 40, 1]], "red stays on after a failure")
+        XCTAssertEqual(idle.reports(from: idle), [])
+
+        let pedal = XKeysModel.model(named: "X-keys foot pedal")!
+        XCTAssertEqual(XKeysLights(model: pedal, bound: [0: "play"]).reports(from: nil), [], "the pedal has no lights")
+    }
 }

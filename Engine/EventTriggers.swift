@@ -60,9 +60,12 @@ public struct SystemEventInput: Codable, Hashable, Sendable {
     }
 
     public enum Device: String, Codable, CaseIterable, Sendable {
-        case any, streamDeck, midi, phone
+        case any, streamDeck, midi, phone, keypad
         public var display: String {
-            switch self { case .any: return "Any device"; case .streamDeck: return "Stream Deck"; case .midi: return "MIDI"; case .phone: return "Phone or tablet" }
+            switch self {
+            case .any: return "Any device"; case .streamDeck: return "Stream Deck"; case .midi: return "MIDI"; case .phone: return "Phone or tablet"
+            case .keypad: return "X-keys"
+            }
         }
     }
 

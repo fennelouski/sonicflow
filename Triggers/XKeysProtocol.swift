@@ -94,3 +94,57 @@ public struct XKeysKeyTracker: Sendable {
         return (now.subtracting(down).sorted(), down.subtracting(now).sorted())
     }
 }
+
+/// What a keypad's backlights show. A key with a trigger lights in its first colour (blue on most X-keys);
+/// while its command runs, the second colour (red) flashes instead; after it fails, the second colour stays on
+/// until the next run. Keys with nothing on them are dark, so the lit keys show what the keypad does.
+public struct XKeysLights: Equatable, Sendable {
+    public struct KeyLight: Equatable, Sendable {
+        public var first: XKeysModel.Light
+        public var second: XKeysModel.Light
+        public init(first: XKeysModel.Light, second: XKeysModel.Light) { self.first = first; self.second = second }
+        public static let dark = KeyLight(first: .off, second: .off)
+    }
+
+    public let model: XKeysModel
+    public private(set) var keys: [Int: KeyLight]
+
+    /// Commands by key, for the triggers that fire on this keypad: those naming its model and those for any keypad.
+    /// Turned-off triggers leave their keys dark.
+    public static func bound(_ triggers: [Trigger], model: XKeysModel) -> [Int: String] {
+        var out: [Int: String] = [:]
+        for t in triggers where t.enabled {
+            guard case .keypad(let k) = t.input, k.device == nil || k.device == model.name else { continue }
+            // A trigger for this model wins over one for any keypad on the same key.
+            if out[k.key] == nil || k.device != nil { out[k.key] = t.commandID }
+        }
+        return out
+    }
+
+    public init(model: XKeysModel, bound: [Int: String], running: Set<String> = [], failed: Set<String> = []) {
+        self.model = model
+        var keys: [Int: KeyLight] = [:]
+        for key in model.keyIndexes {
+            guard let id = bound[key] else { keys[key] = .dark; continue }
+            if running.contains(id) { keys[key] = KeyLight(first: .off, second: .flash) }
+            else if failed.contains(id) { keys[key] = KeyLight(first: .off, second: .on) }
+            else { keys[key] = KeyLight(first: .on, second: .off) }
+        }
+        self.keys = keys
+    }
+
+    /// The output reports that change the backlights from `old` to these, in key order: every key when there's no
+    /// `old` (as when the keypad connects) or it was for another model, and only changed lights otherwise.
+    /// A pedal has no lights, so it gets none.
+    public func reports(from old: XKeysLights?) -> [[UInt8]] {
+        guard !model.isPedal, model.bank2Offset != nil else { return [] }
+        let before = old?.model == model ? old : nil
+        var out: [[UInt8]] = []
+        for key in model.keyIndexes {
+            let now = keys[key] ?? .dark, was = before?.keys[key]
+            if was?.first != now.first, let r = model.backlightReport(key: key, now.first) { out.append(r) }
+            if was?.second != now.second, let r = model.backlightReport(key: key, now.second, secondColor: true) { out.append(r) }
+        }
+        return out
+    }
+}

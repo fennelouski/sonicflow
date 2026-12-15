@@ -43,6 +43,18 @@ struct ConnectionsScreen: View {
                 Row { Muted("No Stream Deck found. Plug one in and it shows up here. Close the Elgato app first: only one app can use a Stream Deck at a time.") }
             }
             ForEach(model.streamDecks) { d in StreamDeckRow(device: d, showDeck: true) }
+            // X-keys keypads and the foot pedal, by model. Their keys are set on Triggers, with Learn.
+            ForEach(Array(model.keypads.enumerated()), id: \.offset) { _, name in
+                Row {
+                    Image(systemName: name.hasSuffix("foot pedal") ? "shoeprints.fill" : "keyboard").foregroundStyle(p.muted)
+                    Text(name).font(p.ui(14)).foregroundStyle(p.text)
+                    Spacer()
+                    let set = XKeysModel.model(named: name).map { XKeysLights.bound(model.library.triggers, model: $0).count } ?? 0
+                    Muted(set == 1 ? "1 key set" : "\(set) keys set", size: 13)
+                    Button("Set keys") { model.screen = .triggers }.buttonStyle(.pbSmall)
+                        .help(name.hasSuffix("foot pedal") ? "Add a trigger and press Learn, then a pedal" : "Add a trigger and press Learn, then a key. Keys with a trigger light up.")
+                }
+            }
         }
     }
 

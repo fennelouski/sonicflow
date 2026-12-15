@@ -271,7 +271,8 @@ struct TriggerEditor: View {
         case .streamDeck: return Array(Set(decks)).sorted() + (Set(decks).count < decks.count ? model.streamDecks.map(\.id) : [])
         case .midi: return midi
         case .phone: return phones
-        case .any: return Array(Set(decks + midi + phones)).sorted()
+        case .keypad: return Array(Set(model.keypads)).sorted()
+        case .any: return Array(Set(decks + midi + phones + model.keypads)).sorted()
         }
     }
 
