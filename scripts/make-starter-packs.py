@@ -829,6 +829,19 @@ logic.append(cmd("logic-insert-plugin", "Insert plug-in", [
     presets=[{"id": i, "name": n, "inputs": {"plugin": n}} for i, n in LOGIC_PLUGINS],
     requires={"appVersion": ">=11.1"}))
 
+# Keys that changed between Logic Pro versions: one step per version range, so the command presses the right key
+# on either side of the change (Apple's key command tables for 11.2, 12.3 and 13.0, and the Logic Pro 13 notes).
+def vk(id, name, variants, tags, desc, app=LOGIC, **kw):
+    return cmd(id, name, [{"action": "keys.press", "key": k, "appVersions": r} for r, k in variants], app=app, tags=tags, desc=desc, **kw)
+logic += [
+    vk("logic-smart-controls", "Show Smart Controls", [("<13", "b"), (">=13", "y")], ["mixing"],
+       "Shows or hides Smart Controls: B before Logic Pro 13, Y in 13. " + APPLE),
+    vk("logic-show-flex", "Show Flex Pitch/Time", [("<13", "cmd+f"), (">=13", "f")], ["editing"],
+       "Shows or hides Flex in the tracks area: Command-F before Logic Pro 13, F in 13. " + APPLE),
+    cmd("logic-browser", "Show Browser", [key("b")], app=LOGIC, tags=["mixing"],
+        desc="Opens or closes Logic Pro 13's Browser. " + APPLE, requires={"appVersion": ">=13"}),
+]
+
 logic_decks = [
     ("1-tracking", deck("logic-tracking", "Tracking", ["New audio track", "New instrument track", "Record enable track", "Record",
                                                        "Cycle on or off", "Click on or off", "Count-in on or off", "Marker",
@@ -915,7 +928,8 @@ live += [
     lak("live-loop-end", "Set loop end", "cmd+f11", ["editing"]),
     lak("live-end-marker", "Set end marker", "cmd+f12", ["editing"]),
     lak("live-select-loop", "Select loop contents", "cmd+shift+l", ["editing"]),
-    lak("live-follow", "Follow playback", "opt+shift+f", ["editing", "transport"], "Scrolls the display to follow playback, or stops following."),
+    vk("live-follow", "Follow playback", [("<12", "cmd+shift+f"), (">=12", "opt+shift+f")], ["editing", "transport"],
+       "Scrolls the display to follow playback, or stops following: Command-Shift-F in Live 11, Option-Shift-F in 12. " + LIVE_SRC, app=LIVE),
     lak("live-quantize-settings", "Quantize settings", "cmd+shift+u", ["editing"], "Opens the Quantize Settings dialog."),
     lak("live-zoom-selection", "Zoom to selection", "z", ["editing"], "Letter keys don't reach Live's commands while the Computer MIDI Keyboard is on."),
     lak("live-zoom-back", "Zoom back", "x", ["editing"]),
@@ -1197,10 +1211,11 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.7.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.8.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.7.0", "date": "2026-12-15", "notes": ["Buffer size sets Settings > Audio > Devices' I/O Buffer Size and clicks Apply when Logic offers it, with Recording (64) and Mixing (1024) presets. Not yet tried in Logic Pro."]},
+      "changes": [{"version": "1.8.0", "date": "2026-12-15", "notes": ["Show Smart Controls and Show Flex Pitch/Time press the right key for your Logic Pro: B and Command-F before 13, Y and F in 13. Show Browser opens Logic Pro 13's Browser. Not yet tried in Logic Pro."]},
+                  {"version": "1.7.0", "date": "2026-12-15", "notes": ["Buffer size sets Settings > Audio > Devices' I/O Buffer Size and clicks Apply when Logic offers it, with Recording (64) and Mixing (1024) presets. Not yet tried in Logic Pro."]},
                   {"version": "1.6.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs. Commands that weren't on a deck before have icons of their own."]},
         {"version": "1.5.0", "date": "2026-12-14", "notes": ["Insert plug-in adds a plug-in by name through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), with presets and a Plug-ins deck for Channel EQ, Compressor, ChromaVerb, Tape Delay, Limiter and Gain."]},
         {"version": "1.4.1", "date": "2026-12-14", "notes": ["Save as next version checks the name took, and finds the name field in any open dialog or sheet."]},
@@ -1215,10 +1230,15 @@ write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name
       [surface("logic-tracking-phone", "Logic tracking (phone)", "Tracking",
                ["Play or stop", "Record", "Cycle on or off", "Click on or off", "Count-in on or off", "Marker", "Undo", "Save project"], logic,
                opens=[("Mixing deck", "logic-mixing", "slider.vertical.3")], app=LOGIC)])
-write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.6.0",
+# Live 11 has no key for these, or no such view (Live 11 and 12 manuals, and the Live 12.0 release notes).
+LIVE_12_ONLY = {"live-metronome", "live-freeze", "live-clip-view", "live-device-view"}
+for c in live:
+    if c["id"] in LIVE_12_ONLY: c["requires"] = {"appVersion": ">=12"}
+write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.7.0",
       "author": "SonicFlow", "description": "Arrangement, Session, editing, mixing and export commands for Ableton Live 12, using its default shortcuts.",
       "permissions": [], "tags": ["arrangement", "session", "editing", "export"],
-      "changes": [{"version": "1.6.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs. Commands that weren't on a deck before have icons of their own."]},
+      "changes": [{"version": "1.7.0", "date": "2026-12-15", "notes": ["Follow playback presses Command-Shift-F on Live 11 and Option-Shift-F on Live 12. Metronome, Freeze track, Clip view and Device view say they need Live 12 instead of pressing a key Live 11 doesn't have."]},
+        {"version": "1.6.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs. Commands that weren't on a deck before have icons of their own."]},
         {"version": "1.5.0", "date": "2026-12-14", "notes": ["Load device loads a device or plug-in by name from the browser's search onto the selected track, with presets and a Devices deck for EQ Eight, Compressor, Glue Compressor, Reverb, Delay and Utility."]},
         {"version": "1.4.1", "date": "2026-12-14", "notes": ["Save as next version checks the name took, and finds the name field in any open dialog or sheet."]},
         {"version": "1.4.0", "date": "2026-12-14", "notes": ["Save as next version: Mix v12 becomes Mix v13, through File > Save Live Set As."]},

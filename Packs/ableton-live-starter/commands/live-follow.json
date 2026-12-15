@@ -11,9 +11,15 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "opt+shift+f"
+      "key": "cmd+shift+f",
+      "appVersions": "<12"
+    },
+    {
+      "action": "keys.press",
+      "key": "opt+shift+f",
+      "appVersions": ">=12"
     }
   ],
   "onError": "stop",
-  "description": "Scrolls the display to follow playback, or stops following. From Ableton's Live 12 manual, Live Keyboard Shortcuts."
+  "description": "Scrolls the display to follow playback, or stops following: Command-Shift-F in Live 11, Option-Shift-F in 12. From Ableton's Live 12 manual, Live Keyboard Shortcuts."
 }

@@ -73,6 +73,7 @@ Every step has an `action` and that action's settings (see the action reference)
 | `optional` | A failure is logged and the command carries on. |
 | `failMessage` | What to say when this step fails, such as "Select a track first". It leads the failure message, and what went wrong follows. On a block such as `flow.if`, it covers the steps inside that have none. |
 | `disabled` | Skipped. |
+| `appVersions` | Only run on these versions of the command's app (or the step's own `app`), such as `"<13"` or `">=12, <12.3"`. Other versions skip the step, so two steps can press a key that changed between versions. If the app's version can't be read, the step stops the command. |
 | `saveAs` | Store the step's result as a variable: `{{name}}` in later steps. |
 | `note` | Shown in the editor. |
 

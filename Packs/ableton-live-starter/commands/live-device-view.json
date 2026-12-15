@@ -14,5 +14,8 @@
     }
   ],
   "onError": "stop",
-  "description": "Shows or hides Device View. From Ableton's Live 12 manual, Live Keyboard Shortcuts."
+  "description": "Shows or hides Device View. From Ableton's Live 12 manual, Live Keyboard Shortcuts.",
+  "requires": {
+    "appVersion": ">=12"
+  }
 }

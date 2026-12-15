@@ -144,6 +144,21 @@
     {
       "id": "logic-all-editing-4-9",
       "position": 9,
+      "label": "Show Flex Pitch/Time",
+      "stateRules": [
+        {
+          "key": "command.logic-show-flex.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-show-flex",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "logic-all-editing-4-10",
+      "position": 10,
       "label": "Show piano roll",
       "stateRules": [
         {
@@ -157,8 +172,8 @@
       "commandID": "logic-piano-roll"
     },
     {
-      "id": "logic-all-editing-4-10",
-      "position": 10,
+      "id": "logic-all-editing-4-11",
+      "position": 11,
       "label": "Show score editor",
       "stateRules": [
         {
@@ -172,8 +187,8 @@
       "commandID": "logic-score-editor"
     },
     {
-      "id": "logic-all-editing-4-11",
-      "position": 11,
+      "id": "logic-all-editing-4-12",
+      "position": 12,
       "label": "Shuffle left",
       "stateRules": [
         {
@@ -185,21 +200,6 @@
       ],
       "icon": "sf:shuffle",
       "commandID": "logic-shuffle-left"
-    },
-    {
-      "id": "logic-all-editing-4-12",
-      "position": 12,
-      "label": "Shuffle right",
-      "stateRules": [
-        {
-          "key": "command.logic-shuffle-right.running",
-          "equals": true,
-          "color": "#1F3B35",
-          "textColor": "#4FD1B5"
-        }
-      ],
-      "icon": "sf:shuffle",
-      "commandID": "logic-shuffle-right"
     },
     {
       "id": "logic-all-editing-4-more",

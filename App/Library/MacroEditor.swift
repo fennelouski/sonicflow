@@ -360,6 +360,11 @@ struct StepInspector: View {
                     PBTextField("Such as: Select a track first", text: Binding(get: { step.json["failMessage"]?.stringValue ?? "" }, set: { step.failMessage = $0 }))
                 }
                 CheckRow("Turned off", isOn: Binding(get: { step.disabled }, set: { step.disabled = $0 }))
+                FieldLabel("Only on app versions")
+                PBTextField("Every version, or such as <13 or >=12.3", text: Binding(get: { step.appVersions ?? "" }, set: { step.appVersions = $0 }), mono: true)
+                if let v = step.appVersions, !VersionRequirement.isValid(v) {
+                    Text("Write a range such as <13, >=12.3 or >=12, <12.3.").font(p.ui(12)).foregroundStyle(p.error)
+                }
                 if !(spec?.params.contains { $0.key == "saveAs" } ?? false) {
                     FieldLabel("Save result as")
                     PBTextField("variable name", text: Binding(get: { step.saveAs ?? "" }, set: { step.saveAs = $0.isEmpty ? nil : $0 }), mono: true)

@@ -388,6 +388,10 @@ case "lint":
                 else { print("\(f.lastPathComponent): note: \(u.message)") }
             }
             for (i, s) in c.allSteps.enumerated() {
+                if let v = s.appVersions, !VersionRequirement.isValid(v) {
+                    print("\(f.lastPathComponent): step \(i + 1)'s app versions (\(v)) aren't a version range such as \"<13\" or \">=12.3\".")
+                    problems += 1
+                }
                 if let spec = ActionCatalog.byName[s.action] {
                     for p in spec.params where p.required && s.json[p.key] == nil && !(p.key == "target" && s.target != nil) {
                         print("\(f.lastPathComponent): step \(i + 1) (\(s.action)) needs \(p.label.lowercased()).")

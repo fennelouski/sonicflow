@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-browser",
+  "name": "Show Browser",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "b"
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens or closes Logic Pro 13's Browser. From Apple's Logic Pro key commands (U.S. preset).",
+  "requires": {
+    "appVersion": ">=13"
+  }
+}

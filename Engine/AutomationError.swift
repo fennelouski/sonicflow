@@ -174,6 +174,12 @@ public enum AppNames {
 /// Short human summaries of steps, used in the run log and the macro editor.
 public enum StepDescriber {
     public static func describe(_ step: Step) -> String {
+        let text = describeAction(step)
+        guard let range = step.appVersions else { return text }
+        return text + " (only for version \(range))"
+    }
+
+    static func describeAction(_ step: Step) -> String {
         let a = step.action
         func s(_ k: String) -> String { step[k]?.stringValue ?? "" }
         let t = step.target

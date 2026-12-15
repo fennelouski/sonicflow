@@ -13,5 +13,8 @@
       "key": "cmd+opt+shift+f"
     }
   ],
-  "onError": "stop"
+  "onError": "stop",
+  "requires": {
+    "appVersion": ">=12"
+  }
 }

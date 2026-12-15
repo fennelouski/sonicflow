@@ -229,6 +229,13 @@ public struct Step: Hashable, Sendable, Identifiable {
         get { json["failMessage"]?.stringValue.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } }
         set { json["failMessage"] = newValue.flatMap { $0.isEmpty ? nil : .string($0) } }
     }
+    /// App versions this step is for, such as "<13" or ">=13", so one command can press Logic Pro 12's key on 12
+    /// and Logic Pro 13's on 13. Steps for other versions are skipped. Empty means every version.
+    public var appVersions: String? {
+        get { json["appVersions"]?.stringValue.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } }
+        set { json["appVersions"] = newValue.flatMap { $0.isEmpty ? nil : .string($0) } }
+    }
+
     public var disabled: Bool {
         get { json["disabled"]?.boolValue ?? false }
         set { json["disabled"] = newValue ? true : nil }

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-show-flex",
+  "name": "Show Flex Pitch/Time",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+f",
+      "appVersions": "<13"
+    },
+    {
+      "action": "keys.press",
+      "key": "f",
+      "appVersions": ">=13"
+    }
+  ],
+  "onError": "stop",
+  "description": "Shows or hides Flex in the tracks area: Command-F before Logic Pro 13, F in 13. From Apple's Logic Pro key commands (U.S. preset)."
+}

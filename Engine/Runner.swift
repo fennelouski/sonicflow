@@ -541,6 +541,27 @@ public final class Engine: @unchecked Sendable {
                 record(ctx.runID, rec); onEvent?(.stepFinished(runID: ctx.runID, rec))
                 continue
             }
+            if let range = step.appVersions {
+                let app = step["app"]?.stringValue ?? ctx.command.app
+                let found = app.flatMap { host.appVersion($0) }
+                guard let app, let found else {
+                    let err = StepFailed(error: AutomationError.requirementNotMet(app: app ?? "the app", required: range, found: nil), index: index)
+                    let rec = StepRecord(index: index, action: step.action, summary: StepDescriber.describe(step), status: .failed,
+                                         durationMs: 0, attempts: 0, matchedTarget: nil,
+                                         message: "This step is only for \(app.map(AppNames.display) ?? "the app") \(range), and its version couldn't be read.",
+                                         suggestion: nil, screenshot: nil)
+                    record(ctx.runID, rec); onEvent?(.stepFinished(runID: ctx.runID, rec))
+                    throw err
+                }
+                if !VersionRequirement.satisfies(found, range) {
+                    let rec = StepRecord(index: index, action: step.action, summary: StepDescriber.describe(step), status: .skipped,
+                                         durationMs: 0, attempts: 0, matchedTarget: nil,
+                                         message: "Only for \(AppNames.display(app)) \(range); this Mac has \(found).",
+                                         suggestion: nil, screenshot: nil)
+                    record(ctx.runID, rec); onEvent?(.stepFinished(runID: ctx.runID, rec))
+                    continue
+                }
+            }
             do {
                 try await runStep(step, index: index, ctx: ctx, options: options, onError: onError)
             } catch let failed as StepFailed {

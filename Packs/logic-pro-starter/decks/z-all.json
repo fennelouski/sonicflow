@@ -17,7 +17,7 @@
     {
       "id": "logic-all-1",
       "position": 1,
-      "label": "Editing (62)",
+      "label": "Editing (63)",
       "icon": "sf:scissors",
       "subDeckID": "logic-all-editing-1",
       "stateRules": []
@@ -25,7 +25,7 @@
     {
       "id": "logic-all-2",
       "position": 2,
-      "label": "Mixing (22)",
+      "label": "Mixing (24)",
       "icon": "sf:slider.vertical.3",
       "subDeckID": "logic-all-mixing-1",
       "stateRules": []
