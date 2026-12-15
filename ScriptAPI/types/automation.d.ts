@@ -39,6 +39,8 @@ interface Control {
   scrollTo(options?: StepOptions): Promise<boolean>;
   /** Checks once, without waiting. */
   exists(): Promise<boolean>;
+  /** A table's columns and rows of cell text. Every table the target matches is read, so a header table and its rows come back as one. */
+  read(options?: StepOptions): Promise<TableContents>;
   /** Waits until the control appears. */
   wait(options?: StepOptions): Promise<Control>;
   waitGone(options?: StepOptions): Promise<boolean>;
@@ -54,6 +56,21 @@ interface ControlFinder {
   slider(label: string): Control;
   text(label: string): Control;
   tab(label: string): Control;
+  table(label: string): Control;
+}
+
+/** A table, from control.read(). A row whose cells Pro Tools marks "Selected. " is selected, without the prefix. */
+interface TableContents {
+  columns: string[];
+  rows: { cells: string[]; selected: boolean; values: Record<string, string> }[];
+}
+
+/** A marker or other memory location, from proTools.markers(). time is the Main Counter column as the window shows it. */
+interface Marker {
+  number: number;
+  name: string;
+  time: string;
+  selected: boolean;
 }
 
 interface AppWindow extends ControlFinder {
@@ -187,6 +204,10 @@ interface ProTools {
   setNudge(value: string, scale?: string): string | null;
   /** Chooses a grid value from the Grid pop-up, by the name Pro Tools gives it, such as "1/16 note". */
   setGrid(name: string): void;
+  /** Markers and memory locations from Window > Memory Locations, which opens for the read and closes again if it was closed. */
+  markers(): Marker[];
+  /** Goes to memory location N with the numeric keypad: period, the number, period. */
+  goToMarker(number: number | string): void;
   /** The selected tracks' names, from the Track List. */
   selectedTrackNames(): string[];
   /** Selects tracks by name, the first with a click and the rest with Command-click. add keeps those already selected. */

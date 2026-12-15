@@ -210,6 +210,17 @@ Example: List every button in a window while you work out which one a command sh
 | `target` | control target | Control, required |
 | `saveAs` | text | Save as |
 
+### `ui.table` Read table (Mac app, read-only)
+
+A table's columns and rows of cell text, with which rows are selected, such as Pro Tools' Memory Locations. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Read Pro Tools' Memory Locations window into rows, to put each marker's name on a key.
+
+| Setting | Kind | |
+|---|---|---|
+| `target` | control target | Control, required |
+| `saveAs` | text | Save as |
+
 ### `ui.exists` Exists (Mac app, read-only)
 
 True if the control is on screen. Default timeout 5000 ms. Runs in a dry run too: it only reads.

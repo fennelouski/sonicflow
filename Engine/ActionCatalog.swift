@@ -69,6 +69,7 @@ public enum ActionCatalog {
         .init("ui.scrollTo", group: "UI", title: "Scroll to", summary: "Scroll a control into view", params: [target], dryRunAware: true, macOnly: true),
         .init("ui.dump", group: "UI", title: "Dump controls", summary: "A window's controls as a tree, with roles, titles, descriptions and values, for working out a target or reporting what an app shows", params: [P("window", "Window title", .text, placeholder: "Playback Engine, or * for every window"), P("depth", "Levels", .number), P("limit", "Most controls", .number), P("app", "App", .app), P("saveAs", "Save as", .text)], sideEffect: false, macOnly: true),
         .init("ui.list", group: "UI", title: "List", summary: "Every control that matches, with its role, title, description and value", params: [target, P("saveAs", "Save as", .text)], sideEffect: false, macOnly: true),
+        .init("ui.table", group: "UI", title: "Read table", summary: "A table's columns and rows of cell text, with which rows are selected, such as Pro Tools' Memory Locations", params: [target, P("saveAs", "Save as", .text)], sideEffect: false, macOnly: true),
         .init("ui.exists", group: "UI", title: "Exists", summary: "True if the control is on screen", params: [target], sideEffect: false, macOnly: true),
         // Window
         .init("window.focus", group: "Window", title: "Focus", summary: "Bring a window to the front", params: [P("title", "Window title", .text, required: true), P("app", "App", .app)], dryRunAware: true, macOnly: true),

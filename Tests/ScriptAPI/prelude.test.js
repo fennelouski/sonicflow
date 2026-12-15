@@ -184,6 +184,25 @@ async function runScript(source, results = {}) {
   assert.strictEqual(tcSim.mode, 'Bars|Beats');
   assert.ok(tc.calls.some((c) => c.action === 'menu.click' && c.path[2] === 'Timecode'), 'typed in Timecode');
 
+  // Markers: Window > Memory Locations is opened, its table read by column titles, and closed again.
+  const table = {
+    columns: ['Sharing Merging', 'Numeration', 'Name', 'Name', 'Main Counter'],
+    rows: [
+      { cells: ['', '1', '', 'Verse', '1|1|000'], selected: false, values: { 'Sharing Merging': '', Numeration: '1', Name: 'Verse', 'Main Counter': '1|1|000' } },
+      { cells: ['', '2', '', 'Chorus', '17|1|000'], selected: true, values: { 'Sharing Merging': '', Numeration: '2', Name: 'Chorus', 'Main Counter': '17|1|000' } },
+      { cells: ['', '', '', '', ''], selected: false, values: {} },
+    ],
+  };
+  const mk = await runScript('log(JSON.stringify(proTools.markers())); proTools.goToMarker(12);', { 'window.list': ['Edit: Song'], 'ui.table': table });
+  assert.deepStrictEqual(JSON.parse(mk.logs[0].slice(6)), [{ number: 1, name: 'Verse', time: '1|1|000', selected: false }, { number: 2, name: 'Chorus', time: '17|1|000', selected: true }]);
+  assert.deepStrictEqual(mk.calls.map((c) => c.action).slice(0, 5), ['window.list', 'menu.click', 'wait.window', 'ui.table', 'window.close']);
+  assert.deepStrictEqual(mk.calls.find((c) => c.action === 'ui.table').target, { role: 'table', label: 'Memory Locations', window: 'Memory Locations' });
+  assert.deepStrictEqual(mk.calls.filter((c) => c.action === 'keys.press').map((c) => c.key), ['num.', 'num1', 'num2', 'num.']);
+  const open = await runScript('proTools.markers();', { 'window.list': ['Memory Locations'], 'ui.table': table });
+  assert.ok(!open.calls.some((c) => c.action === 'window.close' || c.action === 'menu.click'), 'a window that was open stays open');
+  await assert.rejects(runScript('proTools.markers();', { 'window.list': ['Memory Locations'], 'ui.table': { columns: ['Numeration', 'Comments'], rows: [] } }), /shows no Name column/);
+  await assert.rejects(runScript('proTools.goToMarker("two");', {}), /is a number/);
+
   // Uncaught failures reject the script.
   await assert.rejects(runScript('await keys.press("cmd+s");', { 'keys.press': new Error('boom') }), /boom/);
   console.log('script prelude tests passed');

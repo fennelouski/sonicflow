@@ -20,6 +20,7 @@ public enum ActionExamples {
         "ui.popUpFind": "Put EQ3 7-Band on insert A in Pro Tools, wherever your plug-in menu keeps it.",
         "ui.scrollTo": "Scroll a long plug-in list until the one you want is on screen, then click it.",
         "ui.dump": "Record every control in Playback Engine, to find the buffer size pop-up's name.",
+        "ui.table": "Read Pro Tools' Memory Locations window into rows, to put each marker's name on a key.",
         "ui.list": "List every button in a window while you work out which one a command should press.",
         "ui.exists": "Save whether a Save dialog is showing, and answer it only if it is.",
         "window.focus": "Bring the Mix window to the front.",

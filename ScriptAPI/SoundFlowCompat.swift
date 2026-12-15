@@ -335,6 +335,13 @@ class SfProTools extends SfApp {
   getCurrentTimecode(o, second) {
     return __act(o, second, () => { const v = __ptCounter.read("Main Counter"); return { stringValue: v === null ? null : v.trim(), source: v === null ? null : "MainCounter" }; });
   }
+  // Memory location N: period, the number and period on the numeric keypad, so the window needn't be open.
+  memoryLocationsGoto(o, second) {
+    return __act(o, second, (opts) => {
+      if (opts.extendSelection) __sfFail("memoryLocationsGoto with extendSelection", "Go to each location and set the selection with selectionSet.");
+      __ptMarkers.go(opts.memoryLocationNumber);
+    });
+  }
   // Sets the selection in timecode, switching the counter to Timecode and back, as SoundFlow describes it.
   selectionSetTimecode(o, second) {
     return __act(o, second, (opts) => { __ptCounter.withMode("Timecode", () => __ptCounter.setSelection(opts), opts.skipCounter); });

@@ -297,6 +297,19 @@ sf.ui.proTools.trackSelectByName({ names: [name] });
 await state.set("protools.selectedTrack", name);
 """))
 
+# Markers deck: Refresh reads Window > Memory Locations into state; each marker's key recalls it by number.
+pro_tools.append(cmd("pt-marker-names", "Refresh markers", [], tags=["editing", "mixing"],
+    desc="Reads the session's markers and memory locations from Window > Memory Locations, for the Markers deck: each gets a key "
+         "with its name that goes to it. The window opens for a moment and closes again if it was closed. Run it again after "
+         "adding or renaming markers. Not yet tried in Pro Tools.",
+    script="""
+const markers = proTools.markers();
+await state.set("protools.markers", markers.map((m) => ({ title: m.name || `Location ${m.number}`, number: m.number })));
+const selected = markers.find((m) => m.selected);
+await state.set("protools.selectedMarker", selected ? selected.number : 0);
+log(markers.length === 1 ? "1 marker." : `${markers.length} markers.`);
+"""))
+
 # Nudge: the Edit window's Grid/Nudge cluster. The time scale follows the value's format, then it's typed into the nudge field.
 pro_tools.append(cmd("pt-set-nudge", "Set nudge", [], tags=["editing"],
     desc="Sets the nudge value in the Edit window's Grid/Nudge controls, which must be showing. The time scale follows how the "
@@ -547,6 +560,13 @@ decks = [
         list={"stateKey": "protools.trackNames", "commandID": "pt-select-track", "icon": "sf:music.note.list",
               "inputs": {"track": "{{itemTitle}}"}, "emptyLabel": "No tracks yet: press Refresh",
               "selectedKey": "protools.selectedTrack", "selectedValue": "{{itemTitle}}"})),
+    # A key for each marker or memory location, by name, that goes to it. Refresh reads them again.
+    ("9d-markers", dict(relabel(deck("pt-markers", "Markers", ["Refresh markers", "Marker", "Memory Locations"], rows=3, columns=5),
+                                {"Refresh markers": "Refresh", "Marker": "Add marker", "Memory Locations": "Window"},
+                                {"Refresh markers": "arrow.clockwise"}),
+        list={"stateKey": "protools.markers", "commandID": "pt-memory-location", "icon": "sf:flag",
+              "inputs": {"location": "{{number}}"}, "emptyLabel": "No markers yet: press Refresh",
+              "selectedKey": "protools.selectedMarker", "selectedValue": "{{number}}"})),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
                                                      "Save as next version", None, None, "Play or stop"])),
@@ -1066,13 +1086,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.15.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.16.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.16.0", "date": "2026-12-15", "notes": ["A Markers deck, on Stream Decks and phones: a key for each marker and memory location, by name, that goes to it, with Refresh, Add marker and the Memory Locations window. Refresh markers reads them from Window > Memory Locations. Not yet tried in Pro Tools."]},
         {"version": "1.15.0", "date": "2026-12-15", "notes": ["Set nudge sets the Edit window's nudge value, choosing the time scale from how the value is written, with presets for 1 frame, 1 second, 100 ms and 10 ms. Not yet tried in Pro Tools."]},
         {"version": "1.14.0", "date": "2026-12-15", "notes": ["A Tracks deck: a key for each track the Edit window shows, by name, that selects it and lights while it's selected, with More when there are more tracks than keys. Refresh track names reads the names again after tracks change. Not yet tried in Pro Tools."]},
         {"version": "1.13.0", "date": "2026-12-14", "notes": ["Window layout by name recalls a window configuration from Window > Configurations, with no numeric keypad, and Window configuration list, New window configuration and Update window configuration go with it.", "Pro Tools Search, Select track by name and Go to marker by name, through Window > Pro Tools Search (Pro Tools 2022.4 and later), with AudioSuite presets for Reverse, Normalize, Gain, Time Shift and Pitch Shift. Not yet tried in Pro Tools."]},

@@ -28,6 +28,8 @@ class Element {
   get(o) { return __call("ui.getValue", this._p(o)); }
   scrollTo(o) { return __call("ui.scrollTo", this._p(o)); }
   exists() { return __call("ui.exists", this._p()); }
+  // A table's { columns, rows: [{ cells, selected, values }] }.
+  read(o) { return __call("ui.table", this._p(o)); }
   wait(o) { return __call("wait.element", this._p(o)).then(() => this); }
   waitGone(o) { return __call("wait.elementGone", this._p(o)); }
 }
@@ -43,6 +45,7 @@ class Container {
   slider(label) { return this.element({ role: "slider", label }); }
   text(label) { return this.element({ role: "staticText", label }); }
   tab(label) { return this.element({ role: "radioButton", label }); }
+  table(label) { return this.element({ role: "table", label }); }
 }
 
 class Window extends Container {
@@ -258,6 +261,47 @@ const __ptNudge = {
     __sync("ui.select", { app: this.app, target: this.part({ role: "popUpButton", label: "Grid Value" }), value: n });
   },
 };
+// Markers from Window > Memory Locations, the only list Pro Tools shows through Accessibility. The window has a
+// header table and a table of rows, all titled "Memory Locations"; columns are found by their titles, which changed
+// in 2023.6 and 2023.12 ("Name", then "Marker Name"). The window is opened for the read and closed again.
+const __ptMarkers = {
+  app: "com.avid.ProTools",
+  title: "Memory Locations",
+  parse(t) {
+    const cols = (t && t.columns) || [], find = (names) => names.map((n) => cols.findIndex((c) => String(c).toLowerCase() === n)).find((i) => i >= 0);
+    const num = find(["numeration", "number", "#"]), name = find(["marker name", "name"]), time = find(["main counter", "start", "location"]);
+    const missing = [num === undefined && "Numeration", name === undefined && "Name"].filter((x) => x);
+    if (missing.length) throw new Error(`The Memory Locations window shows no ${missing.join(" or ")} column. Turn it on in the window's pop-up menu, then try again.`);
+    const out = [];
+    for (const r of (t.rows || [])) {
+      const value = (i, title) => { const v = r.values && title !== undefined ? r.values[cols[i]] : undefined; return String(v !== undefined ? v : (r.cells || [])[i] || "").trim(); };
+      const n = Number(value(num, cols[num]));
+      if (!Number.isInteger(n) || n <= 0) continue;
+      out.push({ number: n, name: value(name, cols[name]), time: time === undefined ? "" : value(time, cols[time]), selected: r.selected === true });
+    }
+    return out;
+  },
+  read() {
+    const titles = __sync("window.list", { app: this.app }) || [];
+    const wasOpen = titles.some((w) => String(w) === this.title);
+    if (!wasOpen) {
+      __sync("menu.click", { app: this.app, path: ["Window", "Memory Locations"] });
+      __sync("wait.window", { app: this.app, title: this.title, timeoutMs: 3000 });
+    }
+    try {
+      return this.parse(__sync("ui.table", { app: this.app, target: { role: "table", label: this.title, window: this.title } }));
+    } finally {
+      if (!wasOpen) __sync("window.close", { app: this.app, title: this.title });
+    }
+  },
+  go(number) {
+    const n = String(number === undefined || number === null ? "" : number).trim();
+    if (!/^[0-9]{1,5}$/.test(n)) throw new Error("A memory location is a number, such as 3.");
+    __sync("keys.press", { app: this.app, key: "num." });
+    for (const d of n) __sync("keys.press", { app: this.app, key: "num" + d });
+    __sync("keys.press", { app: this.app, key: "num." });
+  },
+};
 const __ptClipLoop = async (fn, o, scope, name) => {
   o = o || {};
   if (typeof fn !== "function") throw new Error(name + " needs a function to run for each clip.");
@@ -304,6 +348,9 @@ const proTools = {
   nudge: () => __ptNudge.read(),
   setNudge: (value, scale) => __ptNudge.set(value, scale),
   setGrid: (name) => __ptNudge.grid(name),
+  // Markers and other memory locations: [{ number, name, time, selected }], from Window > Memory Locations.
+  markers: () => __ptMarkers.read(),
+  goToMarker: (number) => __ptMarkers.go(number),
   selectedTrackNames: () => __ptTracks.selected(),
   selectTracks: (names, o) => {
     const list = (Array.isArray(names) ? names : [names]).filter((n) => n !== undefined && n !== null && String(n) !== "");

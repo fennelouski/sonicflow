@@ -240,6 +240,23 @@ public enum MacActions {
                 return .object(o)
             })
         }
+        // A table as columns and rows of cell text. Every table the target matches is read, so a header table and the
+        // table of rows under it (Pro Tools' Memory Locations) come back as one; give a role of table with a title.
+        r.register("ui.table") { step, ctx in
+            var t = try target(step)
+            if t.role == nil { t.role = "table" }
+            let (app, _) = try appNode(step, ctx)
+            var budget = 20000
+            func tree(_ n: AXNode, _ level: Int) -> UIDumpNode {
+                budget -= 1
+                var out = UIDumpNode(role: n.role, title: n.title, label: n.label, value: n.value.stringValue ?? n.value.doubleValue.map { String($0) })
+                if level < 5, budget > 0 { out.children = n.children.prefix(budget).map { tree($0, level + 1) } }
+                return out
+            }
+            let tables = AXFinder.findAll(t, in: app, limit: 4)
+            guard !tables.isEmpty else { throw AutomationError.elementNotFound(t, window: t.window, timeoutMs: 0) }
+            return UITable.read(tables.map { tree($0, 0) }).json
+        }
         // A window's controls as a tree, cut off at `depth` levels and `limit` controls so a big window stays readable.
         r.register("ui.dump") { step, ctx in
             let (app, _) = try appNode(step, ctx)

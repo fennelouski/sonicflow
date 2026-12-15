@@ -20,8 +20,8 @@ New > Start from > Scripts has short scripts to begin with, each tested against 
 - `app(bundleID)`: `activate()`, `launch()`, `quit()`, `isRunning()`, `menu(...path)`, `window(title)`, `windows()`, `press(key)`, `type(text)`.
 - `menu(...)`: `click()`, `isEnabled()`, `isChecked()`.
 - `window(title)`: `wait()`, `focus()`, `close()`, `move(x, y)`, `resize(w, h)`, and the control finders below.
-- Control finders on an app or window: `button(label)`, `popUp(label)`, `checkBox(label)`, `radio(label)`, `textField(label)`, `slider(label)`, `text(label)`, `tab(label)`, `element({ role, label, identifier, path, index })`.
-- Controls: `click()`, `doubleClick()`, `rightClick()`, `set(value)`, `select(value)`, `get()`, `exists()`, `scrollTo()`, `wait()`, `waitGone()`.
+- Control finders on an app or window: `button(label)`, `popUp(label)`, `checkBox(label)`, `radio(label)`, `textField(label)`, `slider(label)`, `text(label)`, `tab(label)`, `table(label)`, `element({ role, label, identifier, path, index })`. `await window.table("Files").read()` gives `{ columns, rows: [{ cells, selected, values }] }`, where `values` names each cell by its column; every table the label matches is read, so a header table and its rows come back as one.
+- Controls: `click()`, `doubleClick()`, `rightClick()`, `set(value)`, `select(value)`, `get()`, `exists()`, `scrollTo()`, `read()` (a table), `wait()`, `waitGone()`.
 
 ## Input
 
@@ -54,6 +54,7 @@ Packs that use `shell`, `appleScript` or the network are reviewed once before th
 - `await proTools.forEachClipInTrack(async (clip) => { … })` does the same for every clip on the selected track, from the session start.
 - `proTools.setSelectionInTimecode({ start: "01:00:00:00", length: "00:00:03:00" })` sets the selection in timecode whatever the counter shows, switching to Timecode and back.
 - `proTools.nudge()` reads the nudge value, and `proTools.setNudge("00:00:00:01.00")` sets it: the Nudge pop-up's time scale is chosen from how the value is written (`00:00:00:01.00` Timecode, `0:00.100` Min:Secs, `0|0|240` Bars|Beats, `0+01` Feet+Frames, a plain number samples; anything else leaves the scale as it is), then the value is typed into the nudge field. `proTools.setGrid("1/16 note")` chooses from the Grid pop-up. Both need the Grid/Nudge controls showing in the Edit window's toolbar, and say so if they aren't.
+- `proTools.markers()` gives the session's markers and memory locations, `[{ number, name, time, selected }]`, from Window > Memory Locations: the window opens for the read and closes again if it was closed, and its columns are found by their titles, so it reads both the layout before Pro Tools 2023.12 and the one after. If the window hides the Numeration or Name column, it says so. `proTools.goToMarker(3)` goes to a location by number with the numeric keypad, with no window.
 - `proTools.selectedTrackNames()` lists the selected tracks, from the Track List. `proTools.selectTracks(["Vox", "Gtr"])` selects them, by a click near the top-left of each track's name (Command-click after the first); `{ add: true }` keeps the tracks already selected.
 - `await proTools.forEachSelectedTrack(async (name, index) => { … })` selects each selected track on its own in turn, with the same time selection, runs the function, then selects them all again and puts the time selection back, even if the function throws. With `forEachSelectedClip` inside, it covers clips on several tracks, which a single Control-Tab loop can't.
 

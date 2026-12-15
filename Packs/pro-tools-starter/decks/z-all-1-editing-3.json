@@ -9,6 +9,21 @@
     {
       "id": "pt-all-editing-3-0",
       "position": 0,
+      "label": "Refresh markers",
+      "stateRules": [
+        {
+          "key": "command.pt-marker-names.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-marker-names",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "pt-all-editing-3-1",
+      "position": 1,
       "label": "Rename clip",
       "stateRules": [
         {
@@ -22,8 +37,8 @@
       "commandID": "pt-rename-clip"
     },
     {
-      "id": "pt-all-editing-3-1",
-      "position": 1,
+      "id": "pt-all-editing-3-2",
+      "position": 2,
       "label": "Rename clips",
       "stateRules": [
         {
@@ -37,8 +52,8 @@
       "commandID": "pt-batch-rename-clips"
     },
     {
-      "id": "pt-all-editing-3-2",
-      "position": 2,
+      "id": "pt-all-editing-3-3",
+      "position": 3,
       "label": "Repeat selection",
       "stateRules": [
         {
@@ -52,8 +67,8 @@
       "commandID": "pt-repeat"
     },
     {
-      "id": "pt-all-editing-3-3",
-      "position": 3,
+      "id": "pt-all-editing-3-4",
+      "position": 4,
       "label": "Reverse clip",
       "stateRules": [
         {
@@ -67,8 +82,8 @@
       "commandID": "pt-as-reverse"
     },
     {
-      "id": "pt-all-editing-3-4",
-      "position": 4,
+      "id": "pt-all-editing-3-5",
+      "position": 5,
       "label": "Scrubber tool",
       "stateRules": [
         {
@@ -82,8 +97,8 @@
       "commandID": "pt-tool-scrubber"
     },
     {
-      "id": "pt-all-editing-3-5",
-      "position": 5,
+      "id": "pt-all-editing-3-6",
+      "position": 6,
       "label": "Select track by name",
       "stateRules": [
         {
@@ -97,8 +112,8 @@
       "commandID": "pt-select-track-by-name"
     },
     {
-      "id": "pt-all-editing-3-6",
-      "position": 6,
+      "id": "pt-all-editing-3-7",
+      "position": 7,
       "label": "Select unused clips",
       "stateRules": [
         {
@@ -112,8 +127,8 @@
       "commandID": "pt-select-unused-clips"
     },
     {
-      "id": "pt-all-editing-3-7",
-      "position": 7,
+      "id": "pt-all-editing-3-8",
+      "position": 8,
       "label": "Selector tool",
       "stateRules": [
         {
@@ -127,8 +142,8 @@
       "commandID": "pt-tool-selector"
     },
     {
-      "id": "pt-all-editing-3-8",
-      "position": 8,
+      "id": "pt-all-editing-3-9",
+      "position": 9,
       "label": "Send to RX",
       "stateRules": [
         {
@@ -142,8 +157,8 @@
       "commandID": "pt-send-rx"
     },
     {
-      "id": "pt-all-editing-3-9",
-      "position": 9,
+      "id": "pt-all-editing-3-10",
+      "position": 10,
       "label": "Separate clip",
       "stateRules": [
         {
@@ -157,8 +172,8 @@
       "commandID": "pt-separate"
     },
     {
-      "id": "pt-all-editing-3-10",
-      "position": 10,
+      "id": "pt-all-editing-3-11",
+      "position": 11,
       "label": "Set nudge",
       "stateRules": [
         {
@@ -172,8 +187,8 @@
       "icon": "sf:scissors"
     },
     {
-      "id": "pt-all-editing-3-11",
-      "position": 11,
+      "id": "pt-all-editing-3-12",
+      "position": 12,
       "label": "Shuffle mode",
       "stateRules": [
         {
@@ -185,21 +200,6 @@
       ],
       "icon": "sf:shuffle",
       "commandID": "pt-mode-shuffle"
-    },
-    {
-      "id": "pt-all-editing-3-12",
-      "position": 12,
-      "label": "Slip mode",
-      "stateRules": [
-        {
-          "key": "command.pt-mode-slip.running",
-          "equals": true,
-          "color": "#1F3B35",
-          "textColor": "#4FD1B5"
-        }
-      ],
-      "icon": "sf:arrow.left.and.right",
-      "commandID": "pt-mode-slip"
     },
     {
       "id": "pt-all-editing-3-more",

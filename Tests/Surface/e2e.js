@@ -104,7 +104,7 @@ function serve() {
     await page.fill('#pc', code);
     await page.click('button[type=submit]:has-text("Pair")');
     await page.waitForSelector('.grid button');
-    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Tracks', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools tracking (phone)', 'Vocal booth']);
+    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Tracks', 'Markers', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools tracking (phone)', 'Vocal booth']);
     assert.match(await page.textContent('header.top'), /Room A.*Connected/);
     // For the website: the pack's phone surface before anything has run, so no run result shows.
     await page.click('.tabs button:has-text("Pro Tools tracking")');
@@ -127,7 +127,7 @@ function serve() {
     // All commands: a key per kind of command opens its sub-decks, which aren't tabs; More pages on, Back goes up.
     const tabNames = () => page.$$eval('.tabs button', b => b.map(x => x.textContent));
     await page.click('.tabs button:has-text("All commands")');
-    await page.click('.grid button:has-text("Editing (50)")');
+    await page.click('.grid button:has-text("Editing (51)")');
     await page.waitForSelector('.tabs button:has-text("Editing 1 of 4")');
     assert.deepStrictEqual(await tabNames(), ['Back', 'Editing 1 of 4']);
     assert.strictEqual(await page.$$eval('.grid button:not(.empty)', b => b.length), 14, '13 commands and More; phones show Back as a tab');
