@@ -46,7 +46,7 @@ Only one app can use a Stream Deck at a time. If Elgato's Stream Deck app or Sou
 
 ### A command can't find a menu item or button
 
-DAW updates sometimes rename things. Run the **update check** on **Troubleshooting**: it dry-runs every command, clicking nothing, and lists what it can't find. Open the step in the inspector to pick the control again. Packs can carry renamed labels for each version in their `fixes.json`; see [Making packs](packs.md#renamed-labels).
+DAW updates sometimes rename things. Run the **update check** on **Troubleshooting**: it dry-runs every command, clicking nothing, and lists what it can't find. When a run stops because a button or other control isn't there, its card on Troubleshooting lists the controls in that window that come closest, such as the Create Track button for a step that wanted Create. **Use this one** points the step at it and runs the command again from that step. Commands from a pack or your team can't be changed there, so duplicate them first. Or open the step in the inspector to pick the control again. Packs can carry renamed labels for each version in their `fixes.json`; see [Making packs](packs.md#renamed-labels).
 
 ### Stream Deck keeps disconnecting, or keys stop updating
 

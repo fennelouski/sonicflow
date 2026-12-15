@@ -265,6 +265,9 @@ struct RunDetail: View {
                 FieldLabel("Likely causes")
                 Muted(f.suggestion, size: 13)
             }
+            if let f = run.failure, let wanted = f.wanted, let near = f.nearby, !near.isEmpty {
+                fixThisStep(f, wanted: wanted, near: near)
+            }
             ForEach(run.messages, id: \.self) { m in Text(m).font(p.mono(12)).foregroundStyle(p.muted) }
             HStack {
                 if model.library.command(run.commandID) != nil {
@@ -283,6 +286,60 @@ struct RunDetail: View {
                 }
             }
         }
+    }
+
+    /// "Fix this step": the controls in the window closest to the one the step wanted, each with Use this one, which
+    /// points the step at it and runs the command again from that step.
+    @ViewBuilder func fixThisStep(_ f: RunRecord.Failure, wanted: Target, near: [Target]) -> some View {
+        let item = model.library.commands[CommandRef(run.commandID).commandID]
+        let editable = item.map { canEdit($0.layer) } ?? false
+        let fixable = item.map { i in near.contains { StepRepair.apply(StepRepair.retarget(wanted, to: $0), replacing: wanted, at: f.stepIndex, in: i.value) != nil } } ?? false
+        FieldLabel("Fix this step")
+        Muted("\(StepRepair.describe(wanted).prefix(1).uppercased() + StepRepair.describe(wanted).dropFirst()) isn't in the window. These are:", size: 13)
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(near.enumerated()), id: \.offset) { _, control in
+                HStack(spacing: 8) {
+                    Image(systemName: "cursorarrow.click").foregroundStyle(p.muted).accessibilityHidden(true)
+                    Text(StepRepair.describe(control)).font(p.ui(13)).foregroundStyle(p.text)
+                    if let id = control.identifier, control.label == nil { Text(id).font(p.mono(11)).foregroundStyle(p.muted) }
+                    Spacer()
+                    if editable && fixable {
+                        Button("Use this one") { use(control, instead: wanted, failure: f) }.buttonStyle(.pb)
+                            .help("Points step \(f.stepIndex) at \(StepRepair.describe(control)) and runs the command again from that step.")
+                            .accessibilityLabel("Use \(StepRepair.describe(control)) for step \(f.stepIndex)")
+                    }
+                }
+            }
+        }
+        if item != nil && !editable {
+            Muted("This command comes from a pack or your team, so it can't be changed here. Duplicate it in the Library to fix the step in your own copy.", size: 12)
+        } else if let item, !fixable {
+            if case .script = item.value.kind {
+                Muted("This command is a script, so change the name in its code: open the command and search for \"\(wanted.label ?? wanted.identifier ?? "")\".", size: 12)
+            } else {
+                Muted("The step is inside a repeated or shared part of the command, so open it to choose which one to change.", size: 12)
+            }
+        }
+    }
+
+    func canEdit(_ layer: Layer) -> Bool {
+        if case .pack = layer { return false }
+        if case .team = layer, let team = model.library.teams.first, team.role == .member { return false }
+        return true
+    }
+
+    func use(_ control: Target, instead wanted: Target, failure f: RunRecord.Failure) {
+        guard let item = model.library.commands[CommandRef(run.commandID).commandID] else { return }
+        let replacement = StepRepair.retarget(wanted, to: control)
+        // Unsaved edits in the editor would be lost by saving over them, so those come first.
+        guard model.drafts[item.value.id] == nil else {
+            model.toast = "\(item.value.name) has unsaved changes in the editor. Save or discard them first."
+            return
+        }
+        guard let fixed = StepRepair.apply(replacement, replacing: wanted, at: f.stepIndex, in: item.value) else { return }
+        model.save(fixed, layer: item.layer)
+        model.toast = "Step \(f.stepIndex) now uses \(StepRepair.describe(control)). Running again from there."
+        model.run(fixed.id, trigger: "Troubleshooting", from: (f.topLevelStep ?? 0) + 1)
     }
 
     func copyReport(withCommand: Bool) {

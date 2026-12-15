@@ -107,6 +107,10 @@ public struct RunRecord: Codable, Hashable, Sendable, Identifiable {
         public var stepIndex: String
         public var message: String
         public var suggestion: String
+        /// The control the step wanted, when it wasn't found.
+        public var wanted: Target? = nil
+        /// Controls in the window that come closest to `wanted`, best first.
+        public var nearby: [Target]? = nil
 
         /// Zero-based position of the top-level step that failed: "3.2" is inside the third step. Nil before any step ran.
         public var topLevelStep: Int? {
@@ -183,6 +187,9 @@ public final class RunContext: @unchecked Sendable {
     public internal(set) var stepIndex: String = ""
     /// Description of the control the step matched, reported in the run log.
     public var matchedTarget: String?
+    /// Controls that were in the window when the step's control wasn't found, set by whoever looked. The failure
+    /// card offers the closest as "Use this one" (StepRepair).
+    public var nearbyControls: [Target]?
 
     init(runID: String, command: Command, dryRun: Bool, engine: Engine, variables: [String: JSONValue]) {
         self.runID = runID; self.command = command; self.dryRun = dryRun; self.engine = engine; self._variables = variables
@@ -452,6 +459,10 @@ public final class Engine: @unchecked Sendable {
             } else {
                 failure = .init(stepIndex: failed.index, message: e.userMessage, suggestion: e.suggestion)
             }
+            if status == .failed, case .elementNotFound(let wanted, _, _) = e, let controls = ctx.nearbyControls {
+                let near = StepRepair.closest(to: wanted, among: controls)
+                if !near.isEmpty { failure?.wanted = wanted; failure?.nearby = near }
+            }
             if status == .failed, case .cleanup(let cleanupID) = command.onError, cleanupID != command.id {
                 ctx.log("Running cleanup command \(cleanupID)")
                 if let cleanup = resolve(cleanupID) {
@@ -604,6 +615,7 @@ public final class Engine: @unchecked Sendable {
         ctx.stepIndex = index
         ctx.timeoutMs = step.timeoutMs ?? spec?.defaultTimeoutMs ?? Engine.defaultTimeoutMs
         ctx.matchedTarget = nil
+        ctx.nearbyControls = nil
 
         func finish(_ status: StepRecord.Status, _ error: AutomationError? = nil) {
             rec.status = status

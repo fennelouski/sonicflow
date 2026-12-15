@@ -251,6 +251,27 @@ public enum AXFinder {
         return []
     }
 
+    /// Roles a step can act on, for listing what's in a window when a control isn't found.
+    static let actionableRoles: Set<String> = [kAXButtonRole, kAXCheckBoxRole, kAXRadioButtonRole, kAXPopUpButtonRole, kAXMenuButtonRole,
+                                               kAXTextFieldRole, kAXComboBoxRole, kAXSliderRole, kAXStaticTextRole, kAXRowRole,
+                                               kAXCellRole, kAXTabGroupRole, "AXSearchField", "AXDisclosureTriangle", "AXIncrementor"]
+
+    /// The named controls in the window a target looks in (or the front window, when that one isn't open), as
+    /// targets, nearest first. Bounded like `find`. StepRepair picks the closest for the failure card.
+    public static func controls(near target: Target, in app: AXNode, maxNodes: Int = 4000, limit: Int = 400) -> [Target] {
+        var ws = windows(of: app, title: target.window)
+        if ws.isEmpty { ws = Array(windows(of: app, title: nil).prefix(1)) }
+        var out: [Target] = []
+        for window in ws.prefix(2) {
+            let nodes = TreeSearch.all(from: window, children: { (n: AXNode) in n.children },
+                                       matches: { (n: AXNode) in actionableRoles.contains(n.role ?? "") && (n.bestLabel ?? n.identifier) != nil },
+                                       maxNodes: maxNodes, limit: limit - out.count)
+            out += nodes.map { Target(role: $0.role, label: $0.bestLabel, identifier: $0.identifier) }
+            if out.count >= limit { break }
+        }
+        return out
+    }
+
     /// Index path from the window, saved by the inspector as a fallback for controls without labels.
     public static func path(of node: AXNode) -> (window: String?, path: [Int])? {
         var path: [Int] = []

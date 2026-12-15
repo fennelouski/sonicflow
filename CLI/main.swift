@@ -185,13 +185,20 @@ case "run":
             }),
             "variables": .object(r.variables ?? [:]),
         ]
-        if let f = r.failure { out["failure"] = .object(["step": .string(f.stepIndex), "message": .string(f.message), "suggestion": .string(f.suggestion)]) }
+        if let f = r.failure {
+            var o: [String: JSONValue] = ["step": .string(f.stepIndex), "message": .string(f.message), "suggestion": .string(f.suggestion)]
+            if let near = f.nearby, !near.isEmpty { o["nearby"] = .array(near.map { $0.toJSON() }) }
+            out["failure"] = .object(o)
+        }
         print((try? JSONValue.encodeString(.object(out))) ?? "{}")
         exit(ok ? 0 : 2)
     }
     for m in r.messages { print("log  \(m)") }
     print("\(r.commandName): \(r.status.rawValue). \(r.headline). \(r.durationMs)ms")
-    if let f = r.failure { print(f.message); print(f.suggestion) }
+    if let f = r.failure {
+        print(f.message); print(f.suggestion)
+        if let near = f.nearby, !near.isEmpty { print("In the window instead: " + StepRepair.sentence(near)) }
+    }
     exit(ok ? 0 : 2)
 
 case "probe":

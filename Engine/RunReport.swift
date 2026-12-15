@@ -19,6 +19,7 @@ public enum RunReport {
             lines.append("")
             lines.append(f.message)
             if !f.suggestion.isEmpty { lines.append(""); lines.append("Suggested: \(f.suggestion)") }
+            if let near = f.nearby, !near.isEmpty { lines.append(""); lines.append("In the window instead: " + StepRepair.sentence(near)) }
         }
         if !run.steps.isEmpty {
             lines.append("")

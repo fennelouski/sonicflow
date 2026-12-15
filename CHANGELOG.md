@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fix this step.** When a step can't find its button or other control, the failure card lists the controls in that window that come closest (for a step that wanted Create: the Create Track button), and **Use this one** points the step at one and runs the command again from that step. Commands from a pack or a team list them without changing anything. Copy report and `sonicflow-cli run` name them too. Not yet tried on a Mac.
 - **Any iZotope RX version.** RX commands, decks and the step list now recognize every numbered RX Audio Editor, RX 8 and later included, as one app, as Cubase and Nuendo already were. Typing "RX 8" or "iZotope RX 8" as an app name works too. RX 8's bundle ID is assumed to follow the same pattern as later versions; not yet checked on a Mac.
 - **Check my DAW asks Pro Tools directly.** For Pro Tools, setup's check also asks its scripting SDK for the open session, and shows its sample rate, bit depth, timecode rate and track count, or says that no session is open or that Pro Tools isn't answering. It needs no permission. Not yet tried on a Mac.
 - **Fixed: live values on deck keys.** A deck key labelled `Take {{take.number}}` or `{{protools.tempo}} BPM` now shows the value on Stream Decks, phones and the Deck window, as designed surfaces already did, instead of the braces.

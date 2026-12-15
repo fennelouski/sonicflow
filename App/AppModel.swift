@@ -459,10 +459,11 @@ final class AppModel {
     // MARK: Running
 
     func run(_ commandID: String, trigger: String = "App", dryRun: Bool = false, inputs: [String: JSONValue] = [:],
-             stepGate: (@Sendable (StepRecord) async -> StepDecision)? = nil) {
+             stepGate: (@Sendable (StepRecord) async -> StepDecision)? = nil, from step: Int? = nil) {
         let engine = self.engine
         Task.detached {
-            _ = await engine.run(commandID: commandID, options: RunOptions(dryRun: dryRun, inputs: inputs, trigger: trigger, stepGate: stepGate))
+            _ = await engine.run(commandID: commandID, options: RunOptions(dryRun: dryRun, inputs: inputs, trigger: trigger, stepGate: stepGate,
+                                                                           startAtStep: step))
         }
     }
 

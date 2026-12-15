@@ -66,6 +66,7 @@ public enum MacActions {
         let t = try target(step)
         let (app, _) = try appNode(step, ctx)
         guard let node = try await ctx.poll(intervalMs: 60, { AXFinder.find(t, in: app) }) else {
+            ctx.nearbyControls = AXFinder.controls(near: t, in: app)
             throw AutomationError.elementNotFound(t, window: t.window, timeoutMs: ctx.timeoutMs)
         }
         ctx.matchedTarget = node.summary
