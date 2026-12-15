@@ -12,6 +12,198 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 19 — Tuesday 15 December 2026
+
+Started at 03:41 UTC from the scheduled firing. Entry written at about
+04:10 UTC.
+
+### Done
+- **Native Pro Tools selection helpers** (`e56e0ba`), round 18's item 1.
+  SonicFlow's own script API gets a `proTools` object:
+  - `selection()` and `setSelection({ start, end, length })`, as the
+    counter shows them;
+  - `selectionInSamples()` and `setSelectionInSamples(...)`, which switch
+    to Samples and back;
+  - `counterMode()`, `setCounterMode(...)` and `withCounter(mode, fn)`,
+    which puts the old mode back even when `fn` throws;
+  - `forEachSelectedClip(fn, { minimumLength })`.
+  The SoundFlow compat helpers now share this code. Editor completion
+  follows named interface types and generic methods. A new script template,
+  **Do something to each selected clip**, is tested against a simulated
+  Edit window.
+- **Clips on several tracks** (`af88746`), item 2.
+  - `proTools.forEachSelectedTrack(fn)` selects each selected track on its
+    own, with the same time selection, then selects them all again, so
+    `forEachSelectedClip` inside it covers several tracks.
+  - `forEachClipInTrack`, `selectedTrackNames()` and `selectTracks(names)`
+    come with it.
+  - SoundFlow's `clipDoForEachClipInTrack` and
+    `clipDoForEachClip({ scope })` now run, and `onError: "Continue"` logs
+    a failed clip and goes on.
+- **X-keys lights and Connections** (`6a43d00`), item 3.
+  - Keys with a trigger light blue.
+  - A key's red flashes while its command runs, and stays on for a few
+    seconds after a failure.
+  - Only changed lights are sent (`XKeysLights`, with tests).
+  - Keypads are listed under Connections > Hardware, with how many keys
+    are set.
+  - Keypads are a device kind for **A device connects** and **disconnects**
+    triggers. Keypads plugged in at launch don't count as connecting.
+  - A test covers 32-byte reports whose time stamp alone changes.
+    SoundFlow's own log shows macOS drops the report ID.
+- **Nudge, grid and timecode** (`51cfc5b`), item 6.
+  - Scripts get `proTools.setNudge(value)`, `nudge()`, `setGrid(name)` and
+    `setSelectionInTimecode(...)`, through the Edit window's Grid/Nudge
+    cluster. The nudge's time scale follows how the value is written.
+  - SoundFlow's `nudgeSet`, `gridSet` and `selectionSetTimecode` now run.
+  - Pro Tools starter 1.15.0 adds **Set nudge**, with presets for 1 frame,
+    1 second, 100 ms and 10 ms.
+- **Pro Tools Markers deck** (`067054f`), item 4.
+  - A new action, **Read table** (`ui.table`), reads an app's table as
+    columns and rows of cell text. It handles a header table followed by a
+    table of rows, and Pro Tools' "Selected. " prefix (`UITable`, with
+    tests).
+  - Scripts get `window.table(name).read()`, `proTools.markers()` and
+    `proTools.goToMarker(n)`. `markers()` reads Window > Memory Locations
+    by column title, so the layouts before and after 2023.12 both work,
+    and it closes the window again if it was closed.
+  - SoundFlow's `memoryLocationsGoto` now runs.
+  - Pro Tools starter 1.16.0 adds **Refresh markers** and a **Markers**
+    deck: a key per location, by name, with the selected one lit. It's a
+    phone tab too.
+  - A new `pt-memory-locations` probe, and `pt-edit-window` now asks about
+    the Grid/Nudge cluster (`bb3cde1`).
+- **Lists on surfaces** (`ce20681`), research item 4. A **List** item shows
+  rows from a list in live state, and they scroll. Tapping a row runs a
+  command with that row as a list deck's key does, and the selected row is
+  lit. It comes with:
+  - the designer inspector and preview, and lint problems;
+  - snapshot rows and a `row` message;
+  - e2e and Workspace tests.
+  This covers for everyone what SoundFlow's Table does only for its
+  Developer Program.
+- **Site** (`31144de`, `eed79c3`):
+  - the comparison now says, with sources, that SoundFlow's tables and
+    dynamic decks need its Developer Program, per its staff, and that
+    SoundFlow shows no X-keys key lights;
+  - SonicFlow's rows mention keypad lights, nudge, the clip loops and
+    surface lists.
+- **Design canvas:** two new boards, published at version
+  1797307676-0078:
+  - **Keypad triggers and lights**: the keypad trigger editor, an XK-24's
+    lights (blue, flashing red, red), a connect event, and Connections >
+    Hardware with keypads;
+  - **Mobile Pro Tools markers**: the Markers list on a phone.
+  I haven't checked how they render.
+- **SoundFlow comparison:** a subagent wrote
+  `docs/research/round19-markers-nudge-onboarding.md` (`1c3f11c`). It
+  covers:
+  - Memory Locations' Accessibility tree across Pro Tools versions;
+  - the Grid/Nudge titles;
+  - SoundFlow's onboarding;
+  - X-keys LEDs, which SoundFlow doesn't have;
+  - surface tables, which need its Developer Program;
+  - SoundFlow's site, which is unchanged since 15 December (latest
+    release 6.2.4).
+
+### Checks (run at about 04:08 UTC)
+- `swift build` has no warnings.
+- `swift test` runs 347 tests with 0 failures.
+- `lint` finds no problems in 406 pack files.
+- The Surfaces build and check pass.
+- `e2e.js` passes, now with the Markers tab and a surface list.
+- `e2e-osc.js` passes.
+- The prelude, SoundFlow and template script tests pass.
+- Site tests pass, and the layout check fits 22 pages at 390 px.
+- All 31 app and Mac files parse. None of the new Mac code has been built
+  or run: `ui.table`, the X-keys lights, the Connections rows and the
+  designer's List inspector.
+
+### Next round: prioritized build list
+1. **A Pro Tools phone surface with lists (S, Linux):** a Pro Tools
+   Session surface with a Markers list, a Tracks list and Set nudge, so
+   one phone page covers moving round a session.
+2. **Memory location calls in the importer (S/M, Linux):**
+   - `memoryLocationsCreate({ name })` through the New Memory Location
+     dialog (Marker radio, name field, OK);
+   - `memoryLocationsFetch()`-like reading through `proTools.markers()`;
+   - `extendSelection` on go-to.
+3. **Live buffer size (S):** still waiting for the `live-audio-settings`
+   probe.
+4. **AbletonOSC step in setup (S, Mac UI):** an Open Remote Scripts folder
+   button and a check that AbletonOSC answers, from research item 7.
+5. **Lists in more places (S):**
+   - a Live Markers list on the Live phone surface;
+   - a Pick from list step that shows a state list as choices.
+6. **Keypad lights from state (S):** let a key follow a state rule, as a
+   Stream Deck key does, such as Loop Playback, not only "has a trigger".
+7. **Design boards (S):** check how this round's two boards render, and
+   add the surface designer with a List selected.
+8. **This round's work on a real Mac (S):**
+   - the probes first, including `pt-memory-locations`;
+   - then Read table on Memory Locations;
+   - Set nudge;
+   - the clip loops on several tracks;
+   - X-keys lights on hardware.
+9. **Carried (L):**
+   - the Live 12 Shift+letter keys;
+   - the Live view check;
+   - Logic keys by version;
+   - copying inserts and sends, and Freeze;
+   - the real-Mac pass and universal build.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- **Publish the site:** point `sonicflow.nathanfennel.com` at a static
+  host and publish `Site/dist`, with `/packs/index.json`, `changelog.xml`,
+  `phone-deck.png` and `phone-surface.png`. Rebuild `.build/pack-index`
+  first.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+- **License:** choose one, add `LICENSE` and set `license`.
+- **Signing:** an Apple Developer ID ($99 a year) to sign and notarize.
+  Then set `downloadURL` and `notarized: true`.
+- **Real-Mac testing:** build and test on a real Mac first, including a
+  universal build. Run `sonicflow-cli probe all` with each DAW open, fix
+  names from what it records, then try:
+  - this round's work: Read table and the Markers deck, Set nudge, the
+    multi-track clip loops, X-keys lights, keypad connect events and
+    surface lists in the designer;
+  - everything rounds 16 to 18 listed.
+- **The changelog feed** needs the site at its real address. Its entry
+  dates come from git, so publish from the repository.
+- **AbletonOSC:** linked, not bundled.
+- **SoundFlow comparison:** re-check the rows by eye, including this
+  round's corrections. SonicFlow is free forever, with no tiers.
+
+### Unverified
+- **Memory Locations:**
+  - whether Read table finds both tables by the title "Memory Locations";
+  - whether the cell text is in the title (2023.6) or the value (2023.12),
+    though both are read;
+  - whether closing the window with `window.close` works on a floating
+    window.
+- **Grid/Nudge:**
+  - the "Grid/Nudge Cluster" group and its "Nudge value" and "Grid Value"
+    pop-ups, from users' scripts;
+  - whether typing a value into the nudge field sets it;
+  - whether the pop-up takes the time scale by name.
+- **Track selection:**
+  - whether selecting one track keeps the time selection, which
+    `forEachSelectedTrack` sets again anyway;
+  - whether a Command-click on a name adds a track.
+- **Control-Tab from inside a clip:** whether it selects that clip or the
+  next one. The simulated timeline goes to the next clip, so a selection
+  starting part-way into a clip skips it.
+- **X-keys:**
+  - whether the backlight report (0, 181, index, state) lights keys on
+    each model;
+  - whether bank 2 is red on the XK-24 and XK-80;
+  - whether the connect baseline after one second catches keypads plugged
+    in at launch.
+- **App UI:** the Connections keypad rows, the `shoeprints.fill` symbol,
+  and the designer's List inspector and preview parse but haven't been
+  built.
+- Every earlier item still listed as unverified.
+
 ## Round 18 — Monday 14 to Tuesday 15 December 2026
 
 Started at 21:41 UTC on 14 December, from the scheduled firing. The session
