@@ -46,6 +46,20 @@ final class XKeysTests: XCTestCase {
         XCTAssertNil(pedal.backlightReport(key: 0, .on), "the pedal has no lights")
     }
 
+    /// macOS hands over reports without the report ID byte, 32 bytes, with a time stamp after the key bytes
+    /// (an XK-16 log quoted on SoundFlow's forum). A report where only the time stamp moved is no press.
+    func testTimeStampAloneIsNoPress() {
+        let xk24 = XKeysModel.model(named: "X-keys XK-24")!
+        var a = [UInt8](repeating: 0, count: 32)
+        a[1] = 1; a[2] = 0x01
+        var b = a
+        b[6] = 0x67; b[7] = 0x78; b[8] = 0x01; b[9] = 0x02
+        var t = XKeysKeyTracker()
+        XCTAssertEqual(t.update(xk24.pressedKeys(a)!).pressed, [0])
+        let again = t.update(xk24.pressedKeys(b)!)
+        XCTAssertEqual(again.pressed, []); XCTAssertEqual(again.released, [])
+    }
+
     func testTrackerAndOutputReports() {
         var t = XKeysKeyTracker()
         XCTAssertEqual(t.update([3]).pressed, [3])
