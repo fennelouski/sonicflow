@@ -4,13 +4,79 @@ Running log of scheduled work rounds, newest first. Each round picks up the
 "Next round" list from the one before. Rounds run every 2 hours (every 5 hours until 13 December, 09:12 UTC) until
 Wednesday 16 December 2026, 10:00 UTC (11:00 Amsterdam).
 
-There is no GitHub repository yet, so every round commits locally only.
+The repository is public at https://github.com/fennelouski/sonicflow (since 15 December 2026). Each round merges the Mac agent's `mac-testing` branch, if there is one, and pushes `main` at the end.
 
 **Standing decision (from the owner, 14 December 2026):** SonicFlow is free
 for everyone, forever. There are no paid tiers, plans, trials, add-ons or
 paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
+
+## Round 25 — Tuesday 15 December 2026
+
+The 17:41 and 19:41 UTC firings, run late as one round. One push to the website, at about 20:15 UTC.
+
+### Done
+- **Pro Tools' own scripting interface, built in** (`8c9d8ba`). SonicFlow now
+  talks to Pro Tools 2023.3 and later on its scripting port, with no add-ons:
+  - A small gRPC client of its own (HTTP/2 frames, HPACK with Huffman
+    decoding, protobuf), with no dependencies. It is tested against RFC 7541's
+    examples and a stand-in server.
+  - Steps: Select tracks, Set track state (mute, solo, record arm, hidden,
+    inactive, with Toggle), List tracks, and Send a raw command.
+  - `sonicflow-cli ptsl` lists and sends commands. Scripts get
+    `proTools.sdk`, `tracks`, `mute` and `solo`, and SoundFlow's
+    `sf.app.proTools.*` SDK calls map onto it.
+  - Starter 1.21.0 adds toggle solo and mute, unsolo all and select tracks.
+  - Guide: `docs/pro-tools-sdk.md`. It is not yet tried in a real Pro Tools.
+- **Design review against SoundFlow** (`docs/research/round25-design-vs-soundflow.md`)
+  and its P1–P5 and P8 items (`a554f49`):
+  - Control borders that reach 3:1, and Increase Contrast support.
+  - The Library works from the keyboard (arrows, Return runs, Space dry-runs).
+  - Trigger chips and a favorite star in the editor header.
+  - A Go menu (Cmd-1 to 8), Find Command (Opt-Cmd-F), and the Minimal and
+    Touch layouts.
+  - The design canvas's Macro editor board shows the chips and star.
+- **Public repository.** Main is pushed to `fennelouski/sonicflow`. Sample
+  names in tests and comments are neutral (`b7df0be`). Older commits keep the
+  PRD's persona names.
+- **Site** (`a8e9d4e`): it links the repository, and the building guide
+  clones it. Published as website `f9ca4d51`.
+- **Mac agent:** handed a prompt and a bundle. No `mac-testing` branch or
+  handoff on GitHub yet at about 21:20 UTC.
+
+### Next round: prioritized build list
+Everything below goes in the one free version; nothing is a paid tier.
+
+1. **Merge `mac-testing`** and act on `docs/handoff/mac-agent.md` when it
+   appears: compile errors first, then probe results.
+2. **Design P7, "Fix this step"** (M): from a failed run, open the step with
+   the failing setting focused and a Pick again button.
+3. **Design P10, trigger editor defaults** (S): new triggers start on the
+   app in front and its most-used deck.
+4. **Design P9, Packs screen** (M): installed, updates and browse in one
+   list, with what each pack needs shown before install.
+5. **Design P6, script editor** (L): inline errors and the API list beside
+   the code.
+6. **Cubase and Nuendo** and **Onboarding** (round 24's items 2 and 3).
+7. **Pro Tools SDK in a real Pro Tools** (Mac): check the header version,
+   track attribute names, and whether a session ID survives a reconnect.
+
+### What going live needs
+- **Publish the site: done.** Latest push `f9ca4d51` at about 20:15 UTC,
+  verified live at about 21:20 UTC:
+  - On the subdomain: `/`, `/docs`, the Pro Tools SDK guide and
+    `/packs/index.json` return 200, a missing page 404, and the page links
+    the repository.
+  - `nathanfennel.com/sonicflow/`, `nathanfennel.com/`, `/super-kid-maker`,
+    `superkidmaker.` and `weather.` end at 200.
+  - The next push adds this to the release record.
+- **Repository: done** (public, `projectURL` set).
+- **License: done** (GPL-3.0).
+- **Signing and notarizing:** `scripts/release-app.sh` on a Mac, after the
+  one-time setup in `docs/building.md`. Then set `downloadURL`.
+- **Real-Mac testing first:** the Mac agent's job. Build, run `sonicflow-cli
+  probe all` with each DAW and RX open, and fix names.
 
 ## Round 24 — Tuesday 15 December 2026
 
