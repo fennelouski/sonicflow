@@ -221,6 +221,35 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(r.calls.pop(), { action: 'state.set', key: 'protools.selectedTrack', value: 'Kick' });
   await assert.rejects(run(packJS('pt-select-track'), {}, { track: ' ' }), /Name the track/);
 
+  // The counters: read the selection in the counter's mode, or in samples with the counter switched and switched back.
+  const fields = { 'Main Counter': ' 1:02.500 ', 'Edit Selection Start': '1:00.000', 'Edit Selection End': '1:04.000', 'Edit Selection Length': '0:04.000' };
+  r = await run(`
+    const s = sf.ui.proTools.selectionGet();
+    log(s.selectionStart, s.selectionLength, sf.ui.proTools.getCurrentTimecode().stringValue);
+  `, { 'ui.getValue': (p) => fields[p.target.label] });
+  assert.deepStrictEqual(r.logs, ['info: 1:00.000 0:04.000 1:02.500']);
+  assert.deepStrictEqual(r.calls[0].target, { role: 'textField', label: 'Edit Selection Start', window: 'Edit: *' });
+  const samples = { 'Edit Selection Start': '2646000', 'Edit Selection End': '2822400', 'Edit Selection Length': '176400', 'Main Counter': '2700000' };
+  r = await run(`
+    const s = sf.ui.proTools.selectionGetInSamples();
+    log(typeof s.selectionStart, s.selectionStart + s.selectionLength);
+    sf.ui.proTools.selectionSetInSamples({ selectionStart: s.selectionStart - 44100, selectionLength: 57 });
+  `, { 'ui.getValue': (p) => samples[p.target.label], 'menu.isChecked': (p) => p.path[2] === 'Min:Secs' });
+  assert.deepStrictEqual(r.logs, ['info: number 2822400']);
+  const menus = r.calls.filter((c) => c.action === 'menu.click').map((c) => c.path[2]);
+  assert.deepStrictEqual(menus, ['Samples', 'Min:Secs', 'Samples', 'Min:Secs'], 'Samples for each, then back to Min:Secs');
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.click').map((c) => c.target.label), ['Edit Selection Start', 'Edit Selection Length']);
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'keys.type').map((c) => c.text), ['2601900', '57']);
+  // mainCounterDoWithValue restores the mode even when the action throws; mainCounterSetValue reports the old mode.
+  r = await run(`
+    log(sf.ui.proTools.mainCounterSetValue({ targetValue: "Bars|Beats" }).oldValue);
+    sf.ui.proTools.mainCounterDoWithValue({ targetValue: "Timecode", action: () => { throw new Error("inside"); } }, (e) => log(e.message));
+  `, { 'menu.isChecked': (p) => p.path[2] === 'Samples' });
+  assert.deepStrictEqual(r.logs, ['info: Samples', 'info: inside']);
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'menu.click').map((c) => c.path[2]), ['Bars|Beats', 'Timecode', 'Samples']);
+  await assert.rejects(run('sf.ui.proTools.mainCounterSetValue({ targetValue: "Beats" });'), /no mode "Beats"/);
+  await assert.rejects(run('sf.ui.proTools.selectionSetInSamples({ selectionStart: 1.5 });', { 'menu.isChecked': true }), /whole number of samples/);
+
   // AudioSuite by category goes through the AudioSuite menu; without one, through Pro Tools Search.
   r = await run(`
     const win = sf.ui.proTools.audioSuiteOpenPlugin({ category: "Other", name: "Gain" }).window;

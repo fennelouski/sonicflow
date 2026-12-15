@@ -257,6 +257,17 @@ class SfApp extends SfNode {
 
 // Pro Tools tracks, read from the Edit window. See docs/research/pro-tools-ax.md for where these titles come from.
 const __ptEdit = "Edit: *";
+const __counterModes = ["Bars|Beats", "Min:Secs", "Timecode", "Feet+Frames", "Samples"];
+const __counterMode = (v) => {
+  const s = String(v || "").toLowerCase().replace(/[^a-z]/g, "");
+  const m = __counterModes.find((c) => c.toLowerCase().replace(/[^a-z]/g, "") === s || (s === "minsecs" && c === "Min:Secs") || (s === "barsbeats" && c === "Bars|Beats"));
+  if (!m) throw new Error(`The main counter has no mode "${v}". Use ${__counterModes.join(", ")}.`);
+  return m;
+};
+// selectionSet writes the start first, then the end or the length, as Pro Tools keeps the start when either changes.
+const __selectionFields = [["selectionStart", "Edit Selection Start"], ["selectionEnd", "Edit Selection End"],
+                           ["selectionLength", "Edit Selection Length"], ["mainCounter", "Main Counter"]];
+const __samples = (v) => { if (v === null || v === undefined) return null; const d = String(v).replace(/[^0-9-]/g, ""); return d === "" ? null : Number(d); };
 const __ptHeader = (name) => String(name).replace(/[*?]/g, "?") + " - * Track";
 const __ptName = (title) => { const t = String(title || "").trim(), i = t.lastIndexOf(" - "); return i < 0 ? t : t.slice(0, i); };
 const __ptOn = (v) => String(v === null || v === undefined ? "" : v).startsWith("on state");
@@ -320,6 +331,69 @@ class SfProTools extends SfApp {
     return __act(o, second, () => {
       const first = this.selectedTrackNames[0];
       if (first !== undefined) new SfTrack(this.app, first).trackSelect({ isOption: true });
+    });
+  }
+  // The counters: View > Main Counter switches the mode; the Edit window's Counter Display Cluster has the fields.
+  // "Main Counter" and "Edit Selection Length" are from SoundFlow scripts; Start and End are inferred. Not yet tried in Pro Tools.
+  _counterField(name) { return { role: "textField", label: name, window: __ptEdit }; }
+  _counterRead(name) { const v = __sync("ui.getValue", { app: this.app, target: this._counterField(name) }); return v === null || v === undefined ? null : String(v); }
+  _counterWrite(name, value) {
+    __sync("ui.click", { app: this.app, target: this._counterField(name) });
+    __sync("keys.type", { app: this.app, text: String(value).trim() });
+    __sync("keys.press", { app: this.app, key: "return" });
+  }
+  get _counterMode() {
+    for (const m of __counterModes) if (__sync("menu.isChecked", { app: this.app, path: ["View", "Main Counter", m] }) === true) return m;
+    return null;
+  }
+  mainCounterSetValue(o, second) {
+    return __act(o, second, (opts) => {
+      const want = __counterMode(opts.targetValue), old = this._counterMode;
+      if (old !== want) __sync("menu.click", { app: this.app, path: ["View", "Main Counter", want] });
+      return { oldValue: old };
+    });
+  }
+  mainCounterDoWithValue(o, second) {
+    return __act(o, second, (opts) => {
+      const want = __counterMode(opts.targetValue), old = opts.skipCounter ? want : this._counterMode;
+      if (old !== want) __sync("menu.click", { app: this.app, path: ["View", "Main Counter", want] });
+      try { if (typeof opts.action === "function") opts.action(); }
+      finally { if (old && old !== want) __sync("menu.click", { app: this.app, path: ["View", "Main Counter", old] }); }
+    });
+  }
+  getCurrentTimecode(o, second) {
+    return __act(o, second, () => { const v = this._counterRead("Main Counter"); return { stringValue: v === null ? null : v.trim(), source: v === null ? null : "MainCounter" }; });
+  }
+  selectionGet(o, second) {
+    return __act(o, second, () => ({
+      selectionStart: this._counterRead("Edit Selection Start"), selectionEnd: this._counterRead("Edit Selection End"),
+      selectionLength: this._counterRead("Edit Selection Length"), mainCounter: this._counterRead("Main Counter") }));
+  }
+  selectionSet(o, second) {
+    return __act(o, second, (opts) => {
+      for (const [key, field] of __selectionFields) if (opts[key] !== undefined && opts[key] !== null && opts[key] !== "") this._counterWrite(field, opts[key]);
+    });
+  }
+  // In samples: switch the counter to Samples for the read or write, then back, unless skipCounter says it's there already.
+  selectionGetInSamples(o, second) {
+    return __act(o, second, (opts) => {
+      let out = {};
+      this.mainCounterDoWithValue({ targetValue: "Samples", skipCounter: opts.skipCounter, action: () => {
+        const s = this.selectionGet();
+        for (const k of ["selectionStart", "selectionEnd", "selectionLength"]) out[k] = __samples(s[k]);
+      } });
+      return out;
+    });
+  }
+  selectionSetInSamples(o, second) {
+    return __act(o, second, (opts) => {
+      const values = {};
+      for (const [key] of __selectionFields) if (opts[key] !== undefined && opts[key] !== null) {
+        const n = Number(opts[key]);
+        if (!Number.isInteger(n) || n < 0) throw new Error(`${key} should be a whole number of samples, not ${opts[key]}.`);
+        values[key] = String(n);
+      }
+      this.mainCounterDoWithValue({ targetValue: "Samples", skipCounter: opts.skipCounter, action: () => { this.selectionSet(values); } });
     });
   }
   // AudioSuite: with a category, the AudioSuite menu; without one, Pro Tools Search (2022.4 and later).

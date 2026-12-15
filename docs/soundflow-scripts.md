@@ -44,6 +44,7 @@ The import picks the app from the script's first `sf.ui.proTools`, `sf.ui.logic`
 | Pro Tools tracks: `visibleTrackNames`, `trackNames`, `visibleTrackHeaders`, `selectedTrackNames`, `selectedTrack`, `selectedTrackHeaders`, `selectedTrackCount` | `ui.list` of the Edit window's track headers, and of the Track List rows titled "Selected. …". `trackNames` only lists tracks that aren't hidden |
 | `trackGetByName({ name })` → `{ track }`, `trackSelectByName({ names, deselectOthers })`, `trackSetMuteByName`, `trackSetSoloByName({ trackNames, targetValue })`, `trackDeselectAll()` | the track's header; deselecting Option-clicks the first selected name; selecting Command-clicks each name after the first; `track.trackSelect()`, `titleButton`, `muteButton`, `soloButton`, `isMuted`, `isSoloed` |
 | `audioSuiteOpenPlugin({ category, name })` → `{ window }`, `getAudioSuiteWindow(name)`, `firstAudioSuiteWindow`, `window.audioSuiteRender()` | AudioSuite > category > name, or Pro Tools Search (Pro Tools 2022.4 and later) when there's no category; the window is matched as `Audio*Suite: <name>*`; Render clicks the Render button and waits for the progress dialog to close, unless `waitForRenderEnd: false`. Not yet tried in Pro Tools. |
+| `selectionGet()`, `selectionSet({ selectionStart, selectionEnd, selectionLength })`, `selectionGetInSamples()`, `selectionSetInSamples(...)`, `mainCounterSetValue({ targetValue })` → `{ oldValue }`, `mainCounterDoWithValue({ targetValue, action })`, `getCurrentTimecode()` → `{ stringValue }` | the Edit window's Main Counter and Edit Selection fields; setting clicks a field, types and presses Return, and only the fields you give change; the samples calls switch View > Main Counter to Samples and back, unless `skipCounter: true`. Edit Selection Start and End are named from SoundFlow's API, not yet seen in Pro Tools. Not yet tried in Pro Tools. |
 | `event.props` | the command's inputs |
 | `log(...)`, `alert(message)`, `confirm(message)`, `globalState`, `throw 0` | the run log, a dialog, yes or no, values kept until SonicFlow quits, a quiet stop |
 
@@ -52,7 +53,7 @@ Every action also takes `onError: "Continue"`, an error callback or an error mes
 ## Not yet
 
 - **Some Pro Tools track helpers:** `selectedTracks`, `trackShowByName`, `trackOpenPlugin`. `trackScrollToView` uses Track > Scroll to Track, typing the track's name. A track has to be on screen to be selected, muted or soloed. The track helpers that are supported haven't been run against Pro Tools yet; they use control titles collected from public SoundFlow scripts and may need label fixes.
-- **Other Pro Tools helpers:** `confirmationDialog`, `audioSuiteSetOptions`, `memoryLocationsGoto`, `selectionGet`, `mainCounterDoWithValue`. Use window lookups and menu steps.
+- **Other Pro Tools helpers:** `confirmationDialog`, `audioSuiteSetOptions`, `memoryLocationsGoto`, `selectionGetInfo`, `selectionSetTimecode`, `nudgeSet`. Use window lookups and menu steps.
 - **`sf.app.proTools`:** this uses Avid's scripting SDK, which SonicFlow doesn't connect to yet.
 - **Other gaps:**
   - Filters by `matches`, and two text filters on one collection. (`whoseValue` works, alone or with one title filter.)

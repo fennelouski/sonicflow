@@ -10,8 +10,8 @@ public enum SoundFlowScript {
         var m: [String: String] = [:]
         for n in ["selectedTracks", "trackShowByName", "trackOpenPlugin"] { m[n] = tracks }
         for n in ["confirmationDialog", "audioSuiteSetOptions",
-                  "memoryLocationsGoto", "memoryLocationsCreate", "selectionGet", "selectionSet", "selectionGetInSamples",
-                  "mainCounterDoWithValue", "mainCounterSetValue", "colorsSelect", "editModeSet", "toolsSelect", "isPlaying",
+                  "memoryLocationsGoto", "memoryLocationsCreate", "selectionGetInfo", "selectionSetTimecode",
+                  "selectionDoStartAndEndOfSelection", "nudgeSet", "colorsSelect", "editModeSet", "toolsSelect", "isPlaying",
                   "memoryLocationsWindow", "clipDoForEachSelectedClip"] { m[n] = ptOther }
         return m
     }()
