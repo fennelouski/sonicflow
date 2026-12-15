@@ -210,6 +210,24 @@ function run(source, results = {}, input = {}) {
   assert.strictEqual(r.calls.find((c) => c.action === 'ui.popUpFind').replace, true);
   await assert.rejects(run(insertJS, { 'ui.list': lists }, { plugin: ' ', slot: 'A' }), /Name the plug-in/);
 
+  // AudioSuite by category goes through the AudioSuite menu; without one, through Pro Tools Search.
+  r = await run(`
+    const win = sf.ui.proTools.audioSuiteOpenPlugin({ category: "Other", name: "Gain" }).window;
+    win.audioSuiteRender();
+  `);
+  assert.deepStrictEqual(r.calls.map((c) => c.action), ['menu.click', 'wait.window', 'ui.click', 'wait.time', 'wait.noDialog']);
+  assert.deepStrictEqual(r.calls[0].path, ['AudioSuite', 'Other', 'Gain']);
+  assert.strictEqual(r.calls[1].title, 'Audio*Suite: Gain*');
+  assert.deepStrictEqual(r.calls[2].target, { role: 'button', label: 'Render', window: 'Audio*Suite: Gain*' });
+  r = await run('sf.ui.proTools.audioSuiteOpenPlugin({ name: "Reverse" });', { 'menu.click': new Error('No such menu item') });
+  assert.deepStrictEqual(r.calls.map((c) => [c.action, c.key || c.text]), [
+    ['menu.click', undefined], ['keys.press', 'ctrl+shift+s'], ['wait.time', undefined], ['keys.type', 'Reverse'],
+    ['wait.time', undefined], ['keys.press', 'return'], ['wait.window', undefined]]);
+  r = await run('sf.ui.proTools.getAudioSuiteWindow("Normalize").audioSuiteRender({ waitForRenderEnd: false });');
+  assert.deepStrictEqual(r.calls.map((c) => c.action), ['ui.click']);
+  await assert.rejects(run('sf.ui.proTools.audioSuiteOpenPlugin({ category: "Other" });'), /needs the plug-in's name/);
+  await assert.rejects(run('sf.ui.proTools.firstAudioSuiteWindow.audioSuiteSetOptions({});'), /audioSuiteSetOptions/);
+
   // The SonicFlow API still works alongside, and confirm works with await too.
   r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });
   assert.deepStrictEqual(r.calls.map((c) => c.action), ['input.confirm']);

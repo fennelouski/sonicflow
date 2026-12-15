@@ -205,6 +205,19 @@ class SfWindow extends SfNode {
   elementClick() { __sfFail("Clicking a window", "Click a control inside it."); }
 }
 
+class SfAudioSuiteWindow extends SfWindow {
+  // Render, then wait for the progress window to close before the script goes on.
+  audioSuiteRender(o, second) {
+    return __act(o, second, (opts) => {
+      __sync("ui.click", { app: this.app, target: { role: "button", label: "Render", window: this.titlePattern } });
+      if (opts.waitForRenderEnd === false) return;
+      __sync("wait.time", { ms: 300 });
+      __sync("wait.noDialog", { app: this.app, timeoutMs: opts.timeout || 60000 });
+    });
+  }
+  audioSuiteSetOptions() { __sfFail("audioSuiteSetOptions", "Click the window's popup buttons, such as Selection or Clip By Clip, with popupMenuSelect."); }
+}
+
 class SfMenuItem {
   constructor(app, path) { this.app = app; this.path = path; }
   get isMenuChecked() { return __sync("menu.isChecked", { app: this.app, path: this.path }) === true; }
@@ -307,6 +320,29 @@ class SfProTools extends SfApp {
     return __act(o, second, () => {
       const first = this.selectedTrackNames[0];
       if (first !== undefined) new SfTrack(this.app, first).trackSelect({ isOption: true });
+    });
+  }
+  // AudioSuite: with a category, the AudioSuite menu; without one, Pro Tools Search (2022.4 and later).
+  // The window's title is matched loosely as "Audio*Suite: <name>*"; check it on a real Mac with the probes.
+  getAudioSuiteWindow(name) { return new SfAudioSuiteWindow(this.app, "Audio*Suite: " + String(name) + "*"); }
+  get firstAudioSuiteWindow() { return new SfAudioSuiteWindow(this.app, "Audio*Suite: *"); }
+  audioSuiteOpenPlugin(o, second) {
+    return __act(o, second, (opts) => {
+      const name = String(opts.name || "").trim();
+      if (!name) throw new Error("audioSuiteOpenPlugin needs the plug-in's name.");
+      if (opts.category) {
+        __sync("menu.click", { app: this.app, path: ["AudioSuite", String(opts.category), name] });
+      } else {
+        try { __sync("menu.click", { app: this.app, path: ["Window", "Pro Tools Search"] }); }
+        catch (e) { __sync("keys.press", { app: this.app, key: "ctrl+shift+s" }); }
+        __sync("wait.time", { ms: 300 });
+        __sync("keys.type", { app: this.app, text: name });
+        __sync("wait.time", { ms: 400 });
+        __sync("keys.press", { app: this.app, key: "return" });
+      }
+      const w = this.getAudioSuiteWindow(name);
+      __sync("wait.window", { app: this.app, title: w.titlePattern, timeoutMs: opts.timeout || 5000 });
+      return { window: w };
     });
   }
   waitForNoModals(o, second) {

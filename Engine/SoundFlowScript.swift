@@ -9,10 +9,10 @@ public enum SoundFlowScript {
         let ptOther = "This Pro Tools helper isn't supported yet. Use menuClick, a window lookup or a keyboard step instead."
         var m: [String: String] = [:]
         for n in ["selectedTracks", "trackShowByName", "trackOpenPlugin"] { m[n] = tracks }
-        for n in ["confirmationDialog", "audioSuiteOpenPlugin", "audioSuiteRender", "audioSuiteSetOptions",
+        for n in ["confirmationDialog", "audioSuiteSetOptions",
                   "memoryLocationsGoto", "memoryLocationsCreate", "selectionGet", "selectionSet", "selectionGetInSamples",
                   "mainCounterDoWithValue", "mainCounterSetValue", "colorsSelect", "editModeSet", "toolsSelect", "isPlaying",
-                  "getAudioSuiteWindow", "firstAudioSuiteWindow", "memoryLocationsWindow", "clipDoForEachSelectedClip"] { m[n] = ptOther }
+                  "memoryLocationsWindow", "clipDoForEachSelectedClip"] { m[n] = ptOther }
         return m
     }()
 
