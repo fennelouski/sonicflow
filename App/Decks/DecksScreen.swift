@@ -12,6 +12,9 @@ struct DecksScreen: View {
     @State private var selectedDial: Int?
     @State private var dirty = false
     @State private var showList = false
+    @State private var history = DeckHistory()
+    /// A deck put back by Undo, Redo or choosing a deck, so that change isn't recorded as an edit.
+    @State private var restored: Deck?
 
     var decks: [Deck] { model.library.sortedDecks }
 
@@ -31,6 +34,12 @@ struct DecksScreen: View {
         }
         .background(p.background)
         .onAppear { if draft == nil { select(model.selectedDeckID.flatMap(model.library.deck) ?? decks.first) } }
+        // Every change to the deck being edited, from the grid or the inspector, can be undone.
+        .onChange(of: draft) { old, new in
+            if let r = restored, r == new { restored = nil; return }
+            guard let old, let new, old.id == new.id, old != new else { return }
+            history.record(old, key: selectedPosition)
+        }
     }
 
     // MARK: List
@@ -82,6 +91,12 @@ struct DecksScreen: View {
                             TextField("Deck name", text: binding.name).textFieldStyle(.plain).font(p.ui(26, .bold)).foregroundStyle(p.text)
                         }
                         Spacer()
+                        Button { undo() } label: { Image(systemName: "arrow.uturn.backward") }.buttonStyle(.pb)
+                            .disabled(!history.canUndo).keyboardShortcut("z", modifiers: .command)
+                            .help("Undo (Command-Z)").accessibilityLabel("Undo")
+                        Button { redo() } label: { Image(systemName: "arrow.uturn.forward") }.buttonStyle(.pb)
+                            .disabled(!history.canRedo).keyboardShortcut("z", modifiers: [.command, .shift])
+                            .help("Redo (Shift-Command-Z)").accessibilityLabel("Redo")
                         if dirty {
                             Button("Revert") { select(model.library.deck(deck.id)) }.buttonStyle(.pb)
                             Button("Save") { save() }.buttonStyle(.pbPrimary)
@@ -95,7 +110,7 @@ struct DecksScreen: View {
                             Label(note, systemImage: "rectangle.dashed").font(p.ui(12)).foregroundStyle(p.muted)
                         }
                     }
-                    Muted("Click a button to edit it. Drag a command from the list onto a button, or one button onto another to swap them. Right-click for more.", size: 13)
+                    Muted("Click a button to edit it. Drag a command from the list onto a button, or one button onto another to swap them. Command-C, Command-V and Command-D copy, paste and duplicate the selected key. Right-click for more.", size: 13)
                     dials(binding)
                 }
                 .padding(.horizontal, 36).padding(.vertical, 28)
@@ -221,12 +236,30 @@ struct DecksScreen: View {
                     .contextMenu {
                         if let b = deck.button(at: pos) {
                             if let c = b.commandID { Button("Run now") { model.run(c, trigger: "Deck designer") } }
-                            Button("Clear") { clear(pos) }
+                            Button("Copy") { copyKey(b) }
+                            Button("Duplicate") { duplicateKey(pos) }
                         }
+                        if let copied = copiedKey { Button("Paste \"\(copied.label)\"") { paste(copied, at: pos) } }
+                        if deck.button(at: pos) != nil { Divider(); Button("Clear") { clear(pos) } }
                     }
             }
         }
         .frame(maxWidth: CGFloat(deck.columns) * 130)
+        .focusable()
+        .focusEffectDisabled()
+        .onCopyCommand { selectedPosition.flatMap { deck.button(at: $0) }.map { [itemProvider(for: $0)] } ?? [] }
+        .onPasteCommand(of: [.text]) { providers in
+            guard let pos = selectedPosition, let provider = providers.first else { return }
+            _ = provider.loadObject(ofClass: NSString.self) { obj, _ in
+                guard let text = obj as? NSString, let key = DeckEditing.decode(text as String) else { return }
+                DispatchQueue.main.async { paste(key, at: pos) }
+            }
+        }
+        .background {
+            // Command-D duplicates the selected key; hidden, as the menu items above are the visible way in.
+            Button("") { if let pos = selectedPosition { duplicateKey(pos) } }.keyboardShortcut("d", modifiers: .command).opacity(0)
+                .accessibilityHidden(true)
+        }
     }
 
     // MARK: Dials
@@ -267,7 +300,9 @@ struct DecksScreen: View {
     // MARK: Actions
 
     func select(_ d: Deck?) {
+        restored = d
         draft = d; dirty = false; selectedPosition = nil; selectedDial = nil
+        history.reset()
         model.selectedDeckID = d?.id
     }
 
@@ -333,6 +368,47 @@ struct DecksScreen: View {
         guard var d = draft else { return }
         d.assign(commandID: commandID, label: model.library.displayName(commandID) ?? commandID, at: pos)
         draft = d; dirty = true; selectedPosition = pos
+    }
+
+    // MARK: Copy, paste, duplicate, undo
+
+    /// A key on the pasteboard: its own type, and the same JSON as text.
+    func itemProvider(for b: DeckButton) -> NSItemProvider {
+        NSItemProvider(object: DeckEditing.encode(b) as NSString)
+    }
+
+    var copiedKey: DeckButton? {
+        NSPasteboard.general.string(forType: NSPasteboard.PasteboardType(DeckEditing.pasteboardType)).flatMap(DeckEditing.decode)
+            ?? NSPasteboard.general.string(forType: .string).flatMap(DeckEditing.decode)
+    }
+
+    func copyKey(_ b: DeckButton) {
+        let text = DeckEditing.encode(b)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: NSPasteboard.PasteboardType(DeckEditing.pasteboardType))
+        NSPasteboard.general.setString(text, forType: .string)
+        model.toast = "Copied \(b.label.isEmpty ? "the key" : b.label)."
+    }
+
+    func paste(_ b: DeckButton, at pos: Int) {
+        guard let d = draft else { return }
+        draft = DeckEditing.paste(b, at: pos, into: d); dirty = true; selectedPosition = pos
+    }
+
+    func duplicateKey(_ pos: Int) {
+        guard let d = draft else { return }
+        guard let (copy, to) = DeckEditing.duplicate(at: pos, in: d) else { model.toast = "There's no free key to duplicate it to."; return }
+        draft = copy; dirty = true; selectedPosition = to
+    }
+
+    func undo() {
+        guard let d = draft, let before = history.undo(current: d) else { return }
+        restored = before; draft = before; dirty = true
+    }
+
+    func redo() {
+        guard let d = draft, let after = history.redo(current: d) else { return }
+        restored = after; draft = after; dirty = true
     }
 
     func clear(_ pos: Int) {

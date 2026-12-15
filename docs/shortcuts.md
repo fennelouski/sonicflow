@@ -23,4 +23,6 @@ Keyboard shortcuts for the command palette, the panic key and the editor.
 
 In the palette, Up and Down choose a command and Return runs it. Commands for the app in front are listed first.
 
+In the deck designer, Cmd-C, Cmd-V and Cmd-D copy, paste and duplicate the selected key, and Cmd-Z and Shift-Cmd-Z undo and redo changes to the deck.
+
 In the Library's list, Up and Down choose a command, Return runs it and Space dry-runs it. With VoiceOver, each row also offers Run and Dry run actions.
