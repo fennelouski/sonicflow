@@ -276,6 +276,27 @@ pro_tools.append(cmd("pt-buffer-size", "Buffer size", [
     presets=[{"id": "tracking", "name": "Tracking buffer (64)", "inputs": {"size": "64"}},
              {"id": "mixing", "name": "Mixing buffer (1024)", "inputs": {"size": "1024"}}]))
 
+# Tracks deck: Refresh reads the track names the Edit window shows into state; each name's key selects that track.
+pro_tools.append(cmd("pt-track-names", "Refresh track names", [], tags=["mixing"],
+    desc="Reads the names of the tracks shown in the Edit window, and which is selected, for the Tracks deck. Hidden tracks aren't "
+         "listed. Run it again after adding, renaming, hiding or showing tracks.",
+    script="""
+const names = sf.ui.proTools.visibleTrackNames;
+await state.set("protools.trackNames", names);
+await state.set("protools.selectedTrack", sf.ui.proTools.selectedTrackNames[0] || "");
+log(names.length === 1 ? "1 track." : `${names.length} tracks.`);
+"""))
+pro_tools.append(cmd("pt-select-track", "Select track", [], tags=["mixing"],
+    desc="Selects a track by name by clicking its name in the Edit window, so it works in any Pro Tools version. The track must be "
+         "on screen; Select track by name finds tracks that aren't, through Pro Tools Search.",
+    inputs=[{"key": "track", "type": "text", "prompt": "Track name"}],
+    script="""
+const name = String(input.track || "").trim();
+if (!name) throw new Error("Name the track.");
+sf.ui.proTools.trackSelectByName({ names: [name] });
+await state.set("protools.selectedTrack", name);
+"""))
+
 PT_PLUGINS = [("eq3", "EQ3 7-Band"), ("dyn3", "Dyn3 Compressor/Limiter"), ("channel-strip", "Channel Strip"),
               ("d-verb", "D-Verb"), ("mod-delay", "Mod Delay III"), ("trim", "Trim")]
 # Key labels on the Plug-ins deck.
@@ -450,6 +471,12 @@ APP_STATE = {
     "Click off": {"key": "protools.click", "equals": True, "label": "Click is on", "color": "#3A2E12", "textColor": "#F2B84B"},
 }
 
+def relabel(d, names, icons={}):
+    for b in d["buttons"]:
+        if b["label"] in icons: b["icon"] = "sf:" + icons[b["label"]]
+        b["label"] = names.get(b["label"], b["label"])
+    return d
+
 def deck(id, name, labels, rows=3, columns=4, parent=None, commands=None, app=PT, default=False):
     lookup = {c["name"]: c["id"] for c in (commands or pro_tools)}
     buttons = []
@@ -499,6 +526,11 @@ decks = [
     # Insert plug-in's presets, each found by name in the insert menu.
     ("9b-plugins", deck("pt-plugins", "Plug-ins", list(PT_PLUGIN_KEYS.values()), rows=2, columns=3,
         commands=pro_tools + [{"name": PT_PLUGIN_KEYS[i], "id": f"pt-insert-plugin#{i}"} for i, _ in PT_PLUGINS])),
+    # A key for each track the Edit window shows, by name, lit while it's selected. Refresh reads the names again.
+    ("9c-tracks", dict(relabel(deck("pt-tracks", "Tracks", ["Refresh track names"], rows=3, columns=5), {"Refresh track names": "Refresh"}, {"Refresh track names": "arrow.clockwise"}),
+        list={"stateKey": "protools.trackNames", "commandID": "pt-select-track", "icon": "sf:music.note.list",
+              "inputs": {"track": "{{itemTitle}}"}, "emptyLabel": "No tracks yet: press Refresh",
+              "selectedKey": "protools.selectedTrack", "selectedValue": "{{itemTitle}}"})),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
                                                      "Save as next version", None, None, "Play or stop"])),
@@ -997,13 +1029,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.13.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.14.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.14.0", "date": "2026-12-15", "notes": ["A Tracks deck: a key for each track the Edit window shows, by name, that selects it and lights while it's selected, with More when there are more tracks than keys. Refresh track names reads the names again after tracks change. Not yet tried in Pro Tools."]},
         {"version": "1.13.0", "date": "2026-12-14", "notes": ["Window layout by name recalls a window configuration from Window > Configurations, with no numeric keypad, and Window configuration list, New window configuration and Update window configuration go with it.", "Pro Tools Search, Select track by name and Go to marker by name, through Window > Pro Tools Search (Pro Tools 2022.4 and later), with AudioSuite presets for Reverse, Normalize, Gain, Time Shift and Pitch Shift. Not yet tried in Pro Tools."]},
         {"version": "1.12.0", "date": "2026-12-14", "notes": ["A Pro Tools inserts surface for phones: choose Insert A to E at the top, then bypass it or put EQ3, Dyn3, Channel Strip, D-Verb, Mod Delay or Trim on it."]},
         {"version": "1.11.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs. Commands that weren't on a deck before have icons of their own."]},

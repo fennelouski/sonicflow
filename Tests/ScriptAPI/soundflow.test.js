@@ -210,6 +210,17 @@ function run(source, results = {}, input = {}) {
   assert.strictEqual(r.calls.find((c) => c.action === 'ui.popUpFind').replace, true);
   await assert.rejects(run(insertJS, { 'ui.list': lists }, { plugin: ' ', slot: 'A' }), /Name the plug-in/);
 
+  // The Pro Tools starter's Tracks deck: Refresh reads the names into state, and Select track clicks one and records it.
+  const packJS = (id) => fs.readFileSync(path.join(__dirname, `../../Packs/pro-tools-starter/commands/${id}.js`), 'utf8').replace(/^\/\* @command[\s\S]*?\*\/\n/, '');
+  r = await run(packJS('pt-track-names'), { 'ui.list': lists });
+  const sets = r.calls.filter((c) => c.action === 'state.set').map((c) => [c.key, c.value]);
+  assert.deepStrictEqual(sets, [['protools.trackNames', ['Kick', 'Lead Vox', 'FX - Rev']], ['protools.selectedTrack', 'Lead Vox']]);
+  assert.deepStrictEqual(r.logs, ['info: 3 tracks.']);
+  r = await run(packJS('pt-select-track'), {}, { track: 'Kick' });
+  assert.deepStrictEqual(r.calls.find((c) => c.action === 'ui.click').target.within, 'Kick - * Track');
+  assert.deepStrictEqual(r.calls.pop(), { action: 'state.set', key: 'protools.selectedTrack', value: 'Kick' });
+  await assert.rejects(run(packJS('pt-select-track'), {}, { track: ' ' }), /Name the track/);
+
   // AudioSuite by category goes through the AudioSuite menu; without one, through Pro Tools Search.
   r = await run(`
     const win = sf.ui.proTools.audioSuiteOpenPlugin({ category: "Other", name: "Gain" }).window;

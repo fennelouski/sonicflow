@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -36,6 +36,13 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.14.0",
+      "date": "2026-12-15",
+      "notes": [
+        "A Tracks deck: a key for each track the Edit window shows, by name, that selects it and lights while it's selected, with More when there are more tracks than keys. Refresh track names reads the names again after tracks change. Not yet tried in Pro Tools."
+      ]
+    },
     {
       "version": "1.13.0",
       "date": "2026-12-14",

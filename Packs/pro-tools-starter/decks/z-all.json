@@ -25,7 +25,7 @@
     {
       "id": "pt-all-2",
       "position": 2,
-      "label": "Mixing (32)",
+      "label": "Mixing (34)",
       "icon": "sf:slider.vertical.3",
       "subDeckID": "pt-all-mixing-1",
       "stateRules": []

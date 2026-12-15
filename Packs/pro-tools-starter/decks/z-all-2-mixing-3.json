@@ -9,6 +9,21 @@
     {
       "id": "pt-all-mixing-3-0",
       "position": 0,
+      "label": "Refresh track names",
+      "stateRules": [
+        {
+          "key": "command.pt-track-names.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-track-names",
+      "icon": "sf:slider.vertical.3"
+    },
+    {
+      "id": "pt-all-mixing-3-1",
+      "position": 1,
       "label": "Route to bus",
       "stateRules": [
         {
@@ -22,8 +37,8 @@
       "commandID": "pt-route-bus"
     },
     {
-      "id": "pt-all-mixing-3-1",
-      "position": 1,
+      "id": "pt-all-mixing-3-2",
+      "position": 2,
       "label": "Scroll to track",
       "stateRules": [
         {
@@ -37,8 +52,23 @@
       "commandID": "pt-scroll-to-track"
     },
     {
-      "id": "pt-all-mixing-3-2",
-      "position": 2,
+      "id": "pt-all-mixing-3-3",
+      "position": 3,
+      "label": "Select track",
+      "stateRules": [
+        {
+          "key": "command.pt-select-track.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-select-track",
+      "icon": "sf:slider.vertical.3"
+    },
+    {
+      "id": "pt-all-mixing-3-4",
+      "position": 4,
       "label": "Update window configuration",
       "stateRules": [
         {
@@ -52,8 +82,8 @@
       "commandID": "pt-window-config-update"
     },
     {
-      "id": "pt-all-mixing-3-3",
-      "position": 3,
+      "id": "pt-all-mixing-3-5",
+      "position": 5,
       "label": "Window configuration list",
       "stateRules": [
         {
@@ -67,8 +97,8 @@
       "commandID": "pt-window-config-list"
     },
     {
-      "id": "pt-all-mixing-3-4",
-      "position": 4,
+      "id": "pt-all-mixing-3-6",
+      "position": 6,
       "label": "Window layout",
       "stateRules": [
         {
@@ -82,8 +112,8 @@
       "commandID": "pt-window-config"
     },
     {
-      "id": "pt-all-mixing-3-5",
-      "position": 5,
+      "id": "pt-all-mixing-3-7",
+      "position": 7,
       "label": "Window layout by name",
       "stateRules": [
         {
