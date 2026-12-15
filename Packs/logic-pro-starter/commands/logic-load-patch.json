@@ -22,6 +22,28 @@
     },
     {
       "action": "wait.time",
+      "ms": 600
+    },
+    {
+      "action": "flow.try",
+      "steps": [
+        {
+          "action": "ui.click",
+          "target": {
+            "label": "Name Contains*"
+          },
+          "timeoutMs": 1500
+        }
+      ],
+      "catch": [
+        {
+          "action": "flow.stop",
+          "message": "Couldn't find Name Contains in the Browser's search list. Choose it, then pick the patch."
+        }
+      ]
+    },
+    {
+      "action": "wait.time",
       "ms": 800
     },
     {
@@ -34,7 +56,7 @@
     }
   ],
   "onError": "stop",
-  "description": "Searches the Browser for the patch you name and loads the first result on the selected track. Logic Pro 13: before 13, choose it in the Library (Show Library). Not yet tried in Logic. From the Logic Pro 13 release notes.",
+  "description": "Searches the Browser for patches whose name contains what you type, and loads the first on the selected track. Logic Pro 13: before 13, choose it in the Library (Show Library). Not yet tried in Logic. From Apple's Logic Pro 13 guide and release notes.",
   "inputs": [
     {
       "key": "patch",

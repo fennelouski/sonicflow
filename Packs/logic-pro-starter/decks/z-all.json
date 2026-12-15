@@ -25,7 +25,7 @@
     {
       "id": "logic-all-2",
       "position": 2,
-      "label": "Mixing (27)",
+      "label": "Mixing (29)",
       "icon": "sf:slider.vertical.3",
       "subDeckID": "logic-all-mixing-1",
       "stateRules": []

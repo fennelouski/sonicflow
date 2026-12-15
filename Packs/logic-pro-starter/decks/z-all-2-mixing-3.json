@@ -9,6 +9,36 @@
     {
       "id": "logic-all-mixing-3-0",
       "position": 0,
+      "label": "Show Smart Controls",
+      "stateRules": [
+        {
+          "key": "command.logic-smart-controls.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:slider.horizontal.3",
+      "commandID": "logic-smart-controls"
+    },
+    {
+      "id": "logic-all-mixing-3-1",
+      "position": 1,
+      "label": "Track on or off",
+      "stateRules": [
+        {
+          "key": "command.logic-track-on-off.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:power",
+      "commandID": "logic-track-on-off"
+    },
+    {
+      "id": "logic-all-mixing-3-2",
+      "position": 2,
       "label": "Unmute all",
       "stateRules": [
         {

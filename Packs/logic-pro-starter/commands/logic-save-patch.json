@@ -17,11 +17,11 @@
       "target": {
         "label": "{{track}}"
       },
-      "item": "Save*Patch*"
+      "item": "Save as Patch*"
     }
   ],
   "onError": "stop",
-  "description": "Right-clicks the header of the track you name and chooses its save-as-patch item, then Logic asks for a name. Logic Pro 13; before 13, use the Library's Save button. Not yet tried in Logic. From the Logic Pro 13 release notes.",
+  "description": "Right-clicks the header of the track you name and chooses Save as Patch, then Logic asks for a name. Logic Pro 13; before 13, use the Library's Save button. Not yet tried in Logic. From the Logic Pro 13 release notes.",
   "inputs": [
     {
       "key": "track",

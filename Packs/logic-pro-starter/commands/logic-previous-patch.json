@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-previous-patch",
+  "name": "Previous patch",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "["
+    }
+  ],
+  "onError": "stop",
+  "description": "Loads the previous patch, plug-in setting or sampler instrument. From Apple's Logic Pro key commands (U.S. preset)."
+}

@@ -995,17 +995,23 @@ logic += [
        "Opens or closes the patch Library: Y before Logic Pro 13. Logic 13 keeps patches in the Browser, B. " + APPLE),
     cmd("logic-load-patch", "Load patch by name", [
             key("cmd+f"), {"action": "wait.time", "ms": 400},
-            {"action": "keys.type", "text": "{{patch}}"}, {"action": "wait.time", "ms": 800},
+            {"action": "keys.type", "text": "{{patch}}"}, {"action": "wait.time", "ms": 600},
+            # Return here would run "Sounds like", Logic 13's search by description, so Name Contains is chosen instead.
+            {"action": "flow.try", "steps": [{"action": "ui.click", "target": {"label": "Name Contains*"}, "timeoutMs": 1500}],
+             "catch": [{"action": "flow.stop", "message": "Couldn't find Name Contains in the Browser's search list. Choose it, then pick the patch."}]},
+            {"action": "wait.time", "ms": 800},
             key("down"), key("cmd+return")],
         app=LOGIC, tags=["mixing"], requires={"appVersion": ">=13"},
-        desc="Searches the Browser for the patch you name and loads the first result on the selected track. Logic Pro 13: "
-             "before 13, choose it in the Library (Show Library). Not yet tried in Logic. " + LOGIC13,
+        desc="Searches the Browser for patches whose name contains what you type, and loads the first on the selected track. Logic Pro 13: "
+             "before 13, choose it in the Library (Show Library). Not yet tried in Logic. From Apple's Logic Pro 13 guide and release notes.",
         inputs=[{"key": "patch", "type": "text", "prompt": "Patch name", "default": "Classic Electric Piano"}]),
+    lk("logic-next-patch", "Next patch", "]", ["mixing"], "Loads the next patch, plug-in setting or sampler instrument. " + APPLE),
+    lk("logic-previous-patch", "Previous patch", "[", ["mixing"], "Loads the previous patch, plug-in setting or sampler instrument. " + APPLE),
     cmd("logic-save-patch", "Save track as patch", [
             {"action": "app.activate", "app": LOGIC},
-            {"action": "ui.rightClick", "target": {"label": "{{track}}"}, "item": "Save*Patch*"}],
+            {"action": "ui.rightClick", "target": {"label": "{{track}}"}, "item": "Save as Patch*"}],
         app=LOGIC, tags=["mixing"], requires={"appVersion": ">=13"},
-        desc="Right-clicks the header of the track you name and chooses its save-as-patch item, then Logic asks for a name. "
+        desc="Right-clicks the header of the track you name and chooses Save as Patch, then Logic asks for a name. "
              "Logic Pro 13; before 13, use the Library's Save button. Not yet tried in Logic. " + LOGIC13,
         inputs=[{"key": "track", "type": "text", "prompt": "Track name, as its header shows it (* for any characters)", "default": "Audio 1"}]),
 ]
@@ -1382,10 +1388,11 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.10.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.11.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.10.0", "date": "2026-12-15", "notes": ["Show Library opens the patch Library (Y before Logic Pro 13; the Browser, B, in 13). In Logic 13, Load patch by name searches the Browser and loads the first match on the selected track, and Save track as patch right-clicks the track's header. Not yet tried in Logic."]},
+      "changes": [{"version": "1.11.0", "date": "2026-12-15", "notes": ["Next patch and Previous patch press ] and [. Load patch by name chooses Name Contains in Logic 13's Browser search, since Return there searches by description (Sounds like), and Save track as patch chooses Save as Patch by its exact name. Not yet tried in Logic."]},
+                  {"version": "1.10.0", "date": "2026-12-15", "notes": ["Show Library opens the patch Library (Y before Logic Pro 13; the Browser, B, in 13). In Logic 13, Load patch by name searches the Browser and loads the first match on the selected track, and Save track as patch right-clicks the track's header. Not yet tried in Logic."]},
                   {"version": "1.9.0", "date": "2026-12-15", "notes": ["Track zoom in, out and reset, Reset zoom on all tracks, and Loop regions on or off press the right key for your Logic Pro: track zoom moved to Option-Command in 12.3, and Loop regions to Control-L in 13. Toggle track zoom is offered before 12.3 only. Not yet tried in Logic Pro."]},
                   {"version": "1.8.0", "date": "2026-12-15", "notes": ["Show Smart Controls and Show Flex Pitch/Time press the right key for your Logic Pro: B and Command-F before 13, Y and F in 13. Show Browser opens Logic Pro 13's Browser. Not yet tried in Logic Pro."]},
                   {"version": "1.7.0", "date": "2026-12-15", "notes": ["Buffer size sets Settings > Audio > Devices' I/O Buffer Size and clicks Apply when Logic offers it, with Recording (64) and Mixing (1024) presets. Not yet tried in Logic Pro."]},
