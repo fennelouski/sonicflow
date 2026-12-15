@@ -257,17 +257,6 @@ class SfApp extends SfNode {
 
 // Pro Tools tracks, read from the Edit window. See docs/research/pro-tools-ax.md for where these titles come from.
 const __ptEdit = "Edit: *";
-const __counterModes = ["Bars|Beats", "Min:Secs", "Timecode", "Feet+Frames", "Samples"];
-const __counterMode = (v) => {
-  const s = String(v || "").toLowerCase().replace(/[^a-z]/g, "");
-  const m = __counterModes.find((c) => c.toLowerCase().replace(/[^a-z]/g, "") === s || (s === "minsecs" && c === "Min:Secs") || (s === "barsbeats" && c === "Bars|Beats"));
-  if (!m) throw new Error(`The main counter has no mode "${v}". Use ${__counterModes.join(", ")}.`);
-  return m;
-};
-// selectionSet writes the start first, then the end or the length, as Pro Tools keeps the start when either changes.
-const __selectionFields = [["selectionStart", "Edit Selection Start"], ["selectionEnd", "Edit Selection End"],
-                           ["selectionLength", "Edit Selection Length"], ["mainCounter", "Main Counter"]];
-const __samples = (v) => { if (v === null || v === undefined) return null; const d = String(v).replace(/[^0-9-]/g, ""); return d === "" ? null : Number(d); };
 const __ptHeader = (name) => String(name).replace(/[*?]/g, "?") + " - * Track";
 const __ptName = (title) => { const t = String(title || "").trim(), i = t.lastIndexOf(" - "); return i < 0 ? t : t.slice(0, i); };
 const __ptOn = (v) => String(v === null || v === undefined ? "" : v).startsWith("on state");
@@ -333,67 +322,35 @@ class SfProTools extends SfApp {
       if (first !== undefined) new SfTrack(this.app, first).trackSelect({ isOption: true });
     });
   }
-  // The counters: View > Main Counter switches the mode; the Edit window's Counter Display Cluster has the fields.
-  // "Main Counter" and "Edit Selection Length" are from SoundFlow scripts; Start and End are inferred. Not yet tried in Pro Tools.
-  _counterField(name) { return { role: "textField", label: name, window: __ptEdit }; }
-  _counterRead(name) { const v = __sync("ui.getValue", { app: this.app, target: this._counterField(name) }); return v === null || v === undefined ? null : String(v); }
-  _counterWrite(name, value) {
-    __sync("ui.click", { app: this.app, target: this._counterField(name) });
-    __sync("keys.type", { app: this.app, text: String(value).trim() });
-    __sync("keys.press", { app: this.app, key: "return" });
-  }
-  get _counterMode() {
-    for (const m of __counterModes) if (__sync("menu.isChecked", { app: this.app, path: ["View", "Main Counter", m] }) === true) return m;
-    return null;
-  }
+  // The counters and the edit selection, through the prelude's __ptCounter (also behind SonicFlow's proTools).
   mainCounterSetValue(o, second) {
     return __act(o, second, (opts) => {
-      const want = __counterMode(opts.targetValue), old = this._counterMode;
-      if (old !== want) __sync("menu.click", { app: this.app, path: ["View", "Main Counter", want] });
+      const want = __counterMode(opts.targetValue), old = __ptCounter.mode();
+      if (old !== want) __ptCounter.setMode(want);
       return { oldValue: old };
     });
   }
   mainCounterDoWithValue(o, second) {
     return __act(o, second, (opts) => {
-      const want = __counterMode(opts.targetValue), old = opts.skipCounter ? want : this._counterMode;
-      if (old !== want) __sync("menu.click", { app: this.app, path: ["View", "Main Counter", want] });
-      try { if (typeof opts.action === "function") opts.action(); }
-      finally { if (old && old !== want) __sync("menu.click", { app: this.app, path: ["View", "Main Counter", old] }); }
+      __ptCounter.withMode(opts.targetValue, () => { if (typeof opts.action === "function") opts.action(); }, opts.skipCounter);
     });
   }
   getCurrentTimecode(o, second) {
-    return __act(o, second, () => { const v = this._counterRead("Main Counter"); return { stringValue: v === null ? null : v.trim(), source: v === null ? null : "MainCounter" }; });
+    return __act(o, second, () => { const v = __ptCounter.read("Main Counter"); return { stringValue: v === null ? null : v.trim(), source: v === null ? null : "MainCounter" }; });
   }
-  selectionGet(o, second) {
-    return __act(o, second, () => ({
-      selectionStart: this._counterRead("Edit Selection Start"), selectionEnd: this._counterRead("Edit Selection End"),
-      selectionLength: this._counterRead("Edit Selection Length"), mainCounter: this._counterRead("Main Counter") }));
-  }
-  selectionSet(o, second) {
-    return __act(o, second, (opts) => {
-      for (const [key, field] of __selectionFields) if (opts[key] !== undefined && opts[key] !== null && opts[key] !== "") this._counterWrite(field, opts[key]);
-    });
-  }
-  // In samples: switch the counter to Samples for the read or write, then back, unless skipCounter says it's there already.
+  selectionGet(o, second) { return __act(o, second, () => __ptCounter.selection()); }
+  selectionSet(o, second) { return __act(o, second, (opts) => { __ptCounter.setSelection(opts); }); }
+  // In samples: the counter goes to Samples for the read or write, then back, unless skipCounter says it's there.
   selectionGetInSamples(o, second) {
-    return __act(o, second, (opts) => {
-      let out = {};
-      this.mainCounterDoWithValue({ targetValue: "Samples", skipCounter: opts.skipCounter, action: () => {
-        const s = this.selectionGet();
-        for (const k of ["selectionStart", "selectionEnd", "selectionLength"]) out[k] = __samples(s[k]);
-      } });
-      return out;
-    });
+    return __act(o, second, (opts) => __ptCounter.withMode("Samples", () => {
+      const s = __ptCounter.samples();
+      return { selectionStart: s.start, selectionEnd: s.end, selectionLength: s.length };
+    }, opts.skipCounter));
   }
   selectionSetInSamples(o, second) {
     return __act(o, second, (opts) => {
-      const values = {};
-      for (const [key] of __selectionFields) if (opts[key] !== undefined && opts[key] !== null) {
-        const n = Number(opts[key]);
-        if (!Number.isInteger(n) || n < 0) throw new Error(`${key} should be a whole number of samples, not ${opts[key]}.`);
-        values[key] = String(n);
-      }
-      this.mainCounterDoWithValue({ targetValue: "Samples", skipCounter: opts.skipCounter, action: () => { this.selectionSet(values); } });
+      const values = __ptCounter.wholeSamples(opts);
+      __ptCounter.withMode("Samples", () => __ptCounter.setSelection(values), opts.skipCounter);
     });
   }
   // For each selected clip, on one track: save the selection, put the cursor at its start, then Control-Tab selects
@@ -405,26 +362,22 @@ class SfProTools extends SfApp {
       if (typeof opts.action !== "function") throw new Error("clipDoForEachSelectedClip needs an action.");
       const shortest = Number(opts.minimumLength) || 0, most = Number(opts.maxClips) || 500;
       let count = 0;
-      this.mainCounterDoWithValue({ targetValue: "Samples", action: () => {
-        const read = () => { const s = this.selectionGet(); return { start: __samples(s.selectionStart), end: __samples(s.selectionEnd) }; };
-        const at = (start, end) => this.selectionSet({ selectionStart: String(start), selectionEnd: String(end) });
-        const saved = read();
+      __ptCounter.withMode("Samples", () => {
+        const saved = __ptCounter.samples();
         if (saved.start === null || saved.end === null || saved.end <= saved.start) throw new Error("Select the clips first: the selection is empty.");
-        at(saved.start, saved.start);
+        __ptCounter.at(saved.start, saved.start);
         let last = -1;
         try {
           for (let n = 0; n < most; n++) {
-            __sync("keys.press", { app: this.app, key: "ctrl+tab" });
-            __sync("wait.time", { ms: 60 });
-            const s = read();
-            if (s.start === null || s.end === null || s.start >= saved.end || s.start <= last) break;
-            last = s.start;
-            if (s.end - s.start < shortest) continue;
-            opts.action({ index: count++, start: s.start, end: s.end });
-            at(s.start, s.end);
+            const c = __ptCounter.nextClip(saved.end, last);
+            if (!c) break;
+            last = c.start;
+            if (c.end - c.start < shortest) continue;
+            opts.action({ index: count++, start: c.start, end: c.end });
+            __ptCounter.at(c.start, c.end);
           }
-        } finally { at(saved.start, saved.end); }
-      } });
+        } finally { __ptCounter.at(saved.start, saved.end); }
+      });
       return { clipCount: count };
     });
   }

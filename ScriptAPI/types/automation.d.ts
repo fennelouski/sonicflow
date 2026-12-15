@@ -146,6 +146,39 @@ declare const log: ((...message: unknown[]) => void) & { info(message: unknown):
 /** Variables shared with macro steps, such as values saved with saveAs. */
 declare const vars: { get(name: string): JSONValue | undefined; set(name: string, value: JSONValue): void };
 declare const state: { set(key: string, value?: JSONValue): Promise<JSONValue> };
+
+/** A selection in samples, from proTools.selectionInSamples(). */
+interface SampleSelection {
+  start: number | null;
+  end: number | null;
+  length: number | null;
+}
+/** A clip forEachSelectedClip is on, in samples. */
+interface SelectedClip {
+  index: number;
+  start: number;
+  end: number;
+}
+/** Pro Tools' selection and counters, through the Edit window, which must be open. Not yet tried in Pro Tools. */
+interface ProTools {
+  /** The Main Counter's mode: "Bars|Beats", "Min:Secs", "Timecode", "Feet+Frames" or "Samples". */
+  counterMode(): string | null;
+  /** Switches the Main Counter, and gives the mode it was in. */
+  setCounterMode(mode: string): string | null;
+  /** Runs fn with the Main Counter in a mode, then puts the old mode back, even if fn throws. */
+  withCounter<T>(mode: string, fn: () => T | Promise<T>): Promise<T>;
+  /** The edit selection, as the counter shows it. */
+  selection(): { start: string | null; end: string | null; length: string | null; counter: string | null };
+  /** Types into the selection fields given, in the counter's format; the others don't change. */
+  setSelection(selection: { start?: string; end?: string; length?: string }): void;
+  /** The edit selection in samples. The counter switches to Samples and back. */
+  selectionInSamples(): SampleSelection;
+  /** Sets the selection fields given, in samples. */
+  setSelectionInSamples(selection: { start?: number; end?: number; length?: number }): void;
+  /** Runs fn for each clip in the selection on one track, selecting each with Control-Tab, then puts the selection back. Gives how many ran. */
+  forEachSelectedClip(fn: (clip: SelectedClip) => unknown, options?: { minimumLength?: number; maxClips?: number }): Promise<number>;
+}
+declare const proTools: ProTools;
 /** The command's inputs and per-Mac variables, such as input.trackName or input.room. */
 declare const input: Record<string, JSONValue>;
 

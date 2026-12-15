@@ -20,6 +20,13 @@ final class ScriptCompletionTests: XCTestCase {
         XCTAssertEqual(index.complete("await wa").first?.signature, "wait(ms: number): Promise<null>")
     }
 
+    func testProToolsHelpers() {
+        XCTAssertEqual(names("proTools.sel"), ["selection", "selectionInSamples"])
+        XCTAssertEqual(names("await proTools.for"), ["forEachSelectedClip"])
+        XCTAssertNotNil(index.complete("proTools.withC").first?.doc)
+        XCTAssertEqual(names("proTools.selectionInSamples().st"), ["start"], "follows the return type")
+    }
+
     func testChainsFollowReturnTypesAndExtends() {
         XCTAssertEqual(names(#"await app("com.avid.ProTools").me"#), ["menu"])
         XCTAssertEqual(names(#"await app("x").menu("Track", "New...")."#), ["click", "isEnabled", "isChecked"])

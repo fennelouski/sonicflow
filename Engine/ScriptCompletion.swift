@@ -93,8 +93,10 @@ public struct ScriptCompletionIndex: Sendable {
                     members[name, default: []] += objMembers
                     if !type.contains("}") { current = name; currentExtends = []; currentMembers = members[name] ?? [] ; members[name] = nil }
                 }
+                // A named interface, such as `declare const proTools: ProTools`, completes with that interface's members.
+                let named = type.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" } && !type.isEmpty
                 globals[name] = ScriptCompletion(name: name, insert: name, signature: "\(name): \(type.count > 60 ? String(type.prefix(57)) + "…" : type)",
-                                                 doc: doc, kind: .object, returns: name)
+                                                 doc: doc, kind: .object, returns: named ? type : name)
                 doc = nil
                 continue
             }
@@ -134,7 +136,9 @@ public struct ScriptCompletionIndex: Sendable {
         let nameEnd = l.firstIndex { !($0.isLetter || $0.isNumber || $0 == "_") } ?? l.endIndex
         let name = String(l[..<nameEnd])
         guard !name.isEmpty else { return nil }
-        let rest = l[nameEnd...]
+        var rest = l[nameEnd...]
+        // A generic method, such as withCounter<T>(…): the type parameters don't change what's completed.
+        if rest.hasPrefix("<"), let gt = rest.firstIndex(of: ">") { rest = rest[rest.index(after: gt)...] }
         if rest.hasPrefix("(") {
             // Find the matching ")" for the parameters, then the return type.
             var depth = 0, close = rest.startIndex

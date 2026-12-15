@@ -32,8 +32,26 @@ async function run(code, answers) {
     'state.get': 4,
     'files.list': ['/b/Moonlight mix.wav', '/b/mix v2.wav'],
   };
+  // A Pro Tools Edit window with three clips, two of them selected, for the each-clip template.
+  const editWindow = () => {
+    const clips = [[0, 1000], [1500, 3000], [6000, 7000]], sel = { start: 0, end: 3000 };
+    const names = { 'Edit Selection Start': 'start', 'Edit Selection End': 'end', 'Edit Selection Length': 'length' };
+    let mode = 'Min:Secs', field = null, typed = '';
+    return {
+      'menu.isChecked': (p) => p.path[2] === mode,
+      'menu.click': (p) => { mode = p.path[2]; return true; },
+      'ui.getValue': (p) => (names[p.target.label] === 'length' ? String(sel.end - sel.start) : String(sel[names[p.target.label]] ?? '')),
+      'ui.click': (p) => { field = names[p.target.label]; typed = ''; return true; },
+      'keys.type': (p) => { typed += p.text; return true; },
+      'keys.press': (p) => {
+        if (p.key === 'return' && field) { if (field === 'length') sel.end = sel.start + Number(typed); else sel[field] = Number(typed); field = null; }
+        if (p.key === 'ctrl+tab') { const next = clips.find(([a]) => (sel.start === sel.end ? a >= sel.start : a > sel.start)); if (next) { sel.start = next[0]; sel.end = next[1]; } }
+        return true;
+      },
+    };
+  };
   for (const t of templates) {
-    const { calls, logs } = await run(t.code, answers);
+    const { calls, logs } = await run(t.code, t.id === 'each-clip' ? { ...answers, ...editWindow() } : answers);
     assert.ok(calls.length > 0, `${t.id} made no calls`);
     if (t.id === 'deck-list') {
       const set = calls.find((c) => c.action === 'state.set');
@@ -45,6 +63,7 @@ async function run(code, answers) {
       assert.strictEqual(renames.length, 1, 'the file that already has the song name is skipped');
       assert.ok(logs.some((l) => l.includes('Renamed 1 of 2')), logs.join('\n'));
     }
+    if (t.id === 'each-clip') assert.deepStrictEqual(logs, ['info: Clip 1: 0 to 1000', 'info: Clip 2: 1500 to 3000', 'info: 2 clips'], logs.join('\n'));
   }
   console.log(`script templates passed: ${templates.map((t) => t.id).join(', ')}`);
 })().catch((e) => { console.error(e); process.exit(1); });

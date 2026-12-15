@@ -43,6 +43,15 @@ Packs that use `shell`, `appleScript` or the network are reviewed once before th
 - `prompt(question, default)`, `choose(question, options)`, `confirm(question)`. `confirm` returns true or false right away, so it works with or without `await`.
 - `wait(ms)`.
 
+## Pro Tools selection and counters
+
+`proTools` reads and sets Pro Tools' edit selection and Main Counter through the Edit window, which must be open. None of it has been tried in Pro Tools yet.
+
+- `proTools.selection()` gives `{ start, end, length, counter }` as the counter shows them, such as `"1:04.000"`. `proTools.setSelection({ start, end, length })` types into the fields you give and leaves the others.
+- `proTools.selectionInSamples()` and `proTools.setSelectionInSamples({ start, length })` work in samples: the counter switches to Samples for the read or write and back afterwards. Give `length` alone to keep the start.
+- `proTools.counterMode()` and `proTools.setCounterMode("Timecode")` read and switch View > Main Counter. `await proTools.withCounter("Samples", async () => { … })` runs a function in a mode and puts the old one back, even if the function throws.
+- `await proTools.forEachSelectedClip(async (clip) => { … }, { minimumLength: 480 })` runs a function on each clip in the selection, on one track: it puts the cursor at the selection's start and presses Control-Tab to select each next clip, gives the function `{ index, start, end }` in samples, selects that clip again after it, and puts the whole selection back at the end. `minimumLength`, in samples, skips short clips such as fades. It gives how many clips it ran on.
+
 ## Other commands, variables and state
 
 - `run(commandID, inputs)` runs another command and waits for it.

@@ -94,5 +94,16 @@ for (const path of wavs) {
 }
 log.info(`Renamed ${renamed} of ${wavs.length} files`);
 """#),
+        ScriptTemplate(id: "each-clip", title: "Do something to each selected clip", summary: "Step through the clips in a Pro Tools selection one at a time, select each, run a step on it, then put the selection back.", source: #"""
+// Steps through the clips in the Pro Tools selection. Each clip is selected in turn, so a menu item or
+// another command acts on that clip alone. The selection and the counter mode are put back at the end.
+await app("com.avid.ProTools").activate();
+const count = await proTools.forEachSelectedClip(async (clip) => {
+  log.info(`Clip ${clip.index + 1}: ${clip.start} to ${clip.end}`);
+  // Put the step for each clip here, such as a menu item or another command:
+  // await app("com.avid.ProTools").menu("Clip", "Normalize...").click();
+});
+log.info(`${count} clips`);
+"""#),
     ]
 }

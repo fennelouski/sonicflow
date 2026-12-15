@@ -118,5 +118,114 @@ const log = Object.assign((...m) => __log("info", m.map(String).join(" ")),
   { info: (m) => __log("info", String(m)), warn: (m) => __log("warn", String(m)), error: (m) => __log("error", String(m)) });
 const state = { set: (key, value) => __call("state.set", { key: String(key), value: value === undefined ? true : value }) };
 const vars = { get: (k) => { const v = __getVar(String(k)); return v === "" ? undefined : JSON.parse(v); }, set: (k, v) => __setVar(String(k), JSON.stringify(v === undefined ? null : v)) };
+
+// Pro Tools' Edit window counters, for proTools here and for SoundFlow scripts' selection and counter calls.
+// View > Main Counter switches the mode; the fields are in the Edit window. "Main Counter" and "Edit Selection
+// Length" are from SoundFlow scripts; Start and End are from SoundFlow's API. Not yet tried in Pro Tools.
+const __counterModes = ["Bars|Beats", "Min:Secs", "Timecode", "Feet+Frames", "Samples"];
+const __counterMode = (v) => {
+  const s = String(v || "").toLowerCase().replace(/[^a-z]/g, "");
+  const m = __counterModes.find((c) => c.toLowerCase().replace(/[^a-z]/g, "") === s);
+  if (!m) throw new Error(`The main counter has no mode "${v}". Use ${__counterModes.join(", ")}.`);
+  return m;
+};
+const __samples = (v) => { if (v === null || v === undefined) return null; const d = String(v).replace(/[^0-9-]/g, ""); return d === "" ? null : Number(d); };
+// Written in this order: Pro Tools keeps the start when the end or the length changes.
+const __selectionFields = [["selectionStart", "Edit Selection Start"], ["selectionEnd", "Edit Selection End"],
+                           ["selectionLength", "Edit Selection Length"], ["mainCounter", "Main Counter"]];
+const __ptCounter = {
+  app: "com.avid.ProTools",
+  field(name) { return { role: "textField", label: name, window: "Edit: *" }; },
+  read(name) { const v = __sync("ui.getValue", { app: this.app, target: this.field(name) }); return v === null || v === undefined ? null : String(v); },
+  write(name, value) {
+    __sync("ui.click", { app: this.app, target: this.field(name) });
+    __sync("keys.type", { app: this.app, text: String(value).trim() });
+    __sync("keys.press", { app: this.app, key: "return" });
+  },
+  mode() {
+    for (const m of __counterModes) if (__sync("menu.isChecked", { app: this.app, path: ["View", "Main Counter", m] }) === true) return m;
+    return null;
+  },
+  setMode(m) { __sync("menu.click", { app: this.app, path: ["View", "Main Counter", m] }); },
+  // Runs fn with the counter in a mode and puts the old mode back, even if fn throws. skip: it's there already.
+  withMode(mode, fn, skip) {
+    const want = __counterMode(mode), old = skip ? want : this.mode();
+    if (old !== want) this.setMode(want);
+    try { return fn(); } finally { if (old && old !== want) this.setMode(old); }
+  },
+  selection() {
+    return { selectionStart: this.read("Edit Selection Start"), selectionEnd: this.read("Edit Selection End"),
+             selectionLength: this.read("Edit Selection Length"), mainCounter: this.read("Main Counter") };
+  },
+  setSelection(values) {
+    for (const [key, field] of __selectionFields) if (values[key] !== undefined && values[key] !== null && values[key] !== "") this.write(field, values[key]);
+  },
+  wholeSamples(values) {
+    const out = {};
+    for (const [key] of __selectionFields) if (values[key] !== undefined && values[key] !== null) {
+      const n = Number(values[key]);
+      if (!Number.isInteger(n) || n < 0) throw new Error(`${key} should be a whole number of samples, not ${values[key]}.`);
+      out[key] = String(n);
+    }
+    return out;
+  },
+  samples() { const s = this.selection(); return { start: __samples(s.selectionStart), end: __samples(s.selectionEnd), length: __samples(s.selectionLength) }; },
+  // One step of a clip loop: Control-Tab selects the next clip. Null once a clip starts past `end` or nothing moved.
+  nextClip(end, last) {
+    __sync("keys.press", { app: this.app, key: "ctrl+tab" });
+    __sync("wait.time", { ms: 60 });
+    const s = this.samples();
+    return s.start === null || s.end === null || s.start >= end || s.start <= last ? null : s;
+  },
+  at(start, end) { this.setSelection({ selectionStart: String(start), selectionEnd: String(end) }); },
+};
+
+// Pro Tools helpers for SonicFlow scripts. They work through the Edit window, which must be open.
+const proTools = {
+  counterMode: () => __ptCounter.mode(),
+  setCounterMode: (mode) => { const want = __counterMode(mode), old = __ptCounter.mode(); if (old !== want) __ptCounter.setMode(want); return old; },
+  withCounter: async (mode, fn) => {
+    const want = __counterMode(mode), old = __ptCounter.mode();
+    if (old !== want) __ptCounter.setMode(want);
+    try { return await fn(); } finally { if (old && old !== want) __ptCounter.setMode(old); }
+  },
+  selection: () => {
+    const s = __ptCounter.selection(), t = (v) => (v === null ? null : v.trim());
+    return { start: t(s.selectionStart), end: t(s.selectionEnd), length: t(s.selectionLength), counter: t(s.mainCounter) };
+  },
+  setSelection: (o) => { o = o || {}; __ptCounter.setSelection({ selectionStart: o.start, selectionEnd: o.end, selectionLength: o.length }); },
+  selectionInSamples: () => __ptCounter.withMode("Samples", () => __ptCounter.samples()),
+  setSelectionInSamples: (o) => {
+    o = o || {};
+    const v = __ptCounter.wholeSamples({ selectionStart: o.start, selectionEnd: o.end, selectionLength: o.length });
+    __ptCounter.withMode("Samples", () => __ptCounter.setSelection(v));
+  },
+  // Runs fn({ index, start, end }) for each clip in the selection on one track, then puts the selection back.
+  forEachSelectedClip: async (fn, o) => {
+    o = o || {};
+    if (typeof fn !== "function") throw new Error("forEachSelectedClip needs a function to run for each clip.");
+    const shortest = Number(o.minimumLength) || 0, most = Number(o.maxClips) || 500, old = __ptCounter.mode();
+    if (old !== "Samples") __ptCounter.setMode("Samples");
+    let count = 0, saved = null;
+    try {
+      saved = __ptCounter.samples();
+      if (saved.start === null || saved.end === null || saved.end <= saved.start) throw new Error("Select the clips first: the selection is empty.");
+      __ptCounter.at(saved.start, saved.start);
+      let last = -1;
+      for (let n = 0; n < most; n++) {
+        const c = __ptCounter.nextClip(saved.end, last);
+        if (!c) break;
+        last = c.start;
+        if (c.end - c.start < shortest) continue;
+        await fn({ index: count++, start: c.start, end: c.end });
+        __ptCounter.at(c.start, c.end);
+      }
+    } finally {
+      if (saved && saved.start !== null && saved.end !== null && saved.end > saved.start) __ptCounter.at(saved.start, saved.end);
+      if (old && old !== "Samples") __ptCounter.setMode(old);
+    }
+    return count;
+  },
+};
 """#
 }
