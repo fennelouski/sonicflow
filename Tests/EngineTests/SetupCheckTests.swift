@@ -5,6 +5,9 @@ final class SetupCheckTests: XCTestCase {
     func testEnglishMenus() {
         XCTAssertEqual(SetupCheck.menusLookEnglish(app: "com.avid.ProTools", titles: ["Pro Tools", "File", "Edit", "View", "Track", "Clip", "Event", "AudioSuite"]), true)
         XCTAssertEqual(SetupCheck.menusLookEnglish(app: "com.avid.ProTools", titles: ["Pro Tools", "Ablage", "Bearbeiten", "Spur", "Clip"]), nil, "one shared word can't decide")
+        // RX, whichever version: its family's ID.
+        XCTAssertEqual(SetupCheck.menusLookEnglish(app: "com.izotope.RX", titles: ["File", "Edit", "View", "Modules", "Window"]), true)
+        XCTAssertEqual(SetupCheck.menusLookEnglish(app: "com.izotope.RX", titles: ["Datei", "Bearbeiten", "Module", "Fenster"]), false)
         XCTAssertEqual(SetupCheck.menusLookEnglish(app: "com.avid.ProTools", titles: ["Pro Tools", "Fichier", "Piste", "Événement"]), false)
         XCTAssertNil(SetupCheck.menusLookEnglish(app: "com.example.App", titles: ["File"]))
         XCTAssertNil(SetupCheck.menusLookEnglish(app: "com.ableton.live", titles: []))

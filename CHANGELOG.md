@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Setup offers iZotope RX**: pick it beside your DAW and setup installs the RX starter, checks RX's menus are in English and links its getting-started guide. The user guide lists it too. Not yet tried on a Mac.
 - Logic Pro starter 1.11.0: **Next patch** and **Previous patch** (] and [). **Load patch by name** chooses Name Contains in Logic 13's Browser search, since Return there searches by description (Sounds like). Not yet tried in Logic.
 - Logic Pro starter 1.10.0: **Show Library** (Y before Logic Pro 13, the Browser in 13); in Logic 13, **Load patch by name** searches the Browser and loads the first match on the selected track, and **Save track as patch** right-clicks the track's header. Not yet tried in Logic.
 - `sonicflow-cli lint` checks that every key a step presses is one SonicFlow can press. It found **Nudge later** in the Pro Tools starter pressing the keypad's plus key as an unknown key, `num`; shortcuts ending in `num+` now read correctly.

@@ -7,6 +7,7 @@ public enum SetupCheck {
         "com.avid.ProTools": "getting-started-pro-tools",
         "com.apple.logic10": "getting-started-logic",
         "com.ableton.live": "getting-started-live",
+        "com.izotope.RX": "getting-started-rx",
     ]
 
     /// Menu titles each DAW shows only when its menus are in English. Packs find menu items by these names.
@@ -14,6 +15,8 @@ public enum SetupCheck {
         "com.avid.ProTools": ["Track", "Clip", "Event"],
         "com.apple.logic10": ["Track", "Navigate", "Mix"],
         "com.ableton.live": ["Create", "Options"],
+        // RX's Modules menu (RX 11 manual); any RX version, through its app family.
+        "com.izotope.RX": ["Modules"],
     ]
 
     /// True when the menu bar has every English title, false when it has none of them, nil when it can't tell.
