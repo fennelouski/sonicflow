@@ -12,6 +12,109 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 22 — Tuesday 15 December 2026
+
+Started on Nathan's "Continue", right after round 21's push and ahead of
+the 13:41 UTC firing. Entry written at about 13:20 UTC.
+
+### Done
+- **SoundFlow holding the Stream Deck** (`7eb9844`, `2d9eac4`), round 21's
+  item 1. `StreamDeckSetup.holders` lists every running app that can hold the
+  Stream Decks, Elgato's and SoundFlow's (bundle ID `org.soundflow.sfsx`, or a
+  name containing SoundFlow), and Connections lists each with a Quit button.
+  SoundFlow's note says it drives Stream Decks on its paid plans and trial,
+  not on SoundFlow Free, and that it can stay installed.
+- **Importer: `selectionGetInfo` and `selectionDoStartAndEndOfSelection`**
+  (`6854884`), round 21's item 6. `isEmpty` reads whether Edit > Trim Clip >
+  To Selection is enabled; the other fields stop with a clear message. The
+  second plays a short pre- and post-roll at the selection's two ends.
+- **Copy inserts to selected tracks** (`c6b7006`), round 21's item 3. Pro
+  Tools starter 1.18.0 reads inserts A to E on the first selected track and
+  puts the same plug-ins, by name, on the others.
+- **Freeze or unfreeze tracks** (`646b2d7`), part of round 21's item 4. It
+  chooses Track > Freeze or Unfreeze, whichever is there and enabled, and
+  says when it's greyed out. No version rule: Freeze dates from Pro Tools 12.4.
+- **Pick a design later** (`44e90c8`, canvas Setup updated to match), round
+  21's item 7. Setup shows the current look as a line with "Choose another
+  look", not four cards.
+- **Live's Computer MIDI Keyboard** (`2d9eac4`), round 21's item 5. Live
+  starter 1.8.0: each letter-key command reads Options > Computer MIDI
+  Keyboard first. While it's on, Live 12 gets Shift with the letter; Live 11
+  stops with a message. New **Computer MIDI keyboard on or off** (M). Bounce
+  to new track needs Live 12.2. `LiveMIDIKeyboardTests` covers the four cases.
+- **Site by job** (`14818ca`). The Logic Pro and Ableton Live cards say what
+  each pack does by job, in place of the first 14 names, and all three DAW
+  cards have a Needs line linking their getting-started guide. The Live and
+  Logic guides were corrected (the MIDI keyboard; 8 Logic decks).
+- **Freeze and Commit probe** (`3b686fa`). `probe pt-freeze-commit` lists the
+  Track menu, opens Commit... and cancels it, and reads the track-name and
+  insert A context menus (`ui.dump` takes `@menu`). Fixed on the way: probe
+  reports dropped anything read inside a Try, including the Memory Locations
+  table.
+- Surface e2e no longer pins the Mixing deck's count (`4d6c09c`).
+- Published to nathanfennel.com/sonicflow (`7fb559b9`), see Going live.
+
+### Checks (about 13:15 UTC)
+- `swift build`: no warnings. `swift test`: 361 tests, no failures.
+- `sonicflow-cli lint Packs`: 425 files, no problems.
+- Surfaces build and check, `e2e.js`, `e2e-osc.js`, and the prelude,
+  templates and SoundFlow script tests: passed.
+- Site build, `site.test.js` (now checks the three Needs lines) and
+  `layout.test.js` (22 pages at 390 px): passed.
+- `swiftc -parse` on App, Actions/Mac and Triggers/Mac: no failures.
+
+### Research (subagent comparison with SoundFlow, `docs/research/round22-midi-keyboard-freeze-site.md`)
+- **SoundFlow's bundle ID** is `org.soundflow.sfsx`; SoundFlow Free (with
+  Pro Tools) has no Stream Deck support.
+- **Send controls** have the same titles as the inserts (`Send selector A`,
+  `Send Assignment A`), from a public SoundFlow error report.
+- **Freeze** came in Pro Tools 12.4; **Commit Up To This Insert** and
+  **Freeze Up To This Insert** come from an insert's context menu; the
+  Commit Tracks window's settings were listed. Titles still need a Mac.
+- **soundflow.org's Logic and Live pages** describe their packs by job and
+  name their requirements (a paid plan, Logic 10.8+, Live 12.1+). SonicFlow's
+  page now does the same without the paid part.
+
+### Next round: prioritized build list
+Everything below goes in the one free version; nothing is a paid tier.
+
+1. **Commit with settings, and Commit or Freeze up to insert N** (M; Linux
+   script, Mac to confirm). Inputs for Commit's pop-ups and checkboxes; for
+   "up to insert N", right-click insert N and choose the item. Use
+   `pt-freeze-commit`'s report for the titles when there is one.
+2. **iZotope RX starter pack** (M; Linux), a PRD gap: Connect, Repair
+   Assistant, render and send back, by menu.
+3. **Live: Link Tracks and hard-to-map commands** (S/M), which soundflow.org
+   lists for Live.
+4. **Logic: track presets and patches** (M), "Recall Track Presets and
+   Channel Strip settings" on soundflow.org; SonicFlow has channel strip
+   settings only.
+5. **Importer: "Send Assignment X" fallback** (S; only if a Mac shows the
+   selector doesn't open the menu).
+6. **Mac probes** (S; Mac only): run `probe all`, including
+   `pt-freeze-commit` and `live-menus` (the MIDI keyboard's tick).
+
+### What going live needs
+Unchanged from round 21, with these updates:
+- **Publish the site:** latest push `7fb559b9` at about 13:16 UTC; the
+  release record has round 21's verification (`dpl_3KscH5SzPTqY1yU4veGV7Th1tEcK`)
+  and this update. **Still needed:** add `sonicflow.nathanfennel.com` to the
+  `nathanfennel-com` Vercel project (Settings, Domains).
+- **License:** still Nathan's choice (GPL-3.0 or MIT).
+- **Signing, real-Mac testing, repository, AbletonOSC, the comparison:** as
+  in round 21.
+
+### Unverified
+- Which SoundFlow bundle (the app or its helper) carries
+  `org.soundflow.sfsx`, and whether SoundFlow relaunches after it's quit.
+- Pro Tools' Commit titles (Commit... or Commit; Commit Up To This Insert)
+  and which insert control takes the right-click.
+- Live 11's Options > Computer MIDI Keyboard title, and that Live 12 runs
+  Shift with a letter as the shortcut while the keyboard is on.
+- That Copy inserts reads a plug-in's name from the selector's value.
+- That context menus are the app's own AXMenu children, for `@menu`.
+- Everything round 21 listed as unverified.
+
 ## Round 21 — Tuesday 15 December 2026
 
 Started at the 09:41 UTC firing. The 11:41 firing arrived at 12:53, after a
