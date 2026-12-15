@@ -40,7 +40,7 @@ Packs that use `shell`, `appleScript` or the network are reviewed once before th
 
 ## Asking and waiting
 
-- `prompt(question, default)`, `choose(question, options)`, `confirm(question)`. `confirm` returns true or false right away, so it works with or without `await`.
+- `prompt(question, default)`, `choose(question, options)`, `confirm(question)`. `choose("Which marker", [], { fromState: "protools.markers" })` offers a list in live state and gives the chosen item, so `.number` and `.itemTitle` are there. `confirm` returns true or false right away, so it works with or without `await`.
 - `wait(ms)`.
 
 ## Pro Tools selection and counters

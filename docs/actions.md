@@ -540,14 +540,15 @@ Example: Ask for a mix name, saved as `name`, and type it into the Bounce window
 
 ### `input.choose` Choose (read-only)
 
-Ask to pick from a list. Default timeout 600000 ms. Runs in a dry run too: it only reads.
+Ask to pick from a list, or from a list in state. Default timeout 600000 ms. Runs in a dry run too: it only reads.
 
-Example: Pick Rough, Stems or Final, saved as `kind`.
+Example: Pick Rough, Stems or Final, saved as `kind`. With Choose from state `protools.markers`, pick a marker by name and use `{{choice.number}}`.
 
 | Setting | Kind | |
 |---|---|---|
 | `prompt` | text | Question, required |
-| `options` | JSON | Options, required |
+| `options` | JSON | Options |
+| `fromState` | text | Choose from state, e.g. `protools.markers` |
 | `saveAs` | text | Save as, required |
 | `onStreamDeck` | true/false | Ask on the Stream Deck |
 | `device` | Stream Deck name | Stream Deck, e.g. `The first one` |

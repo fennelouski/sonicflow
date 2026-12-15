@@ -311,6 +311,15 @@ log(markers.length === 1 ? "1 marker." : `${markers.length} markers.`);
 """))
 
 # Nudge: the Edit window's Grid/Nudge cluster. The time scale follows the value's format, then it's typed into the nudge field.
+pro_tools.append(cmd("pt-choose-marker", "Go to marker by name", [], tags=["editing"],
+    desc="Reads the session's markers from Window > Memory Locations, asks which one by name and goes to it. Not yet tried in Pro Tools.",
+    script="""
+const markers = proTools.markers();
+await state.set("protools.markers", markers.map((m) => ({ title: m.name || `Location ${m.number}`, number: m.number })));
+const marker = await choose("Go to which marker?", [], { fromState: "protools.markers" });
+proTools.goToMarker(marker.number);
+await state.set("protools.selectedMarker", marker.number);
+"""))
 for _id, _name, _delta, _word in [("pt-next-marker", "Next marker", 1, "after"), ("pt-previous-marker", "Previous marker", -1, "before")]:
     pro_tools.append(cmd(_id, _name, [], tags=["editing"],
         desc=f"Goes to the marker or memory location {_word} the current one, in number order, which Window > Memory Locations "
@@ -1134,7 +1143,7 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
-        {"version": "1.17.0", "date": "2026-12-15", "notes": ["A Markers and tracks layout for phones: a scrolling list of markers and one of tracks, by name, each row going to the marker or selecting the track and lit while it's the current one, with Refresh keys, Add marker, Nudge earlier and later, and nudge set to 1 frame or 100 ms.", "Next marker and Previous marker go to the location after or before the current one, in number order; the Markers deck has keys for them. Not yet tried in Pro Tools."]},
+        {"version": "1.17.0", "date": "2026-12-15", "notes": ["A Markers and tracks layout for phones: a scrolling list of markers and one of tracks, by name, each row going to the marker or selecting the track and lit while it's the current one, with Refresh keys, Add marker, Nudge earlier and later, and nudge set to 1 frame or 100 ms.", "Next marker and Previous marker go to the location after or before the current one, in number order; the Markers deck has keys for them. Go to marker by name asks which marker, from the list Memory Locations shows. Not yet tried in Pro Tools."]},
         {"version": "1.16.0", "date": "2026-12-15", "notes": ["A Markers deck, on Stream Decks and phones: a key for each marker and memory location, by name, that goes to it, with Refresh, Add marker and the Memory Locations window. Refresh markers reads them from Window > Memory Locations. Not yet tried in Pro Tools."]},
         {"version": "1.15.0", "date": "2026-12-15", "notes": ["Set nudge sets the Edit window's nudge value, choosing the time scale from how the value is written, with presets for 1 frame, 1 second, 100 ms and 10 ms. Not yet tried in Pro Tools."]},
         {"version": "1.14.0", "date": "2026-12-15", "notes": ["A Tracks deck: a key for each track the Edit window shows, by name, that selects it and lights while it's selected, with More when there are more tracks than keys. Refresh track names reads the names again after tracks change. Not yet tried in Pro Tools."]},

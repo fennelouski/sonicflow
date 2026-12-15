@@ -9,6 +9,21 @@
     {
       "id": "pt-all-editing-5-0",
       "position": 0,
+      "label": "Zoom out",
+      "stateRules": [
+        {
+          "key": "command.pt-zoom-out.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:minus.magnifyingglass",
+      "commandID": "pt-zoom-out"
+    },
+    {
+      "id": "pt-all-editing-5-1",
+      "position": 1,
       "label": "Zoomer tool",
       "stateRules": [
         {

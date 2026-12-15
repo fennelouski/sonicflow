@@ -31,15 +31,27 @@ public enum PortableActions {
         }
         r.register("input.choose") { step, ctx in
             let key = step["saveAs"]?.stringValue ?? "choice"
-            let options = step["options"]?.arrayValue?.compactMap(\.stringValue)
-                ?? step["options"]?.stringValue?.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } ?? []
-            let question = step["prompt"]?.stringValue ?? key
-            if step["onStreamDeck"]?.boolValue == true, !options.isEmpty,
-               let picked = try await ctx.host.chooseOnHardware(prompt: question, options: options, device: step["device"]?.stringValue) {
-                return .string(picked)
+            // From a list in live state, such as protools.markers: the choices are its items' titles, as a list deck
+            // shows them, and the answer is the chosen item, so {{choice.number}} or {{choice.itemTitle}} reach it.
+            var items: [DeckList.Item] = []
+            if let stateKey = step["fromState"]?.stringValue?.trimmingCharacters(in: .whitespaces), !stateKey.isEmpty {
+                items = DeckList(stateKey: stateKey, commandID: "").items(in: ctx.engine.state)
+                if items.isEmpty { throw AutomationError.invalidStep("\(stateKey) has nothing to choose from yet. Run the command that fills it first.") }
             }
-            let input = CommandInput(key: key, type: .choice, prompt: question, defaultValue: step["default"], options: options)
-            return try await ctx.host.prompt(input, commandName: ctx.command.name)
+            let options = !items.isEmpty ? items.map(\.title) : step["options"]?.arrayValue?.compactMap(\.stringValue)
+                ?? step["options"]?.stringValue?.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } ?? []
+            if options.isEmpty { throw AutomationError.invalidStep("Give the options, or a state list to choose from.") }
+            let question = step["prompt"]?.stringValue ?? key
+            let answer: JSONValue
+            if step["onStreamDeck"]?.boolValue == true,
+               let picked = try await ctx.host.chooseOnHardware(prompt: question, options: options, device: step["device"]?.stringValue) {
+                answer = .string(picked)
+            } else {
+                let input = CommandInput(key: key, type: .choice, prompt: question, defaultValue: step["default"], options: options)
+                answer = try await ctx.host.prompt(input, commandName: ctx.command.name)
+            }
+            if let title = answer.stringValue, let item = items.first(where: { $0.title == title }) { return .object(item.inputs) }
+            return answer
         }
         r.register("input.confirm") { step, ctx in
             let input = CommandInput(key: "confirm", type: .bool, prompt: step["prompt"]?.stringValue ?? "Continue?", defaultValue: true)

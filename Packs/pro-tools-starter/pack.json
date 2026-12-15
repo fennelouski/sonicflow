@@ -41,7 +41,7 @@
       "date": "2026-12-15",
       "notes": [
         "A Markers and tracks layout for phones: a scrolling list of markers and one of tracks, by name, each row going to the marker or selecting the track and lit while it's the current one, with Refresh keys, Add marker, Nudge earlier and later, and nudge set to 1 frame or 100 ms.",
-        "Next marker and Previous marker go to the location after or before the current one, in number order; the Markers deck has keys for them. Not yet tried in Pro Tools."
+        "Next marker and Previous marker go to the location after or before the current one, in number order; the Markers deck has keys for them. Go to marker by name asks which marker, from the list Memory Locations shows. Not yet tried in Pro Tools."
       ]
     },
     {

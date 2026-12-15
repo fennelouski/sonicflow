@@ -9,6 +9,21 @@
     {
       "id": "pt-all-editing-2-0",
       "position": 0,
+      "label": "Invert clip polarity",
+      "stateRules": [
+        {
+          "key": "command.pt-as-invert.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:line.diagonal",
+      "commandID": "pt-as-invert"
+    },
+    {
+      "id": "pt-all-editing-2-1",
+      "position": 1,
       "label": "Marker",
       "stateRules": [
         {
@@ -22,8 +37,8 @@
       "commandID": "pt-marker"
     },
     {
-      "id": "pt-all-editing-2-1",
-      "position": 1,
+      "id": "pt-all-editing-2-2",
+      "position": 2,
       "label": "Memory Locations",
       "stateRules": [
         {
@@ -37,8 +52,8 @@
       "commandID": "pt-memory-locations"
     },
     {
-      "id": "pt-all-editing-2-2",
-      "position": 2,
+      "id": "pt-all-editing-2-3",
+      "position": 3,
       "label": "Mute clip",
       "stateRules": [
         {
@@ -52,8 +67,8 @@
       "commandID": "pt-mute-clip"
     },
     {
-      "id": "pt-all-editing-2-3",
-      "position": 3,
+      "id": "pt-all-editing-2-4",
+      "position": 4,
       "label": "Next clip edge",
       "stateRules": [
         {
@@ -67,8 +82,8 @@
       "commandID": "pt-next-edge"
     },
     {
-      "id": "pt-all-editing-2-4",
-      "position": 4,
+      "id": "pt-all-editing-2-5",
+      "position": 5,
       "label": "Next marker",
       "stateRules": [
         {
@@ -82,8 +97,8 @@
       "commandID": "pt-next-marker"
     },
     {
-      "id": "pt-all-editing-2-5",
-      "position": 5,
+      "id": "pt-all-editing-2-6",
+      "position": 6,
       "label": "Next track view",
       "stateRules": [
         {
@@ -97,8 +112,8 @@
       "commandID": "pt-track-view-next"
     },
     {
-      "id": "pt-all-editing-2-6",
-      "position": 6,
+      "id": "pt-all-editing-2-7",
+      "position": 7,
       "label": "Normalize clip",
       "stateRules": [
         {
@@ -112,8 +127,8 @@
       "commandID": "pt-as-normalize"
     },
     {
-      "id": "pt-all-editing-2-7",
-      "position": 7,
+      "id": "pt-all-editing-2-8",
+      "position": 8,
       "label": "Nudge earlier",
       "stateRules": [
         {
@@ -127,8 +142,8 @@
       "commandID": "pt-nudge-earlier"
     },
     {
-      "id": "pt-all-editing-2-8",
-      "position": 8,
+      "id": "pt-all-editing-2-9",
+      "position": 9,
       "label": "Nudge later",
       "stateRules": [
         {
@@ -142,8 +157,8 @@
       "commandID": "pt-nudge-later"
     },
     {
-      "id": "pt-all-editing-2-9",
-      "position": 9,
+      "id": "pt-all-editing-2-10",
+      "position": 10,
       "label": "Pencil tool",
       "stateRules": [
         {
@@ -157,8 +172,8 @@
       "commandID": "pt-tool-pencil"
     },
     {
-      "id": "pt-all-editing-2-10",
-      "position": 10,
+      "id": "pt-all-editing-2-11",
+      "position": 11,
       "label": "Previous clip edge",
       "stateRules": [
         {
@@ -172,8 +187,8 @@
       "commandID": "pt-previous-edge"
     },
     {
-      "id": "pt-all-editing-2-11",
-      "position": 11,
+      "id": "pt-all-editing-2-12",
+      "position": 12,
       "label": "Previous marker",
       "stateRules": [
         {
@@ -185,21 +200,6 @@
       ],
       "icon": "sf:chevron.left",
       "commandID": "pt-previous-marker"
-    },
-    {
-      "id": "pt-all-editing-2-12",
-      "position": 12,
-      "label": "Previous track view",
-      "stateRules": [
-        {
-          "key": "command.pt-track-view-previous.running",
-          "equals": true,
-          "color": "#1F3B35",
-          "textColor": "#4FD1B5"
-        }
-      ],
-      "icon": "sf:chevron.left",
-      "commandID": "pt-track-view-previous"
     },
     {
       "id": "pt-all-editing-2-more",

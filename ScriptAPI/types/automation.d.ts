@@ -151,6 +151,8 @@ declare function wait(ms: number): Promise<null>;
 declare function prompt(question: string, defaultValue?: string): Promise<string>;
 /** Asks to pick one. Pass { onStreamDeck: true } to show the choices on a Stream Deck's keys, with « and » pages and Cancel. */
 declare function choose(question: string, options: string[], where?: { onStreamDeck?: boolean; device?: string }): Promise<string>;
+/** Chooses from a list in live state, such as "protools.markers": the choices are its items' titles, and the answer is the chosen item, with its own fields and itemTitle, itemIndex (from 1) and itemIndex0. Pass [] as the options. */
+declare function choose(question: string, options: [], where: { fromState: string; onStreamDeck?: boolean; device?: string }): Promise<{ itemTitle: string; itemIndex: number; itemIndex0: number; [field: string]: unknown }>;
 /** Resolves to false when the person says no. */
 /** Answers right away; `await confirm(...)` works too. */
 declare function confirm(question: string): boolean;

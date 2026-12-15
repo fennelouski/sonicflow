@@ -145,7 +145,7 @@ function serve() {
     // All commands: a key per kind of command opens its sub-decks, which aren't tabs; More pages on, Back goes up.
     const tabNames = () => page.$$eval('.tabs button', b => b.map(x => x.textContent));
     await page.click('.tabs button:has-text("All commands")');
-    await page.click('.grid button:has-text("Editing (53)")');
+    await page.click('.grid button:has-text("Editing (54)")');
     await page.waitForSelector('.tabs button:has-text("Editing 1 of 5")');
     assert.deepStrictEqual(await tabNames(), ['Back', 'Editing 1 of 5']);
     assert.strictEqual(await page.$$eval('.grid button:not(.empty)', b => b.length), 14, '13 commands and More; phones show Back as a tab');

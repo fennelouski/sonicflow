@@ -59,4 +59,25 @@ final class HardwareChooserTests: XCTestCase {
         XCTAssertEqual(r3.all, ["Main"])
         XCTAssertTrue(off.hardwareAsked.isEmpty)
     }
+
+    func testChooseFromAStateList() async {
+        let cmd = Command(id: "M", name: "Go to a marker", steps: [
+            Step(action: "input.choose", ["prompt": "Which marker", "fromState": "protools.markers", "saveAs": "marker"]),
+            Step(action: "test.record", ["value": "{{marker.number}} {{marker.itemTitle}} {{marker.itemIndex}}"]),
+        ])
+        let host = TestHost()
+        host.answers["marker"] = "Chorus"
+        let (engine, r, _) = makeEngine([cmd], host: host)
+        engine.setState("protools.markers", .array([.object(["title": "Verse", "number": 1]), .object(["title": "Chorus", "number": 4]), .null]))
+        _ = await engine.run(commandID: "M")
+        XCTAssertEqual(r.all, ["4 Chorus 2"], "the chosen item's fields, as a list deck's row has them")
+
+        let empty = TestHost()
+        empty.answers["marker"] = "Chorus"
+        let (e2, r2, _) = makeEngine([cmd], host: empty)
+        let run = await e2.run(commandID: "M")
+        XCTAssertEqual(r2.all, [])
+        XCTAssertTrue(empty.prompted.isEmpty, "nothing to choose from: no question")
+        XCTAssertEqual(run.status, .failed)
+    }
 }

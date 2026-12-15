@@ -49,7 +49,7 @@ public enum ActionExamples {
         "flow.stop": "End the command with a message when nothing is selected.",
         "flow.try": "Try to close a dialog, and carry on if there wasn't one.",
         "input.prompt": "Ask for a mix name, saved as `name`, and type it into the Bounce window.",
-        "input.choose": "Pick Rough, Stems or Final, saved as `kind`.",
+        "input.choose": "Pick Rough, Stems or Final, saved as `kind`. With Choose from state `protools.markers`, pick a marker by name and use `{{choice.number}}`.",
         "input.confirm": "Ask \"Delete the unused playlists?\" before doing it.",
         "files.move": "Move today's bounces into the session's Bounced Files folder.",
         "files.copy": "Copy a finished mix to a delivery folder.",

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Choose from state**: a Choose step can offer a list from live state, such as `protools.markers`, instead of fixed options, and saves the chosen item, so later steps use `{{choice.number}}` or `{{choice.itemTitle}}`; scripts pass `{ fromState }` to `choose`. The Pro Tools starter's **Go to marker by name** uses it. Not yet tried in Pro Tools.
 - Ableton Live over OSC 1.4.0: a **Live markers and tracks** layout for phones, with Live's markers and tracks as scrolling lists by name, Refresh keys, and Previous, Add or delete and Next under them. A marker's row moves the playhead to it, and a track's row selects it and lights while Live says it's selected. Not yet tried with Live.
 - **X-keys lights follow state**: a key whose command's deck key a state rule lights, such as Loop on while Loop Playback is ticked or a track's mute, shows both backlight colours until the state changes. Not yet tried on a keypad.
 - Pro Tools starter 1.17.0: a **Markers and tracks** layout for phones, with a scrolling list of each by name: a marker's row goes to it, a track's row selects it, and the current one is lit. Refresh keys fill the lists; Add marker, Nudge earlier and later, and Nudge 1 frame or 100 ms sit under them. Setup still offers the Tracking layout on a new phone, since a layout of lists is empty until it's refreshed. **Next marker** and **Previous marker** step through locations in number order, also on the Markers deck. Not yet tried in Pro Tools.

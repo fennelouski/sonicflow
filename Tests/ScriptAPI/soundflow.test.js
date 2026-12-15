@@ -169,6 +169,12 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(r.calls.map((c) => c.key), ['num.', 'num1', 'num2', 'num.']);
   assert(r.calls.every((c) => c.action === 'keys.press' && c.app === pt));
   await assert.rejects(run(packScript('pt-memory-location'), {}, { location: 'intro' }), /is a number/);
+  // Go to marker by name: reads the window, offers protools.markers, goes to the chosen item's number.
+  const twoMarkers = { columns: ['Numeration', 'Name'], rows: [{ cells: ['1', 'Verse'], selected: false, values: {} }, { cells: ['4', ''], selected: false, values: {} }] };
+  r = await run(packScript('pt-choose-marker'), { 'window.list': ['Edit: Song'], 'ui.table': twoMarkers, 'input.choose': { title: 'Location 4', number: 4 } });
+  assert.deepStrictEqual(r.calls.find((c) => c.action === 'state.set' && c.key === 'protools.markers').value, [{ title: 'Verse', number: 1 }, { title: 'Location 4', number: 4 }], 'an unnamed location gets a title');
+  assert.deepStrictEqual(r.calls.find((c) => c.action === 'input.choose').fromState, 'protools.markers');
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'keys.press').map((c) => c.key), ['num.', 'num4', 'num.']);
   // Insert EQ3 finds the first unassigned slot, then finds EQ3 7-Band by name in its menu.
   const eq3 = fs.readFileSync(path.join(__dirname, '../../Packs/pro-tools-starter/commands/pt-insert-eq3.js'), 'utf8').replace(/^\/\* @command[\s\S]*?\*\/\n/, '');
   r = await run(eq3, {
