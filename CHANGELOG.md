@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Run commands by voice**, a new guide: macOS Voice Control's custom commands can press a SonicFlow command's shortcut, offline and free. The website's comparison links it. Not yet tried on a Mac.
 - When SoundFlow is open, the Stream Deck notice now has a **Login Items** button, as Elgato's app has, and says to give the two apps different shortcuts while both are open. Not yet tried on a Mac.
 - **Cubase and Nuendo starter 1.0.0**, two new packs with the same 36 commands from Steinberg's default key commands: transport, the metronome and punch, markers 1 to 9 (go to and set, with presets), next and previous marker, locators and loop selection, record enable, mute and solo, split, duplicate, repeat, delete time, insert silence, snap, find track, enter tempo, and save new version, with an Essentials deck, an All commands deck and a getting-started guide. Setup offers both. Not yet tried in Cubase or Nuendo.
 - **Any Cubase or Nuendo version is one app**: Steinberg puts the version in the bundle ID (`com.steinberg.cubase14`), so commands, decks and triggers name `com.steinberg.cubase` or `com.steinberg.nuendo`, which match any number, including versions released after this build. Connections lists both.
