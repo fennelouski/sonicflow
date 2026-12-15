@@ -12,6 +12,7 @@ struct TriggersScreen: View {
     @State private var editing: Trigger?
     @State private var filter = ""
     @State private var showingMap = false
+    @State private var listenFirst = false
 
     var body: some View {
         let _ = model.libraryVersion
@@ -20,7 +21,7 @@ struct TriggersScreen: View {
             PBTextField("Filter", text: $filter).frame(width: 200)
             Button("Keyboard map") { showingMap = true }.buttonStyle(.pb)
             Button("Learn") { learn() }.buttonStyle(.pb).disabled(model.learning != nil)
-            Button("Add trigger") { editing = Trigger(input: .hotkey(KeyChord(parsing: "ctrl+opt+1")!), commandID: model.library.sortedCommands.first?.id ?? "") }
+            Button("Add trigger") { addTrigger() }
                 .buttonStyle(.pbPrimary)
         } content: {
             if model.learning != nil {
@@ -57,7 +58,7 @@ struct TriggersScreen: View {
             .environment(\.palette, p)
         }
         .sheet(item: $editing) { t in
-            TriggerEditor(trigger: t, isNew: !triggers.contains { $0.id == t.id }) { saved in
+            TriggerEditor(trigger: t, isNew: !triggers.contains { $0.id == t.id }, listenFirst: listenFirst) { saved in
                 if let saved {
                     if let i = triggers.firstIndex(where: { $0.id == saved.id }) { triggers[i] = saved } else { triggers.append(saved) }
                 } else {
@@ -140,9 +141,20 @@ struct TriggersScreen: View {
         model.library.displayName(t.commandID) ?? (t.commandID.isEmpty ? "No command" : "Missing command \(t.commandID)")
     }
 
+    /// A new trigger listens for its key, pad or button straight away, and runs the command you were
+    /// looking at, if any, in that command's app.
+    func addTrigger() {
+        let id = model.selectedCommandID ?? ""
+        listenFirst = true
+        editing = Trigger(input: .hotkey(KeyChord(parsing: "ctrl+opt+1")!), commandID: id,
+                          scope: TriggerDefaults.scope(forCommandApp: model.library.command(id)?.app))
+    }
+
     func learn() {
+        listenFirst = false
         model.learning = { input in
-            editing = Trigger(input: input, commandID: model.selectedCommandID ?? model.library.sortedCommands.first?.id ?? "")
+            let id = model.selectedCommandID ?? model.library.sortedCommands.first?.id ?? ""
+            editing = Trigger(input: input, commandID: id, scope: TriggerDefaults.scope(forCommandApp: model.library.command(id)?.app))
             model.lastLearned = nil
         }
     }
@@ -151,7 +163,9 @@ struct TriggersScreen: View {
     func pickUpLearned() {
         if let input = model.lastLearned {
             model.lastLearned = nil
-            editing = Trigger(input: input, commandID: model.selectedCommandID ?? model.library.sortedCommands.first?.id ?? "")
+            listenFirst = false
+            let id = model.selectedCommandID ?? model.library.sortedCommands.first?.id ?? ""
+            editing = Trigger(input: input, commandID: id, scope: TriggerDefaults.scope(forCommandApp: model.library.command(id)?.app))
         }
     }
 }
@@ -162,6 +176,7 @@ struct TriggerEditor: View {
     @Environment(\.dismiss) var dismiss
     @State var trigger: Trigger
     let isNew: Bool
+    var listenFirst = false
     var done: (Trigger?) -> Void
 
     enum When: String, CaseIterable { case input = "Key, pad or button", app = "App or window", device = "Wake or device", file = "New file", schedule = "Time" }
@@ -186,7 +201,7 @@ struct TriggerEditor: View {
             case .schedule: scheduleSection
             }
             FieldLabel("Runs")
-            CommandPicker(commandID: Binding(get: { trigger.commandID.isEmpty ? nil : trigger.commandID }, set: { trigger.commandID = $0 ?? "" }))
+            CommandPicker(commandID: Binding(get: { trigger.commandID.isEmpty ? nil : trigger.commandID }, set: { chooseCommand($0 ?? "") }))
             if !trigger.input.isEvent {
             FieldLabel("Where")
             ChoiceRow(options: ScopeKind.allCases, selection: Binding(get: { scopeKind }, set: { setScope($0) })) { $0.rawValue }
@@ -203,11 +218,12 @@ struct TriggerEditor: View {
                 if !isNew { Button("Delete", role: .destructive) { done(nil); dismiss() }.buttonStyle(.pb) }
                 Spacer()
                 Button("Cancel") { model.learning = nil; dismiss() }.buttonStyle(.pb)
-                Button("Save") { done(trigger); dismiss() }.buttonStyle(.pbPrimary).disabled(trigger.commandID.isEmpty)
+                Button("Save") { model.learning = nil; done(trigger); dismiss() }.buttonStyle(.pbPrimary).disabled(trigger.commandID.isEmpty)
             }
         }
         .padding(28).frame(width: 560).background(p.background)
         .onAppear {
+            if isNew && listenFirst { learn() }
             if case .osc(let a) = trigger.input { oscAddress = a }
             if case .schedule(let sch) = trigger.input { scheduleText = sch.text }
             switch trigger.scope {
@@ -221,8 +237,13 @@ struct TriggerEditor: View {
     var inputSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Tag(trigger.input.kindName)
-                Text(trigger.input.displayName).font(p.mono(14)).foregroundStyle(p.text)
+                if listening {
+                    ProgressView().controlSize(.small)
+                    Text("Press a key, pad or button").font(p.ui(14)).foregroundStyle(p.text)
+                } else {
+                    Tag(trigger.input.kindName)
+                    Text(trigger.input.displayName).font(p.mono(14)).foregroundStyle(p.text)
+                }
                 Spacer()
                 Button(listening ? "Listening…" : "Learn") { learn() }.buttonStyle(.pbSmall).disabled(listening)
             }
@@ -413,6 +434,15 @@ struct TriggerEditor: View {
         }
     }
 
+    /// While Where is still the default, it follows the command to its app.
+    func chooseCommand(_ id: String) {
+        let before = model.library.command(trigger.commandID)?.app
+        trigger.commandID = id
+        guard isNew, TriggerDefaults.shouldFollow(trigger.scope, previousCommandApp: before) else { return }
+        trigger.scope = TriggerDefaults.scope(forCommandApp: model.library.command(id)?.app)
+        if case .app(let b) = trigger.scope { scopeApp = b }
+    }
+
     func learn() {
         listening = true
         model.learning = { input in
@@ -432,6 +462,7 @@ struct KeyboardMapSheet: View {
     var done: (Trigger?) -> Void
     @State private var app: String = ""
     @State private var mods: Set<KeyChord.Modifier> = [.ctrl]
+    @State private var query = ""
 
     var apps: [String] {
         Set(triggers.compactMap { t -> String? in
@@ -447,10 +478,28 @@ struct KeyboardMapSheet: View {
             HStack {
                 SectionTitle("Keyboard map")
                 Spacer()
+                PBTextField("Which key runs…", text: $query).frame(width: 220)
+                    .accessibilityLabel("Find a shortcut by command name or key")
                 Picker("App", selection: $app) {
                     Text("All apps").tag("")
                     ForEach(apps, id: \.self) { Text(AppNames.display($0)).tag($0) }
                 }.frame(width: 220)
+            }
+            if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                let found = KeyboardMap.search(triggers, for: query, app: appID) { model.library.displayName($0) }
+                VStack(alignment: .leading, spacing: 4) {
+                    if found.isEmpty { Muted("No shortcut runs a command matching \u{201C}\(query)\u{201D}.", size: 13) }
+                    ForEach(found.prefix(8), id: \.trigger.id) { item in
+                        HStack {
+                            Button(item.chord.display) { mods = item.chord.modifiers }
+                                .buttonStyle(.plain).font(p.mono(13)).foregroundStyle(p.accent).frame(width: 110, alignment: .leading)
+                                .help("Show these modifier keys on the map")
+                            Text(model.library.displayName(item.trigger.commandID) ?? item.trigger.commandID).font(p.ui(13)).foregroundStyle(p.text)
+                            Spacer()
+                            Button("Edit") { done(item.trigger) }.buttonStyle(.pbSmall)
+                        }
+                    }
+                }
             }
             HStack(spacing: 6) {
                 ForEach(Array(Set(sets + [[.ctrl], [.ctrl, .opt], [.cmd, .ctrl]]).sorted { KeyboardMap.name($0) < KeyboardMap.name($1) }), id: \.self) { m in

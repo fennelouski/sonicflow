@@ -592,19 +592,55 @@ struct KeyRecorder: View {
 }
 
 /// Bundle ID with a menu of running apps.
+/// An app by name: the one chosen, your DAWs and running apps, with their icons. The bundle ID is under
+/// Advanced, for an app that isn't running.
 struct AppField: View {
+    @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     @Binding var value: String
     let placeholder: String
+    @State private var advanced = false
+    /// "Any app" where no app is a choice; otherwise a prompt.
+    var emptyLabel: String { placeholder.contains(".") ? "Choose an app" : placeholder }
+
+    var choices: [AppChoices.Choice] {
+        let running = NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil }
+            .map { (bundleID: $0.bundleIdentifier!, name: $0.localizedName ?? $0.bundleIdentifier!) }
+        return AppChoices.list(current: value.isEmpty ? nil : value, daws: model.prefs.daws, running: running)
+    }
+
     var body: some View {
-        HStack {
-            PBTextField(placeholder, text: $value, mono: true)
-            Menu("Pick") {
-                ForEach(NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil }, id: \.processIdentifier) { app in
-                    Button(app.localizedName ?? app.bundleIdentifier!) { value = app.bundleIdentifier! }
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Menu {
+                    if !value.isEmpty { Button(emptyLabel) { value = "" }; Divider() }
+                    ForEach(choices, id: \.self) { c in
+                        Button { value = c.bundleID } label: {
+                            if let icon = AppField.icon(c.bundleID) { Image(nsImage: icon) }
+                            Text(c.name)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        if !value.isEmpty, let icon = AppField.icon(value) { Image(nsImage: icon) }
+                        Text(value.isEmpty ? emptyLabel : AppNames.display(value)).font(p.ui(14)).foregroundStyle(value.isEmpty ? p.muted : p.text)
+                    }
                 }
-            }.menuStyle(.borderlessButton).fixedSize()
+                .menuStyle(.borderlessButton).fixedSize()
+                .accessibilityLabel(value.isEmpty ? "App: \(emptyLabel)" : "App: \(AppNames.display(value))")
+                Spacer()
+                Button(advanced ? "Hide ID" : "Advanced") { advanced.toggle() }.buttonStyle(.pbSmall)
+            }
+            if advanced { PBTextField(placeholder, text: $value, mono: true) }
         }
+    }
+
+    static func icon(_ bundleID: String) -> NSImage? {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
+        let image = NSWorkspace.shared.icon(forFile: url.path)
+        image.size = NSSize(width: 16, height: 16)
+        return image
     }
 }
 
