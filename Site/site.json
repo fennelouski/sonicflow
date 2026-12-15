@@ -1,9 +1,9 @@
 {
   "appName": "SonicFlow",
   "siteURL": "https://sonicflow.nathanfennel.com",
-  "projectURL": "",
+  "projectURL": "https://github.com/fennelouski/sonicflow",
   "downloadURL": "",
   "license": "GPL-3.0",
   "notarized": false,
-  "comment": "siteURL is where the site will live (used for canonical links, the sitemap and social cards). Fill in projectURL (the public repository), downloadURL (the release .dmg or .zip), license (GPL-3.0, chosen 15 December 2026) and notarized (true once the release is signed and notarized) at release time. Empty values hide or reword the parts of the site that need them."
+  "comment": "siteURL is where the site will live (used for canonical links, the sitemap and social cards). projectURL is the public repository (published 15 December 2026). Fill in downloadURL (the release .dmg or .zip), license (GPL-3.0, chosen 15 December 2026) and notarized (true once the release is signed and notarized) at release time. Empty values hide or reword the parts of the site that need them."
 }
