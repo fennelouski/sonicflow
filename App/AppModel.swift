@@ -488,16 +488,19 @@ final class AppModel {
             refreshKeypadLights()
         case .stateChanged:
             refreshStreamDecks()
+            refreshKeypadLights()
         }
     }
 
     /// Keypad backlights: keys with a trigger lit, the second colour flashing while their command runs and on for a
-    /// few seconds after it fails.
+    /// few seconds after it fails, and both colours while a state rule lights the command's deck key.
     func refreshKeypadLights() {
         let triggers = library.triggers, runningIDs = Set(running.map(\.commandID))
         let failed: Set<String> = recentFailure.map { [$0.commandID] } ?? []
+        guard !xkeys.devices.isEmpty else { return }
+        let lit = XKeysLights.lit(library.decks.values.map(\.value), state: engine.state)
         for d in xkeys.devices {
-            d.show(XKeysLights(model: d.model, bound: XKeysLights.bound(triggers, model: d.model), running: runningIDs, failed: failed))
+            d.show(XKeysLights(model: d.model, bound: XKeysLights.bound(triggers, model: d.model), running: runningIDs, failed: failed, lit: lit))
         }
     }
 

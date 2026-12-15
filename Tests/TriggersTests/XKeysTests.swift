@@ -118,6 +118,19 @@ final class XKeysTests: XCTestCase {
         XCTAssertEqual(failed.reports(from: running).map { Array($0.prefix(4)) }, [[0, 181, 40, 1]], "red stays on after a failure")
         XCTAssertEqual(idle.reports(from: idle), [])
 
+        // A key whose deck key a state rule lights shows both colours; the running rule alone doesn't count.
+        var loop = DeckButton(id: "loop", position: 0, label: "Loop", commandID: "save",
+                              stateRules: [StateRule(key: "app.loop", equals: .bool(true), color: "#333333")])
+        loop.stateRules.append(StateRule(key: "command.bounce.running", equals: .bool(true), color: "#1F3B35"))
+        let decks = [Deck(id: "d", name: "D", buttons: [loop, DeckButton(id: "b", position: 1, label: "Bounce", commandID: "bounce",
+                                                                         stateRules: [StateRule(key: "command.bounce.running", equals: .bool(true), color: "#1F3B35")])])]
+        XCTAssertEqual(XKeysLights.lit(decks, state: ["app.loop": .bool(true), "command.bounce.running": .bool(true)]), ["save"])
+        XCTAssertEqual(XKeysLights.lit(decks, state: ["app.loop": .bool(false)]), [])
+        let looping = XKeysLights(model: xk24, bound: bound, lit: ["save", "bounce"])
+        XCTAssertEqual(looping.keys[0], .init(first: .on, second: .on))
+        XCTAssertEqual(looping.reports(from: idle).map { Array($0.prefix(4)) }, [[0, 181, 32, 1], [0, 181, 40, 1]], "only the red lights change")
+        XCTAssertEqual(XKeysLights(model: xk24, bound: bound, running: ["bounce"], lit: ["bounce"]).keys[8], .init(first: .off, second: .flash), "running wins")
+
         let pedal = XKeysModel.model(named: "X-keys foot pedal")!
         XCTAssertEqual(XKeysLights(model: pedal, bound: [0: "play"]).reports(from: nil), [], "the pedal has no lights")
     }

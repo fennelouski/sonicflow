@@ -121,13 +121,31 @@ public struct XKeysLights: Equatable, Sendable {
         return out
     }
 
-    public init(model: XKeysModel, bound: [Int: String], running: Set<String> = [], failed: Set<String> = []) {
+    /// Commands whose deck keys a state rule lights now, such as Loop on while Loop Playback is ticked: the keypad
+    /// lights them as the deck does. The light while a command runs is left to `running`, and the rows a list
+    /// deck adds aren't keys of their own.
+    public static func lit(_ decks: [Deck], state: [String: JSONValue]) -> Set<String> {
+        var out: Set<String> = []
+        for d in decks {
+            for b in d.buttons {
+                guard let id = b.commandID, !out.contains(id) else { continue }
+                let rules = b.stateRules.filter { !($0.key.hasPrefix("command.") && $0.key.hasSuffix(".running")) }
+                if rules.contains(where: { $0.matches(state) }) { out.insert(id) }
+            }
+        }
+        return out
+    }
+
+    /// Blue for a key with a trigger; red flashing while its command runs, red after it fails, and both colours
+    /// while a state rule lights its command's deck key.
+    public init(model: XKeysModel, bound: [Int: String], running: Set<String> = [], failed: Set<String> = [], lit: Set<String> = []) {
         self.model = model
         var keys: [Int: KeyLight] = [:]
         for key in model.keyIndexes {
             guard let id = bound[key] else { keys[key] = .dark; continue }
             if running.contains(id) { keys[key] = KeyLight(first: .off, second: .flash) }
             else if failed.contains(id) { keys[key] = KeyLight(first: .off, second: .on) }
+            else if lit.contains(id) { keys[key] = KeyLight(first: .on, second: .on) }
             else { keys[key] = KeyLight(first: .on, second: .off) }
         }
         self.keys = keys

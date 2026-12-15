@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **X-keys lights follow state**: a key whose command's deck key a state rule lights, such as Loop on while Loop Playback is ticked or a track's mute, shows both backlight colours until the state changes. Not yet tried on a keypad.
 - Pro Tools starter 1.17.0: a **Markers and tracks** layout for phones, with a scrolling list of each by name: a marker's row goes to it, a track's row selects it, and the current one is lit. Refresh keys fill the lists; Add marker, Nudge earlier and later, and Nudge 1 frame or 100 ms sit under them. Setup still offers the Tracking layout on a new phone, since a layout of lists is empty until it's refreshed. **Next marker** and **Previous marker** step through locations in number order, also on the Markers deck. Not yet tried in Pro Tools.
 - Scripts: `proTools.stepMarker(delta)` and `proTools.addMarker(name, { number })`. SoundFlow's `memoryLocationsGotoDelta`, `memoryLocationsCreate`, `memoryLocationsEnsureWindow`, `memoryLocationsShowWindow` and `sf.proTools.memoryLocationsFetch()` now run. Not yet tried in Pro Tools.
 - **Lists on surfaces**: a List item shows a row for each item of a list in live state, such as markers or tracks, and scrolls; tapping a row runs a command with that row, and the selected row is lit, as on a list deck. Set up in the surface designer, drawn on phones and in the Mac's Deck window.
