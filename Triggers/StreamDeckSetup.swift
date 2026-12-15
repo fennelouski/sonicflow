@@ -23,7 +23,7 @@ public enum StreamDeckSetup {
             if id == elgatoBundleID.lowercased() {
                 add(Holder(name: "Elgato's Stream Deck app", detail: "It may open again when you log in: to stop that, remove Stream Deck under System Settings > General > Login Items."))
             } else if id == soundFlowBundleID || id.contains("soundflow") || name == "soundflow" {
-                add(Holder(name: "SoundFlow", detail: "SoundFlow drives Stream Decks on its paid plans and trial, not on SoundFlow Free, the plan that comes with Pro Tools. If it's using yours, quit it here; you can keep it installed."))
+                add(Holder(name: "SoundFlow", detail: "SoundFlow drives Stream Decks on its paid plans and trial, not on SoundFlow Free, the plan that comes with Pro Tools. If it's using yours, quit it here; you can keep it installed. It may open again when you log in: if it does, look for it under System Settings > General > Login Items. While both are open, give SonicFlow and SoundFlow different shortcuts, or one key may run a command in each."))
             }
         }
         return out

@@ -279,7 +279,8 @@ struct ElgatoNotice: View {
                         Muted("Only one app can use a Stream Deck at a time. Quit it and SonicFlow looks for your devices again. \(h.detail)", size: 13)
                     }
                     Spacer()
-                    if h.name.hasPrefix("Elgato") { Button("Login Items") { Permission.open(.loginItems) }.buttonStyle(.pb) }
+                    // Both may open again at login; macOS's Login Items list is where to stop that.
+                    Button("Login Items") { Permission.open(.loginItems) }.buttonStyle(.pb)
                     Button("Quit \(h.name.hasPrefix("Elgato") ? "Elgato's app" : h.name)") {
                         model.quitStreamDeckHolder(h.name); holders.removeAll { $0 == h }
                     }.buttonStyle(.pbPrimary)
