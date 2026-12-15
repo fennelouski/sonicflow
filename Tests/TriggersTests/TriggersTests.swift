@@ -188,4 +188,15 @@ final class StreamDeckModuleTests: XCTestCase {
             XCTAssertEqual(m6.parse([0x01, 0, 1, 0, 0, 0, 0]), .keys([false, true, false, false, false, false]))
         }
     }
+
+    func testGlobalKeyWarnings() {
+        XCTAssertEqual(ConflictChecker.globalKeyWarnings("ctrl+opt+cmd+p"),
+                       ["Logic Pro uses this shortcut for Toggle Autopunch Mode. While SonicFlow runs, it won't reach Logic Pro."])
+        XCTAssertEqual(ConflictChecker.globalKeyWarnings("cmd+space"), ["macOS uses this shortcut for Spotlight."])
+        // The defaults take nothing from macOS or the DAWs SonicFlow knows.
+        for key in ["ctrl+opt+space", "ctrl+opt+cmd+period", "ctrl+opt+cmd+slash"] {
+            XCTAssertEqual(ConflictChecker.globalKeyWarnings(key), [], key)
+        }
+        XCTAssertEqual(ConflictChecker.globalKeyWarnings("not a key"), [])
+    }
 }

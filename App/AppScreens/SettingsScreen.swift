@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 import Engine
 import Actions
 import Themes
+import Triggers
 
 struct SettingsScreen: View {
     @Environment(AppModel.self) var model
@@ -253,7 +254,12 @@ struct ShortcutSettings: View {
                 Muted(detail, size: 13)
             }
             Spacer()
-            KeyRecorder(value: value).frame(width: 220)
+            VStack(alignment: .trailing, spacing: 4) {
+                KeyRecorder(value: value).frame(width: 220)
+                ForEach(ConflictChecker.globalKeyWarnings(value.wrappedValue), id: \.self) { w in
+                    Text(w).font(p.ui(12)).foregroundStyle(p.accent).frame(width: 220, alignment: .trailing).multilineTextAlignment(.trailing)
+                }
+            }
         }
     }
 

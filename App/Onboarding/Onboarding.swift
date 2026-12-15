@@ -162,7 +162,7 @@ struct StopKeysCard: View {
 
     var body: some View {
         let stop = KeyChord(parsing: model.prefs.panicKey)?.display ?? "Ctrl Opt Cmd ."
-        let pause = KeyChord(parsing: model.prefs.pauseShortcutsKey)?.display ?? "Ctrl Opt Cmd P"
+        let pause = KeyChord(parsing: model.prefs.pauseShortcutsKey)?.display ?? "Ctrl Opt Cmd /"
         Card {
             VStack(alignment: .leading, spacing: 8) {
                 MonoLabel("If a command goes wrong")
@@ -415,7 +415,7 @@ struct TourStep: View {
          ("Open the palette", "Press \(KeyChord(parsing: model.prefs.paletteHotkey)?.display ?? "Ctrl Opt Space") in any app and type part of a command name."),
          ("Put it on a deck", "Decks hold buttons for Stream Deck, the menu bar and your phone."),
          ("Stop everything", "\(KeyChord(parsing: model.prefs.panicKey)?.display ?? "Ctrl Opt Cmd .") stops every running command and releases held keys."),
-         ("Pause shortcuts", "\(KeyChord(parsing: model.prefs.pauseShortcutsKey)?.display ?? "Ctrl Opt Cmd P") lets keys reach the front app, for typing names. Press it again to turn shortcuts back on. The menu bar icon shows a pause sign meanwhile.")]
+         ("Pause shortcuts", "\(KeyChord(parsing: model.prefs.pauseShortcutsKey)?.display ?? "Ctrl Opt Cmd /") lets keys reach the front app, for typing names. Press it again to turn shortcuts back on. The menu bar icon shows a pause sign meanwhile.")]
     }
 }
 

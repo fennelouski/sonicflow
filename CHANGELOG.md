@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Pause shortcuts moved to Ctrl-Option-Cmd-/**: the old Ctrl-Option-Cmd-P is Logic Pro's Toggle Autopunch Mode, which SonicFlow caught before Logic saw it. Settings > Shortcuts now says when the palette, panic or pause key is one macOS or a DAW already uses, and the trigger editor warns about Logic's Autopunch and pre-12.3 track zoom keys.
+- **Steps for one app version**: a step can carry `appVersions`, such as `<13` or `>=12, <12.3`, and runs only on those versions of the app (the editor's **Only on app versions** field). A step for a version range is skipped on other versions; if the version can't be read, the command stops and says so.
+- Logic Pro starter 1.8.0 and 1.9.0: Show Smart Controls, Show Flex Pitch/Time, Track zoom in, out and reset, Reset zoom on all tracks and Loop regions on or off press the right key for your Logic Pro version: track zoom moved to Option-Command in 12.3, and the others changed in 13. Show Browser is for Logic Pro 13, and Toggle track zoom is offered before 12.3 only. Ableton Live starter 1.7.0: Follow presses the right key in Live 11 and 12, and Metronome, Freeze, Clip View and Device View say they need Live 12. Not yet tried in either app.
+- SoundFlow scripts: `selectedTracks`, `toolsSelect`, `editModeSet`, `memoryLocationsWindow`, `confirmationDialog` and `confirmationButtonDialog`, and on a track `trackInsertOrSendSelect`, `trackInsertToggleShow`, `trackInsertToggleBypass`, `insertButtons` and `sendButtons` now run. A plug-in path written for `plug-in` also finds `plugin` menus. Not yet tried in Pro Tools.
+- Pack downloads are built the same way every time, so a pack that didn't change keeps the same file.
+
 - **Lint for lists**: `sonicflow-cli lint` and the List inspector say when a list's command has an input that no row fills, so every tap would stop to ask for it on the Mac.
 - **List settings**: a surface List's inspector sets the command's inputs from the row, such as Go to memory location's location from `{{number}}`, and the lit row can follow one of the items' own fields, such as a marker's number, on surfaces and on decks' keys from a list. Not yet built on a Mac.
 - **AbletonOSC in setup**: Check my Live says whether AbletonOSC is in Live's Remote Scripts folder under the name Live needs (GitHub's zip unpacks as AbletonOSC-master), with **Open Remote Scripts folder**, which makes the folder if it's missing, and **Get AbletonOSC**. `sonicflow-cli osc-check` says the same when Live doesn't answer. Not yet tried on a Mac.

@@ -37,7 +37,7 @@ struct Preferences: Codable, Equatable {
     var oscPort: Int = 8000
     var paletteHotkey = "ctrl+opt+space"
     var panicKey = "ctrl+opt+cmd+period"
-    var pauseShortcutsKey = "ctrl+opt+cmd+p"
+    var pauseShortcutsKey = "ctrl+opt+cmd+slash"
     var roomName = ""
     var machineVariables: [String: String] = [:]
     var syncPullMinutes = 5

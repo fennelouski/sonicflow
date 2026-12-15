@@ -103,6 +103,21 @@ public struct TriggerConflict: Hashable, Sendable, Identifiable {
 }
 
 public enum ConflictChecker {
+    /// What a SonicFlow-wide key (panic, palette, pause) takes from macOS or a DAW, one sentence each. Those keys
+    /// are caught before any app sees them, so the DAW's own command stops working while SonicFlow runs.
+    public static func globalKeyWarnings(_ key: String) -> [String] {
+        guard let k = KeyChord(parsing: key) else { return [] }
+        var out: [String] = []
+        if let what = KnownShortcuts.system[k] { out.append("macOS uses this shortcut for \(what).") }
+        for (bundle, table) in KnownShortcuts.apps.sorted(by: { $0.key < $1.key }) {
+            if let item = table[k] {
+                let app = AppNames.display(bundle)
+                out.append("\(app) uses this shortcut for \(item). While SonicFlow runs, it won't reach \(app).")
+            }
+        }
+        return out
+    }
+
     public static func conflicts(in triggers: [Trigger]) -> [TriggerConflict] {
         var out: [TriggerConflict] = []
         let enabled = triggers.filter(\.enabled)
@@ -163,6 +178,11 @@ public enum KnownShortcuts {
             k("cmd+b"): "Bounce",
             k("cmd+opt+n"): "New Tracks",
             k("cmd+s"): "Save",
+            k("ctrl+opt+cmd+p"): "Toggle Autopunch Mode",
+            k("ctrl+opt+cmd+z"): "Toggle Individual Track Zoom (before 12.3)",
+            k("ctrl+opt+cmd+up"): "Individual Track Zoom Out (before 12.3)",
+            k("ctrl+opt+cmd+down"): "Individual Track Zoom In (before 12.3)",
+            k("ctrl+opt+cmd+delete"): "Reset Individual Track Zoom (before 12.3)",
         ],
         "com.ableton.live": [
             k("cmd+t"): "Insert Audio Track",
