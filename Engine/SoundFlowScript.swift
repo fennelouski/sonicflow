@@ -18,7 +18,6 @@ public enum SoundFlowScript {
     public static func report(_ source: String) -> [String] {
         var out: [String] = []
         let extra: [(String, String)] = [
-            (#"sf\.app\.proTools\.tracks\b"#, "sf.app.proTools.tracks isn't supported. Use proTools.tracks()."),
             (#"\.matches\("#, "Regular-expression filters aren't supported yet. Use is, startsWith, endsWith or contains."),
             (#"menuSelector"#, "popupMenuSelect with menuSelector isn't supported yet. Pass a menuPath."),
             (#"sf\.file\.(readText|writeText|readJson|writeJson|readLines|copy|move|delete|directoryCreate)\b"#,
@@ -39,7 +38,19 @@ public enum SoundFlowScript {
                 notes.append("\(name): \(why)")
             }
             for (pattern, why) in extra where code.range(of: pattern, options: .regularExpression) != nil { notes.append(why) }
+            // sf.app.proTools.<name>: an SDK command SonicFlow knows runs; anything else is named here.
+            for name in sdkCalls(code) { if let why = PTSL.soundFlowCallProblem(name), !notes.contains(why) { notes.append(why) } }
             out += notes.map { "Line \(i + 1): \($0)" }
+        }
+        return out
+    }
+
+    /// The names after sf.app.proTools. on a line, in order, each once.
+    static func sdkCalls(_ code: String) -> [String] {
+        guard let re = try? NSRegularExpression(pattern: #"sf\.app\.proTools\.([A-Za-z_][A-Za-z0-9_]*)"#) else { return [] }
+        var out: [String] = []
+        for m in re.matches(in: code, range: NSRange(code.startIndex..., in: code)) {
+            if let r = Range(m.range(at: 1), in: code), !out.contains(String(code[r])) { out.append(String(code[r])) }
         }
         return out
     }

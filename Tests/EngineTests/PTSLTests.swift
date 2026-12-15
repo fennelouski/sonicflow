@@ -41,6 +41,21 @@ final class PTSLTests: XCTestCase {
         XCTAssertEqual(PTSLNames.camel("parent_folder_name"), "parentFolderName")
     }
 
+    func testEveryCommandHasANameAndNumber() {
+        XCTAssertEqual(PTSL.command("getSessionPath")?.id, 43)
+        XCTAssertEqual(PTSL.command("ExportClipsAsFiles")?.id, 10)
+        XCTAssertEqual(PTSL.command("CId_RenameTargetTrack")?.name, "RenameTargetTrack")
+        XCTAssertEqual(PTSL.command("43")?.name, "GetSessionPath", "a number names its command")
+        XCTAssertEqual(PTSL.command("createSession")?.id, 0)
+        XCTAssertEqual(PTSL.command("SelectTracksByName")?.summary.isEmpty, false, "the starter table keeps its summaries")
+        XCTAssertNil(PTSL.command("MakeCoffee"))
+        XCTAssertEqual(Set(PTSL.commandIDs.values).count, PTSL.commandIDs.count, "one name per number")
+        for c in PTSL.commands { XCTAssertEqual(PTSL.commandIDs[c.name], c.id, c.name) }
+        XCTAssertNil(PTSL.soundFlowCallProblem("invalidate"))
+        XCTAssertNil(PTSL.soundFlowCallProblem("getSessionSampleRate"))
+        XCTAssertNotNil(PTSL.soundFlowCallProblem("memoryLocations"))
+    }
+
     func testTrackListBecomesTrackRecords() throws {
         let answer = try JSONValue.decode(#"""
         {"track_list":[

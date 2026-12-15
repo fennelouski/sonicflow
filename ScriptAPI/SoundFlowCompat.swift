@@ -614,10 +614,21 @@ if (event.props.triggerSurface) event.surface = new SfSurface(String(event.props
 
 const __camelKeys = (v) => Array.isArray(v) ? v.map(__camelKeys)
   : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase()), __camelKeys(x)])) : v;
+// Kept in step with PTSL.soundFlowHelpers by SoundFlowScriptTests.
+const __sdkHelpers = {
+  invalidate: null,
+  tracks: "Use proTools.tracks(), which reads them through the scripting interface.",
+  memoryLocations: "Use sf.app.proTools.getMemoryLocations(), which returns memoryLocations.",
+  renameTrack: "Use sf.app.proTools.renameTargetTrack({ currentName, newName }).",
+  importAudio: "Use sf.app.proTools.import({ ... }) with the SDK's Import body, or a menu step.",
+};
 const __sdkProTools = new Proxy({}, {
   get(_, name) {
     if (typeof name !== "string" || name === "then" || name === "toJSON") return undefined;
-    if (name === "tracks") __sfFail("sf.app.proTools.tracks", "Use proTools.tracks(), which reads them through the scripting interface.");
+    if (Object.prototype.hasOwnProperty.call(__sdkHelpers, name)) {
+      if (__sdkHelpers[name] === null) return () => __sdkProTools;
+      __sfFail("sf.app.proTools." + name, __sdkHelpers[name]);
+    }
     return (o, second) => __act(o, second, (opts) => {
       const body = Object.assign({}, opts);
       delete body.onError; delete body.onCancel;

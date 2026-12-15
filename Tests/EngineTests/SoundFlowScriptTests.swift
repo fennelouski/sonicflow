@@ -26,6 +26,32 @@ final class SoundFlowScriptTests: XCTestCase {
         XCTAssertTrue(run[0].contains("SonicFlow command"), run[0])
     }
 
+    func testSDKCallsAreCheckedAgainstAvidsCommands() {
+        let forum = """
+        const path = sf.app.proTools.getSessionPath().sessionPath.path;
+        sf.app.proTools.selectAllClipsOnTrack();
+        sf.app.proTools.exportClipsAsFiles({ filePath: path, format: 'WAV' });
+        sf.app.proTools.invalidate();
+        const all = sf.app.proTools.memoryLocations.allItems;
+        sf.app.proTools.renameTrack({ oldName: 'A', newName: 'B' });
+        sf.app.proTools.makeCoffee();
+        """
+        let r = SoundFlowScript.report(forum)
+        XCTAssertEqual(r.count, 3, "\(r)")
+        XCTAssertTrue(r[0].hasPrefix("Line 5:") && r[0].contains("getMemoryLocations"), r[0])
+        XCTAssertTrue(r[1].hasPrefix("Line 6:") && r[1].contains("renameTargetTrack"), r[1])
+        XCTAssertTrue(r[2].hasPrefix("Line 7:") && r[2].contains("makeCoffee"), r[2])
+    }
+
+    func testScriptLayerKnowsTheSameSDKHelpers() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../ScriptAPI/SoundFlowCompat.swift")
+        let js = try String(contentsOf: url, encoding: .utf8)
+        for (name, advice) in PTSL.soundFlowHelpers {
+            let quoted = advice.map { "\"\($0)\"" } ?? "null"
+            XCTAssertTrue(js.contains("  \(name): \(quoted),"), "\(name) differs in SoundFlowCompat.swift")
+        }
+    }
+
     func testImportFindsTheAppAndKeepsTheSource() throws {
         XCTAssertEqual(SoundFlowScript.app(of: "sf.ui.logic.appActivate();"), "com.apple.logic10")
         XCTAssertEqual(SoundFlowScript.app(of: #"var a = sf.ui.app("com.izotope.RX11");"#), "com.izotope.RX11")

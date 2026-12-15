@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Every Pro Tools SDK command by name.** SonicFlow now knows all of Avid's SDK commands, from CreateSession to WriteSelectedTranscriptionToJSONFile, so SoundFlow scripts' `getSessionPath`, `exportClipsAsFiles`, `selectAllClipsOnTrack` and the rest are sent as they are. `invalidate()` does nothing, since SonicFlow reads fresh each time. When you paste a SoundFlow script, the import now names SoundFlow's own helpers that aren't SDK commands (`renameTrack`, `memoryLocations`, `importAudio`, `tracks`) and any name that isn't a command, with what to use instead. Before, it said every such call was supported. Not yet tried in Pro Tools.
+- **Triggers start better.** **Add trigger** listens for a key, pad or button straight away, runs the command you were looking at, and works in that command's app; Where follows the command until you change it. Apps are chosen by name and icon from your DAWs and running apps, with the bundle ID under **Advanced**. The keyboard map has a search field: type "Bounce" to see which key runs it. Not yet tried on a Mac.
 - **Design, after a review against SoundFlow's** (docs/research/round25-design-vs-soundflow.md). Not yet tried on a Mac:
   - The editor header shows how a command starts: each keyboard shortcut, MIDI, OSC, keypad, phone, schedule or event trigger and each deck key as a chip that opens it, with **+ Shortcut** and **+ Deck key** beside them, and a star for favorites. The Test menu keeps only the run choices.
   - The Library list works from the keyboard: Up and Down choose a command, Return runs it, Space dry-runs it. With VoiceOver each row reads as one button with Run and Dry run actions. A last run shows a tick or a cross, not only a green or red dot.

@@ -49,11 +49,23 @@ sf.app.proTools.selectTracksByName({ trackNames: ["Vox", "Gtr"], selectionMode: 
 const s = sf.app.proTools.getSessionName();   // s.sessionName
 ```
 
-`sf.app.proTools.tracks` isn't supported; use `proTools.tracks()`.
+SonicFlow knows every SDK command by name, from `CreateSession` (0) to `WriteSelectedTranscriptionToJSONFile` (159), so calls such as `getSessionPath`, `exportClipsAsFiles` and `selectAllClipsOnTrack` are sent as they are. Whether one works depends on your Pro Tools version; none has been tried in a real Pro Tools yet.
+
+A few `sf.app.proTools` names are SoundFlow's own helpers, not SDK commands:
+
+| SoundFlow | In SonicFlow |
+|---|---|
+| `invalidate()` | Does nothing. SonicFlow reads fresh every time. |
+| `tracks` | Use `proTools.tracks()`. |
+| `memoryLocations` | Use `sf.app.proTools.getMemoryLocations()`, which returns `memoryLocations`. |
+| `renameTrack` | Use `sf.app.proTools.renameTargetTrack({ currentName, newName })`. |
+| `importAudio` | Use `sf.app.proTools.import({ ... })` with the SDK's Import body, or a menu step. |
+
+When you paste a SoundFlow script, the import names any of these, and any name that isn't an SDK command, before you save.
 
 ## From a terminal
 
-`sonicflow-cli ptsl` lists the commands SonicFlow knows by name, and `sonicflow-cli ptsl GetTrackList` sends one and prints the answer. Commands SonicFlow doesn't name yet can be sent by number.
+`sonicflow-cli ptsl` lists the commands the starter steps use, with the Pro Tools version that added each, and `sonicflow-cli ptsl GetTrackList` sends any command by name and prints the answer. A command newer than SonicFlow's list can be sent by number.
 
 ## Your own SDK tools
 

@@ -526,6 +526,11 @@ function run(source, results = {}, input = {}) {
   ]);
   assert.deepStrictEqual(r.logs, ['info: Song 1 true', "info: false Pro Tools couldn't find that track."]);
   await assert.rejects(run('sf.app.proTools.tracks.invalidate();'), /proTools\.tracks\(\)/);
+  await assert.rejects(run('const a = sf.app.proTools.memoryLocations.allItems;'), /getMemoryLocations/);
+  r = await run('sf.app.proTools.invalidate(); log(sf.app.proTools.getSessionPath().sessionPath);',
+    { 'ptsl.send': () => ({ session_path: '/Sessions/Song 1' }) });
+  assert.deepStrictEqual(r.calls, [{ action: 'ptsl.send', command: 'getSessionPath', body: {} }], 'invalidate sends nothing');
+  assert.deepStrictEqual(r.logs, ['info: /Sessions/Song 1']);
 
   // The SonicFlow API still works alongside, and confirm works with await too.
   r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });

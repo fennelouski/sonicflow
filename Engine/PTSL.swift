@@ -67,8 +67,31 @@ public enum PTSL {
     /// or number. Numbers SonicFlow doesn't list pass through, so newer commands work before they're named here.
     public static func command(_ text: String) -> Command? {
         let t = text.trimmingCharacters(in: .whitespaces)
-        if let n = Int(t), n > 0 { return commands.first { $0.id == n } ?? Command(name: "Command \(n)", id: n, since: "", summary: "") }
-        return byName[PTSLNames.command(t).lowercased()]
+        if let n = Int(t), n > 0 { return commands.first { $0.id == n } ?? Command(name: commandNames[n] ?? "Command \(n)", id: n, since: "", summary: "") }
+        let name = PTSLNames.command(t)
+        if let known = byName[name.lowercased()] { return known }
+        if let id = commandIDsLower[name.lowercased()] { return Command(name: commandNames[id] ?? name, id: id, since: "", summary: "") }
+        return nil
+    }
+
+    static let commandIDsLower: [String: Int] = Dictionary(uniqueKeysWithValues: commandIDs.map { ($0.key.lowercased(), $0.value) })
+    static let commandNames: [Int: String] = Dictionary(uniqueKeysWithValues: commandIDs.map { ($0.value, $0.key) })
+
+    /// SoundFlow's own sf.app.proTools helpers that aren't SDK command names, with what SonicFlow does.
+    /// nil: it runs (invalidate does nothing, since SonicFlow reads fresh each time).
+    public static let soundFlowHelpers: [String: String?] = [
+        "invalidate": nil,
+        "tracks": "Use proTools.tracks(), which reads them through the scripting interface.",
+        "memoryLocations": "Use sf.app.proTools.getMemoryLocations(), which returns memoryLocations.",
+        "renameTrack": "Use sf.app.proTools.renameTargetTrack({ currentName, newName }).",
+        "importAudio": "Use sf.app.proTools.import({ ... }) with the SDK's Import body, or a menu step.",
+    ]
+
+    /// Whether `sf.app.proTools.<name>` runs, and if not, why. nil when it runs.
+    public static func soundFlowCallProblem(_ name: String) -> String? {
+        if let helper = soundFlowHelpers[name] { return helper }
+        if command(name) != nil { return nil }
+        return "sf.app.proTools.\(name) isn't a Pro Tools SDK command SonicFlow knows. Run it by number with ptsl.send if your Pro Tools has it."
     }
 
     public static func request(command: Int, sessionID: String, body: String) -> [UInt8] {
