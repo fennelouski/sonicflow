@@ -348,7 +348,23 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(r.calls.find((c) => c.action === 'ui.click').target, { role: 'button', label: 'OK', window: 'New Memory Location' });
   // EnsureWindow with restoreWindowOpenState opens and closes it; ShowWindow leaves it open.
   assert.deepStrictEqual(r.calls.filter((c) => /^(menu\.click|window\.close)$/.test(c.action)).map((c) => c.action).slice(-3), ['menu.click', 'window.close', 'menu.click']);
-  await assert.rejects(run('sf.ui.proTools.memoryLocationsGotoDelta({ delta: 1, extendSelection: true });'), /extendSelection/);
+  // extendSelection: the selection grows to take in the location the keypad recalls (marker 3 at 9000 samples).
+  const ext = timeline([], { start: 100, end: 200 });
+  let digits = '';
+  const keypad = ext['keys.press'];
+  ext['keys.press'] = (p) => {
+    if (p.key === 'num.') { if (digits) { const at = { 1: 50, 2: 5000, 3: 9000 }[digits]; ext.sel.start = ext.sel.end = at; digits = ''; } else digits = ''; return true; }
+    if (/^num[0-9]$/.test(p.key)) { digits += p.key.slice(3); return true; }
+    return keypad(p);
+  };
+  r = await run('sf.ui.proTools.memoryLocationsGoto({ memoryLocationNumber: 3, extendSelection: true });', ext);
+  assert.deepStrictEqual(ext.sel, { start: 100, end: 9000 }, 'from the selection start to the location');
+  r = await run('sf.ui.proTools.memoryLocationsGoto({ memoryLocationNumber: 1, extendSelection: true });', ext);
+  assert.deepStrictEqual(ext.sel, { start: 50, end: 9000 }, 'a location before the selection moves its start');
+  Object.assign(ext, { 'window.list': ['Edit: Song'], 'ui.table': memTable });
+  ext.sel.start = ext.sel.end = 6000;
+  r = await run('sf.ui.proTools.memoryLocationsGotoDelta({ delta: -1, extendSelection: true });', ext);
+  assert.deepStrictEqual(ext.sel, { start: 50, end: 6000 }, 'the current row is location 2, so -1 is location 1, at 50 samples');
 
   // Surfaces: a SoundFlow surface ID names a SonicFlow surface by its last part; state is surface.<id>.<key>.
   r = await run(`

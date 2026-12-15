@@ -301,6 +301,20 @@ const __ptMarkers = {
     for (const d of n) __sync("keys.press", { app: this.app, key: "num" + d });
     __sync("keys.press", { app: this.app, key: "num." });
   },
+  // Goes to a location and extends the selection to take it in: the selection is read in samples first, the location
+  // recalled (which moves the cursor, or selects a selection location's range), and then the selection set from the
+  // earliest start to the latest end of the two.
+  goExtending(number, step) {
+    return __ptCounter.withMode("Samples", () => {
+      const before = __ptCounter.samples();
+      const to = step ? step() : this.go(number);
+      const at = __ptCounter.samples();
+      const starts = [before.start, at.start].filter((x) => x !== null), ends = [before.end, at.end, at.start].filter((x) => x !== null);
+      if (!starts.length || !ends.length) throw new Error("Couldn't read the selection in samples to extend it.");
+      __ptCounter.at(Math.min(...starts), Math.max(...ends));
+      return to;
+    });
+  },
   // Steps from the current location (the row Memory Locations has selected) by delta, in number order.
   step(delta) {
     const d = Number(delta);
@@ -390,7 +404,7 @@ const proTools = {
   setGrid: (name) => __ptNudge.grid(name),
   // Markers and other memory locations: [{ number, name, time, selected }], from Window > Memory Locations.
   markers: () => __ptMarkers.read(),
-  goToMarker: (number) => __ptMarkers.go(number),
+  goToMarker: (number, o) => ((o || {}).extend ? __ptMarkers.goExtending(number) : __ptMarkers.go(number)),
   stepMarker: (delta) => __ptMarkers.step(delta === undefined ? 1 : delta),
   addMarker: (name, o) => __ptMarkers.create(Object.assign({}, o, { name })),
   selectedTrackNames: () => __ptTracks.selected(),

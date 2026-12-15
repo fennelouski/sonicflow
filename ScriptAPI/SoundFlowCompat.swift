@@ -338,14 +338,15 @@ class SfProTools extends SfApp {
   // Memory location N: period, the number and period on the numeric keypad, so the window needn't be open.
   memoryLocationsGoto(o, second) {
     return __act(o, second, (opts) => {
-      if (opts.extendSelection) __sfFail("memoryLocationsGoto with extendSelection", "Go to each location and set the selection with selectionSet.");
-      __ptMarkers.go(opts.memoryLocationNumber);
+      if (opts.extendSelection) __ptMarkers.goExtending(opts.memoryLocationNumber);
+      else __ptMarkers.go(opts.memoryLocationNumber);
     });
   }
   memoryLocationsGotoDelta(o, second) {
     return __act(o, second, (opts) => {
-      if (opts.extendSelection) __sfFail("memoryLocationsGotoDelta with extendSelection", "Go to each location and set the selection with selectionSet.");
-      __ptMarkers.step(opts.delta === undefined ? 1 : opts.delta);
+      const delta = opts.delta === undefined ? 1 : opts.delta;
+      if (opts.extendSelection) __ptMarkers.goExtending(null, () => __ptMarkers.step(delta));
+      else __ptMarkers.step(delta);
     });
   }
   memoryLocationsCreate(o, second) {

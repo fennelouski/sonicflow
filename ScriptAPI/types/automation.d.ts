@@ -208,8 +208,8 @@ interface ProTools {
   setGrid(name: string): void;
   /** Markers and memory locations from Window > Memory Locations, which opens for the read and closes again if it was closed. */
   markers(): Marker[];
-  /** Goes to memory location N with the numeric keypad: period, the number, period. */
-  goToMarker(number: number | string): void;
+  /** Goes to memory location N with the numeric keypad: period, the number, period. With extend, the selection grows to take the location in. */
+  goToMarker(number: number | string, options?: { extend?: boolean }): void;
   /** Goes to the location delta places after the current one (the row Memory Locations shows as current), in number order: 1 is the next, -1 the previous. Gives the marker gone to. */
   stepMarker(delta?: number): Marker;
   /** Adds a memory location at the playhead with keypad Enter, naming it and, if given, numbering it in the New Memory Location dialog. */
