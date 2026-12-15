@@ -688,6 +688,27 @@ logic += [
 ]
 
 # Go to marker 1 to 19: Apple's keys are 1-9 on the numeric keypad, and Control with keypad 0-9 for 10-19.
+# Buffer size: Logic Pro > Settings > Audio, the Devices tab's I/O Buffer Size pop-up, then Apply when it's offered, since
+# Apple says Apply "reloads the audio driver with any adjustments made to settings in this window" (Logic Pro User
+# Guide, Audio Devices settings). The tab's control type and whether Apply turns on are for the logic-audio-settings probe.
+logic.append(cmd("logic-buffer-size", "Buffer size", [
+        {"action": "flow.try", "steps": [menu("Logic Pro", "Settings", "Audio*")], "catch": [key("cmd+,")]},
+        {"action": "wait.window", "title": "*", "timeoutMs": 3000},
+        {"action": "wait.time", "ms": 400},
+        {"action": "flow.try", "steps": [{"action": "ui.click", "target": {"label": "Devices"}}], "catch": []},
+        {"action": "ui.setValue", "target": {"role": "popUpButton", "label": "I/O Buffer Size*"}, "value": "{{size}}"},
+        {"action": "flow.try", "steps": [{"action": "ui.click", "target": {"role": "button", "label": "Apply"}}], "catch": []},
+        {"action": "wait.time", "ms": 300},
+        key("cmd+w")],
+    app=LOGIC, tags=["tracking", "mixing", "setup"],
+    desc="Sets the I/O buffer size in Settings > Audio > Devices: small for recording, so what you hear isn't late, large for "
+         "mixing, so plug-ins have room. It clicks Apply when Logic offers it, then closes Settings. If the pop-up isn't "
+         "found, or doesn't offer that size, it stops with Settings open and nothing changed. Not yet tried in Logic Pro.",
+    inputs=[{"key": "size", "type": "choice", "prompt": "Buffer size in samples", "default": "1024",
+             "options": ["32", "64", "128", "256", "512", "1024"]}],
+    presets=[{"id": "tracking", "name": "Recording buffer (64)", "inputs": {"size": "64"}},
+             {"id": "mixing", "name": "Mixing buffer (1024)", "inputs": {"size": "1024"}}]))
+
 logic.append(cmd("logic-go-to-marker", "Go to marker", [], app=LOGIC, tags=["editing", "transport"],
     desc="Moves the playhead to marker 1 to 19 and sets the locators, using the numeric keypad keys Apple gives. " + APPLE,
     inputs=[{"key": "marker", "type": "number", "prompt": "Marker number (1 to 19)", "default": 1}],
@@ -1086,10 +1107,11 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.6.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.7.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.6.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs. Commands that weren't on a deck before have icons of their own."]},
+      "changes": [{"version": "1.7.0", "date": "2026-12-15", "notes": ["Buffer size sets Settings > Audio > Devices' I/O Buffer Size and clicks Apply when Logic offers it, with Recording (64) and Mixing (1024) presets. Not yet tried in Logic Pro."]},
+                  {"version": "1.6.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs. Commands that weren't on a deck before have icons of their own."]},
         {"version": "1.5.0", "date": "2026-12-14", "notes": ["Insert plug-in adds a plug-in by name through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), with presets and a Plug-ins deck for Channel EQ, Compressor, ChromaVerb, Tape Delay, Limiter and Gain."]},
         {"version": "1.4.1", "date": "2026-12-14", "notes": ["Save as next version checks the name took, and finds the name field in any open dialog or sheet."]},
         {"version": "1.4.0", "date": "2026-12-14", "notes": ["Screenset recalls screenset 1 to 9 with its number key, with presets for 1 to 5 and a Screensets deck.",

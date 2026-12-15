@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-buffer-size",
+  "name": "Buffer size",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "tracking",
+    "mixing",
+    "setup"
+  ],
+  "steps": [
+    {
+      "action": "flow.try",
+      "steps": [
+        {
+          "action": "menu.click",
+          "path": [
+            "Logic Pro",
+            "Settings",
+            "Audio*"
+          ]
+        }
+      ],
+      "catch": [
+        {
+          "action": "keys.press",
+          "key": "cmd+,"
+        }
+      ]
+    },
+    {
+      "action": "wait.window",
+      "title": "*",
+      "timeoutMs": 3000
+    },
+    {
+      "action": "wait.time",
+      "ms": 400
+    },
+    {
+      "action": "flow.try",
+      "steps": [
+        {
+          "action": "ui.click",
+          "target": {
+            "label": "Devices"
+          }
+        }
+      ],
+      "catch": []
+    },
+    {
+      "action": "ui.setValue",
+      "target": {
+        "role": "popUpButton",
+        "label": "I/O Buffer Size*"
+      },
+      "value": "{{size}}"
+    },
+    {
+      "action": "flow.try",
+      "steps": [
+        {
+          "action": "ui.click",
+          "target": {
+            "role": "button",
+            "label": "Apply"
+          }
+        }
+      ],
+      "catch": []
+    },
+    {
+      "action": "wait.time",
+      "ms": 300
+    },
+    {
+      "action": "keys.press",
+      "key": "cmd+w"
+    }
+  ],
+  "onError": "stop",
+  "description": "Sets the I/O buffer size in Settings > Audio > Devices: small for recording, so what you hear isn't late, large for mixing, so plug-ins have room. It clicks Apply when Logic offers it, then closes Settings. If the pop-up isn't found, or doesn't offer that size, it stops with Settings open and nothing changed. Not yet tried in Logic Pro.",
+  "inputs": [
+    {
+      "key": "size",
+      "type": "choice",
+      "prompt": "Buffer size in samples",
+      "default": "1024",
+      "options": [
+        "32",
+        "64",
+        "128",
+        "256",
+        "512",
+        "1024"
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "tracking",
+      "name": "Recording buffer (64)",
+      "inputs": {
+        "size": "64"
+      }
+    },
+    {
+      "id": "mixing",
+      "name": "Mixing buffer (1024)",
+      "inputs": {
+        "size": "1024"
+      }
+    }
+  ]
+}
