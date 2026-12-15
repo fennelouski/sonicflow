@@ -554,6 +554,23 @@ final class AppModel {
         do { _ = try library.save(command, to: layer); drafts[command.id] = nil; reload(); afterTeamSave(layer) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
     }
 
+    /// A deck with a key per command, paged with More when they don't fit, saved to your library and opened in the
+    /// deck designer. Its size is the first Stream Deck's, else 3 × 5.
+    func makeDeck(from commands: [Command], name: String, tag: String? = nil) {
+        guard !commands.isEmpty else { return }
+        let size = streamDecks.first.map { ($0.model.rows, $0.model.columns) } ?? (3, 5)
+        let id = DeckGenerator.id(forTag: tag ?? name, taken: Set(library.decks.keys))
+        let decks = DeckGenerator.decks(id: id, name: name, entries: DeckGenerator.entries(commands), rows: size.0, columns: size.1,
+                                        app: DeckGenerator.sharedApp(commands))
+        do {
+            for d in decks { _ = try library.save(d, to: .personal) }
+            reload()
+            selectedDeckID = id
+            screen = .decks
+            toast = "Made \(name): \(commands.count) command\(commands.count == 1 ? "" : "s")" + (decks.count > 1 ? " on \(decks.count) pages." : ".")
+        } catch { toast = "Couldn't make the deck: \(error.localizedDescription)" }
+    }
+
     func save(_ deck: Deck, layer: Layer = .personal) {
         do { _ = try library.save(deck, to: layer); reload(); afterTeamSave(layer) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
     }

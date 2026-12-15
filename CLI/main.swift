@@ -37,6 +37,8 @@ Commands:
                              Write a pack with these decks and commands (and what they use)
   import-applescript <file> [--name NAME]
                              Convert an AppleScript into a command in the personal library
+  make-deck (--tag TAG | <command IDs ...>) [--name NAME] [--rows N] [--columns N]
+                             Make a deck in the personal library with a key per command, paged with More
   pack-index <pack folders or files ...> --out DIR [--name NAME]
                              Write DIR/index.json and the pack files, for publishing a pack index
   packs [query] --index URL  Search a pack index (or set SONICFLOW_PACK_INDEX)
@@ -606,6 +608,27 @@ case "import-applescript":
     do { _ = try library.save(result.command) } catch { fail("Couldn't save: \(error)") }
     print("Made \(name) (\(result.command.id)): \(result.converted) steps converted, \(result.kept) kept as AppleScript.")
     for n in result.notes { print("  \(n)") }
+
+case "make-deck":
+    let rows = option("--rows").flatMap(Int.init) ?? 3, columns = option("--columns").flatMap(Int.init) ?? 5
+    let tag = option("--tag")
+    let name = option("--name")
+    let commands: [Command]
+    if let tag {
+        commands = library.commands.values.map(\.value).filter { $0.tags.contains { $0.caseInsensitiveCompare(tag) == .orderedSame } }
+            .sorted { $0.name.lowercased() < $1.name.lowercased() }
+    } else {
+        commands = args.compactMap { library.command($0) }
+        let missing = args.filter { library.command($0) == nil }
+        if !missing.isEmpty { fail("No command called \(missing.joined(separator: ", ")).") }
+    }
+    guard !commands.isEmpty else { fail(tag.map { "No command is tagged \($0)." } ?? "Name a tag with --tag, or command IDs.") }
+    let taken = Set(library.decks.keys)
+    let id = DeckGenerator.id(forTag: tag ?? name ?? "selection", taken: taken)
+    let decks = DeckGenerator.decks(id: id, name: name ?? tag.map(DeckGenerator.name(forTag:)) ?? "My commands",
+                                    entries: DeckGenerator.entries(commands), rows: rows, columns: columns, app: DeckGenerator.sharedApp(commands))
+    do { for d in decks { _ = try library.save(d) } } catch { fail("Couldn't save: \(error)") }
+    print("Made \(decks[0].name) (\(id)): \(commands.count) commands on \(decks.count) deck\(decks.count == 1 ? "" : "s") of \(rows) × \(columns).")
 
 case "pack-index":
     guard let outDir = option("--out").map({ URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath, isDirectory: true) }) else {

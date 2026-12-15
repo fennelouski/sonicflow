@@ -91,6 +91,9 @@ struct LibraryList: View {
                     Divider()
                     Button("Import AppleScript…") { importAppleScript() }
                     Button("Paste SoundFlow script…") { pastingSoundFlow = true }
+                    if !query.isEmpty && !items.isEmpty {
+                        Button("Make a deck from the \(items.count) shown") { model.makeDeck(from: items.map(\.value), name: query) }
+                    }
                     Button("Browse packs…") { browsingPacks = true }
                     Button("Import pack…") { importPack() }
                     Divider()
@@ -129,6 +132,13 @@ struct LibraryList: View {
                                 Button("Run") { model.run(item.value.id) }
                                 Button("Dry run") { model.run(item.value.id, dryRun: true) }
                                 Button("Duplicate") { duplicate(item.value) }
+                                ForEach(item.value.tags.filter { !["imported", "soundflow", "applescript"].contains($0) }, id: \.self) { tag in
+                                    Button("Make a deck from #\(tag)") {
+                                        let tagged = model.library.commands.values.map(\.value).filter { $0.tags.contains(tag) }
+                                            .sorted { $0.name.lowercased() < $1.name.lowercased() }
+                                        model.makeDeck(from: tagged, name: DeckGenerator.name(forTag: tag), tag: tag)
+                                    }
+                                }
                                 if case .personal = item.layer, let team = model.library.teams.first {
                                     Button("Propose to \(team.name)") { promote(item.value.id, team.name) }
                                 }
