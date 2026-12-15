@@ -38,6 +38,13 @@ public final class Workspace: @unchecked Sendable {
     public let stateWatcher = StateWatcher()
     /// The app in front, by bundle ID. Set by the Mac app; nil means state watches don't run.
     public var frontmostApp: (@Sendable () -> String?)?
+    private var _workingApp: String?
+    /// The last app in front that has decks, by bundle ID: phones show its decks first. Set by the Mac app, or by
+    /// `sonicflow-cli serve --app`.
+    public var workingApp: String? {
+        get { lock.lock(); defer { lock.unlock() }; return _workingApp }
+        set { lock.lock(); _workingApp = newValue; lock.unlock() }
+    }
     private var watchTask: Task<Void, Never>?
 
     private let lock = NSLock()
@@ -471,19 +478,21 @@ extension Workspace: SurfaceBackend {
         let decks = library.decks.values.sorted {
             ($0.value.parentID != nil ? 1 : 0, $0.url.lastPathComponent) < ($1.value.parentID != nil ? 1 : 0, $1.url.lastPathComponent)
         }.map(\.value)
+        let working = _workingApp
         lock.unlock()
         let state = engine.state
-        let views = decks.map { $0.expanded(state: state) }.map { deck in
+        let views = Deck.forPhones(decks).map { $0.expanded(state: state) }.map { deck in
             SurfaceSnapshot.DeckView(id: deck.id, name: deck.name, rows: deck.rows, columns: deck.columns, parentID: deck.parentID,
                                      buttons: deck.buttons.map { raw in
                                          let b = raw.resolved(with: state)
-                                         let running = raw.commandID.map { state["command.\($0).running"]?.isTruthy ?? false } ?? false
+                                         let running = raw.commandID.map { state["command.\(CommandRef($0).commandID).running"]?.isTruthy ?? false } ?? false
                                          let failed = raw.commandID.flatMap { $0.split(separator: "#").first }.map { state["command.\($0).failed"]?.isTruthy ?? false } ?? false
                                          // A failed key keeps its own colors; phones outline it in red instead.
                                          let shown = failed ? raw.resolvedIgnoringFailure(with: state) : b
                                          return .init(position: b.position, label: SurfaceItem.liveText(shown.label, state: state), color: shown.color, textColor: shown.textColor, icon: shown.icon,
-                                                      opensDeck: b.subDeckID, active: running || shown.color != raw.color, failed: failed ? true : nil)
-                                     })
+                                                      opensDeck: b.subDeckID, active: running || shown.color != raw.color, failed: failed ? true : nil,
+                                                      running: running ? true : nil)
+                                     }, app: deck.app, appName: deck.app.map(AppNames.display))
         }
         lock.lock()
         let layouts = library.surfaces.values.sorted { $0.url.lastPathComponent < $1.url.lastPathComponent }.map(\.value).filter(\.hasLayout)
@@ -505,7 +514,8 @@ extension Workspace: SurfaceBackend {
         ]
         return SurfaceSnapshot(macName: library.macName, room: roomName, decks: views, activeDeckID: views.first { $0.parentID == nil }?.id,
                                running: running, transport: true, mixer: [], theme: colors, icons: icons.isEmpty ? nil : icons,
-                               surfaces: surfaceViews.isEmpty ? nil : surfaceViews)
+                               surfaces: surfaceViews.isEmpty ? nil : surfaceViews,
+                               workingApp: working.flatMap { w in views.contains { $0.app == w && $0.parentID == nil } ? w : nil })
     }
 
     /// A free-layout surface as phones draw it: buttons with their state rules applied, faders with their last value.

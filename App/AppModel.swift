@@ -877,6 +877,12 @@ final class AppModel {
     /// Switching to another app always shows its deck. Within an app, the deck changes only when the focused
     /// window calls for a different one, so a deck picked by hand stays until then.
     private func frontmostChanged(_ bundleID: String?, windowOnly: Bool = false) {
+        // Phones put the decks of the app being worked in first; SonicFlow and apps without decks leave it as it was.
+        if !windowOnly, let id = AppFamily.canonical(optional: bundleID), id != workspace.workingApp,
+           library.decks.values.contains(where: { $0.value.app == id && $0.value.parentID == nil }) {
+            workspace.workingApp = id
+            workspace.server?.broadcastSnapshot()
+        }
         let phones = (workspace.server?.connectedDevices ?? []).map(\.id)
         guard prefs.switchDecksWithApp, !streamDecks.isEmpty || !phones.isEmpty else { return }
         let ctx = Frontmost.context()

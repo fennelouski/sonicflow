@@ -150,6 +150,9 @@ struct DecksScreen: View {
                         .toggleStyle(.checkbox).font(p.ui(13)).foregroundStyle(p.text).padding(.top, 18)
                 }
             }
+            Toggle("Show on phones", isOn: Binding(get: { deck.wrappedValue.showOnPhones != false }, set: { deck.wrappedValue.showOnPhones = $0 ? nil : false }))
+                .toggleStyle(.checkbox).font(p.ui(13)).foregroundStyle(p.text).padding(.top, 18)
+                .help("Off keeps this deck, and the decks it opens, off phones and tablets. Stream Decks still show it.")
             VStack(alignment: .leading, spacing: 6) {
                 FieldLabel("Opens from")
                 Picker("", selection: deck.parentID) {

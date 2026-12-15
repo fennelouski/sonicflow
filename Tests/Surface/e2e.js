@@ -39,6 +39,15 @@ fs.writeFileSync(path.join(lib, 'personal/decks/zz-icons.json'), JSON.stringify(
     { id: 'i4', position: 4, label: 'Booth', commandID: 'e2e-booth' },
   ] }));
 
+// A Logic deck, which waits under More decks while Pro Tools is the working app, and a deck kept off phones.
+fs.writeFileSync(path.join(lib, 'personal/decks/zz-logic.json'), JSON.stringify({
+  schemaVersion: 1, id: 'logic-mix', name: 'Logic mix', app: 'com.apple.logic10', rows: 1, columns: 2,
+  buttons: [{ id: 'l0', position: 0, label: 'Print mix', commandID: 'pt-print-mix' }] }));
+fs.writeFileSync(path.join(lib, 'personal/decks/zz-hidden.json'), JSON.stringify({
+  schemaVersion: 1, id: 'hidden', name: 'Mac only', showOnPhones: false, rows: 1, columns: 1, buttons: [] }));
+fs.writeFileSync(path.join(lib, 'personal/decks/zz-hidden-sub.json'), JSON.stringify({
+  schemaVersion: 1, id: 'hidden-sub', name: 'Mac only too', parentID: 'hidden', rows: 1, columns: 1, buttons: [] }));
+
 // A surface made in the designer: a group, a label, a fader and two buttons whose looks follow state the others set.
 fs.mkdirSync(path.join(lib, 'personal/commands'), { recursive: true });
 fs.mkdirSync(path.join(lib, 'personal/surfaces'), { recursive: true });
@@ -83,7 +92,7 @@ const shots = process.env.SCREENSHOTS;
 
 function serve() {
   return new Promise((resolve, reject) => {
-    const proc = spawn(cli, ['--library', lib, 'serve', '--port', '0', '--bind', '127.0.0.1', '--pair', '--room', 'Room A'],
+    const proc = spawn(cli, ['--library', lib, 'serve', '--port', '0', '--bind', '127.0.0.1', '--pair', '--room', 'Room A', '--app', 'Pro Tools'],
       { env: { ...process.env, SONICFLOW_SURFACE_ROOT: path.join(repo, 'Surfaces/dist') } });
     let out = '';
     proc.stdout.on('data', d => {
@@ -115,7 +124,16 @@ function serve() {
     await page.fill('#pc', code);
     await page.click('button[type=submit]:has-text("Pair")');
     await page.waitForSelector('.grid button');
-    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Tracks', 'Markers', 'Pro Tools SDK', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools markers and tracks (phone)', 'Pro Tools tracking (phone)', 'Vocal setlist', 'Vocal booth']);
+    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Tracks', 'Markers', 'Pro Tools SDK', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools markers and tracks (phone)', 'Pro Tools tracking (phone)', 'Vocal setlist', 'Vocal booth', 'More decks (1)']);
+    // Pro Tools is the working app, so the Logic deck waits under More decks, by app; the Mac-only decks never come.
+    await page.click('.tabs .more-tab');
+    assert.strictEqual(await page.getAttribute('.tabs .more-tab', 'aria-expanded'), 'true');
+    assert.deepStrictEqual(await page.$$eval('#more-decks .m', m => m.map(x => x.textContent)), ['Logic Pro']);
+    await shot(page, 'more-decks');
+    await page.click('#more-decks button:has-text("Logic mix")');
+    await page.waitForSelector('.tabs button.sel:has-text("Logic mix")');
+    assert.strictEqual(await page.$('#more-decks'), null);
+    assert.ok(!(await page.textContent('body')).includes('Mac only'));
     assert.match(await page.textContent('header.top'), /Room A.*Connected/);
     // For the website: the pack's phone surface before anything has run, so no run result shows.
     await page.click('.tabs button:has-text("Pro Tools tracking")');

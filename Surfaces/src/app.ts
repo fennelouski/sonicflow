@@ -2,8 +2,8 @@
 // Screens follow the Screens design: Mobile deck, Mobile mixer and Mobile pairing.
 // No framework. All text from the Mac is set with textContent, never parsed as HTML.
 
-interface SurfaceButton { position: number; label: string; color?: string; textColor?: string; icon?: string; opensDeck?: string; active: boolean; failed?: boolean }
-interface DeckView { id: string; name: string; rows: number; columns: number; parentID?: string; buttons: SurfaceButton[] }
+interface SurfaceButton { position: number; label: string; color?: string; textColor?: string; icon?: string; opensDeck?: string; active: boolean; failed?: boolean; running?: boolean }
+interface DeckView { id: string; name: string; rows: number; columns: number; parentID?: string; buttons: SurfaceButton[]; app?: string; appName?: string }
 interface Running { runID: string; name: string; detail: string }
 interface Channel { id: string; name: string; volumeDB: number; muted: boolean; soloed: boolean }
 interface Snapshot {
@@ -12,6 +12,8 @@ interface Snapshot {
   /** data: URLs for icons the phone can't draw itself: SF Symbols and image files on the Mac. */
   icons?: Record<string, string>;
   surfaces?: SurfaceView[];
+  /** The app being worked in: its decks, and decks for any app, are tabs; the rest wait under More decks. */
+  workingApp?: string;
 }
 interface LayoutItem {
   id: string; kind: 'button' | 'fader' | 'label' | 'group' | 'image' | 'xyPad' | 'textField' | 'list'; x: number; y: number; width: number; height: number; label: string;
@@ -56,6 +58,7 @@ const state = {
   pairError: '',
   pairing: false,
   roomMenu: false,
+  moreDecks: false,
   scanning: false,
   flashes: new Map<string, string>(),
   /** A fader being dragged: snapshots wait until it's let go, so the drag isn't redrawn away. */
@@ -309,13 +312,15 @@ const SURFACE = 'surface:';
 
 function deckView(): HTMLElement[] {
   const s = state.snapshot!;
-  const topDecks = s.decks.filter((d) => !d.parentID);
+  const allTop = s.decks.filter((d) => !d.parentID);
   const surfaces = s.surfaces ?? [];
   const layout = surfaces.find((v) => SURFACE + v.id === state.deckID);
+  const { tabs: topDecks, more } = splitDecks(allTop, s.workingApp, state.deckID ?? undefined);
   const deck = layout ? undefined : s.decks.find((d) => d.id === state.deckID) ?? topDecks[0];
   const out: HTMLElement[] = [roomHeader(statusTag())];
   if (layout) {
-    out.push(tabBar(topDecks, surfaces, undefined, layout));
+    out.push(tabBar(topDecks, surfaces, undefined, layout, more));
+    if (state.moreDecks && more.length) out.push(moreDecksPanel(more));
     const presets = presetBar(layout);
     if (presets) out.push(presets);
     out.push(layoutView(layout));
@@ -325,15 +330,16 @@ function deckView(): HTMLElement[] {
     out.push(h('div', { class: 'k empty-state' }, h('h2', {}, 'No decks yet'), h('p', { class: 's' }, 'Make a deck on the Mac and it shows up here.')));
     return out;
   }
-  out.push(tabBar(topDecks, surfaces, deck, undefined));
+  out.push(tabBar(topDecks, surfaces, deck, undefined, more));
+  if (state.moreDecks && more.length && !deck.parentID) out.push(moreDecksPanel(more));
 
   const grid = h('main', { class: 'grid', style: { gridTemplateColumns: `repeat(${deck.columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${deck.rows}, minmax(0, 1fr))` } });
-  const running = new Set(s.running.map((r) => r.name));
   for (let i = 0; i < deck.rows * deck.columns; i++) {
     const b = deck.buttons.find((x) => x.position === i);
     if (!b) { grid.append(h('div', { class: 'b empty', 'aria-hidden': 'true' })); continue; }
     const flashCls = state.flashes.get(`${deck.id}:${i}`) ?? '';
-    const isRunning = running.has(b.label);
+    // Told by command ID on the Mac, so two keys that share a label don't both light.
+    const isRunning = b.running === true;
     const btn = h('button', {
       class: `b ${flashCls}${isRunning ? ' running' : ''}${b.failed ? ' failed' : ''}`, type: 'button', 'aria-pressed': b.active ? 'true' : undefined,
       'aria-description': b.failed ? 'Failed just now' : undefined,
@@ -358,7 +364,32 @@ function deckView(): HTMLElement[] {
   return out;
 }
 
-function tabBar(topDecks: DeckView[], surfaces: SurfaceView[], deck: DeckView | undefined, layout: SurfaceView | undefined): HTMLElement {
+/** With a working app that has decks, its decks, decks for any app and the deck on screen are tabs; the rest wait
+ *  under More decks. Without one, every deck is a tab. */
+function splitDecks(top: DeckView[], workingApp: string | undefined, selectedID: string | undefined): { tabs: DeckView[]; more: DeckView[] } {
+  if (!workingApp || !top.some((d) => d.app === workingApp)) return { tabs: top, more: [] };
+  const tabs = top.filter((d) => !d.app || d.app === workingApp || d.id === selectedID);
+  return { tabs, more: top.filter((d) => !tabs.includes(d)) };
+}
+
+/** The other apps' decks, under each app's name. */
+function moreDecksPanel(more: DeckView[]): HTMLElement {
+  const groups = new Map<string, DeckView[]>();
+  for (const d of more) {
+    const name = d.appName ?? d.app ?? 'Other';
+    groups.set(name, [...(groups.get(name) ?? []), d]);
+  }
+  const panel = h('section', { class: 'k more-decks', id: 'more-decks', 'aria-label': 'More decks' });
+  for (const [name, decks] of groups) {
+    panel.append(h('div', { class: 'm' }, name));
+    const row = h('div', { class: 'w' });
+    for (const d of decks) row.append(h('button', { class: 'b', type: 'button', onclick: () => { state.moreDecks = false; selectDeck(d.id); } }, d.name));
+    panel.append(row);
+  }
+  return panel;
+}
+
+function tabBar(topDecks: DeckView[], surfaces: SurfaceView[], deck: DeckView | undefined, layout: SurfaceView | undefined, more: DeckView[] = []): HTMLElement {
   const tabs = h('div', { class: 'f tabs', role: 'tablist', 'aria-label': 'Decks and surfaces' });
   if (deck?.parentID) {
     tabs.append(h('button', { class: 'b', type: 'button', onclick: () => selectDeck(deck.parentID!) }, 'Back'));
@@ -367,6 +398,12 @@ function tabBar(topDecks: DeckView[], surfaces: SurfaceView[], deck: DeckView | 
     tabs.append(h('button', { class: `b${on ? ' sel' : ''}${cls}`, type: 'button', role: 'tab', 'aria-selected': String(on), onclick: () => selectDeck(id) }, name));
   for (const d of deck?.parentID ? [deck] : topDecks) tab(d.id, d.name, d.id === deck?.id);
   if (!deck?.parentID) for (const v of surfaces) tab(SURFACE + v.id, v.name, v.id === layout?.id, ' layout-tab');
+  if (!deck?.parentID && more.length) {
+    tabs.append(h('button', {
+      class: `b more-tab${state.moreDecks ? ' sel' : ''}`, type: 'button', 'aria-expanded': String(state.moreDecks), 'aria-controls': 'more-decks',
+      onclick: () => { state.moreDecks = !state.moreDecks; render(); },
+    }, `More decks (${more.length})`));
+  }
   return tabs;
 }
 

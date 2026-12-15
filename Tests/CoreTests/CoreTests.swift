@@ -164,6 +164,31 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(keys.first { $0.position == 1 }?.failed)
     }
 
+    func testPhonesGetDeckAppsTheWorkingAppAndRunningByCommandID() throws {
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        _ = try w.library.save(Deck(id: "pt", name: "Tracking", app: "com.avid.ProTools",
+                                    buttons: [DeckButton(position: 0, label: "Go", commandID: "go#fast"), DeckButton(position: 1, label: "Go", commandID: "other")]))
+        _ = try w.library.save(Deck(id: "any", name: "Utilities"))
+        var hidden = Deck(id: "mac", name: "Mac only"); hidden.showOnPhones = false
+        _ = try w.library.save(hidden)
+        _ = try w.library.save(Deck(id: "mac-sub", name: "Under it", parentID: "mac"))
+        w.reload()
+        w.engine.setState("command.go.running", true)
+        var snap = w.snapshot()
+        XCTAssertEqual(Set(snap.decks.map(\.id)), ["pt", "any"], "a deck set not to show on phones, and its sub-decks, stay on the Mac")
+        let pt = try XCTUnwrap(snap.decks.first { $0.id == "pt" })
+        XCTAssertEqual(pt.app, "com.avid.ProTools")
+        XCTAssertEqual(pt.appName, "Pro Tools")
+        XCTAssertNil(snap.decks.first { $0.id == "any" }?.app)
+        XCTAssertEqual(pt.buttons.map(\.running), [true, nil], "a preset key lights; another key with the same label doesn't")
+        XCTAssertNil(snap.workingApp)
+        w.workingApp = "com.avid.ProTools"
+        snap = w.snapshot()
+        XCTAssertEqual(snap.workingApp, "com.avid.ProTools")
+        w.workingApp = "com.apple.logic10"
+        XCTAssertNil(w.snapshot().workingApp, "an app with no decks on phones leaves every deck a tab")
+    }
+
     func testDesignedSurfacesReachPhonesAndFadersRunTheirCommand() async throws {
         let w = try Workspace(root: tempDir(), host: NullHost())
         _ = try w.library.save(Command(id: "level", name: "Level", steps: [Step(action: "state.set", ["key": "level", "value": "{{surfaceValue127}}"])]))

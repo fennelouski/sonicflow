@@ -15,10 +15,12 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         public var active: Bool
         /// The command failed in the last few seconds. Phones outline the key in red, like the Stream Deck.
         public var failed: Bool?
+        /// The key's command is running now, told by its command ID, so two keys with the same label don't both light.
+        public var running: Bool?
         public init(position: Int, label: String, color: String? = nil, textColor: String? = nil, icon: String? = nil, opensDeck: String? = nil,
-                    active: Bool = false, failed: Bool? = nil) {
+                    active: Bool = false, failed: Bool? = nil, running: Bool? = nil) {
             self.position = position; self.label = label; self.color = color; self.textColor = textColor; self.icon = icon; self.opensDeck = opensDeck
-            self.active = active; self.failed = failed
+            self.active = active; self.failed = failed; self.running = running
         }
     }
     public struct DeckView: Codable, Hashable, Sendable {
@@ -28,8 +30,12 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         public var columns: Int
         public var parentID: String?
         public var buttons: [Button]
-        public init(id: String, name: String, rows: Int, columns: Int, parentID: String? = nil, buttons: [Button]) {
+        /// The app the deck is for, by bundle ID, and its name, such as "Pro Tools". Nil for decks for any app.
+        public var app: String?
+        public var appName: String?
+        public init(id: String, name: String, rows: Int, columns: Int, parentID: String? = nil, buttons: [Button], app: String? = nil, appName: String? = nil) {
             self.id = id; self.name = name; self.rows = rows; self.columns = columns; self.parentID = parentID; self.buttons = buttons
+            self.app = app; self.appName = appName
         }
     }
     public struct Running: Codable, Hashable, Sendable {
@@ -124,13 +130,16 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
     public var icons: [String: String]?
     /// Surfaces made in the designer. Phones show each as a tab beside the decks.
     public var surfaces: [SurfaceView]?
+    /// The app being worked in: the last one in front that has decks, by bundle ID. Phones show its decks, and decks
+    /// for any app, as tabs, and the rest under More decks. Nil shows every deck as a tab.
+    public var workingApp: String?
 
     public init(macName: String, room: String? = nil, appName: String = AppInfo.displayName, decks: [DeckView] = [], activeDeckID: String? = nil,
                 running: [Running] = [], transport: Bool = true, mixer: [Channel] = [], theme: [String: String] = [:], icons: [String: String]? = nil,
-                surfaces: [SurfaceView]? = nil) {
+                surfaces: [SurfaceView]? = nil, workingApp: String? = nil) {
         self.macName = macName; self.room = room; self.appName = appName; self.decks = decks; self.activeDeckID = activeDeckID
         self.running = running; self.transport = transport; self.mixer = mixer; self.theme = theme; self.icons = icons
-        self.surfaces = surfaces
+        self.surfaces = surfaces; self.workingApp = workingApp
     }
 }
 

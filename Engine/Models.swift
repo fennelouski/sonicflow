@@ -22,6 +22,21 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
     public var dials: [DeckDial]?
     /// Fills the deck's free keys from a list in live state, such as track or marker names, one key per item.
     public var list: DeckList?
+    /// False keeps the deck, and the decks it opens, off phones and tablets. Missing means shown.
+    public var showOnPhones: Bool?
+
+    /// The decks phones get: all but those set not to show on phones, and the sub-decks under those.
+    public static func forPhones(_ decks: [Deck]) -> [Deck] {
+        var hidden = Set(decks.filter { $0.showOnPhones == false }.map(\.id))
+        var grew = true
+        while grew {
+            grew = false
+            for d in decks where !hidden.contains(d.id) {
+                if let parent = d.parentID, hidden.contains(parent) { hidden.insert(d.id); grew = true }
+            }
+        }
+        return decks.filter { !hidden.contains($0.id) }
+    }
 
     public init(id: String = IDGenerator.make(), name: String, rows: Int = 3, columns: Int = 5, app: String? = nil,
                 buttons: [DeckButton] = [], parentID: String? = nil) {

@@ -22,9 +22,10 @@ Commands:
   log [--limit N]            Show recent runs
   report [run ID] [--with-command]
                              Print a run (the last failed one by default) as Markdown to paste into a bug report
-  serve [--port N] [--pair] [--osc-port N] [--room NAME]
+  serve [--port N] [--pair] [--osc-port N] [--room NAME] [--app APP]
                              Serve phone and tablet surfaces. --pair prints a pairing code.
                              --osc-port also listens for OSC triggers.
+                             --app shows that app's decks first on phones, as if it were in front.
   osc-check [app]            Check that apps reached over OSC, such as Live with AbletonOSC, are answering
   ptsl [Command] [JSON]      Send a command to Pro Tools' scripting interface and print the answer; no command lists them
   themes                     List themes and contrast warnings
@@ -463,6 +464,8 @@ case "serve":
     let bind = option("--bind") ?? "0.0.0.0"
     let pair = flag("--pair")
     if let room = option("--room") { workspace.roomName = room }
+    // Phones show this app's decks as tabs and the rest under More decks, as the Mac app does with the app in front.
+    if let app = option("--app") { workspace.workingApp = AppNames.bundleID(forName: app) ?? app }
     let allowAny = flag("--allow-any-network")
     guard let web = option("--web-root").map({ URL(fileURLWithPath: $0) }) ?? Workspace.findSurfaceWebRoot() else {
         fail("Can't find the surface web app. Build it with `npm run build` in Surfaces, or pass --web-root.")

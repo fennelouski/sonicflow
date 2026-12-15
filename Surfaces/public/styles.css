@@ -43,6 +43,9 @@ header.top { padding: 16px 16px 12px; }
 .tabs, .presets { padding: 0 16px 12px; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar, .presets::-webkit-scrollbar { display: none; }
 .tabs .b, .presets .b { flex: 1 0 auto; padding: 0 12px; }
+.more-decks { margin: 0 16px 12px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius, 10px); }
+.more-decks .w { display: flex; flex-wrap: wrap; gap: 8px; }
+.more-decks .w .b { flex: 0 0 auto; padding: 0 12px; }
 .presets { padding-top: 0; }
 .presets .b { min-height: 36px; font-size: 14px; }
 .grid { flex: 1; padding: 4px 16px; display: grid; gap: 10px; min-height: 0; }
