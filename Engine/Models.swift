@@ -252,6 +252,35 @@ public struct StateRule: Codable, Hashable, Sendable {
         if let a = equals.boolValue, let b = v.boolValue, case .bool = equals { return a == b }
         return false
     }
+
+    /// A key that shows something on or off, such as Loop playback, in one step: the look while `key` is true and,
+    /// when it differs from the key's own, the look while it's false. Before the state is known the key's own look shows.
+    public struct OnOff: Hashable, Sendable {
+        public var key: String
+        public var on: StateRule
+        public var off: StateRule?
+        public init(key: String, on: StateRule, off: StateRule? = nil) { self.key = key; self.on = on; self.off = off }
+
+        /// Green while on, as the starter packs' lit keys are.
+        public static func standard(_ key: String, onLabel: String? = nil) -> OnOff {
+            OnOff(key: key, on: StateRule(key: key, equals: true, color: "#1F3B35", textColor: "#4FD1B5", label: onLabel))
+        }
+
+        /// The rules to save: the on rule, then the off rule if it changes anything.
+        public var rules: [StateRule] {
+            var on = self.on; on.key = key; on.equals = true
+            guard var off, off.color != nil || off.textColor != nil || off.label != nil || off.icon != nil else { return [on] }
+            off.key = key; off.equals = false
+            return [on, off]
+        }
+
+        /// The on/off pair these rules are, or nil when they're anything else: one key, true then optionally false.
+        public init?(rules: [StateRule]) {
+            guard let first = rules.first, first.equals == .bool(true), rules.count <= 2 else { return nil }
+            if rules.count == 2 { guard rules[1].key == first.key, rules[1].equals == .bool(false) else { return nil } }
+            self.init(key: first.key, on: first, off: rules.count == 2 ? rules[1] : nil)
+        }
+    }
 }
 
 // MARK: Triggers

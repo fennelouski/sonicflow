@@ -473,7 +473,7 @@ struct ButtonInspector: View {
                     colorPicker("Color", Binding(get: { b.wrappedValue.color }, set: { b.wrappedValue.color = $0 }))
                     colorPicker("Text", Binding(get: { b.wrappedValue.textColor }, set: { b.wrappedValue.textColor = $0 }))
                 }
-                StateRulesEditor(rules: b.stateRules)
+                StateRulesEditor(rules: b.stateRules, commandID: b.wrappedValue.commandID)
                 if deck.button(at: position) != nil {
                     Button("Clear key", role: .destructive) { deck.buttons.removeAll { $0.position == position } }.buttonStyle(.pbSmall)
                 }
@@ -620,6 +620,9 @@ struct StateRulesEditor: View {
     @Environment(\.palette) var p
     @Environment(AppModel.self) private var model: AppModel?
     @Binding var rules: [StateRule]
+    /// The key's command, so "while it runs" can be offered.
+    var commandID: String? = nil
+    @State private var asRules = false
 
     /// Keys the installed packs keep up to date from the app's menus, such as protools.loop.
     /// App state a key can show: ticked menu items, and labelled OSC replies whose key names one thing.
@@ -637,17 +640,73 @@ struct StateRulesEditor: View {
             HStack {
                 FieldLabel("State rules")
                 Spacer()
-                if !watched.isEmpty {
-                    Menu("Add app state") {
-                        ForEach(watched, id: \.key) { w in
-                            Button(w.display) { rules.append(StateRule(key: w.key, equals: true, color: "#1F3B35", textColor: "#4FD1B5")) }
-                        }
+                if !sources.isEmpty {
+                    Menu("Shows on/off from…") {
+                        ForEach(sources, id: \.key) { w in Button(w.display) { showOnOff(w.key) } }
                     }
                     .menuStyle(.borderlessButton).fixedSize()
+                    .help("Lights the key while that's on, such as Loop playback, with the two looks written for you.")
                 }
-                Button("Add rule") { rules.append(StateRule(key: "protools.recordArmed", equals: true, color: "#FF5A4F")) }.buttonStyle(.pbSmall)
+                Button("Add rule") { rules.append(StateRule(key: "protools.recordArmed", equals: true, color: "#FF5A4F")); asRules = true }.buttonStyle(.pbSmall)
             }
             if rules.isEmpty { Muted("Change the look while something is true, like red while record is armed.", size: 12) }
+            if !asRules, let pair = StateRule.OnOff(rules: rules) {
+                onOffEditor(pair)
+            } else {
+                ruleRows
+            }
+            Muted("Running commands set command.<id>.running. Packs keep app state such as protools.loop up to date while the app is in front. Scripts set any key with state.set(key, value).", size: 11)
+        }
+    }
+
+    /// What a key can show on or off: app state the packs keep, and the key's own command while it runs.
+    var sources: [(key: String, display: String)] {
+        var out = watched
+        if let id = commandID.map({ CommandRef($0).commandID }) {
+            out.insert((key: "command.\(id).running", display: "While this key's command runs"), at: 0)
+        }
+        return out
+    }
+
+    func showOnOff(_ key: String) {
+        // An on/off key replaces an earlier on/off pair; other rules are kept, after it.
+        let kept = StateRule.OnOff(rules: rules) == nil ? rules : []
+        rules = StateRule.OnOff.standard(key).rules + kept
+        asRules = !kept.isEmpty
+    }
+
+    /// The on and off looks side by side, for a key that's one on/off pair.
+    @ViewBuilder func onOffEditor(_ pair: StateRule.OnOff) -> some View {
+        let name = sources.first { $0.key == pair.key }?.display ?? pair.key
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("On or off from").font(p.ui(12)).foregroundStyle(p.muted)
+                Text(name).font(p.ui(12, .semibold)).foregroundStyle(p.text)
+                if let state = model?.engine.state { Tag(pair.on.matches(state) ? "On now" : "Off now", pair.on.matches(state) ? .ok : .plain) }
+                Spacer()
+                Button("Edit as rules") { asRules = true }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent)
+            }
+            lookRow("On", rule: Binding(get: { pair.on }, set: { var o = pair; o.on = $0; rules = o.rules }))
+            lookRow("Off", rule: Binding(get: { pair.off ?? StateRule(key: pair.key, equals: false) }, set: { var o = pair; o.off = $0; rules = o.rules }))
+        }
+        .padding(8).background(p.surface, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    func lookRow(_ title: String, rule: Binding<StateRule>) -> some View {
+        HStack {
+            Text(title).font(p.ui(12)).foregroundStyle(p.muted).frame(width: 28, alignment: .leading)
+            ColorPicker("", selection: Binding(get: { rule.wrappedValue.color.map { Color(hex: $0) } ?? p.surface },
+                                               set: { rule.wrappedValue.color = $0.hexString }), supportsOpacity: false).labelsHidden()
+                .accessibilityLabel("\(title) color")
+            TextField(title == "On" ? "label while on" : "label while off (the key's own)",
+                      text: Binding(get: { rule.wrappedValue.label ?? "" }, set: { rule.wrappedValue.label = $0.isEmpty ? nil : $0 }))
+                .textFieldStyle(.roundedBorder)
+            TextField("icon", text: Binding(get: { rule.wrappedValue.icon ?? "" }, set: { rule.wrappedValue.icon = $0.isEmpty ? nil : $0 }))
+                .textFieldStyle(.roundedBorder).font(p.mono(12)).frame(width: 110)
+        }
+    }
+
+    @ViewBuilder var ruleRows: some View {
             ForEach(rules.indices, id: \.self) { i in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -667,8 +726,6 @@ struct StateRulesEditor: View {
                 }
                 .padding(8).background(p.surface, in: RoundedRectangle(cornerRadius: 8))
             }
-            Muted("Running commands set command.<id>.running. Packs keep app state such as protools.loop up to date while the app is in front. Scripts set any key with state.set(key, value).", size: 11)
-        }
     }
 }
 

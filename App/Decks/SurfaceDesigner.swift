@@ -621,7 +621,7 @@ struct SurfaceItemInspector: View {
                 }
                 if it.wrappedValue.kind == .button || it.wrappedValue.kind == .label {
                     Muted("Put a state key in the label to show its value, like {{protools.tempo ?? –}}.", size: 12)
-                    StateRulesEditor(rules: Binding(get: { it.wrappedValue.stateRules ?? [] }, set: { it.wrappedValue.stateRules = $0.isEmpty ? nil : $0 }))
+                    StateRulesEditor(rules: Binding(get: { it.wrappedValue.stateRules ?? [] }, set: { it.wrappedValue.stateRules = $0.isEmpty ? nil : $0 }), commandID: it.wrappedValue.commandID)
                 }
                 FieldLabel("Position and size, in points")
                 HStack(spacing: 8) {

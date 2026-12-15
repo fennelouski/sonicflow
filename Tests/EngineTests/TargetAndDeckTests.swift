@@ -153,3 +153,27 @@ final class DeckOnHardwareTests: XCTestCase {
         XCTAssertEqual(rows.map(\.depth), [0, 1, 2, 0, 0, 0, 0, 1])
     }
 }
+
+final class OnOffRuleTests: XCTestCase {
+    func testStandardWritesOneRuleAndRoundTrips() {
+        let o = StateRule.OnOff.standard("protools.loop", onLabel: "Loop on")
+        XCTAssertEqual(o.rules, [StateRule(key: "protools.loop", equals: true, color: "#1F3B35", textColor: "#4FD1B5", label: "Loop on")])
+        XCTAssertEqual(StateRule.OnOff(rules: o.rules), o)
+    }
+
+    func testAnOffLookAddsAFalseRuleOnlyWhenItChangesSomething() {
+        var o = StateRule.OnOff.standard("logic.cycle")
+        o.off = StateRule(key: "", equals: .null)
+        XCTAssertEqual(o.rules.count, 1, "an empty off look writes nothing")
+        o.off?.label = "Cycle off"
+        XCTAssertEqual(o.rules.last, StateRule(key: "logic.cycle", equals: false, label: "Cycle off"))
+        XCTAssertEqual(StateRule.OnOff(rules: o.rules)?.off?.label, "Cycle off")
+        let on = StateRule(key: "a", equals: false, label: "x")
+        let vOn = StateRule(key: "a", equals: true, color: "#FF0000")
+        var allOn = vOn; allOn.key = "b"
+        XCTAssertNil(StateRule.OnOff(rules: []))
+        XCTAssertNil(StateRule.OnOff(rules: [on]), "a false rule first isn't an on/off pair")
+        XCTAssertNil(StateRule.OnOff(rules: [vOn, allOn]), "two keys")
+        XCTAssertNil(StateRule.OnOff(rules: [StateRule(key: "n", equals: 3)]))
+    }
+}
