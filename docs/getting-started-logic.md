@@ -7,15 +7,16 @@ SonicFlow drives Logic Pro from outside, through its menus and key commands. The
 - **Menus in English.** Commands find menu items by their English names.
 - **Default key commands.** Most Logic commands press Logic's default key commands. To see yours, open Logic Pro > Key Commands > Edit Assignments (Option-K). If you changed a key, change the step to match.
 - **Logic 11: Enable Complete Features** (Settings > Advanced). A Simplified Mode button in the control bar means it's off. Without it, Logic hides Autopunch, Quick Swipe Comping, track stacks and changing key commands, and the commands for them do nothing. Logic 12 always has every feature.
+- **Logic 12.3 and 13.** Some default keys moved: track zoom went to Option-Command in 12.3, and Smart Controls (Y), Flex (F) and Loop regions (Control-L) changed in 13. The pack reads your Logic version and presses the key that version uses; Show Browser is offered on 13 only, and Toggle track zoom before 12.3 only.
 
 ## Your first ten minutes
 
-1. Open SonicFlow. Setup asks for Accessibility, which lets it choose menu items and read windows in Logic.
+1. Move SonicFlow to Applications, then open it. Setup asks for Accessibility, which lets it choose menu items and read windows in Logic.
 2. Open a project in Logic, then choose **Check my DAW**. Logic's commands mostly press keys, so most are listed as not checked: try a few from the deck instead.
-3. Make your first command from a menu item, and give it a shortcut if you like.
+3. Make your first command from a menu item, and give it a shortcut if you like. Shortcuts need Input Monitoring.
 4. Put the **Transport and markers** deck on your Stream Deck or a paired phone.
 
-## Five commands to try
+## Commands to try
 
 - **Open mixer window** chooses Window > Open Mixer, so Check my DAW can check it.
 - **Join regions** chooses Edit > Bounce or Join > Join (Bounce and Join in Logic 11; the pack carries both names).

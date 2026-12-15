@@ -230,6 +230,7 @@ struct ShortcutSettings: View {
 
     var body: some View {
         @Bindable var model = model
+        Card { OpenAtLoginRow() }
         Card {
             shortcut("Open the command palette", "Search and run any command from any app.", $model.prefs.paletteHotkey)
             shortcut("Panic key", "Stops every running command and releases held keys and mouse buttons.", $model.prefs.panicKey)

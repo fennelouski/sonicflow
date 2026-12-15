@@ -11,12 +11,12 @@ SonicFlow drives Live from outside, through its menus and shortcuts. It doesn't 
 
 ## Your first ten minutes
 
-1. Open SonicFlow. Setup asks for Accessibility, which lets it choose menu items in Live.
+1. Move SonicFlow to Applications, then open it. Setup asks for Accessibility, which lets it choose menu items in Live.
 2. Open a Set in Live, then choose **Check my DAW**. Live's commands mostly press keys, so most are listed as not checked: try a few from the deck instead.
 3. Make your first command from a menu item, and give it a shortcut if you like.
 4. Put the **Arrangement** deck on your Stream Deck, or **Essentials** on a smaller one.
 
-## Five commands to try
+## Commands to try
 
 - **Play or stop** and **Arrangement record** from a key.
 - **Add locator** chooses Create > Add Locator, so Check my DAW can check it.

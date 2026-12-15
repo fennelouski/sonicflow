@@ -52,12 +52,14 @@ struct WelcomeStep: View {
     @State private var name = NSFullUserName()
     @State private var invite = ""
     @State private var inviteError: String?
+    @State private var showJoin = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             StepHeader(step: 1, title: "Welcome to \(AppInfo.displayName)",
                        lead: "Macros, decks and control surfaces for your DAW and every other Mac app. Free, and yours to keep.")
             HStack(spacing: 8) { Tag("No account"); Tag("No password"); Tag("Works offline") }
+            InstallLocationCard()
             Card {
                 SectionTitle("Set up this Mac")
                 VStack(alignment: .leading, spacing: 6) {
@@ -66,18 +68,22 @@ struct WelcomeStep: View {
                     Muted("Shown next to changes you make in a shared library. It never leaves your Mac unless you join a team.", size: 13)
                 }
                 HStack(spacing: 12) {
-                    Button("Start solo") { model.prefs.userName = name.trimmingCharacters(in: .whitespaces); next() }.buttonStyle(.pbPrimary)
-                    Muted("or")
+                    Button("Start") { model.prefs.userName = name.trimmingCharacters(in: .whitespaces); next() }.buttonStyle(.pbPrimary)
                     Spacer()
+                    if !showJoin { LinkButton("Joining a studio's shared library?") { showJoin = true } }
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Join a team").font(p.ui(14, .semibold)).foregroundStyle(p.text)
-                    HStack {
-                        PBTextField("Paste an invite code", text: $invite, mono: true)
-                        Button("Join") { join() }.buttonStyle(.pb).disabled(invite.isEmpty)
-                        Button("Open invite file") { openInvite() }.buttonStyle(.pb)
+                // Most people start alone, so the invite is one click away rather than on the first screen.
+                if showJoin {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Join a team").font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                        HStack {
+                            PBTextField("Paste an invite code", text: $invite, mono: true)
+                            Button("Join") { join() }.buttonStyle(.pb).disabled(invite.isEmpty)
+                            Button("Open invite file") { openInvite() }.buttonStyle(.pb)
+                        }
+                        if let inviteError { Text(inviteError).font(p.ui(13)).foregroundStyle(p.error) }
+                        Muted("You can also join later from the Team screen.", size: 13)
                     }
-                    if let inviteError { Text(inviteError).font(p.ui(13)).foregroundStyle(p.error) }
                 }
             }
             HStack(spacing: 4) {
@@ -123,7 +129,7 @@ struct PermissionsStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             StepHeader(step: 2, title: "Give \(AppInfo.displayName) permission to work",
-                       lead: "macOS asks before any app can control another. Only the first one is needed today. The rest are asked for when you first use the feature.")
+                       lead: "macOS asks before any app can control another. Only Accessibility is needed now. Input Monitoring is needed for keyboard shortcuts; the rest are asked for when you first use the feature.")
             Card(padding: 4) {
                 VStack(spacing: 0) {
                     PermissionRow(title: "Accessibility", detail: "Lets commands click buttons, open menus and read controls in your DAW.",
@@ -375,7 +381,7 @@ struct TourStep: View {
         VStack(alignment: .leading, spacing: 24) {
             StepHeader(step: 4, title: "Run your first command",
                        lead: "Every command shows each step as it runs. If one fails, the run log says which step and why.")
-            if let daw = model.prefs.daws.compactMap(AppNames.bundleID(forName:)).first(where: { SetupCheck.englishMenus[$0] != nil }) {
+            ForEach(model.prefs.daws.compactMap(AppNames.bundleID(forName:)).filter { SetupCheck.englishMenus[$0] != nil }, id: \.self) { daw in
                 DAWCheckCard(app: daw)
             }
             Card {
@@ -399,6 +405,7 @@ struct TourStep: View {
             }
             ShowSetupDeckCard()
             MakeFirstCommandCard()
+            Card { OpenAtLoginRow() }
             HStack {
                 Spacer()
                 Button("Open the library") { done() }.buttonStyle(.pbPrimary)
@@ -412,7 +419,9 @@ struct TourStep: View {
 
     var tourItems: [(String, String)] {
         [("Run a command", "Press Open my home folder. SonicFlow clicks Finder's Go menu for you, the same way commands click menus in your DAW. If it can't, the run log says why."),
-         ("Open the palette", "Press \(KeyChord(parsing: model.prefs.paletteHotkey)?.display ?? "Ctrl Opt Space") in any app and type part of a command name."),
+         ("Open the palette", model.hotkeysActive
+            ? "Press \(KeyChord(parsing: model.prefs.paletteHotkey)?.display ?? "Ctrl Opt Space") in any app and type part of a command name."
+            : "Once Input Monitoring is on, press \(KeyChord(parsing: model.prefs.paletteHotkey)?.display ?? "Ctrl Opt Space") in any app and type part of a command name. Until then, use the menu bar icon."),
          ("Put it on a deck", "Decks hold buttons for Stream Deck, the menu bar and your phone."),
          ("Stop everything", "\(KeyChord(parsing: model.prefs.panicKey)?.display ?? "Ctrl Opt Cmd .") stops every running command and releases held keys."),
          ("Pause shortcuts", "\(KeyChord(parsing: model.prefs.pauseShortcutsKey)?.display ?? "Ctrl Opt Cmd /") lets keys reach the front app, for typing names. Press it again to turn shortcuts back on. The menu bar icon shows a pause sign meanwhile.")]

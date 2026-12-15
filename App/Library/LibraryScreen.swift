@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 import Engine
 import Core
 import ScriptAPI
+import Actions
 
 /// Console layout for the library: list on the left, the selected command on the right.
 struct LibraryScreen: View {
@@ -589,6 +590,13 @@ struct AddShortcutSheet: View {
             KeyRecorder(value: $chordText)
             if let app = command.app {
                 CheckRow("Only in \(AppNames.display(app))", isOn: $onlyInApp)
+            }
+            if !model.hotkeysActive {
+                HStack {
+                    Text("Shortcuts need Input Monitoring. This one is saved, but it won't run until that's on.").font(p.ui(13)).foregroundStyle(p.error)
+                    Spacer()
+                    Button("Turn on") { Permission.inputMonitoring.request(); model.startTriggers() }.buttonStyle(.pbSmall)
+                }
             }
             ForEach(conflicts) { t in
                 Muted("\(chord?.display ?? "") already runs \(model.library.command(t.commandID.split(separator: "#").first.map(String.init) ?? t.commandID)?.name ?? t.commandID). The most specific one wins; change one of them on Triggers.", size: 13)

@@ -55,7 +55,7 @@ After importing, **Dry run** the command: it checks that every menu item and but
 
 Rebuild each deck on the **Decks** screen. Pick the grid size that matches your Stream Deck, then drag commands onto keys. The Pro Tools starter pack has tracking, editing, mixing and delivery decks you can start from and change.
 
-Close the Elgato Stream Deck app before using a Stream Deck with SonicFlow: only one app can drive it at a time.
+Close the Elgato Stream Deck app before using a Stream Deck with SonicFlow: only one app can drive it at a time. SoundFlow can drive Stream Decks directly too, and Pro Tools 2025.10 and later installs it, so quit SoundFlow if it is using your Stream Decks. You can keep SoundFlow installed; give each app its own shortcuts so a key doesn't run both.
 
 ## Triggers
 

@@ -262,6 +262,7 @@ struct GetStartedCard: View {
         case "run", "command": return .library
         case "device": return .connections
         case "shortcut": return .triggers
+        case "daw": return .troubleshooting
         case "surface": return .surfaces
         default: return nil
         }

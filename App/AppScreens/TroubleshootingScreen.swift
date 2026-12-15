@@ -27,6 +27,10 @@ struct TroubleshootingScreen: View {
             Button("Run all checks") { checksTick += 1; model.permissionsTick += 1; model.syncNow() }.buttonStyle(.pbPrimary)
         } content: {
             checks
+            // Check my DAW, for each DAW picked in setup, as in setup's last step.
+            ForEach(model.prefs.daws.compactMap(AppNames.bundleID(forName:)).filter { SetupCheck.englishMenus[$0] != nil }, id: \.self) { daw in
+                DAWCheckCard(app: daw)
+            }
             HStack(alignment: .top, spacing: 16) {
                 runList.frame(width: 360)
                 VStack(spacing: 16) {
