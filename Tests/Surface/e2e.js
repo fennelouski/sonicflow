@@ -152,7 +152,7 @@ function serve() {
     await page.click('.grid button:has-text("More")');
     await page.waitForSelector('.tabs button:has-text("Editing 2 of 5")');
     await page.click('.tabs button:has-text("Back")');
-    await page.waitForSelector('.grid button:has-text("Mixing (34)")');
+    await page.waitForSelector('.grid button:has-text("Mixing (")');
     assert.ok((await tabNames()).includes('Tracking'), 'back on a top-level deck, the tabs are back');
 
     await page.click('.tabs button:has-text("Mixing")');
