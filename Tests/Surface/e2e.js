@@ -115,7 +115,7 @@ function serve() {
     await page.fill('#pc', code);
     await page.click('button[type=submit]:has-text("Pair")');
     await page.waitForSelector('.grid button');
-    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Tracks', 'Markers', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools markers and tracks (phone)', 'Pro Tools tracking (phone)', 'Vocal setlist', 'Vocal booth']);
+    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Tracks', 'Markers', 'Pro Tools SDK', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools markers and tracks (phone)', 'Pro Tools tracking (phone)', 'Vocal setlist', 'Vocal booth']);
     assert.match(await page.textContent('header.top'), /Room A.*Connected/);
     // For the website: the pack's phone surface before anything has run, so no run result shows.
     await page.click('.tabs button:has-text("Pro Tools tracking")');

@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-sdk",
+  "name": "Pro Tools SDK",
+  "rows": 3,
+  "columns": 4,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-sdk-0",
+      "position": 0,
+      "label": "Unsolo all",
+      "stateRules": [],
+      "icon": "sf:s.circle"
+    },
+    {
+      "id": "pt-sdk-1",
+      "position": 1,
+      "label": "Unmute all",
+      "stateRules": [],
+      "icon": "sf:speaker.wave.2"
+    },
+    {
+      "id": "pt-sdk-2",
+      "position": 2,
+      "label": "Show all",
+      "stateRules": [],
+      "icon": "sf:eye"
+    },
+    {
+      "id": "pt-sdk-3",
+      "position": 3,
+      "label": "Loop",
+      "stateRules": [],
+      "icon": "sf:repeat"
+    },
+    {
+      "id": "pt-sdk-4",
+      "position": 4,
+      "label": "Add marker",
+      "stateRules": [],
+      "icon": "sf:flag"
+    },
+    {
+      "id": "pt-sdk-5",
+      "position": 5,
+      "label": "Go to marker",
+      "stateRules": [],
+      "icon": "sf:arrow.right.to.line"
+    },
+    {
+      "id": "pt-sdk-6",
+      "position": 6,
+      "label": "Rename track",
+      "stateRules": [],
+      "icon": "sf:pencil"
+    },
+    {
+      "id": "pt-sdk-7",
+      "position": 7,
+      "label": "Session info",
+      "stateRules": [],
+      "icon": "sf:info.circle"
+    },
+    {
+      "id": "pt-sdk-8",
+      "position": 8,
+      "label": "Export clips",
+      "stateRules": [],
+      "icon": "sf:square.and.arrow.up"
+    },
+    {
+      "id": "pt-sdk-9",
+      "position": 9,
+      "label": "Select tracks",
+      "stateRules": [],
+      "icon": "sf:list.bullet"
+    },
+    {
+      "id": "pt-sdk-10",
+      "position": 10,
+      "label": "Refresh markers",
+      "stateRules": [],
+      "icon": "sf:arrow.clockwise"
+    }
+  ]
+}

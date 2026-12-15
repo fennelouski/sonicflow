@@ -36,6 +36,7 @@ const tracks = [
 ];
 const err = (type, message) => JSON.stringify({ errors: [{ command_error_type: type, command_error_message: message, is_warning: false }] });
 
+let playback = 'PM_Normal', exported = null;
 function handle(req) {
   const h = decode(decode(req)[1] || Buffer.alloc(0));
   const r = decode(req);
@@ -67,6 +68,18 @@ function handle(req) {
       for (const t of tracks) if (body.track_names.includes(t.name)) t.track_attributes[key] = body.enabled ? 'SetExplicitly' : 'None';
       return response(command, 3, '');
     }
+    case 43: return response(43, 3, JSON.stringify({ session_path: { path: '/Sessions/Song 1/Song 1.ptx' } }));
+    case 35: return response(35, 3, '{"sample_rate":"SR_48000"}');
+    case 36: return response(36, 3, '{"current_setting":"Bit24","possible_settings":["Bit16","Bit24","Bit32Float"]}');
+    case 38: return response(38, 3, '{"current_setting":"STCR_Fps2997Drop"}');
+    case 56: return response(56, 3, JSON.stringify({ current_settings: [playback], possible_settings: ['PM_Normal', 'PM_Loop'] }));
+    case 32: playback = body.playback_mode; return response(32, 3, '');
+    case 8: {
+      const t = tracks.find((x) => x.name === body.current_name);
+      if (!t) return response(8, 4, '', err('PT_NoTrackFound', `No track ${body.current_name}`));
+      t.name = body.new_name; return response(8, 3, '');
+    }
+    case 10: exported = body; return response(10, 3, '');
     case 147: return response(147, 4, '', err(133, ''));
     default: return response(command, 4, '', err('PT_UnknownError', 'not in the stand-in'));
   }
@@ -161,6 +174,27 @@ server.listen(0, '127.0.0.1', async () => {
     r = await sf(['run', file], { SONICFLOW_PTSL_PORT: port, HOME: dir });
     assert.ok(r.ok, r.out);
     assert.deepStrictEqual(tracks.map((t) => t.track_attributes.is_soloed), ['None', 'None', 'None']);
+
+    // Batch 1: session info, the loop toggle twice, and export clips to the session's Bounced Files.
+    const pack = (id) => {
+      const c = JSON.parse(fs.readFileSync(path.join(__dirname, `../../Packs/pro-tools-starter/commands/${id}.json`), 'utf8'));
+      delete c.requires;
+      fs.writeFileSync(file, JSON.stringify(c));
+    };
+    fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, id: 'info', name: 'Info', version: 1, tags: [], onError: 'stop',
+      steps: [{ action: 'ptsl.session', saveAs: 's' }, { action: 'system.log', message: 'INFO {{s.folder}} | {{s.summary}}' }] }));
+    r = await sf(['run', file], { SONICFLOW_PTSL_PORT: port, HOME: dir });
+    assert.ok(r.ok && r.out.includes('INFO /Sessions/Song 1 | 48 kHz · 24-bit · 29.97 fps drop'), r.out);
+    pack('pt-sdk-loop-toggle');
+    r = await sf(['run', file], { SONICFLOW_PTSL_PORT: port, HOME: dir });
+    assert.ok(r.ok, r.out); assert.strictEqual(playback, 'PM_Loop');
+    r = await sf(['run', file], { SONICFLOW_PTSL_PORT: port, HOME: dir });
+    assert.ok(r.ok, r.out); assert.strictEqual(playback, 'PM_Normal');
+    pack('pt-sdk-export-clips');
+    r = await sf(['run', file, '--input', 'fileType=WAV'], { SONICFLOW_PTSL_PORT: port, HOME: dir });
+    assert.ok(r.ok, r.out);
+    assert.deepStrictEqual(exported, { file_path: '/Sessions/Song 1/Bounced Files', file_type: 'WAV', format: 'EF_Interleaved',
+      bit_depth: 'Bit24', duplicate_names: 'AutoRenaming', enforce_avid_compatibility: false });
 
     // No open session.
     open = false;

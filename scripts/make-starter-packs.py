@@ -645,6 +645,7 @@ ICONS.update({'Play from selection': 'play', 'Go to beginning': 'backward.end.fi
 # command still shows as running.
 APP_STATE = {
     "Loop on": {"key": "protools.loop", "equals": True, "label": "Loop is on", "color": "#1F3B35", "textColor": "#4FD1B5"},
+    "Loop playback on or off (SDK)": {"key": "protools.loop", "equals": True, "label": "Loop is on", "color": "#1F3B35", "textColor": "#4FD1B5"},
     "Click off": {"key": "protools.click", "equals": True, "label": "Click is on", "color": "#3A2E12", "textColor": "#F2B84B"},
 }
 
@@ -715,6 +716,17 @@ decks = [
         list={"stateKey": "protools.markers", "commandID": "pt-memory-location", "icon": "sf:flag",
               "inputs": {"location": "{{number}}"}, "emptyLabel": "No markers yet: press Refresh",
               "selectedKey": "protools.selectedMarker", "selectedValue": "{{number}}"})),
+    # Pro Tools' scripting interface: nothing clicked, whatever window is in front.
+    ("9e-sdk", relabel(deck("pt-sdk", "Pro Tools SDK", ["Unsolo all", "Unmute all (SDK)", "Show all tracks (SDK)", "Loop playback on or off (SDK)",
+                                                         "Add marker named (SDK)", "Go to marker by name (SDK)", "Rename selected track", "Session info",
+                                                         "Export selected clips to the session", "Select tracks by name", "Refresh markers (SDK)", None]),
+                       {"Unmute all (SDK)": "Unmute all", "Show all tracks (SDK)": "Show all", "Loop playback on or off (SDK)": "Loop",
+                        "Add marker named (SDK)": "Add marker", "Go to marker by name (SDK)": "Go to marker", "Rename selected track": "Rename track",
+                        "Export selected clips to the session": "Export clips", "Select tracks by name": "Select tracks", "Refresh markers (SDK)": "Refresh markers"},
+                       {"Unsolo all": "s.circle", "Unmute all (SDK)": "speaker.wave.2", "Show all tracks (SDK)": "eye", "Loop playback on or off (SDK)": "repeat",
+                        "Add marker named (SDK)": "flag", "Go to marker by name (SDK)": "arrow.right.to.line", "Rename selected track": "pencil",
+                        "Session info": "info.circle", "Export selected clips to the session": "square.and.arrow.up", "Select tracks by name": "list.bullet",
+                        "Refresh markers (SDK)": "arrow.clockwise"})),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
                                                      "Save as next version", None, None, "Play or stop"])),
@@ -1341,15 +1353,84 @@ pro_tools += [
     cmd("pt-sdk-select-tracks", "Select tracks by name", [{"action": "ptsl.selectTracks", "tracks": "{{tracks}}", "mode": "Replace"}],
         tags=["editing", "sdk"], desc="Select tracks by name, separated by commas, through Pro Tools' scripting interface.",
         inputs=[{"key": "tracks", "type": "text", "prompt": "Track names, separated by commas", "default": "Lead Vox, BGV 1"}], requires={"appVersion": ">=2023.9"}),
+    # Batch 1 after the forum's most-asked SDK uses. Field and value names are from the SDK's own request types.
+    cmd("pt-sdk-export-clips", "Export selected clips to the session", [
+        {"action": "ptsl.session", "saveAs": "session"},
+        {"action": "flow.if", "condition": {"var": "session.folder", "exists": False}, "then": [
+            {"action": "flow.stop", "message": "Pro Tools didn't say where the session is. Save the session first."}]},
+        {"action": "ptsl.send", "command": "ExportClipsAsFiles", "timeoutMs": 300000, "saveAs": "exported", "body": {
+            "file_path": "{{session.folder}}/Bounced Files", "file_type": "{{fileType}}", "format": "EF_Interleaved",
+            "bit_depth": "Bit24", "duplicate_names": "AutoRenaming", "enforce_avid_compatibility": False}},
+        {"action": "system.notify", "title": "Clips exported", "message": "To {{session.folder}}/Bounced Files"}],
+        tags=["delivery", "sdk"], desc="Exports the selected clips as interleaved 24-bit files into the session's Bounced Files folder, at the session's sample rate, renaming any that would clash.",
+        inputs=[{"key": "fileType", "type": "choice", "prompt": "File type", "default": "WAV", "options": ["WAV", "AIFF"]}],
+        requires={"appVersion": ">=2022.12"}),
+    cmd("pt-sdk-rename-track", "Rename selected track", [
+        {"action": "ptsl.tracks", "only": "Selected", "saveAs": "selected"},
+        {"action": "flow.if", "condition": {"var": "selected.0.name", "exists": False}, "then": [
+            {"action": "flow.stop", "message": "Select a track first."}]},
+        {"action": "input.prompt", "prompt": "New name for {{selected.0.name}}", "default": "{{selected.0.name}}", "saveAs": "newName"},
+        {"action": "ptsl.send", "command": "RenameTargetTrack", "body": {"current_name": "{{selected.0.name}}", "new_name": "{{newName}}"}}],
+        tags=["editing", "sdk"], desc="Renames the first selected track through Pro Tools' scripting interface, with no Rename window.",
+        requires={"appVersion": ">=2022.12"}),
+    cmd("pt-sdk-refresh-markers", "Refresh markers (SDK)", [
+        {"action": "ptsl.send", "command": "GetMemoryLocations", "body": {"pagination_request": {"limit": 1000, "offset": 0}}, "saveAs": "locations"},
+        {"action": "state.set", "key": "protools.markers", "value": "{{locations.memory_locations}}"}],
+        tags=["editing", "sdk"], desc="Reads every marker and memory location for the Markers deck and phone list, without opening the Memory Locations window.",
+        requires={"appVersion": ">=2023.3"}),
+    cmd("pt-sdk-go-to-marker", "Go to marker by name (SDK)", [
+        {"action": "flow.runCommand", "command": "pt-sdk-refresh-markers"},
+        {"action": "input.choose", "prompt": "Go to which marker?", "fromState": "protools.markers", "saveAs": "marker"},
+        {"action": "ptsl.send", "command": "SelectMemoryLocation", "body": {"number": "{{marker.number}}"}},
+        {"action": "state.set", "key": "protools.selectedMarker", "value": "{{marker.number}}"}],
+        tags=["editing", "sdk"], desc="Lists the session's markers by name and goes to the one you choose, through Pro Tools' scripting interface.",
+        requires={"appVersion": ">=2023.12"}),
+    cmd("pt-sdk-add-marker", "Add marker named (SDK)", [
+        {"action": "input.prompt", "prompt": "Marker name", "default": "Verse", "saveAs": "markerName"},
+        {"action": "ptsl.send", "command": "GetTimelineSelection", "body": {"location_type": "TLType_Samples"}, "saveAs": "selection"},
+        {"action": "ptsl.send", "command": "CreateMemoryLocation", "body": {
+            "name": "{{markerName}}", "start_time": "{{selection.in_time}}", "end_time": "{{selection.in_time}}",
+            "time_properties": "TP_Marker", "reference": "MLR_FollowTrackTimebase", "location": "MLC_MainRuler"}},
+        {"action": "flow.runCommand", "command": "pt-sdk-refresh-markers"}],
+        tags=["editing", "sdk"], desc="Adds a marker with the name you type at the start of the selection, with no dialog, and refreshes the Markers deck.",
+        requires={"appVersion": ">=2023.9"}),
+    cmd("pt-sdk-session-info", "Session info", [
+        {"action": "ptsl.session", "saveAs": "session"},
+        {"action": "state.set", "key": "protools.sessionInfo", "value": "{{session.summary}}"},
+        {"action": "system.clipboardSet", "text": "{{session.name}}: {{session.summary}}"},
+        {"action": "system.notify", "title": "{{session.name}}", "message": "{{session.summary}} (copied)"}],
+        tags=["delivery", "sdk"], desc="Shows and copies the session's sample rate, bit depth and timecode rate, such as 48 kHz · 24-bit · 29.97 fps drop, and puts it on a key's label as protools.sessionInfo.",
+        requires={"appVersion": ">=2022.12"}),
+    cmd("pt-sdk-loop-toggle", "Loop playback on or off (SDK)", [
+        {"action": "ptsl.send", "command": "GetPlaybackMode", "saveAs": "playback"},
+        {"action": "flow.if", "condition": {"any": [{"var": "playback.current_settings.0", "equals": "PM_Loop"},
+                                                    {"var": "playback.current_settings.1", "equals": "PM_Loop"}]},
+         "then": [{"action": "ptsl.send", "command": "SetPlaybackMode", "body": {"playback_mode": "PM_Normal"}},
+                  {"action": "state.set", "key": "protools.loop", "value": False}],
+         "else": [{"action": "ptsl.send", "command": "SetPlaybackMode", "body": {"playback_mode": "PM_Loop"}},
+                  {"action": "state.set", "key": "protools.loop", "value": True}]}],
+        tags=["tracking", "editing", "sdk"], desc="Turns Loop Playback on or off through Pro Tools' scripting interface, and lights its key at once.",
+        requires={"appVersion": ">=2022.12"}),
+    cmd("pt-sdk-unmute-all", "Unmute all (SDK)", [
+        {"action": "ptsl.tracks", "only": "Muted", "saveAs": "muted"},
+        {"action": "flow.forEach", "items": "{{muted}}", "as": "t", "steps": [
+            {"action": "ptsl.trackState", "tracks": "{{t.name}}", "state": "Mute", "value": "Off"}]}],
+        tags=["mixing", "sdk"], desc="Unmutes every muted track through Pro Tools' scripting interface.", requires={"appVersion": ">=2023.12"}),
+    cmd("pt-sdk-show-all", "Show all tracks (SDK)", [
+        {"action": "ptsl.tracks", "only": "Hidden", "saveAs": "hidden"},
+        {"action": "flow.forEach", "items": "{{hidden}}", "as": "t", "steps": [
+            {"action": "ptsl.trackState", "tracks": "{{t.name}}", "state": "Hidden", "value": "Off"}]}],
+        tags=["editing", "mixing", "sdk"], desc="Shows every hidden track through Pro Tools' scripting interface.", requires={"appVersion": ">=2023.12"}),
 ]
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.21.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.22.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.22.0", "date": "2026-12-15", "notes": ["Through Pro Tools' scripting interface: Export selected clips to the session (WAV or AIFF into Bounced Files), Rename selected track, Add marker named, Go to marker by name, Refresh markers without opening Memory Locations, Session info (copied and shown on a key), Loop playback on or off with its key lit at once, Unmute all and Show all tracks. Not yet tried in Pro Tools."]},
         {"version": "1.21.0", "date": "2026-12-15", "notes": ["Toggle solo by name, Toggle mute by name, Unsolo all and Select tracks by name work through Pro Tools' scripting interface (Pro Tools 2023.9 or 2023.12 and later): by track name, VCA masters included, with nothing on screen. Not yet tried in Pro Tools."]},
         {"version": "1.20.0", "date": "2026-12-15", "notes": ["Send to RX finds RX Connect by name (RX 10 Connect to RX 12 Connect) under Noise Reduction or iZotope, however the AudioSuite menu is organised, and chooses Repair before Send. Render RX Connect renders what RX sends back. Not yet tried in Pro Tools."]},
         {"version": "1.19.0", "date": "2026-12-15", "notes": ["Commit up to insert and Freeze up to insert choose Commit or Freeze Up To This Insert on an insert's right-click menu. Commit with settings fills in Commit Tracks (what to commit, the source tracks, and its checkboxes) and clicks OK. Not yet tried in Pro Tools."]},

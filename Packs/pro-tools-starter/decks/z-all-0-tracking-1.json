@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "pt-all-tracking-1",
-  "name": "Tracking",
+  "name": "Tracking 1 of 2",
   "rows": 3,
   "columns": 5,
   "app": "com.avid.ProTools",
@@ -113,6 +113,28 @@
     {
       "id": "pt-all-tracking-1-6",
       "position": 6,
+      "label": "Loop playback on or off (SDK)",
+      "stateRules": [
+        {
+          "key": "command.pt-sdk-loop-toggle.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        },
+        {
+          "key": "protools.loop",
+          "equals": true,
+          "label": "Loop is on",
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-sdk-loop-toggle",
+      "icon": "sf:mic"
+    },
+    {
+      "id": "pt-all-tracking-1-7",
+      "position": 7,
       "label": "Mute selected tracks",
       "stateRules": [
         {
@@ -126,8 +148,8 @@
       "commandID": "pt-mute-selected"
     },
     {
-      "id": "pt-all-tracking-1-7",
-      "position": 7,
+      "id": "pt-all-tracking-1-8",
+      "position": 8,
       "label": "New playlist",
       "stateRules": [
         {
@@ -141,8 +163,8 @@
       "commandID": "pt-playlist-new"
     },
     {
-      "id": "pt-all-tracking-1-8",
-      "position": 8,
+      "id": "pt-all-tracking-1-9",
+      "position": 9,
       "label": "New stereo aux",
       "stateRules": [
         {
@@ -156,8 +178,8 @@
       "commandID": "pt-new-stereo-aux"
     },
     {
-      "id": "pt-all-tracking-1-9",
-      "position": 9,
+      "id": "pt-all-tracking-1-10",
+      "position": 10,
       "label": "New vocal track",
       "stateRules": [
         {
@@ -171,8 +193,8 @@
       "commandID": "01J8Z3K9Q2"
     },
     {
-      "id": "pt-all-tracking-1-10",
-      "position": 10,
+      "id": "pt-all-tracking-1-11",
+      "position": 11,
       "label": "Quick punch",
       "stateRules": [
         {
@@ -186,8 +208,8 @@
       "commandID": "pt-punch"
     },
     {
-      "id": "pt-all-tracking-1-11",
-      "position": 11,
+      "id": "pt-all-tracking-1-12",
+      "position": 12,
       "label": "Record arm selected",
       "stateRules": [
         {
@@ -201,19 +223,12 @@
       "commandID": "pt-record-arm"
     },
     {
-      "id": "pt-all-tracking-1-12",
-      "position": 12,
-      "label": "Solo selected tracks",
-      "stateRules": [
-        {
-          "key": "command.pt-solo-selected.running",
-          "equals": true,
-          "color": "#1F3B35",
-          "textColor": "#4FD1B5"
-        }
-      ],
-      "icon": "sf:s.circle",
-      "commandID": "pt-solo-selected"
+      "id": "pt-all-tracking-1-more",
+      "position": 13,
+      "label": "More",
+      "icon": "sf:chevron.right",
+      "subDeckID": "pt-all-tracking-2",
+      "stateRules": []
     }
   ],
   "parentID": "pt-all"

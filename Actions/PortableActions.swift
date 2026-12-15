@@ -213,6 +213,18 @@ public enum PortableActions {
             return tracks
         }
 
+        r.register("ptsl.session") { step, ctx in
+            var answers: [String: JSONValue] = [:]
+            for (i, command) in PTSL.sessionCommands.enumerated() {
+                do { answers[command] = try PTSLClient.shared.send(command, body: nil) }
+                catch where i > 0 { ctx.log("Pro Tools didn't answer \(command): \(error.localizedDescription)") }
+            }
+            let info = PTSL.sessionInfo(answers)
+            if (step["saveAs"]?.stringValue ?? "").isEmpty { ctx.set("session", info) }
+            ctx.log("Session: \(info["name"]?.stringValue ?? "") \(info["summary"]?.stringValue ?? "")")
+            return info
+        }
+
         r.register("deck.show") { step, ctx in
             guard let deck = step["deck"]?.stringValue, !deck.isEmpty else { throw AutomationError.invalidStep("Choose a deck to show.") }
             let done = try await ctx.host.showDeck(deck, on: step["device"]?.stringValue)

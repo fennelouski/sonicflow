@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-sdk-add-marker",
+  "name": "Add marker named (SDK)",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing",
+    "sdk"
+  ],
+  "steps": [
+    {
+      "action": "input.prompt",
+      "prompt": "Marker name",
+      "default": "Verse",
+      "saveAs": "markerName"
+    },
+    {
+      "action": "ptsl.send",
+      "command": "GetTimelineSelection",
+      "body": {
+        "location_type": "TLType_Samples"
+      },
+      "saveAs": "selection"
+    },
+    {
+      "action": "ptsl.send",
+      "command": "CreateMemoryLocation",
+      "body": {
+        "name": "{{markerName}}",
+        "start_time": "{{selection.in_time}}",
+        "end_time": "{{selection.in_time}}",
+        "time_properties": "TP_Marker",
+        "reference": "MLR_FollowTrackTimebase",
+        "location": "MLC_MainRuler"
+      }
+    },
+    {
+      "action": "flow.runCommand",
+      "command": "pt-sdk-refresh-markers"
+    }
+  ],
+  "onError": "stop",
+  "description": "Adds a marker with the name you type at the start of the selection, with no dialog, and refreshes the Markers deck.",
+  "requires": {
+    "appVersion": ">=2023.9"
+  }
+}

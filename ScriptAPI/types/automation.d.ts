@@ -180,6 +180,9 @@ interface SelectedClip {
 }
 /** Pro Tools' selection and counters, through the Edit window, which must be open. Not yet tried in Pro Tools. */
 /** A track from proTools.tracks(). type is Audio, Midi, Aux, Vca, Master and so on. */
+interface ProToolsSession {
+  name?: string; path?: string; folder?: string; sampleRate?: number; bitDepth?: string; timecode?: string; summary: string;
+}
 interface ProToolsTrack {
   name: string; type: string; id?: string; index?: number; color?: string;
   selected: boolean; muted: boolean; soloed: boolean; recordArmed: boolean; hidden: boolean;
@@ -225,8 +228,10 @@ interface ProTools {
   selectTracks(names: string | string[], options?: { add?: boolean }): void;
   /** Sends any command from Avid's Pro Tools Scripting SDK, by name ("GetSessionName", "selectTracksByName") or number, and gives Pro Tools' answer. camelCase keys become snake_case. SonicFlow registers and keeps the connection. */
   sdk(command: string | number, body?: object, options?: { timeoutMs?: number }): any;
-  /** The session's tracks through the scripting interface: [{ name, type, id, index, selected, muted, soloed, recordArmed, hidden }]. only: "All", "Selected", "Muted", "Soloed" or "VCA". */
-  tracks(only?: "All" | "Selected" | "Muted" | "Soloed" | "VCA"): ProToolsTrack[];
+  /** The session's tracks through the scripting interface: [{ name, type, id, index, selected, muted, soloed, recordArmed, hidden }]. only: "All", "Selected", "Muted", "Soloed", "Hidden" or "VCA". */
+  tracks(only?: "All" | "Selected" | "Muted" | "Soloed" | "Hidden" | "VCA"): ProToolsTrack[];
+  /** The open session through the scripting interface: name, path, folder, sampleRate (48000), bitDepth ("24-bit"), timecode ("29.97 drop") and summary ("48 kHz · 24-bit · 29.97 fps drop"). */
+  session(): ProToolsSession;
   /** Selects tracks by name through the scripting interface, with no clicks. Pro Tools 2023.9 or later. */
   sdkSelectTracks(names: string | string[], options?: { add?: boolean }): void;
   /** Sets "Mute", "Solo", "Record arm", "Hidden" or "Inactive" on tracks, VCA masters included: true, false or "toggle". Gives the new state. */

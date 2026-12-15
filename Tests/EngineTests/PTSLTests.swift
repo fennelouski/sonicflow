@@ -49,11 +49,38 @@ final class PTSLTests: XCTestCase {
         XCTAssertEqual(PTSL.command("createSession")?.id, 0)
         XCTAssertEqual(PTSL.command("SelectTracksByName")?.summary.isEmpty, false, "the starter table keeps its summaries")
         XCTAssertNil(PTSL.command("MakeCoffee"))
+        XCTAssertEqual(PTSL.body(.object(["duplicateNames": .string("AutoRenaming"), "clipIDs": .string("1")])),
+                       .object(["duplicate_names": .string("AutoRenaming"), "clip_ids": .array([.string("1")])]), "duplicate_names isn't a list")
         XCTAssertEqual(Set(PTSL.commandIDs.values).count, PTSL.commandIDs.count, "one name per number")
         for c in PTSL.commands { XCTAssertEqual(PTSL.commandIDs[c.name], c.id, c.name) }
         XCTAssertNil(PTSL.soundFlowCallProblem("invalidate"))
         XCTAssertNil(PTSL.soundFlowCallProblem("getSessionSampleRate"))
         XCTAssertNotNil(PTSL.soundFlowCallProblem("memoryLocations"))
+    }
+
+    func testSessionInfoInPlainWords() {
+        let info = PTSL.sessionInfo([
+            "GetSessionName": .object(["session_name": .string("Song 1")]),
+            "GetSessionPath": .object(["session_path": .object(["path": .string("/Users/me/Sessions/Song 1/Song 1.ptx")])]),
+            "GetSessionSampleRate": .object(["sample_rate": .string("SR_48000")]),
+            "GetSessionBitDepth": .object(["current_setting": .string("Bit24")]),
+            "GetSessionTimeCodeRate": .object(["current_setting": .string("STCR_Fps2997Drop")]),
+        ])
+        XCTAssertEqual(info["folder"]?.stringValue, "/Users/me/Sessions/Song 1")
+        XCTAssertEqual(info["sampleRate"], .number(48000))
+        XCTAssertEqual(info["bitDepth"]?.stringValue, "24-bit")
+        XCTAssertEqual(info["timecode"]?.stringValue, "29.97 drop")
+        XCTAssertEqual(info["summary"]?.stringValue, "48 kHz · 24-bit · 29.97 fps drop")
+        let other = PTSL.sessionInfo([
+            "GetSessionName": .object(["session_name": .string("Mix")]),
+            "GetSessionSampleRate": .object(["sample_rate": .number(44100)]),
+            "GetSessionBitDepth": .object(["current_setting": .string("BDepth_32Float")]),
+            "GetSessionTimeCodeRate": .object(["current_setting": .string("STCR_Fps25")]),
+        ])
+        XCTAssertEqual(other["summary"]?.stringValue, "44.1 kHz · 32-bit float · 25 fps")
+        XCTAssertNil(other["folder"], "no path, no folder")
+        XCTAssertEqual(PTSL.folder(ofSessionPath: "Macintosh HD:Sessions:Mix:Mix.ptx"), "Macintosh HD:Sessions:Mix")
+        XCTAssertEqual(PTSL.filter([.object(["name": .string("A"), "hidden": .bool(true)]), .object(["name": .string("B"), "hidden": .bool(false)])], only: "Hidden").count, 1)
     }
 
     func testTrackListBecomesTrackRecords() throws {

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-sdk-export-clips",
+  "name": "Export selected clips to the session",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "delivery",
+    "sdk"
+  ],
+  "steps": [
+    {
+      "action": "ptsl.session",
+      "saveAs": "session"
+    },
+    {
+      "action": "flow.if",
+      "condition": {
+        "var": "session.folder",
+        "exists": false
+      },
+      "then": [
+        {
+          "action": "flow.stop",
+          "message": "Pro Tools didn't say where the session is. Save the session first."
+        }
+      ]
+    },
+    {
+      "action": "ptsl.send",
+      "command": "ExportClipsAsFiles",
+      "timeoutMs": 300000,
+      "saveAs": "exported",
+      "body": {
+        "file_path": "{{session.folder}}/Bounced Files",
+        "file_type": "{{fileType}}",
+        "format": "EF_Interleaved",
+        "bit_depth": "Bit24",
+        "duplicate_names": "AutoRenaming",
+        "enforce_avid_compatibility": false
+      }
+    },
+    {
+      "action": "system.notify",
+      "title": "Clips exported",
+      "message": "To {{session.folder}}/Bounced Files"
+    }
+  ],
+  "onError": "stop",
+  "description": "Exports the selected clips as interleaved 24-bit files into the session's Bounced Files folder, at the session's sample rate, renaming any that would clash.",
+  "inputs": [
+    {
+      "key": "fileType",
+      "type": "choice",
+      "prompt": "File type",
+      "default": "WAV",
+      "options": [
+        "WAV",
+        "AIFF"
+      ]
+    }
+  ],
+  "requires": {
+    "appVersion": ">=2022.12"
+  }
+}

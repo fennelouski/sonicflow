@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -36,6 +36,13 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.22.0",
+      "date": "2026-12-15",
+      "notes": [
+        "Through Pro Tools' scripting interface: Export selected clips to the session (WAV or AIFF into Bounced Files), Rename selected track, Add marker named, Go to marker by name, Refresh markers without opening Memory Locations, Session info (copied and shown on a key), Loop playback on or off with its key lit at once, Unmute all and Show all tracks. Not yet tried in Pro Tools."
+      ]
+    },
     {
       "version": "1.21.0",
       "date": "2026-12-15",

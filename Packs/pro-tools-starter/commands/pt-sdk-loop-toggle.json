@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-sdk-loop-toggle",
+  "name": "Loop playback on or off (SDK)",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "tracking",
+    "editing",
+    "sdk"
+  ],
+  "steps": [
+    {
+      "action": "ptsl.send",
+      "command": "GetPlaybackMode",
+      "saveAs": "playback"
+    },
+    {
+      "action": "flow.if",
+      "condition": {
+        "any": [
+          {
+            "var": "playback.current_settings.0",
+            "equals": "PM_Loop"
+          },
+          {
+            "var": "playback.current_settings.1",
+            "equals": "PM_Loop"
+          }
+        ]
+      },
+      "then": [
+        {
+          "action": "ptsl.send",
+          "command": "SetPlaybackMode",
+          "body": {
+            "playback_mode": "PM_Normal"
+          }
+        },
+        {
+          "action": "state.set",
+          "key": "protools.loop",
+          "value": false
+        }
+      ],
+      "else": [
+        {
+          "action": "ptsl.send",
+          "command": "SetPlaybackMode",
+          "body": {
+            "playback_mode": "PM_Loop"
+          }
+        },
+        {
+          "action": "state.set",
+          "key": "protools.loop",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Turns Loop Playback on or off through Pro Tools' scripting interface, and lights its key at once.",
+  "requires": {
+    "appVersion": ">=2022.12"
+  }
+}

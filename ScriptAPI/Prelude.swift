@@ -424,6 +424,7 @@ const proTools = {
   // Pro Tools' scripting interface (Avid's Pro Tools Scripting SDK): no clicks, no keys, nothing needs to be on screen.
   sdk: (command, body, o) => __sync("ptsl.send", __clean({ command: String(command), body: body || {}, timeoutMs: (o || {}).timeoutMs })),
   tracks: (only) => __sync("ptsl.tracks", { only: only || "All" }),
+  session: () => __sync("ptsl.session", {}),
   sdkSelectTracks: (names, o) => { __sync("ptsl.selectTracks", { tracks: __ptNames(names), mode: (o || {}).add ? "Add" : "Replace" }); },
   setTrackState: (names, state, value) => __sync("ptsl.trackState", { tracks: __ptNames(names), state: String(state), value: __ptOnOff(value) }),
   mute: (names, value) => __sync("ptsl.trackState", { tracks: __ptNames(names), state: "Mute", value: __ptOnOff(value) }),

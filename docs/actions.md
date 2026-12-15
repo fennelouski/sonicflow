@@ -856,8 +856,18 @@ Example: Read the soloed tracks as `tracks`, then For each one, unsolo it.
 
 | Setting | Kind | |
 |---|---|---|
-| `only` | All / Selected / Muted / Soloed / VCA | Only |
+| `only` | All / Selected / Muted / Soloed / Hidden / VCA | Only |
 | `saveAs` | text | Save as, e.g. `tracks` |
+
+### `ptsl.session` Get session info (read-only)
+
+Read the open session's name, file, folder, sample rate, bit depth and timecode rate, as {{session.folder}} or {{session.summary}}. Pro Tools 2022.12 or later. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Read the session as `session`, then export clips to `{{session.folder}}/Bounced Files`, or show `{{session.summary}}` on a key.
+
+| Setting | Kind | |
+|---|---|---|
+| `saveAs` | text | Save as, e.g. `session` |
 
 ### `ptsl.send` Send SDK command
 

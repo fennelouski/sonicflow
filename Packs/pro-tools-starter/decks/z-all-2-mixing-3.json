@@ -174,6 +174,21 @@
     {
       "id": "pt-all-mixing-3-11",
       "position": 11,
+      "label": "Unmute all (SDK)",
+      "stateRules": [
+        {
+          "key": "command.pt-sdk-unmute-all.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-sdk-unmute-all",
+      "icon": "sf:slider.vertical.3"
+    },
+    {
+      "id": "pt-all-mixing-3-12",
+      "position": 12,
       "label": "Unsolo all",
       "stateRules": [
         {
@@ -185,21 +200,6 @@
       ],
       "commandID": "pt-sdk-unsolo-all",
       "icon": "sf:slider.vertical.3"
-    },
-    {
-      "id": "pt-all-mixing-3-12",
-      "position": 12,
-      "label": "Update window configuration",
-      "stateRules": [
-        {
-          "key": "command.pt-window-config-update.running",
-          "equals": true,
-          "color": "#1F3B35",
-          "textColor": "#4FD1B5"
-        }
-      ],
-      "icon": "sf:square.and.arrow.down",
-      "commandID": "pt-window-config-update"
     },
     {
       "id": "pt-all-mixing-3-more",

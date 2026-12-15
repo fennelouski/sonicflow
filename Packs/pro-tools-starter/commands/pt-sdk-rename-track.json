@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-sdk-rename-track",
+  "name": "Rename selected track",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing",
+    "sdk"
+  ],
+  "steps": [
+    {
+      "action": "ptsl.tracks",
+      "only": "Selected",
+      "saveAs": "selected"
+    },
+    {
+      "action": "flow.if",
+      "condition": {
+        "var": "selected.0.name",
+        "exists": false
+      },
+      "then": [
+        {
+          "action": "flow.stop",
+          "message": "Select a track first."
+        }
+      ]
+    },
+    {
+      "action": "input.prompt",
+      "prompt": "New name for {{selected.0.name}}",
+      "default": "{{selected.0.name}}",
+      "saveAs": "newName"
+    },
+    {
+      "action": "ptsl.send",
+      "command": "RenameTargetTrack",
+      "body": {
+        "current_name": "{{selected.0.name}}",
+        "new_name": "{{newName}}"
+      }
+    }
+  ],
+  "onError": "stop",
+  "description": "Renames the first selected track through Pro Tools' scripting interface, with no Rename window.",
+  "requires": {
+    "appVersion": ">=2022.12"
+  }
+}

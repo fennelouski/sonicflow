@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-all-tracking-2",
+  "name": "Tracking 2 of 2",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-all-tracking-2-0",
+      "position": 0,
+      "label": "Solo selected tracks",
+      "stateRules": [
+        {
+          "key": "command.pt-solo-selected.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:s.circle",
+      "commandID": "pt-solo-selected"
+    }
+  ],
+  "parentID": "pt-all"
+}

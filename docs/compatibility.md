@@ -11,7 +11,7 @@ Which apps each starter pack drives, and the renamed menu items and controls it 
 | Cubase starter | Cubase | 1.0.0 | 35 | 0 | Not yet |
 | Logic Pro starter | Logic Pro | 1.11.0 | 134 | 1 | Not yet |
 | Nuendo starter | Nuendo | 1.0.0 | 35 | 0 | Not yet |
-| Pro Tools starter | Pro Tools | 1.21.0 | 116 | 3 | Not yet |
+| Pro Tools starter | Pro Tools | 1.22.0 | 125 | 3 | Not yet |
 | iZotope RX starter | iZotope RX | 1.1.0 | 75 | 0 | Not yet |
 | Studio utilities | Finder and the system | 1.0.0 | 4 | 0 | Not yet |
 

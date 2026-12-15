@@ -9,6 +9,81 @@
     {
       "id": "pt-all-editing-5-0",
       "position": 0,
+      "label": "Spot mode",
+      "stateRules": [
+        {
+          "key": "command.pt-mode-spot.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:scope",
+      "commandID": "pt-mode-spot"
+    },
+    {
+      "id": "pt-all-editing-5-1",
+      "position": 1,
+      "label": "Strip silence",
+      "stateRules": [
+        {
+          "key": "command.pt-strip-silence.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:waveform.path",
+      "commandID": "pt-strip-silence"
+    },
+    {
+      "id": "pt-all-editing-5-2",
+      "position": 2,
+      "label": "Track shorter",
+      "stateRules": [
+        {
+          "key": "command.pt-track-shorter.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.down.right.and.arrow.up.left",
+      "commandID": "pt-track-shorter"
+    },
+    {
+      "id": "pt-all-editing-5-3",
+      "position": 3,
+      "label": "Track taller",
+      "stateRules": [
+        {
+          "key": "command.pt-track-taller.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.up.left.and.arrow.down.right",
+      "commandID": "pt-track-taller"
+    },
+    {
+      "id": "pt-all-editing-5-4",
+      "position": 4,
+      "label": "Trim tool",
+      "stateRules": [
+        {
+          "key": "command.pt-tool-trim.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:crop",
+      "commandID": "pt-tool-trim"
+    },
+    {
+      "id": "pt-all-editing-5-5",
+      "position": 5,
       "label": "Undo",
       "stateRules": [
         {
@@ -22,8 +97,8 @@
       "commandID": "pt-undo"
     },
     {
-      "id": "pt-all-editing-5-1",
-      "position": 1,
+      "id": "pt-all-editing-5-6",
+      "position": 6,
       "label": "Zoom in",
       "stateRules": [
         {
@@ -37,8 +112,8 @@
       "commandID": "pt-zoom-in"
     },
     {
-      "id": "pt-all-editing-5-2",
-      "position": 2,
+      "id": "pt-all-editing-5-7",
+      "position": 7,
       "label": "Zoom out",
       "stateRules": [
         {
@@ -52,8 +127,8 @@
       "commandID": "pt-zoom-out"
     },
     {
-      "id": "pt-all-editing-5-3",
-      "position": 3,
+      "id": "pt-all-editing-5-8",
+      "position": 8,
       "label": "Zoomer tool",
       "stateRules": [
         {

@@ -124,7 +124,8 @@ public enum PTSL {
         guard let v, case .object = v else { return .object([:]) }
         let snaked = PTSLNames.keys(v, PTSLNames.snake)
         guard case .object(var o) = snaked else { return snaked }
-        for (k, value) in o where k.hasSuffix("_names") || k.hasSuffix("_ids") {
+        // Every *_names and *_ids field in the SDK is a list but duplicate_names, which says how to handle clashes.
+        for (k, value) in o where (k.hasSuffix("_names") || k.hasSuffix("_ids")) && k != "duplicate_names" {
             if case .string = value { o[k] = .array([value]) }
         }
         // Scripts written for SoundFlow may give "Replace" or "Loop"; Pro Tools names them SM_Replace and PM_Loop.
@@ -280,7 +281,53 @@ extension PTSL {
         case "muted": return tracks.filter { $0.objectValue?["muted"] == .bool(true) }
         case "soloed": return tracks.filter { $0.objectValue?["soloed"] == .bool(true) }
         case "vca": return tracks.filter { $0.objectValue?["type"]?.stringValue?.lowercased() == "vca" }
+        case "hidden": return tracks.filter { $0.objectValue?["hidden"] == .bool(true) }
         default: return tracks
         }
+    }
+
+    /// The commands Get session info sends, each answer kept under its name. Only the first must answer.
+    public static let sessionCommands = ["GetSessionName", "GetSessionPath", "GetSessionSampleRate", "GetSessionBitDepth", "GetSessionTimeCodeRate"]
+
+    /// The folder a session file is in. Pro Tools may give a POSIX path or a colon-separated Mac path.
+    public static func folder(ofSessionPath path: String) -> String {
+        let sep: Character = path.contains("/") ? "/" : ":"
+        var parts = path.split(separator: sep, omittingEmptySubsequences: false).map(String.init)
+        if let last = parts.last, last.lowercased().hasSuffix(".ptx") || last.lowercased().hasSuffix(".ptf") || last.isEmpty { parts.removeLast() }
+        return parts.joined(separator: String(sep))
+    }
+
+    /// Get session info's answer, from the answers it got: name, path, folder, sampleRate (a number),
+    /// bitDepth and timecode (words, such as "24-bit" and "29.97 drop"), and a one-line summary.
+    public static func sessionInfo(_ answers: [String: JSONValue]) -> JSONValue {
+        var o: [String: JSONValue] = [:]
+        if let n = answers["GetSessionName"]?["session_name"]?.stringValue { o["name"] = .string(n) }
+        if let p = answers["GetSessionPath"]?["session_path"]?["path"]?.stringValue, !p.isEmpty {
+            o["path"] = .string(p); o["folder"] = .string(folder(ofSessionPath: p))
+        }
+        var summary: [String] = []
+        if let raw = answers["GetSessionSampleRate"]?["sample_rate"] {
+            let number: Int? = raw.stringValue.map { Int($0.filter(\.isNumber)) } ?? raw.doubleValue.map { Int($0) }
+            if let n = number, n > 0 {
+                o["sampleRate"] = .number(Double(n))
+                let k = Double(n) / 1000
+                summary.append((k == k.rounded() ? String(Int(k)) : String(k)) + " kHz")
+            }
+        }
+        if let raw = answers["GetSessionBitDepth"]?["current_setting"]?.stringValue {
+            let words: [String: String] = ["16": "16-bit", "24": "24-bit", "32float": "32-bit float"]
+            let key = raw.lowercased().replacingOccurrences(of: "bdepth_", with: "").replacingOccurrences(of: "bit", with: "").replacingOccurrences(of: "_", with: "")
+            if let w = words[key] { o["bitDepth"] = .string(w); summary.append(w) }
+        }
+        if let raw = answers["GetSessionTimeCodeRate"]?["current_setting"]?.stringValue, let r = raw.range(of: "Fps") {
+            var rest = String(raw[r.upperBound...])
+            let drop = rest.hasSuffix("Drop")
+            if drop { rest.removeLast(4) }
+            if rest.count > 2 { rest.insert(".", at: rest.index(rest.startIndex, offsetBy: 2)) }
+            let words = rest + (drop ? " drop" : "")
+            o["timecode"] = .string(words); summary.append(rest + " fps" + (drop ? " drop" : ""))
+        }
+        o["summary"] = .string(summary.joined(separator: " · "))
+        return .object(o)
     }
 }
