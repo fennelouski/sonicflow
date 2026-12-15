@@ -9,7 +9,7 @@ scripts/build-app.sh
 open build/SonicFlow.app
 ```
 
-The build script builds the phone and tablet app, builds the Mac app in release mode, copies in the starter packs and help, and signs it for this Mac. To sign for distribution, set `SIGN_ID` to your Developer ID.
+The build script builds the phone and tablet app, builds the Mac app in release mode, copies in the starter packs and help, and signs it for this Mac. To sign for distribution, set `SIGN_ID` to your Developer ID, or use `scripts/release-app.sh` below.
 
 The engine, the command-line tool and the phone app also build and test on Linux:
 
@@ -30,3 +30,34 @@ Much of SonicFlow has only been built and tested on Linux, and the pack commands
 ```
 
 Open Pro Tools with a session (with a few tracks, a few markers and a saved window configuration), Logic Pro and Ableton Live first, and allow Accessibility for the terminal you run it from. Each probe opens one part of an app (a menu, Pro Tools Search, Playback Engine, the audio settings), records its menus and controls with `menu.list` and `ui.dump`, and closes it again; none changes a session. It writes `<probe>.json` and `<probe>.md` per probe. The Markdown answers the open questions in `WORKLOG.md` under Unverified, such as the exact title of Window > Pro Tools Search and the name of Logic's I/O Buffer Size pop-up.
+
+## Releasing a signed, notarized build
+
+You need an Apple Developer account. Do this once:
+
+1. Create a **Developer ID Application** certificate, in Xcode > Settings > Accounts > Manage Certificates or at developer.apple.com. It goes into your login keychain.
+2. Make an app-specific password for your Apple ID at account.apple.com, then store it for the notary tool:
+
+   ```
+   xcrun notarytool store-credentials sonicflow-notary --apple-id <your Apple ID> --team-id <your team ID>
+   ```
+
+Then each release:
+
+```
+scripts/release-app.sh
+```
+
+It signs with the first Developer ID Application certificate it finds (or `SIGN_ID`), with the hardened runtime and the Apple Events entitlement in `App/SonicFlow.entitlements`, which AppleScript steps need. It then sends the app to Apple's notary service, staples the ticket, checks that Gatekeeper accepts it, and leaves `build/SonicFlow-<version>.zip` with its SHA-256.
+
+## Publishing the website
+
+The site is static: `node scripts/build-site.mjs` builds it into `Site/dist`. `scripts/deploy-site.sh` builds the pack index and the site, runs the site tests, and deploys to Vercel at `sonicflow.nathanfennel.com`. Sign in to the Vercel CLI once with `npx vercel login`. The first run creates the `sonicflow-site` project and adds the domain; the domain's DNS is already on Vercel, so nothing else is needed.
+
+```
+scripts/deploy-site.sh                 # production
+PREVIEW=1 scripts/deploy-site.sh       # a preview URL only
+RELEASE_ZIP=build/SonicFlow-0.1.0.zip scripts/deploy-site.sh   # also serve the release at /download/
+```
+
+`Site/site.json` holds the values that change at release: set `downloadURL` (for example `https://sonicflow.nathanfennel.com/download/SonicFlow-0.1.0.zip`) and `notarized: true` once a notarized build is up, and `projectURL` and `license` once the repository is public. The page's wording follows them: before a download exists it says it's a pre-release.

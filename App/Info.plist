@@ -18,7 +18,7 @@
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Commands that use AppleScript steps control other apps on your behalf. You're asked once per app.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Paired phones and tablets on this network connect to this Mac to show your decks and run commands.</string>
+	<string>Paired phones and tablets on this network connect to this Mac to show your decks and run commands, and commands can send OSC to other devices on the network.</string>
 	<!-- The deck window loads the phone page from this Mac over loopback, plain HTTP. -->
 	<key>NSAppTransportSecurity</key>
 	<dict><key>NSAllowsLocalNetworking</key><true/></dict>

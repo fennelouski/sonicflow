@@ -8,3 +8,4 @@ node_modules/
 Surfaces/node_modules/
 .DS_Store
 *.p12
+.vercel/

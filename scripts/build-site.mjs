@@ -382,6 +382,8 @@ export function build() {
   fs.writeFileSync(path.join(out, 'index.html'), index);
   for (const f of ['styles.css', 'icon.svg', 'social.png', 'phone-deck.png', 'phone-surface.png', 'phone-lists.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));
   fs.cpSync(path.join(site, 'fonts'), path.join(out, 'fonts'), { recursive: true });
+  // Hosting settings for Vercel (content types and caching); other static hosts ignore it.
+  fs.copyFileSync(path.join(site, 'vercel.json'), path.join(out, 'vercel.json'));
   for (const [f, t] of docs) fs.writeFileSync(path.join(out, 'docs', f + '.html'), docPage(f, t));
   fs.writeFileSync(path.join(out, 'docs', 'index.html'), docsIndex());
   fs.writeFileSync(path.join(out, 'packs.html'), packsPage());

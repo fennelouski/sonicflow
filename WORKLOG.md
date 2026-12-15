@@ -83,6 +83,21 @@ UTC. Entry written at about 08:00 UTC.
   inputs.
 - **Research** filed as `docs/research/round20-keys-inserts-missing-calls.md`;
   summary below.
+- **Ready to publish and release** (after the entry above, at Nathan's
+  word):
+  - `Site/vercel.json`, copied into `Site/dist`, sets content types and
+    caching for packs, the feed and fonts;
+  - `scripts/deploy-site.sh` deploys to Vercel. A dry run with a stand-in
+    CLI made the expected calls;
+  - `scripts/release-app.sh` signs, notarizes, staples and zips;
+  - `App/SonicFlow.entitlements` adds the Apple Events entitlement. The
+    hardened runtime that notarization needs blocks AppleScript steps
+    without it;
+  - `build-app.sh` uses the entitlements, and a timestamp when signing for
+    distribution;
+  - the Local Network prompt's text mentions OSC;
+  - `docs/building.md` covers releasing and publishing.
+  None of it has run on a Mac or against Vercel.
 - **Site** (`70eda4b`, and this entry's commit).
   - A third phone picture, the Live markers and tracks lists, from the OSC
     e2e at 2x. The test now takes `SCALE` and saves a `site-lists` shot.
@@ -168,23 +183,35 @@ Everything below goes in the one free version; nothing is a paid tier.
 10. **Real-Mac pass** (Mac only). Build the app and run the probes; none
     of rounds 17 to 20's Mac code has been compiled.
 
-### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
-- **Publish the site:** point `sonicflow.nathanfennel.com` at a static
-  host and publish `Site/dist`, with `/packs/index.json`, `changelog.xml`,
-  `phone-deck.png`, `phone-surface.png` and `phone-lists.png`. Rebuild
-  `.build/pack-index` first.
-- **Repository:** a public GitHub repository, then set `projectURL`.
-- **License:** choose one, add `LICENSE` and set `license`.
-- **Signing:** an Apple Developer ID ($99 a year) to sign and notarize.
-  Then set `downloadURL` and `notarized: true`.
-- **Real-Mac testing:** build and test on a real Mac first, including a
-  universal build. Run `sonicflow-cli probe all` with each DAW open, fix
-  names from what it records, then try:
-  - this round's work: the lists layouts on a phone, memory locations
+### What going live needs
+Nathan has said (15 December) that the site can be published at
+`sonicflow.nathanfennel.com` and that he has an Apple Developer account.
+No domain purchase, email or spending is needed.
+- **Publish the site:** run `scripts/deploy-site.sh` on a machine where
+  `npx vercel login` is done. It builds the pack index and the site, tests
+  it, creates the `sonicflow-site` Vercel project, deploys `Site/dist` and
+  adds the domain. `nathanfennel.com` is a Vercel DNS zone, so no other DNS
+  change is needed. This session couldn't deploy: the Vercel connector
+  can't create projects (403), and no Vercel token was given.
+  `PREVIEW=1` deploys a preview only.
+- **Signing and notarizing:** `scripts/release-app.sh` on a Mac, after the
+  one-time setup in `docs/building.md`: a Developer ID Application
+  certificate and a `notarytool` keychain profile. It leaves
+  `build/SonicFlow-<version>.zip`, stapled. Running `deploy-site.sh`
+  with `RELEASE_ZIP` set serves it at `/download/`; then set
+  `downloadURL` and `notarized: true` in `Site/site.json`.
+- **Real-Mac testing first:** don't release a download until the app is
+  built and run on a Mac, including a universal build. Run
+  `sonicflow-cli probe all` with each DAW open, fix names from what it
+  records, then try:
+  - round 20's work: the lists layouts on a phone, memory locations
     (create, step, extend), Choose from state, the AbletonOSC row in
     setup, X-keys state lights and the List inspector;
   - everything rounds 16 to 19 listed.
-- **The changelog feed** needs the site at its real address. Its entry
+  Until then the site says it's a pre-release, which is accurate.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+- **License:** choose one, add `LICENSE` and set `license`.
+- **The changelog feed** works once the site is at its address. Its entry
   dates come from git, so publish from the repository.
 - **AbletonOSC:** linked, not bundled.
 - **SoundFlow comparison:** re-check the rows by eye. SonicFlow is free

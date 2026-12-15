@@ -2,6 +2,7 @@
 # Builds SonicFlow.app from source. macOS 14+, Xcode 15.3+ command line tools, Node 18+.
 #   scripts/build-app.sh            release build into build/SonicFlow.app, ad-hoc signed
 #   SIGN_ID="Developer ID Application: …" scripts/build-app.sh   sign for distribution
+#   scripts/release-app.sh          sign, notarize and zip a release (see docs/building.md)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
@@ -35,6 +36,10 @@ if [ -d third_party/fonts ]; then cp third_party/fonts/*.[ot]tf "$RES/Fonts/" 2>
 for b in "$BIN"/*.bundle; do [ -e "$b" ] && cp -R "$b" "$RES/"; done
 
 echo "• Signing"
-codesign --force --deep --options runtime --sign "${SIGN_ID:--}" "$OUT"
+# Hardened runtime with the Apple Events entitlement; a secure timestamp when signing for distribution (notarization needs it).
+# (A plain string, not an array: macOS's bash 3.2 treats an empty array as unset under set -u.)
+TIMESTAMP=""
+if [ -n "${SIGN_ID:-}" ]; then TIMESTAMP="--timestamp"; fi
+codesign --force --deep --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP --sign "${SIGN_ID:--}" "$OUT"
 codesign --verify --deep --strict "$OUT"
 echo "Built $OUT ($VERSION)"
