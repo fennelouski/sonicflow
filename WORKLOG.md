@@ -12,6 +12,90 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 26 — Tuesday 15 December 2026
+
+The 21:41 UTC firing. One push to the website, at about 21:51 UTC.
+
+### Done
+- **Pro Tools SDK, batch 1** (`4586dd7`, round 25's item 2):
+  - A **Get session info** step and `proTools.session()`: name, file, folder,
+    sample rate, bit depth and timecode rate in plain words.
+  - Pro Tools starter 1.22.0 adds a **Pro Tools SDK** deck with nine
+    commands: export selected clips to the session's Bounced Files, rename
+    the selected track, add a marker by name, go to a marker by name, refresh
+    markers without opening Memory Locations, session info, loop toggle (its
+    key lights at once), unmute all, and show all tracks.
+  - Field and value names come from the SDK's request types, read from
+    py-ptsl's stubs.
+  - The stand-in server now runs session info, the loop toggle and export
+    clips. It caught a bug: `duplicate_names` was sent as a list.
+  - Print mix is left out: ExportMix's body is large, and its first Pro Tools
+    version needs checking on a Mac.
+- **Every SDK command needs Pro Tools 2023.3**, when registration arrived.
+  The "2022.12" requirements and notes now say 2023.3.
+- **The site leads with the SDK** (`bd648c5`, round 25's item 3):
+  - Title, meta, hero and the Pro Tools FAQ name the SDK.
+  - The Pro Tools card is grouped by job.
+  - The hero line reads "Source on GitHub · GPL-3.0 license · signed,
+    notarized build: in progress" instead of "Version 0.1.0".
+  - The pre-release note links GitHub releases.
+  - The guide is retitled "Pro Tools Scripting SDK (PTSL)".
+- **Two bugs from the decks comparison** (`9b88c6e`;
+  `docs/research/round26-decks-surfaces.md`):
+  - Deck key labels now fill `{{state}}` on Stream Decks, phones and the
+    Deck window, as surfaces already did.
+  - A 15-key Stream Deck started Pro Tools users on the empty Markers deck;
+    it now starts on Tracking. A new Stream Deck's default deck follows your
+    DAW.
+  - The site's comparison now credits SoundFlow's basic Neo support (checked
+    in its changelog).
+- **Check my DAW asks Pro Tools directly** (`0be9182`): a row with the
+  session, its format and track count, or why there's no answer. The design
+  canvas's Check my DAW board shows both states.
+- **Mac agent:** still no `mac-testing` branch on GitHub at about 21:55 UTC.
+
+### Next round: prioritized build list
+Everything below goes in the one free version; nothing is a paid tier.
+
+1. **Merge `mac-testing`** and act on `docs/handoff/mac-agent.md` when it
+   appears: compile errors first, then probe results.
+2. **Design P7, "Fix this step"** (M): the failure card lists the controls
+   that are in the window, each with Use this one, which rewrites the target
+   and re-runs from that step.
+3. **Phone tabs by app** (M): send each deck's app in the snapshot, show the
+   front app's decks first and the rest behind More decks, add a Show on
+   phones toggle, and mark keys running by command ID, not by label.
+4. **One-step on/off keys** (S–M; Mac to try): "Shows on/off from…" in the
+   key inspector writes the two state rules.
+5. **Setup for switchers and an SDK first command** (S; Mac to try):
+   "Coming from SoundFlow" (paste scripts, learn old keys, hand over the
+   Stream Deck), and Toggle solo with a track picker. The Pro Tools guide
+   gets an SDK section.
+6. **Deck designer: copy, paste, duplicate and undo for keys** (S; Mac).
+7. **Make a deck from a tag or selected commands** (M): one Swift deck
+   generator shared with the pack script.
+8. **Design P9 (Packs place) and P6 (script editor)**, as in round 25.
+9. **Pro Tools SDK in a real Pro Tools** (Mac): header version, enum
+   spellings, ExportMix for Print mix, and whether CreateMemoryLocation needs
+   a number.
+
+### What going live needs
+- **Publish the site: done.** Latest push `1cb889a6` at about 21:51 UTC,
+  verified live at about 21:54 UTC (production `dpl_BC1AU7XVxCaiSp7B1A8mtXtSjMiC`
+  READY):
+  - On the subdomain: `/`, `/docs/`, the SDK guide (titled "Pro Tools
+    Scripting SDK (PTSL)") and `/packs/index.json` (Pro Tools starter
+    1.22.0) return 200, and a missing page 404.
+  - `nathanfennel.com/sonicflow/`, `nathanfennel.com/`, `/super-kid-maker`,
+    `superkidmaker.` and `weather.` end at 200.
+  - The next push adds this to the release record.
+- **Repository: done.** **License: done** (GPL-3.0).
+- **Signing and notarizing:** `scripts/release-app.sh` on a Mac, after the
+  one-time setup in `docs/building.md`. Then set `downloadURL` and
+  `notarized`, and the hero shows the download.
+- **Real-Mac testing first:** the Mac agent's job. Build, run `sonicflow-cli
+  probe all` with each DAW and RX open, and try the SDK commands.
+
 ## Round 25 — Tuesday 15 December 2026
 
 The 17:41 and 19:41 UTC firings, run late as one round. One push to the website, at about 20:08 UTC.
