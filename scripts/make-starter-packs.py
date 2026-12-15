@@ -1766,4 +1766,85 @@ write("izotope-rx-starter", {"schemaVersion": 1, "id": "izotope-rx-starter", "na
                   {"version": "1.0.0", "date": "2026-12-15", "notes": ["First version: open and render 14 modules, Repair Assistant, Send back to your DAW, Batch Processor, Module Chain, Find Similar, the selection tools, preview and transport, with Repair and Edit and deliver decks and an All commands deck. Written from the RX 11 manual's default shortcuts; not yet tried in RX."]}]},
       rx, rx_decks + all_commands("rx", rx, RX))
 
+# Cubase and Nuendo starters (1.0): one command list, written as two packs so each app's decks follow it. Keys from
+# Steinberg's Cubase Pro 14 Operation Manual, Key Commands (File, Edit and Transport), which Nuendo shares. Keys only:
+# Cubase's menus and windows haven't been read on a Mac. The app IDs match any version (AppFamily.versioned).
+CUBASE, NUENDO = "com.steinberg.cubase", "com.steinberg.nuendo"
+STEINBERG = "From Steinberg's Cubase Pro 14 manual, Key Commands."
+def steinberg(prefix, app, product):
+    def sk(id, name, k, tags, desc=None):
+        return cmd(prefix + "-" + id, name, [key(k)], app=app, tags=tags, desc=(desc + " " if desc else "") + STEINBERG)
+    marker_script = """
+const n = Number(input.marker);
+if (!(Number.isInteger(n) && n >= 1 && n <= 9)) throw new Error("Choose a marker from 1 to 9.");
+await app("%s").press("%s" + n);
+"""
+    c = [
+        sk("play", "Start or stop", "space", ["transport"]),
+        sk("record", "Record", "num*", ["tracking", "transport"], "The numeric keypad's * key."),
+        sk("stop", "Stop", "num0", ["transport"], "The numeric keypad's 0 key."),
+        sk("cycle", "Cycle on or off", "num/", ["transport"], "The numeric keypad's / key."),
+        sk("metronome", "Metronome on or off", "c", ["tracking"]),
+        sk("punch-in", "Punch in on or off", "i", ["tracking"]),
+        sk("punch-out", "Punch out on or off", "o", ["tracking"]),
+        sk("locators-to-selection", "Locators to selection", "p", ["editing"]),
+        sk("loop-selection", "Loop selection", "opt+p", ["transport"]),
+        sk("left-locator", "Go to left locator", "num1", ["transport"]),
+        sk("right-locator", "Go to right locator", "num2", ["transport"]),
+        sk("previous-marker", "Previous marker", "shift+b", ["transport"]),
+        sk("next-marker", "Next marker", "shift+n", ["transport"]),
+        sk("tempo", "Enter tempo", "shift+t", ["tracking"], "Opens the tempo field to type a new tempo."),
+        sk("record-enable", "Record enable", "r", ["tracking"], "Record-enables the selected tracks."),
+        sk("mute", "Mute", "m", ["mixing"], "Mutes the selected events or tracks."),
+        sk("solo", "Solo", "s", ["mixing"], "Solos the selected tracks."),
+        sk("split", "Split at cursor", "opt+x", ["editing"]),
+        sk("split-range", "Split range", "shift+x", ["editing"]),
+        sk("duplicate", "Duplicate", "cmd+d", ["editing"]),
+        sk("repeat", "Repeat", "cmd+k", ["editing"], "Opens Repeat Events to repeat the selection."),
+        sk("snap", "Snap on or off", "j", ["editing"]),
+        sk("auto-scroll", "Auto-scroll on or off", "f", ["editing"]),
+        sk("rename-events", "Rename selected events", "f2", ["editing"]),
+        sk("find-track", "Find track or channel", "cmd+f", ["editing"]),
+        sk("group", "Group", "cmd+g", ["editing"], "Groups the selected events."),
+        sk("delete-time", "Delete time", "shift+delete", ["editing"], "Removes the selected range on every track and closes the gap."),
+        sk("insert-silence", "Insert silence", "shift+cmd+e", ["editing"]),
+        sk("undo", "Undo", "cmd+z", ["editing"]),
+        sk("redo", "Redo", "shift+cmd+z", ["editing"]),
+        sk("save", "Save project", "cmd+s", ["delivery"]),
+        sk("save-as", "Save as", "shift+cmd+s", ["delivery"], "Opens the Save As window."),
+        sk("save-new-version", "Save new version", "opt+cmd+s", ["delivery"],
+           f"{product} saves the project as a new numbered version, as File > Save New Version does."),
+        cmd(prefix + "-go-to-marker", "Go to marker", [], app=app, tags=["transport"],
+            desc="Moves the playhead to marker 1 to 9, with Shift and the number key. " + STEINBERG,
+            inputs=[{"key": "marker", "type": "number", "prompt": "Marker number (1 to 9)", "default": 1}],
+            presets=[{"id": str(n), "name": f"Marker {n}", "inputs": {"marker": n}} for n in range(1, 10)],
+            script=marker_script % (app, "shift+")),
+        cmd(prefix + "-set-marker", "Set marker", [], app=app, tags=["editing"],
+            desc="Sets marker 1 to 9 at the playhead, with Command and the number key. " + STEINBERG,
+            inputs=[{"key": "marker", "type": "number", "prompt": "Marker number (1 to 9)", "default": 1}],
+            presets=[{"id": str(n), "name": f"Set marker {n}", "inputs": {"marker": n}} for n in range(1, 10)],
+            script=marker_script % (app, "cmd+")),
+    ]
+    decks = [
+        ("1-essentials", deck(prefix + "-essentials", "Essentials", [
+            "Start or stop", "Record", "Stop", "Cycle on or off", "Metronome on or off",
+            "Previous marker", "Next marker", "Go to marker", "Set marker", "Locators to selection",
+            "Split at cursor", "Duplicate", "Undo", "Save project", "Save new version"],
+            columns=5, commands=c, app=app, default=True)),
+    ]
+    return c, decks + all_commands(prefix, c, app)
+
+ICONS.update({"Start or stop": "playpause", "Stop": "stop.fill", "Cycle on or off": "repeat", "Punch in on or off": "arrow.right.to.line",
+              "Punch out on or off": "arrow.left.to.line", "Locators to selection": "arrow.left.and.right", "Go to left locator": "arrow.left.to.line",
+              "Go to right locator": "arrow.right.to.line", "Enter tempo": "metronome", "Record enable": "record.circle", "Split at cursor": "scissors",
+              "Split range": "scissors", "Snap on or off": "grid", "Auto-scroll on or off": "arrow.turn.down.right", "Rename selected events": "character.cursor.ibeam",
+              "Find track or channel": "magnifyingglass", "Save new version": "square.and.arrow.down", "Set marker": "flag", "Group": "link"})
+for prefix, app, product, guide in [("cubase", CUBASE, "Cubase", "cubase"), ("nuendo", NUENDO, "Nuendo", "cubase")]:
+    commands, decks_ = steinberg(prefix, app, product)
+    write(prefix + "-starter", {"schemaVersion": 1, "id": prefix + "-starter", "name": product + " starter", "app": app, "version": "1.0.0",
+          "author": "SonicFlow", "description": f"Transport, markers, editing and save commands for Steinberg {product}, any version, using its default key commands.",
+          "permissions": [], "tags": ["transport", "editing", "markers"],
+          "changes": [{"version": "1.0.0", "date": "2026-12-15", "notes": [f"First version: {len(commands)} commands from Steinberg's default key commands, with an Essentials deck and an All commands deck. It works with any {product} version. Not yet tried in {product}."]}]},
+          commands, decks_)
+
 print("ok")

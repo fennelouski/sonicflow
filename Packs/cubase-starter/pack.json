@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-starter",
+  "name": "Cubase starter",
+  "app": "com.steinberg.cubase",
+  "version": "1.0.0",
+  "author": "SonicFlow",
+  "description": "Transport, markers, editing and save commands for Steinberg Cubase, any version, using its default key commands.",
+  "permissions": [],
+  "tags": [
+    "transport",
+    "editing",
+    "markers"
+  ],
+  "changes": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-15",
+      "notes": [
+        "First version: 35 commands from Steinberg's default key commands, with an Essentials deck and an All commands deck. It works with any Cubase version. Not yet tried in Cubase."
+      ]
+    }
+  ]
+}

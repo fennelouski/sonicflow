@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "id": "nuendo-essentials",
+  "name": "Essentials",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.steinberg.nuendo",
+  "buttons": [
+    {
+      "id": "nuendo-essentials-0",
+      "position": 0,
+      "label": "Start or stop",
+      "stateRules": [
+        {
+          "key": "command.nuendo-play.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:playpause",
+      "commandID": "nuendo-play"
+    },
+    {
+      "id": "nuendo-essentials-1",
+      "position": 1,
+      "label": "Record",
+      "stateRules": [
+        {
+          "key": "command.nuendo-record.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:record.circle",
+      "commandID": "nuendo-record"
+    },
+    {
+      "id": "nuendo-essentials-2",
+      "position": 2,
+      "label": "Stop",
+      "stateRules": [
+        {
+          "key": "command.nuendo-stop.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:stop.fill",
+      "commandID": "nuendo-stop"
+    },
+    {
+      "id": "nuendo-essentials-3",
+      "position": 3,
+      "label": "Cycle on or off",
+      "stateRules": [
+        {
+          "key": "command.nuendo-cycle.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:repeat",
+      "commandID": "nuendo-cycle"
+    },
+    {
+      "id": "nuendo-essentials-4",
+      "position": 4,
+      "label": "Metronome on or off",
+      "stateRules": [
+        {
+          "key": "command.nuendo-metronome.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:metronome",
+      "commandID": "nuendo-metronome"
+    },
+    {
+      "id": "nuendo-essentials-5",
+      "position": 5,
+      "label": "Previous marker",
+      "stateRules": [
+        {
+          "key": "command.nuendo-previous-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.left",
+      "commandID": "nuendo-previous-marker"
+    },
+    {
+      "id": "nuendo-essentials-6",
+      "position": 6,
+      "label": "Next marker",
+      "stateRules": [
+        {
+          "key": "command.nuendo-next-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.right",
+      "commandID": "nuendo-next-marker"
+    },
+    {
+      "id": "nuendo-essentials-7",
+      "position": 7,
+      "label": "Go to marker",
+      "stateRules": [
+        {
+          "key": "command.nuendo-go-to-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:flag",
+      "commandID": "nuendo-go-to-marker"
+    },
+    {
+      "id": "nuendo-essentials-8",
+      "position": 8,
+      "label": "Set marker",
+      "stateRules": [
+        {
+          "key": "command.nuendo-set-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:flag",
+      "commandID": "nuendo-set-marker"
+    },
+    {
+      "id": "nuendo-essentials-9",
+      "position": 9,
+      "label": "Locators to selection",
+      "stateRules": [
+        {
+          "key": "command.nuendo-locators-to-selection.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.left.and.right",
+      "commandID": "nuendo-locators-to-selection"
+    },
+    {
+      "id": "nuendo-essentials-10",
+      "position": 10,
+      "label": "Split at cursor",
+      "stateRules": [
+        {
+          "key": "command.nuendo-split.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:scissors",
+      "commandID": "nuendo-split"
+    },
+    {
+      "id": "nuendo-essentials-11",
+      "position": 11,
+      "label": "Duplicate",
+      "stateRules": [
+        {
+          "key": "command.nuendo-duplicate.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:plus.square.on.square",
+      "commandID": "nuendo-duplicate"
+    },
+    {
+      "id": "nuendo-essentials-12",
+      "position": 12,
+      "label": "Undo",
+      "stateRules": [
+        {
+          "key": "command.nuendo-undo.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.uturn.backward",
+      "commandID": "nuendo-undo"
+    },
+    {
+      "id": "nuendo-essentials-13",
+      "position": 13,
+      "label": "Save project",
+      "stateRules": [
+        {
+          "key": "command.nuendo-save.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.down",
+      "commandID": "nuendo-save"
+    },
+    {
+      "id": "nuendo-essentials-14",
+      "position": 14,
+      "label": "Save new version",
+      "stateRules": [
+        {
+          "key": "command.nuendo-save-new-version.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.down",
+      "commandID": "nuendo-save-new-version"
+    }
+  ],
+  "isAppDefault": true
+}

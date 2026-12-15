@@ -8,6 +8,8 @@ public enum SetupCheck {
         "com.apple.logic10": "getting-started-logic",
         "com.ableton.live": "getting-started-live",
         "com.izotope.RX": "getting-started-rx",
+        "com.steinberg.cubase": "getting-started-cubase",
+        "com.steinberg.nuendo": "getting-started-cubase",
     ]
 
     /// Menu titles each DAW shows only when its menus are in English. Packs find menu items by these names.

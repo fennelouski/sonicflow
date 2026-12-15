@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-solo",
+  "name": "Solo",
+  "app": "com.steinberg.cubase",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "s"
+    }
+  ],
+  "onError": "stop",
+  "description": "Solos the selected tracks. From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

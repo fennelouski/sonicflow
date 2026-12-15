@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "nuendo-cycle",
+  "name": "Cycle on or off",
+  "app": "com.steinberg.nuendo",
+  "version": 1,
+  "tags": [
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "num/"
+    }
+  ],
+  "onError": "stop",
+  "description": "The numeric keypad's / key. From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

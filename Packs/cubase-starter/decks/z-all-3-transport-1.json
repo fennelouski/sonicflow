@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-all-transport-1",
+  "name": "Transport",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.steinberg.cubase",
+  "buttons": [
+    {
+      "id": "cubase-all-transport-1-0",
+      "position": 0,
+      "label": "Cycle on or off",
+      "stateRules": [
+        {
+          "key": "command.cubase-cycle.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:repeat",
+      "commandID": "cubase-cycle"
+    },
+    {
+      "id": "cubase-all-transport-1-1",
+      "position": 1,
+      "label": "Go to left locator",
+      "stateRules": [
+        {
+          "key": "command.cubase-left-locator.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.left.to.line",
+      "commandID": "cubase-left-locator"
+    },
+    {
+      "id": "cubase-all-transport-1-2",
+      "position": 2,
+      "label": "Go to marker",
+      "stateRules": [
+        {
+          "key": "command.cubase-go-to-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:flag",
+      "commandID": "cubase-go-to-marker"
+    },
+    {
+      "id": "cubase-all-transport-1-3",
+      "position": 3,
+      "label": "Go to right locator",
+      "stateRules": [
+        {
+          "key": "command.cubase-right-locator.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.right.to.line",
+      "commandID": "cubase-right-locator"
+    },
+    {
+      "id": "cubase-all-transport-1-4",
+      "position": 4,
+      "label": "Loop selection",
+      "stateRules": [
+        {
+          "key": "command.cubase-loop-selection.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:repeat",
+      "commandID": "cubase-loop-selection"
+    },
+    {
+      "id": "cubase-all-transport-1-5",
+      "position": 5,
+      "label": "Next marker",
+      "stateRules": [
+        {
+          "key": "command.cubase-next-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.right",
+      "commandID": "cubase-next-marker"
+    },
+    {
+      "id": "cubase-all-transport-1-6",
+      "position": 6,
+      "label": "Previous marker",
+      "stateRules": [
+        {
+          "key": "command.cubase-previous-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.left",
+      "commandID": "cubase-previous-marker"
+    },
+    {
+      "id": "cubase-all-transport-1-7",
+      "position": 7,
+      "label": "Start or stop",
+      "stateRules": [
+        {
+          "key": "command.cubase-play.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:playpause",
+      "commandID": "cubase-play"
+    },
+    {
+      "id": "cubase-all-transport-1-8",
+      "position": 8,
+      "label": "Stop",
+      "stateRules": [
+        {
+          "key": "command.cubase-stop.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:stop.fill",
+      "commandID": "cubase-stop"
+    }
+  ],
+  "parentID": "cubase-all"
+}

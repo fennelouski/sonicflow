@@ -32,7 +32,9 @@ public enum MacActions {
         for id in AppFamily.members(bundleID) {
             if let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { !$0.isTerminated }) { return app }
         }
-        return nil
+        // A version newer than the list, such as a Cubase released after this build.
+        guard AppFamily.versioned.contains(bundleID) else { return nil }
+        return NSWorkspace.shared.runningApplications.first { !$0.isTerminated && AppFamily.canonical(optional: $0.bundleIdentifier) == bundleID }
     }
 
     /// Where the app, or the newest installed version of its family, is.

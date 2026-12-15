@@ -34,7 +34,7 @@ ${d ? `<meta property="og:description" content="${d}">\n` : ''}<meta property="o
 }
 
 export const docs = [
-  ['user-guide', 'User guide'], ['getting-started-pro-tools', 'Getting started with Pro Tools'], ['getting-started-logic', 'Getting started with Logic Pro'], ['getting-started-live', 'Getting started with Ableton Live'], ['getting-started-rx', 'Getting started with iZotope RX'],
+  ['user-guide', 'User guide'], ['getting-started-pro-tools', 'Getting started with Pro Tools'], ['getting-started-logic', 'Getting started with Logic Pro'], ['getting-started-live', 'Getting started with Ableton Live'], ['getting-started-rx', 'Getting started with iZotope RX'], ['getting-started-cubase', 'Getting started with Cubase and Nuendo'],
   ['known-issues', 'Requirements and known issues'], ['compatibility', 'Compatibility'], ['migration', 'Migration guide'], ['command-format', 'Command format'],
   ['script-api', 'Script API'], ['soundflow-scripts', 'SoundFlow scripts'], ['actions', 'Action reference'], ['packs', 'Making packs'],
   ['themes', 'Themes and brand kits'], ['shortcuts', 'Keyboard shortcuts'], ['building', 'Building from source'],
@@ -243,6 +243,12 @@ const PACK_JOBS = {
     needs: "the RX Audio Editor 10, 11 or 12, Standard or Advanced (RX Elements has no editor); RX's default shortcuts; menus in English for Send to RX",
     guide: 'getting-started-rx',
   },
+  'cubase-starter': {
+    jobs: 'start, stop, record and cycle, the metronome and punch in and out; go to or set markers 1 to 9, next and previous marker, the locators, and loop the selection; record-enable, mute and solo; split at the cursor or a range, duplicate, repeat, delete time and insert silence, snap and auto-scroll; find a track, rename events, enter a tempo; and save, save as, and save new version',
+    extra: 'The Nuendo starter has the same commands for Nuendo. Both recognise any version, so an upgrade to the next Cubase or Nuendo keeps your decks and triggers working.',
+    needs: "Steinberg's default key commands, and a numeric keypad for Record, Stop, Cycle and the locators",
+    guide: 'getting-started-cubase',
+  },
 };
 
 /// A card for a DAW starter pack other than Pro Tools (which has a hand-written one): what it does by job, its decks and what it needs.
@@ -258,8 +264,20 @@ function packStrip(packID, title) {
   const deckText = decks.length ? ` ${decks.length === 1 ? 'Deck' : 'Decks'}: ${decks.join(', ')}.` : '';
   const extra = job && job.extra ? ` ${job.extra}` : '';
   const needs = job ? `<p class="s"><strong>Needs:</strong> ${esc(job.needs)}. <a href="docs/${esc(job.guide)}.html">First ten minutes</a>.</p>` : '';
-  return `<div class="c k" style="padding:22px;gap:8px;margin-top:16px"><h3 style="font-size:16px;font-weight:600">In the ${esc(title)} starter pack</h3>`
+  return `<div class="c k" id="${esc(packID.replace(/-starter$/, ''))}" style="padding:22px;gap:8px;margin-top:16px;scroll-margin-top:80px"><h3 style="font-size:16px;font-weight:600"><a href="#${esc(packID.replace(/-starter$/, ''))}" style="color:inherit;text-decoration:none">In the ${esc(title)} starter pack</a></h3>`
     + `<p class="s">${plural(n, 'command')}: ${esc(what)}.${esc(deckText)}${esc(extra)} Not yet run against a real ${esc(title)}. <a href="packs.html#${esc(packID)}">See every command</a>.</p>${needs}</div>`;
+}
+
+/// Structured data for search engines: a free macOS app, at no price, for everyone.
+function appStructuredData() {
+  const data = {
+    '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: appName, url: `${siteURL}/`,
+    applicationCategory: 'MultimediaApplication', operatingSystem: 'macOS 14 or later',
+    description: 'Macros and button decks, on Stream Deck and phones, for your DAW and every other Mac app. Free for everyone, forever.',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  };
+  if (config.license) data.license = `https://spdx.org/licenses/${config.license}-only.html`;
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>\n`;
 }
 
 /// Every JSON file in the packs, which `sonicflow-cli lint` checks before a deploy.
@@ -284,7 +302,7 @@ function checkedStrip() {
 
 function packCounts() {
   const dir = path.join(root, 'Packs');
-  const names = { 'com.avid.ProTools': 'Pro Tools', 'com.apple.logic10': 'Logic Pro', 'com.ableton.live': 'Ableton Live', 'com.izotope.RX': 'iZotope RX' };
+  const names = { 'com.avid.ProTools': 'Pro Tools', 'com.apple.logic10': 'Logic Pro', 'com.ableton.live': 'Ableton Live', 'com.izotope.RX': 'iZotope RX', 'com.steinberg.cubase': 'Cubase', 'com.steinberg.nuendo': 'Nuendo' };
   let total = 0;
   const parts = [];
   for (const d of fs.readdirSync(dir).sort()) {
@@ -412,7 +430,7 @@ export function build() {
     }[stage],
     PACK_COUNTS: packCounts(),
     PT_COUNT: `${commandCount('pro-tools-starter')} commands`,
-    DAW_PACKS: packStrip('logic-pro-starter', 'Logic Pro') + packStrip('ableton-live-starter', 'Ableton Live') + packStrip('izotope-rx-starter', 'iZotope RX'),
+    DAW_PACKS: packStrip('logic-pro-starter', 'Logic Pro') + packStrip('ableton-live-starter', 'Ableton Live') + packStrip('cubase-starter', 'Cubase and Nuendo') + packStrip('izotope-rx-starter', 'iZotope RX'),
     CHECKED: checkedStrip(),
     LOGIC_COUNT: String(commandCount('logic-pro-starter')), LIVE_COUNT: String(commandCount('ableton-live-starter')),
     CTA_TITLE: stage === 'released' ? 'Get your evenings back' : 'Not released yet',
@@ -425,7 +443,8 @@ export function build() {
       : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),
     META: meta('index.html', `${appName}: studio automation you own`, `Macros and button decks, on Stream Deck and phones, for your DAW and every other Mac app. ${openSource ? 'Free and open source.' : 'Free.'}`)
-      + (siteURL ? `<link rel="alternate" type="application/atom+xml" title="${esc(appName)} changelog" href="${siteURL}/changelog.xml">\n` : ''),
+      + (siteURL ? `<link rel="alternate" type="application/atom+xml" title="${esc(appName)} changelog" href="${siteURL}/changelog.xml">\n` : '')
+      + (siteURL ? appStructuredData() : ''),
     DOWNLOAD_DETAILS: esc([stage === 'prerelease' ? 'Not released yet' : `Version ${version}`, stage === 'prerelease' ? 'will need macOS 14 or later' : 'macOS 14 or later', config.notarized ? 'Signed and notarized by Apple' : ''].filter(Boolean).join(' · ')),
   });
   fs.writeFileSync(path.join(out, 'index.html'), index);

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "nuendo-loop-selection",
+  "name": "Loop selection",
+  "app": "com.steinberg.nuendo",
+  "version": 1,
+  "tags": [
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "opt+p"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

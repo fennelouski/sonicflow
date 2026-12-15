@@ -80,10 +80,20 @@ try {
   }
   assert(site.pages['packs.html'].includes('Pro Tools starter'), 'packs page lists the starter packs');
   // Each DAW card says what it's for by job and what it needs, and links its getting-started guide.
-  for (const guide of ['getting-started-pro-tools', 'getting-started-logic', 'getting-started-live', 'getting-started-rx']) {
+  for (const guide of ['getting-started-pro-tools', 'getting-started-logic', 'getting-started-live', 'getting-started-cubase', 'getting-started-rx']) {
     assert(site.pages['index.html'].includes(`href="docs/${guide}.html">First ten minutes`), `front page links ${guide} from a Needs line`);
   }
-  assert((site.pages['index.html'].match(/<strong>Needs:<\/strong>/g) || []).length === 4, 'a Needs line for each DAW and RX');
+  assert((site.pages['index.html'].match(/<strong>Needs:<\/strong>/g) || []).length === 5, 'a Needs line for each DAW and RX');
+  // With a site URL, search engines read that it's free.
+  if (/<link rel="canonical"/.test(site.pages['index.html'])) {
+    const ld = /<script type="application\/ld\+json">(.*?)<\/script>/.exec(site.pages['index.html']);
+    assert(ld, 'structured data on the front page');
+    const data = JSON.parse(ld[1]);
+    assert(data['@type'] === 'SoftwareApplication' && data.offers.price === '0', 'it says the app is free');
+  }
+  for (const id of ['pro-tools', 'logic-pro', 'ableton-live', 'cubase', 'izotope-rx']) {
+    assert(site.pages['index.html'].includes(`id="${id}"`) && site.pages['index.html'].includes(`href="#${id}"`), `pack card ${id} has an anchor`);
+  }
   // The dated line says what every build checks, from the packs themselves.
   const checked = /<strong>Checked on every build<\/strong>, last on (\d{1,2} [A-Z][a-z]+ \d{4}|each build): all ([\d,]+) pack files/.exec(site.pages['index.html']);
   assert(checked, 'the checked-on-every-build line, dated');

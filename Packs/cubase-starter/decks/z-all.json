@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-all",
+  "name": "All commands",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.steinberg.cubase",
+  "buttons": [
+    {
+      "id": "cubase-all-0",
+      "position": 0,
+      "label": "Tracking (6)",
+      "icon": "sf:mic",
+      "subDeckID": "cubase-all-tracking-1",
+      "stateRules": []
+    },
+    {
+      "id": "cubase-all-1",
+      "position": 1,
+      "label": "Editing (15)",
+      "icon": "sf:scissors",
+      "subDeckID": "cubase-all-editing-1",
+      "stateRules": []
+    },
+    {
+      "id": "cubase-all-2",
+      "position": 2,
+      "label": "Mixing (2)",
+      "icon": "sf:slider.vertical.3",
+      "subDeckID": "cubase-all-mixing-1",
+      "stateRules": []
+    },
+    {
+      "id": "cubase-all-3",
+      "position": 3,
+      "label": "Transport (9)",
+      "icon": "sf:play.fill",
+      "subDeckID": "cubase-all-transport-1",
+      "stateRules": []
+    },
+    {
+      "id": "cubase-all-4",
+      "position": 4,
+      "label": "Delivery (3)",
+      "icon": "sf:square.and.arrow.up",
+      "subDeckID": "cubase-all-delivery-1",
+      "stateRules": []
+    }
+  ]
+}

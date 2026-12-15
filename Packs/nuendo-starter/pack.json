@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "nuendo-starter",
+  "name": "Nuendo starter",
+  "app": "com.steinberg.nuendo",
+  "version": "1.0.0",
+  "author": "SonicFlow",
+  "description": "Transport, markers, editing and save commands for Steinberg Nuendo, any version, using its default key commands.",
+  "permissions": [],
+  "tags": [
+    "transport",
+    "editing",
+    "markers"
+  ],
+  "changes": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-15",
+      "notes": [
+        "First version: 35 commands from Steinberg's default key commands, with an Essentials deck and an All commands deck. It works with any Nuendo version. Not yet tried in Nuendo."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-delete-time",
+  "name": "Delete time",
+  "app": "com.steinberg.cubase",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+delete"
+    }
+  ],
+  "onError": "stop",
+  "description": "Removes the selected range on every track and closes the gap. From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

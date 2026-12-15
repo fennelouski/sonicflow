@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-all-delivery-1",
+  "name": "Delivery",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.steinberg.cubase",
+  "buttons": [
+    {
+      "id": "cubase-all-delivery-1-0",
+      "position": 0,
+      "label": "Save as",
+      "stateRules": [
+        {
+          "key": "command.cubase-save-as.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "cubase-save-as",
+      "icon": "sf:square.and.arrow.up"
+    },
+    {
+      "id": "cubase-all-delivery-1-1",
+      "position": 1,
+      "label": "Save new version",
+      "stateRules": [
+        {
+          "key": "command.cubase-save-new-version.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.down",
+      "commandID": "cubase-save-new-version"
+    },
+    {
+      "id": "cubase-all-delivery-1-2",
+      "position": 2,
+      "label": "Save project",
+      "stateRules": [
+        {
+          "key": "command.cubase-save.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.down",
+      "commandID": "cubase-save"
+    }
+  ],
+  "parentID": "cubase-all"
+}

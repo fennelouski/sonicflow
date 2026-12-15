@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-all-editing-2",
+  "name": "Editing 2 of 2",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.steinberg.cubase",
+  "buttons": [
+    {
+      "id": "cubase-all-editing-2-0",
+      "position": 0,
+      "label": "Split range",
+      "stateRules": [
+        {
+          "key": "command.cubase-split-range.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:scissors",
+      "commandID": "cubase-split-range"
+    },
+    {
+      "id": "cubase-all-editing-2-1",
+      "position": 1,
+      "label": "Undo",
+      "stateRules": [
+        {
+          "key": "command.cubase-undo.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.uturn.backward",
+      "commandID": "cubase-undo"
+    }
+  ],
+  "parentID": "cubase-all"
+}

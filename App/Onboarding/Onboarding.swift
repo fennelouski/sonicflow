@@ -247,7 +247,7 @@ struct SetupStep: View {
     let next: () -> Void
     @State private var packs: Set<String> = ["studio-utilities"]
     @State private var showDesigns = false
-    let daws = ["Pro Tools", "Logic Pro", "Ableton Live", "iZotope RX", "Something else"]
+    let daws = ["Pro Tools", "Logic Pro", "Ableton Live", "Cubase", "Nuendo", "iZotope RX", "Something else"]
 
     var body: some View {
         @Bindable var model = model
@@ -331,13 +331,14 @@ struct SetupStep: View {
     static let packChips: [(chip: String, id: String)] = [
         ("Pro Tools essentials", "pro-tools-starter"), ("Logic Pro essentials", "logic-pro-starter"),
         ("Ableton Live essentials", "ableton-live-starter"), ("iZotope RX essentials", "izotope-rx-starter"),
+        ("Cubase essentials", "cubase-starter"), ("Nuendo essentials", "nuendo-starter"),
         ("Session setup and templates", "studio-utilities"),
         ("Bring my SoundFlow scripts", "soundflow"), ("Import my AppleScripts", "applescript"),
     ]
     /// Picking a DAW picks its starter pack too.
     static let dawPacks = ["Pro Tools": "pro-tools-starter", "Logic Pro": "logic-pro-starter", "Ableton Live": "ableton-live-starter",
-                           "iZotope RX": "izotope-rx-starter"]
-    static let bundled: Set<String> = ["pro-tools-starter", "logic-pro-starter", "ableton-live-starter", "izotope-rx-starter", "studio-utilities"]
+                           "iZotope RX": "izotope-rx-starter", "Cubase": "cubase-starter", "Nuendo": "nuendo-starter"]
+    static let bundled: Set<String> = ["pro-tools-starter", "logic-pro-starter", "ableton-live-starter", "izotope-rx-starter", "cubase-starter", "nuendo-starter", "studio-utilities"]
 
     var chipNames: [String] { Self.packChips.filter { packs.contains($0.id) }.map(\.chip) }
 

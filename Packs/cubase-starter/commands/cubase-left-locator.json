@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-left-locator",
+  "name": "Go to left locator",
+  "app": "com.steinberg.cubase",
+  "version": 1,
+  "tags": [
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "num1"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

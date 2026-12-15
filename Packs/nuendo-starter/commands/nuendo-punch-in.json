@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "nuendo-punch-in",
+  "name": "Punch in on or off",
+  "app": "com.steinberg.nuendo",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "i"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

@@ -15,4 +15,20 @@ final class AppFamilyTests: XCTestCase {
         // A deck or trigger scoped to RX matches the frontmost RX, which is reported by its family ID.
         XCTAssertTrue(TriggerScope.app(bundleID: "com.izotope.RX").matches(bundleID: AppFamily.canonical("com.izotope.RX11"), windowTitle: nil))
     }
+
+    func testSteinbergVersionsMatchByNumber() {
+        for id in ["com.steinberg.cubase14", "com.steinberg.cubase16", "com.steinberg.cubase27", "com.steinberg.cubasepro", "com.steinberg.cubase"] {
+            XCTAssertEqual(AppFamily.canonical(id), "com.steinberg.cubase", id)
+        }
+        XCTAssertEqual(AppFamily.canonical("com.steinberg.nuendo15"), "com.steinberg.nuendo")
+        XCTAssertEqual(AppFamily.canonical("com.steinberg.cubasesomethingelse"), "com.steinberg.cubasesomethingelse", "only a version number follows")
+        XCTAssertEqual(AppFamily.members("com.steinberg.cubase").first, "com.steinberg.cubase30")
+        XCTAssertTrue(AppFamily.members("com.steinberg.nuendo").contains("com.steinberg.nuendo14"))
+        XCTAssertEqual(AppNames.display("com.steinberg.cubase16"), "Cubase 16")
+        XCTAssertEqual(AppNames.display("com.steinberg.nuendo"), "Nuendo")
+        for name in ["Cubase", "Cubase 14", "Cubase Pro 14", "cubase pro"] { XCTAssertEqual(AppNames.bundleID(forName: name), "com.steinberg.cubase", name) }
+        XCTAssertEqual(AppNames.bundleID(forName: "Nuendo 15"), "com.steinberg.nuendo")
+        XCTAssertNil(AppNames.bundleID(forName: "Cubase Remote"))
+        XCTAssertTrue(TriggerScope.app(bundleID: "com.steinberg.cubase").matches(bundleID: AppFamily.canonical("com.steinberg.cubase16"), windowTitle: nil))
+    }
 }

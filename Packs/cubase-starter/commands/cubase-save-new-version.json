@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-save-new-version",
+  "name": "Save new version",
+  "app": "com.steinberg.cubase",
+  "version": 1,
+  "tags": [
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "opt+cmd+s"
+    }
+  ],
+  "onError": "stop",
+  "description": "Cubase saves the project as a new numbered version, as File > Save New Version does. From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

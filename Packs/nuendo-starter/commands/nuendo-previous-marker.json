@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "nuendo-previous-marker",
+  "name": "Previous marker",
+  "app": "com.steinberg.nuendo",
+  "version": 1,
+  "tags": [
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+b"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

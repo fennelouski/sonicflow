@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-punch-out",
+  "name": "Punch out on or off",
+  "app": "com.steinberg.cubase",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "o"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

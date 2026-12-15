@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-mute",
+  "name": "Mute",
+  "app": "com.steinberg.cubase",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "m"
+    }
+  ],
+  "onError": "stop",
+  "description": "Mutes the selected events or tracks. From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

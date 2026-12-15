@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "nuendo-repeat",
+  "name": "Repeat",
+  "app": "com.steinberg.nuendo",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+k"
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens Repeat Events to repeat the selection. From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

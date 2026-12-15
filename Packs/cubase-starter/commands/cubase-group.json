@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-group",
+  "name": "Group",
+  "app": "com.steinberg.cubase",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+g"
+    }
+  ],
+  "onError": "stop",
+  "description": "Groups the selected events. From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

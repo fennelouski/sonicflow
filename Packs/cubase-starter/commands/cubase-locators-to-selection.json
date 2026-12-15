@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-locators-to-selection",
+  "name": "Locators to selection",
+  "app": "com.steinberg.cubase",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "p"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Steinberg's Cubase Pro 14 manual, Key Commands."
+}

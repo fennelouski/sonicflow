@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Cubase and Nuendo starter 1.0.0**, two new packs with the same 36 commands from Steinberg's default key commands: transport, the metronome and punch, markers 1 to 9 (go to and set, with presets), next and previous marker, locators and loop selection, record enable, mute and solo, split, duplicate, repeat, delete time, insert silence, snap, find track, enter tempo, and save new version, with an Essentials deck, an All commands deck and a getting-started guide. Setup offers both. Not yet tried in Cubase or Nuendo.
+- **Any Cubase or Nuendo version is one app**: Steinberg puts the version in the bundle ID (`com.steinberg.cubase14`), so commands, decks and triggers name `com.steinberg.cubase` or `com.steinberg.nuendo`, which match any number, including versions released after this build. Connections lists both.
+- Website: a Cubase and Nuendo card and FAQ answer; the headline names every app with a starter pack; each pack card has a link of its own (such as `#cubase`); the front page tells search engines the app is free.
 - **Setup offers iZotope RX**: pick it beside your DAW and setup installs the RX starter, checks RX's menus are in English and links its getting-started guide. The user guide lists it too. Not yet tried on a Mac.
 - Logic Pro starter 1.11.0: **Next patch** and **Previous patch** (] and [). **Load patch by name** chooses Name Contains in Logic 13's Browser search, since Return there searches by description (Sounds like). Not yet tried in Logic.
 - Logic Pro starter 1.10.0: **Show Library** (Y before Logic Pro 13, the Browser in 13); in Logic 13, **Load patch by name** searches the Browser and loads the first match on the selected track, and **Save track as patch** right-clicks the track's header. Not yet tried in Logic.

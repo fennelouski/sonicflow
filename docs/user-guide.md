@@ -2,7 +2,7 @@
 
 SonicFlow runs commands in your DAW and every other Mac app. A command is a list of steps, such as "choose Track > New…, wait for the New Tracks window, set the format to Mono, click Create". You run a command from a deck button, a keyboard shortcut, a MIDI pad, the command palette, the menu bar or a paired phone.
 
-New here? Start with the page for your DAW: [Pro Tools](getting-started-pro-tools.md), [Logic Pro](getting-started-logic.md), [Ableton Live](getting-started-live.md) or [iZotope RX](getting-started-rx.md). Each says which settings the starter pack expects and which commands to try first.
+New here? Start with the page for your DAW: [Pro Tools](getting-started-pro-tools.md), [Logic Pro](getting-started-logic.md), [Ableton Live](getting-started-live.md), [Cubase or Nuendo](getting-started-cubase.md) or [iZotope RX](getting-started-rx.md). Each says which settings the starter pack expects and which commands to try first.
 
 ## The library
 
@@ -10,7 +10,7 @@ Commands and decks live in a library folder: `~/Library/Application Support/Soni
 
 - **Personal**: yours. Anything you make goes here first.
 - **Team**: shared with a studio through a shared folder or a git repository. See Team and Sync below.
-- **Packs**: installed from a pack file. Read-only; duplicate a command to change it. SonicFlow comes with starter packs for Pro Tools, Logic Pro, Ableton Live and iZotope RX, plus studio utilities.
+- **Packs**: installed from a pack file. Read-only; duplicate a command to change it. SonicFlow comes with starter packs for Pro Tools, Logic Pro, Ableton Live, Cubase, Nuendo and iZotope RX, plus studio utilities.
 
 When a personal command has the same ID as a team command, yours wins on your Mac. The library list marks it "Overrides team".
 

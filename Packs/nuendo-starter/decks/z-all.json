@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "nuendo-all",
+  "name": "All commands",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.steinberg.nuendo",
+  "buttons": [
+    {
+      "id": "nuendo-all-0",
+      "position": 0,
+      "label": "Tracking (6)",
+      "icon": "sf:mic",
+      "subDeckID": "nuendo-all-tracking-1",
+      "stateRules": []
+    },
+    {
+      "id": "nuendo-all-1",
+      "position": 1,
+      "label": "Editing (15)",
+      "icon": "sf:scissors",
+      "subDeckID": "nuendo-all-editing-1",
+      "stateRules": []
+    },
+    {
+      "id": "nuendo-all-2",
+      "position": 2,
+      "label": "Mixing (2)",
+      "icon": "sf:slider.vertical.3",
+      "subDeckID": "nuendo-all-mixing-1",
+      "stateRules": []
+    },
+    {
+      "id": "nuendo-all-3",
+      "position": 3,
+      "label": "Transport (9)",
+      "icon": "sf:play.fill",
+      "subDeckID": "nuendo-all-transport-1",
+      "stateRules": []
+    },
+    {
+      "id": "nuendo-all-4",
+      "position": 4,
+      "label": "Delivery (3)",
+      "icon": "sf:square.and.arrow.up",
+      "subDeckID": "nuendo-all-delivery-1",
+      "stateRules": []
+    }
+  ]
+}

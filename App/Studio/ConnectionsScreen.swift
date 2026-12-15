@@ -18,6 +18,8 @@ struct ConnectionsScreen: View {
         ("com.apple.logic10", "Control surface and UI control"),
         ("com.ableton.live", "UI control and MIDI"),
         ("com.izotope.RX", "UI control"),
+        ("com.steinberg.cubase", "UI control and key commands"),
+        ("com.steinberg.nuendo", "UI control and key commands"),
     ]
 
     var body: some View {

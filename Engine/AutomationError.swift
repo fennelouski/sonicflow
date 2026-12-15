@@ -155,11 +155,17 @@ public enum AppNames {
         "com.izotope.RX12": "iZotope RX 12",
         "com.izotope.RX11": "iZotope RX 11",
         "com.izotope.RX10": "iZotope RX 10",
+        "com.steinberg.cubase": "Cubase",
+        "com.steinberg.nuendo": "Nuendo",
         "com.apple.finder": "Finder",
         "com.apple.Safari": "Safari",
     ]
     public static func display(_ bundleID: String) -> String {
-        known[bundleID] ?? bundleID.split(separator: ".").last.map(String.init) ?? bundleID
+        if let k = known[bundleID] { return k }
+        // A versioned member, such as com.steinberg.cubase14: Cubase 14.
+        let family = AppFamily.canonical(bundleID)
+        if family != bundleID, let name = known[family] { return AppFamily.versionNumber(bundleID).map { "\(name) \($0)" } ?? name }
+        return bundleID.split(separator: ".").last.map(String.init) ?? bundleID
     }
 
     /// "Pro Tools" → "com.avid.ProTools". Also knows process names that differ from app names.
@@ -170,6 +176,11 @@ public enum AppNames {
                                          "izotope rx 10 audio editor": "com.izotope.RX"]
         let n = name.lowercased()
         if let a = aliases[n] { return a }
+        // Steinberg's apps by any version or edition: "Cubase", "Cubase 14", "Cubase Pro 14", "Nuendo 15".
+        for (word, id) in [("cubase", "com.steinberg.cubase"), ("nuendo", "com.steinberg.nuendo")] where n == word || n.hasPrefix(word + " ") {
+            let rest = n.dropFirst(word.count).split(separator: " ")
+            if rest.allSatisfy({ $0.allSatisfy(\.isNumber) || ["pro", "artist", "elements"].contains(String($0)) }) { return id }
+        }
         if name.contains(".") && !name.contains(" ") { return name }
         return known.first { $0.value.lowercased() == n }?.key
     }

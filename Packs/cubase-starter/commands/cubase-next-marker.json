@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cubase-next-marker",
+  "name": "Next marker",
+  "app": "com.steinberg.cubase",
+  "version": 1,
+  "tags": [
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+n"
+    }
+  ],
+  "onError": "stop",
+  "description": "From Steinberg's Cubase Pro 14 manual, Key Commands."
+}
