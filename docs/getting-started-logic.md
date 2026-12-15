@@ -1,6 +1,6 @@
 # Getting started with Logic Pro
 
-SonicFlow drives Logic Pro from outside, through its menus and key commands. The Logic Pro starter pack has commands for tracking, editing, comping and mixing, and 6 decks. None of it has been run against a real Logic yet, so tell us what doesn't work.
+SonicFlow drives Logic Pro from outside, through its menus and key commands. The Logic Pro starter pack has commands for tracking, editing, comping and mixing, and 8 decks, including Screensets, Plug-ins and All commands. None of it has been run against a real Logic yet, so tell us what doesn't work.
 
 ## Before you start
 

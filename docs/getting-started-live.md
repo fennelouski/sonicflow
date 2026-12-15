@@ -7,7 +7,7 @@ SonicFlow drives Live from outside, through its menus and shortcuts. It doesn't 
 - **Menus in English.** Commands find menu items by their English names.
 - **Default shortcuts.** Most Live commands press Live's default shortcuts. If you changed one, change the step to match.
 - **Use Tab to Move Focus off** (Navigate menu; some versions say Use Tab Key to Move Focus), so Session or Arrangement can switch views with Tab.
-- **Computer MIDI Keyboard off** (M) for the letter-key commands, such as Arm track (C) and Solo track (S): while it's on, letters play notes and Z, X, C and V change its octave and velocity.
+- **Computer MIDI Keyboard** (M). While it's on, letters play notes and Z, X, C and V change its octave and velocity. On Live 12 the letter-key commands, such as Arm track (C) and Solo track (S), see that and press Shift with the letter, which Live 12 keeps for shortcuts; on Live 11 they stop and ask you to turn it off. Computer MIDI keyboard on or off (M) turns it on and off.
 
 ## Your first ten minutes
 

@@ -308,7 +308,7 @@ class SfTrack extends SfElement {
     });
   }
   // Inserts and sends, A to J. A selector button opens the menu; an assignment button opens the plug-in (or send)
-  // window, and Command-click bypasses it. The send titles are inferred from the insert ones.
+  // window, and Command-click bypasses it. Sends have the same titles (Send selector A, Send Assignment A).
   _slots(kind) { return "ABCDEFGHIJ".split("").map((s) => this._part({ role: "button", label: `${kind} ${s}` })); }
   get insertButtons() { return this._slots("Insert Assignment"); }
   get insertSelectorButtons() { return this._slots("Insert selector"); }

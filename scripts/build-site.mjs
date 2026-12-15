@@ -222,24 +222,37 @@ function commandCount(packID) {
   return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(json|js)$/.test(f)).length : 0;
 }
 
-/// A card for a DAW starter pack other than Pro Tools (which has a hand-written one): its command names and decks.
+/// What each DAW starter pack is for, by job, and what it needs, from each getting-started guide's Before you start.
+/// Every job named here has a command in the pack; check them when a pack changes.
+const PACK_JOBS = {
+  'logic-pro-starter': {
+    jobs: 'record with autopunch, count-in and cycle, keep what you just played with Capture as recording, and set the buffer small for tracking or large for mixing; comp with Quick Swipe, open take folders, step through takes, and flatten and merge them; new audio, instrument and MIDI tracks, duplicate, rename, hide and unhide, and track alternatives; track, folder and summing stacks, groups, and track on or off to free the CPU; add any plug-in by name (Logic 11.1 and later), copy and paste channel strip settings, show plug-in windows, and set automation to Off, Read, Touch or Latch on one track or all of them; split, join, crop, shuffle, nudge, quantize, reverse, normalize region gain, and bounce regions or a track in place; add, rename and delete markers and jump between them; track and waveform zoom, with keys that follow your Logic version; screensets 1 to 9; bounce the project, export all tracks, and save as the next version (Mix v12 becomes Mix v13)',
+    needs: "menus in English and Logic's default key commands; Logic 11 or later, and on Logic 11, Settings > Advanced > Enable Complete Features",
+    guide: 'getting-started-logic',
+  },
+  'ableton-live-starter': {
+    jobs: "switch between Session and Arrangement, and show the mixer, browser, clip, device and info views; record into the Arrangement or Session, arm and solo tracks, take lanes, the metronome, and launch quantization off, 1 bar or 1/16; stop a track's clips and insert scenes; load any device or plug-in by name, hot-swap, and show plug-in windows; insert audio, MIDI and return tracks, group and ungroup, fold, freeze, and turn tracks 1 to 8 on or off; split, consolidate, crop, reverse, fades, quantize, cut, duplicate and insert time, and grid and snap; set the loop and the start and end markers, add locators, follow playback and zoom; bounce to a new track, export audio, collect all and save, and save as the next version",
+    extra: 'A second pack works through AbletonOSC: transport, scenes, markers by name, and track volume, pan, mute, solo and arm on keys and phone faders that follow Live.',
+    needs: "menus in English and Live's default shortcuts; Live 12 (Live 11 works, less a few keys); Use Tab to Move Focus off; on Live 11, the Computer MIDI Keyboard off for letter-key commands. For the OSC pack, AbletonOSC in Live 11 or later",
+    guide: 'getting-started-live',
+  },
+};
+
+/// A card for a DAW starter pack other than Pro Tools (which has a hand-written one): what it does by job, its decks and what it needs.
 function packStrip(packID, title) {
   const dir = path.join(root, 'Packs', packID);
   if (!fs.existsSync(path.join(dir, 'pack.json'))) return '';
-  // Script commands (.js) keep their manifest in a leading /* @command ... */ block.
-  const parse = (file) => {
-    const text = fs.readFileSync(file, 'utf8');
-    try { return JSON.parse(file.endsWith('.js') ? /\/\* @command\n([\s\S]*?)\n\*\//.exec(text)[1] : text); } catch { return null; }
-  };
-  const read = (sub, exts) => fs.existsSync(path.join(dir, sub)) ? fs.readdirSync(path.join(dir, sub)).filter((f) => exts.some((e) => f.endsWith(e))).sort()
-    .map((f) => parse(path.join(dir, sub, f))).filter(Boolean) : [];
-  const names = read('commands', ['.json', '.js']).map((c) => c.name).filter(Boolean).sort((a, b) => a.localeCompare(b));
-  const decks = read('decks', ['.json']).filter((d) => !d.parentID).map((d) => d.name);
-  const shown = names.slice(0, 14).map((n, i) => (i === 0 ? n : n.charAt(0).toLowerCase() + n.slice(1)));
-  const more = names.length > shown.length ? `, and ${names.length - shown.length} more` : '';
+  const decks = fs.existsSync(path.join(dir, 'decks')) ? fs.readdirSync(path.join(dir, 'decks')).filter((f) => f.endsWith('.json')).sort()
+    .map((f) => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'decks', f), 'utf8')); } catch { return null; } })
+    .filter((d) => d && !d.parentID).map((d) => d.name) : [];
+  const n = commandCount(packID);
+  const job = PACK_JOBS[packID];
+  const what = job ? job.jobs : 'commands for its menus and keys';
   const deckText = decks.length ? ` ${decks.length === 1 ? 'Deck' : 'Decks'}: ${decks.join(', ')}.` : '';
+  const extra = job && job.extra ? ` ${job.extra}` : '';
+  const needs = job ? `<p class="s"><strong>Needs:</strong> ${esc(job.needs)}. <a href="docs/${esc(job.guide)}.html">First ten minutes</a>.</p>` : '';
   return `<div class="c k" style="padding:22px;gap:8px;margin-top:16px"><h3 style="font-size:16px;font-weight:600">In the ${esc(title)} starter pack</h3>`
-    + `<p class="s">${plural(names.length, 'command')}: ${esc(shown.join(', '))}${more}.${esc(deckText)} Not yet run against a real ${esc(title)}. <a href="packs.html#${esc(packID)}">See every command</a>.</p></div>`;
+    + `<p class="s">${plural(n, 'command')}: ${esc(what)}.${esc(deckText)}${esc(extra)} Not yet run against a real ${esc(title)}. <a href="packs.html#${esc(packID)}">See every command</a>.</p>${needs}</div>`;
 }
 
 function packCounts() {
