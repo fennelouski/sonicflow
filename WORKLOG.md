@@ -85,18 +85,42 @@ The 15:41 UTC firing. One push to the website, at about 15:52 UTC.
 - **Site:** name RX in the hero and meta; mention Stream Deck + dials; give
   each pack card an anchor; add structured data saying it's free.
 
+### After the push (on Nathan's "Keep working", about 16:00 to 16:45 UTC)
+Not published yet: the 17:41 round publishes it with its own work.
+- **Cubase and Nuendo** (`f2658f8`), build items 1 and 3:
+  - `AppFamily.versioned`: any `com.steinberg.cubase` or `nuendo` ID
+    followed by a version number (or `pro`) is one app, so Cubase 16 or 17
+    needs no update. `running()` also scans for versions newer than the list.
+  - Names: "Cubase 16" shows for a member, and "Cubase Pro 14" finds it.
+  - Connections lists both apps.
+  - **Cubase starter and Nuendo starter 1.0.0**: the same 36 commands from
+    Steinberg's default keys, an Essentials deck and All commands.
+  - `docs/getting-started-cubase.md`. Setup offers both apps.
+  - Site: a Cubase and Nuendo card and FAQ; the hero and meta name every app
+    with a pack; pack cards have anchors (`#cubase`); free-app JSON-LD.
+- **SoundFlow notice** (`cf0adeb`), item 2 in part: Login Items for
+  SoundFlow too, and advice to give the two apps different shortcuts.
+  "Something else" was left as it is: Cubase and Nuendo are now named
+  choices. The SoundFlow chip is unchanged.
+- **Voice** (`507cc95`): `docs/voice-control.md`, on macOS Voice Control
+  custom commands pressing a shortcut. The comparison's Triggers row links
+  it. Not tried on a Mac.
+- **Design:** setup's app chips include Cubase, Nuendo and iZotope RX
+  (canvas `1797352809-7619`).
+- Checks: 363 tests, lint 625 files, surfaces, e2e, scripts, parse, site and
+  layout (25 pages): all passed.
+
 ### Next round: prioritized build list
 Everything below goes in the one free version; nothing is a paid tier.
 
-1. **Cubase and Nuendo** (S, then M): an app family that matches
-   `com.steinberg.cubase` or `nuendo` and any version number. Then a starter
-   pack of about 35 commands from Steinberg's default keys, with a guide.
-2. **Onboarding** (S each): "Something else" picks any running app for the
-   first macro; SoundFlow gets the Login Items help that Elgato's app has;
-   setup says when one key could trigger both apps; reword the SoundFlow
-   chip.
-3. **Site** (S): RX in the hero and meta; Stream Deck + dials; pack card
-   anchors; structured data marking it free.
+1. **Publish** the work above, and record `dpl_DBs28…` in the release
+   record.
+2. **Cubase and Nuendo, next** (M; Mac for titles): menu-based commands
+   (Export Audio Mixdown, Add Track, MixConsole) once Cubase's menus have
+   been read, and a `cubase-menus` probe.
+3. **Onboarding** (S): "Something else" picks any running app for the first
+   macro; reword the "Bring my SoundFlow scripts" chip for SoundFlow Free
+   users, who don't write scripts.
 4. **Logic 11 and 12 Load patch by name** (M; Mac): Y, set the Library's
    search field, then a real mouse click on the row.
 5. **Recall channel strip setting** once `probe logic-inspector` has run.
