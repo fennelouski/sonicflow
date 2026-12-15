@@ -185,7 +185,7 @@ Everything below goes in the one free version; nothing is a paid tier.
 
 ### What going live needs
 Nathan has said (15 December) that the site can be published at
-`sonicflow.nathanfennel.com` and that he has an Apple Developer account.
+`sonicflow.nathanfennel.com`, and that there is an Apple Developer account.
 No domain purchase, email or spending is needed.
 - **Publish the site:** run `scripts/deploy-site.sh` on a machine where
   `npx vercel login` is done. It builds the pack index and the site, tests
