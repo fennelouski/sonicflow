@@ -219,6 +219,45 @@ const __ptTracks = {
     });
   },
 };
+// The Edit window's Grid/Nudge controls. The cluster has the "Grid Value" and "Nudge value" pop-ups and, first among
+// its text fields, the nudge value. The titles are from SoundFlow users' scripts; check them with the pt-edit-window probe.
+const __ptNudge = {
+  app: "com.avid.ProTools",
+  cluster: { role: "group", label: "Grid/Nudge Cluster", window: "Edit: *" },
+  part(t) { return Object.assign({ window: "Edit: *", within: "Grid/Nudge Cluster" }, t); },
+  check() {
+    if (__sync("ui.exists", { app: this.app, target: this.cluster }) !== true)
+      throw new Error("Pro Tools' Grid and Nudge controls aren't showing. Turn on Grid/Nudge in the Edit window's toolbar menu, then try again.");
+  },
+  // The time scale a value is written in, or null when it isn't clear, so the scale is left as it is.
+  scale(v) {
+    const t = String(v).trim();
+    if (/^\d+:\d{2}:\d{2}:\d{2}(\.\d{1,2})?$/.test(t)) return "Timecode";
+    if (/^\d+:\d{2}(\.\d{1,3})?$/.test(t)) return "Min:Secs";
+    if (/^\d+\|\d+(\|\d+)?$/.test(t)) return "Bars|Beats";
+    if (/^\d+\+\d+(\.\d+)?$/.test(t)) return "Feet+Frames";
+    if (/^\d+$/.test(t)) return "Samples";
+    return null;
+  },
+  read() { this.check(); const v = __sync("ui.getValue", { app: this.app, target: this.part({ role: "textField" }) }); return v === null || v === undefined ? null : String(v).trim(); },
+  set(value, scale) {
+    const v = String(value === undefined || value === null ? "" : value).trim();
+    if (!v) throw new Error("Give a nudge value, such as \"00:00:00:01.00\" for one frame or \"0:01.000\" for a second.");
+    this.check();
+    const want = scale ? __counterMode(scale) : this.scale(v);
+    if (want) __sync("ui.select", { app: this.app, target: this.part({ role: "popUpButton", label: "Nudge value" }), value: want });
+    __sync("ui.click", { app: this.app, target: this.part({ role: "textField" }) });
+    __sync("keys.type", { app: this.app, text: v });
+    __sync("keys.press", { app: this.app, key: "return" });
+    return this.read();
+  },
+  grid(name) {
+    const n = String(name === undefined || name === null ? "" : name).trim();
+    if (!n) throw new Error("Give a grid value, as Pro Tools' Grid pop-up names it, such as \"1/16 note\" or \"1 frame\".");
+    this.check();
+    __sync("ui.select", { app: this.app, target: this.part({ role: "popUpButton", label: "Grid Value" }), value: n });
+  },
+};
 const __ptClipLoop = async (fn, o, scope, name) => {
   o = o || {};
   if (typeof fn !== "function") throw new Error(name + " needs a function to run for each clip.");
@@ -260,6 +299,11 @@ const proTools = {
   forEachSelectedClip: (fn, o) => __ptClipLoop(fn, o, "selection", "forEachSelectedClip"),
   // The same for every clip on the selected track, from the session start.
   forEachClipInTrack: (fn, o) => __ptClipLoop(fn, o, "track", "forEachClipInTrack"),
+  // The selection in timecode, whatever the counter shows: it switches to Timecode for the read or write and back.
+  setSelectionInTimecode: (o) => { o = o || {}; __ptCounter.withMode("Timecode", () => __ptCounter.setSelection({ selectionStart: o.start, selectionEnd: o.end, selectionLength: o.length })); },
+  nudge: () => __ptNudge.read(),
+  setNudge: (value, scale) => __ptNudge.set(value, scale),
+  setGrid: (name) => __ptNudge.grid(name),
   selectedTrackNames: () => __ptTracks.selected(),
   selectTracks: (names, o) => {
     const list = (Array.isArray(names) ? names : [names]).filter((n) => n !== undefined && n !== null && String(n) !== "");

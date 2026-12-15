@@ -335,6 +335,13 @@ class SfProTools extends SfApp {
   getCurrentTimecode(o, second) {
     return __act(o, second, () => { const v = __ptCounter.read("Main Counter"); return { stringValue: v === null ? null : v.trim(), source: v === null ? null : "MainCounter" }; });
   }
+  // Sets the selection in timecode, switching the counter to Timecode and back, as SoundFlow describes it.
+  selectionSetTimecode(o, second) {
+    return __act(o, second, (opts) => { __ptCounter.withMode("Timecode", () => __ptCounter.setSelection(opts), opts.skipCounter); });
+  }
+  // The nudge value: the time scale is chosen from the value's format, then the value is typed into the nudge field.
+  nudgeSet(o, second) { return __act(o, second, (opts) => ({ value: __ptNudge.set(opts.value) })); }
+  gridSet(o, second) { return __act(o, second, (opts) => { __ptNudge.grid(opts.gridValueName); }); }
   selectionGet(o, second) { return __act(o, second, () => __ptCounter.selection()); }
   selectionSet(o, second) { return __act(o, second, (opts) => { __ptCounter.setSelection(opts); }); }
   // In samples: the counter goes to Samples for the read or write, then back, unless skipCounter says it's there.

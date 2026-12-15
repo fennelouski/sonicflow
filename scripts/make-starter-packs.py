@@ -297,6 +297,22 @@ sf.ui.proTools.trackSelectByName({ names: [name] });
 await state.set("protools.selectedTrack", name);
 """))
 
+# Nudge: the Edit window's Grid/Nudge cluster. The time scale follows the value's format, then it's typed into the nudge field.
+pro_tools.append(cmd("pt-set-nudge", "Set nudge", [], tags=["editing"],
+    desc="Sets the nudge value in the Edit window's Grid/Nudge controls, which must be showing. The time scale follows how the "
+         "value is written: 00:00:00:01.00 is Timecode, 0:00.100 is Min:Secs, 0|0|240 is Bars|Beats and a plain number is samples. "
+         "Not yet tried in Pro Tools.",
+    inputs=[{"key": "value", "type": "text", "prompt": "Nudge value", "default": "00:00:00:01.00"}],
+    presets=[{"id": "frame", "name": "Nudge 1 frame", "inputs": {"value": "00:00:00:01.00"}},
+             {"id": "second", "name": "Nudge 1 second", "inputs": {"value": "0:01.000"}},
+             {"id": "100ms", "name": "Nudge 100 ms", "inputs": {"value": "0:00.100"}},
+             {"id": "10ms", "name": "Nudge 10 ms", "inputs": {"value": "0:00.010"}}],
+    script="""
+await app("com.avid.ProTools").activate();
+const now = proTools.setNudge(input.value);
+log(`Nudge is ${now}`);
+"""))
+
 PT_PLUGINS = [("eq3", "EQ3 7-Band"), ("dyn3", "Dyn3 Compressor/Limiter"), ("channel-strip", "Channel Strip"),
               ("d-verb", "D-Verb"), ("mod-delay", "Mod Delay III"), ("trim", "Trim")]
 # Key labels on the Plug-ins deck.
@@ -1050,13 +1066,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.14.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.15.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.15.0", "date": "2026-12-15", "notes": ["Set nudge sets the Edit window's nudge value, choosing the time scale from how the value is written, with presets for 1 frame, 1 second, 100 ms and 10 ms. Not yet tried in Pro Tools."]},
         {"version": "1.14.0", "date": "2026-12-15", "notes": ["A Tracks deck: a key for each track the Edit window shows, by name, that selects it and lights while it's selected, with More when there are more tracks than keys. Refresh track names reads the names again after tracks change. Not yet tried in Pro Tools."]},
         {"version": "1.13.0", "date": "2026-12-14", "notes": ["Window layout by name recalls a window configuration from Window > Configurations, with no numeric keypad, and Window configuration list, New window configuration and Update window configuration go with it.", "Pro Tools Search, Select track by name and Go to marker by name, through Window > Pro Tools Search (Pro Tools 2022.4 and later), with AudioSuite presets for Reverse, Normalize, Gain, Time Shift and Pitch Shift. Not yet tried in Pro Tools."]},
         {"version": "1.12.0", "date": "2026-12-14", "notes": ["A Pro Tools inserts surface for phones: choose Insert A to E at the top, then bypass it or put EQ3, Dyn3, Channel Strip, D-Verb, Mod Delay or Trim on it."]},

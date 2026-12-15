@@ -154,6 +154,36 @@ async function runScript(source, results = {}) {
   await assert.rejects(runScript('await proTools.forEachSelectedTrack(async (n) => { if (n === "Gtr") throw new Error("stop"); });', broken), /stop/);
   assert.deepStrictEqual(broken.selected, ['Vox', 'Gtr'], 'the tracks are selected again after an error');
 
+  // Grid and nudge: the scale comes from the value's format, then the value is typed into the cluster's field.
+  const cluster = (shown = true) => {
+    const c = { scale: 'Bars|Beats', grid: '1/4 note', value: '0|1|000', field: false, typed: '' };
+    return Object.assign(c, {
+      'ui.exists': (p) => shown && p.target.label === 'Grid/Nudge Cluster',
+      'ui.select': (p) => { if (p.target.label === 'Nudge value') c.scale = p.value; else c.grid = p.value; return true; },
+      'ui.click': (p) => { c.field = p.target.role === 'textField'; c.typed = ''; return true; },
+      'keys.type': (p) => { c.typed += p.text; return true; },
+      'keys.press': (p) => { if (p.key === 'return' && c.field) { c.value = c.typed; c.field = false; } return true; },
+      'ui.getValue': () => ` ${c.value} `,
+    });
+  };
+  const nc = cluster();
+  const nudged = await runScript(`
+    log(proTools.setNudge("00:00:00:01.00"));
+    log(proTools.setNudge("0:00.100"), proTools.nudge());
+    proTools.setNudge("000 00 100");
+    proTools.setGrid("1 frame");
+  `, nc);
+  assert.deepStrictEqual(nudged.logs, ['info: 00:00:00:01.00', 'info: 0:00.100 0:00.100']);
+  assert.deepStrictEqual([nc.scale, nc.grid, nc.value], ['Min:Secs', '1 frame', '000 00 100'], 'a value in no clear format leaves the scale as it is');
+  assert.deepStrictEqual(nudged.calls.find((c) => c.action === 'ui.select').target, { role: 'popUpButton', label: 'Nudge value', window: 'Edit: *', within: 'Grid/Nudge Cluster' });
+  await assert.rejects(runScript('proTools.setNudge("1");', cluster(false)), /Turn on Grid\/Nudge in the Edit window's toolbar/);
+  await assert.rejects(runScript('proTools.setNudge("");', cluster()), /Give a nudge value/);
+  const tcSim = sim([], { start: 0, end: 0 }, 'Bars|Beats');
+  const tc = await runScript('proTools.setSelectionInTimecode({ start: "01:00:00:00", length: "00:00:03:00" });', tcSim);
+  assert.deepStrictEqual(tc.calls.filter((c) => c.action === 'keys.type').map((c) => c.text), ['01:00:00:00', '00:00:03:00']);
+  assert.strictEqual(tcSim.mode, 'Bars|Beats');
+  assert.ok(tc.calls.some((c) => c.action === 'menu.click' && c.path[2] === 'Timecode'), 'typed in Timecode');
+
   // Uncaught failures reject the script.
   await assert.rejects(runScript('await keys.press("cmd+s");', { 'keys.press': new Error('boom') }), /boom/);
   console.log('script prelude tests passed');

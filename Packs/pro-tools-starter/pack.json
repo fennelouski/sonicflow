@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -36,6 +36,13 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.15.0",
+      "date": "2026-12-15",
+      "notes": [
+        "Set nudge sets the Edit window's nudge value, choosing the time scale from how the value is written, with presets for 1 frame, 1 second, 100 ms and 10 ms. Not yet tried in Pro Tools."
+      ]
+    },
     {
       "version": "1.14.0",
       "date": "2026-12-15",

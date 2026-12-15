@@ -297,6 +297,28 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(track.sel, { start: 1600, end: 1700 }, 'the selection is put back');
   await assert.rejects(run('sf.ui.proTools.clipDoForEachClip({ scope: "InSession", action: () => {} });', timeline([], { start: 0, end: 0 })), /scope "InSelection" or "InTrack"/);
 
+  // Nudge, grid and a selection in timecode.
+  const nudge = { scale: 'Samples', grid: '', value: '1000', typed: '' };
+  r = await run(`
+    const res = sf.ui.proTools.nudgeSet({ value: "00:00:00:01.00" });
+    sf.ui.proTools.gridSet({ gridValueName: "1/16 note" });
+    log(res.success, res.value);
+    log(sf.ui.proTools.nudgeSet({ value: "1", onError: "Continue" }).success);
+    sf.ui.proTools.selectionSetTimecode({ selectionLength: "00:00:03:00" });
+  `, {
+    'ui.exists': (p) => p.target.label === 'Grid/Nudge Cluster',
+    'ui.select': (p) => { if (p.target.label === 'Nudge value') nudge.scale = p.value; else nudge.grid = p.value; return true; },
+    'ui.click': () => { nudge.typed = ''; return true; },
+    'keys.type': (p) => { nudge.typed += p.text; return true; },
+    'keys.press': (p) => { if (p.key === 'return' && nudge.typed) nudge.value = nudge.typed; return true; },
+    'ui.getValue': (p) => (p.target.within === 'Grid/Nudge Cluster' ? nudge.value : '0'),
+    'menu.isChecked': (p) => p.path[2] === 'Samples',
+  });
+  assert.deepStrictEqual(r.logs, ['info: true 00:00:00:01.00', 'info: true'], r.logs.join('\n'));
+  assert.deepStrictEqual([nudge.scale, nudge.grid], ['Samples', '1/16 note'], 'a bare number is in samples');
+  assert.ok(r.calls.some((c) => c.action === 'menu.click' && c.path[2] === 'Timecode'), 'selectionSetTimecode switches to Timecode');
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'menu.click').map((c) => c.path[2]), ['Timecode', 'Samples'], 'and back');
+
   // Surfaces: a SoundFlow surface ID names a SonicFlow surface by its last part; state is surface.<id>.<key>.
   r = await run(`
     const s = sf.surfaces.get("user:abc123:vocal-booth");

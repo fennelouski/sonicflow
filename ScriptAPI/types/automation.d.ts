@@ -179,6 +179,14 @@ interface ProTools {
   forEachSelectedClip(fn: (clip: SelectedClip) => unknown, options?: { minimumLength?: number; maxClips?: number }): Promise<number>;
   /** Runs fn on every clip on the selected track, from the session start, then puts the selection back. Gives how many. */
   forEachClipInTrack(fn: (clip: SelectedClip) => unknown, options?: { minimumLength?: number; maxClips?: number }): Promise<number>;
+  /** Sets the selection fields given, in timecode such as "01:00:00:00": the counter switches to Timecode and back. */
+  setSelectionInTimecode(selection: { start?: string; end?: string; length?: string }): void;
+  /** The nudge value the Edit window's Grid/Nudge controls show. */
+  nudge(): string | null;
+  /** Sets the nudge value. The time scale follows the value's format ("00:00:00:01.00" Timecode, "0:00.100" Min:Secs, a plain number samples) unless one is given. Gives the value shown after. */
+  setNudge(value: string, scale?: string): string | null;
+  /** Chooses a grid value from the Grid pop-up, by the name Pro Tools gives it, such as "1/16 note". */
+  setGrid(name: string): void;
   /** The selected tracks' names, from the Track List. */
   selectedTrackNames(): string[];
   /** Selects tracks by name, the first with a click and the rest with Command-click. add keeps those already selected. */
