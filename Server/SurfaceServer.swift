@@ -79,6 +79,13 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         public var keyboard: String?
         /// XY pads: the point's height, 0 at the bottom to 1 at the top. `value` is across.
         public var valueY: Double?
+        /// Lists: the rows, in order, and which is selected. A tap sends the row's place in this list.
+        public var rows: [ListRow]?
+        public struct ListRow: Codable, Hashable, Sendable {
+            public var title: String
+            public var selected: Bool?
+            public init(title: String, selected: Bool? = nil) { self.title = title; self.selected = selected }
+        }
         public init(id: String, kind: String, x: Int, y: Int, width: Int, height: Int, label: String, color: String? = nil, textColor: String? = nil,
                     icon: String? = nil, active: Bool? = nil, failed: Bool? = nil, value: Double? = nil) {
             self.id = id; self.kind = kind; self.x = x; self.y = y; self.width = width; self.height = height; self.label = label
@@ -142,6 +149,8 @@ public protocol SurfaceBackend: AnyObject, Sendable {
     func releaseFader(surfaceID: String, itemID: String, total: Double?, device: PairedDevice)
     /// Text typed into a text field and sent with Go.
     func submitText(surfaceID: String, itemID: String, text: String, device: PairedDevice)
+    /// A list's row was tapped: its place in the rows the phone was sent.
+    func pickRow(surfaceID: String, itemID: String, row: Int, device: PairedDevice)
     /// An XY pad moved to (x, y), each 0 to 1.
     func moveXY(surfaceID: String, itemID: String, x: Double, y: Double, device: PairedDevice)
     /// A surface preset was chosen on a phone, such as Insert B.
@@ -155,6 +164,7 @@ extension SurfaceBackend {
     public func releaseFader(surfaceID: String, itemID: String, total: Double?, device: PairedDevice) {}
     public func submitText(surfaceID: String, itemID: String, text: String, device: PairedDevice) {}
     public func moveXY(surfaceID: String, itemID: String, x: Double, y: Double, device: PairedDevice) {}
+    public func pickRow(surfaceID: String, itemID: String, row: Int, device: PairedDevice) {}
     public func choosePreset(surfaceID: String, name: String, device: PairedDevice) {}
 }
 
@@ -347,6 +357,10 @@ public final class SurfaceServer: @unchecked Sendable {
         case "text":
             if let sid = msg["surfaceID"]?.stringValue, let iid = msg["itemID"]?.stringValue, let t = msg["text"]?.stringValue {
                 backend.submitText(surfaceID: sid, itemID: iid, text: t, device: device)
+            }
+        case "row":
+            if let sid = msg["surfaceID"]?.stringValue, let iid = msg["itemID"]?.stringValue, let row = msg["row"]?.intValue, row >= 0 {
+                backend.pickRow(surfaceID: sid, itemID: iid, row: row, device: device)
             }
         case "xy":
             if let sid = msg["surfaceID"]?.stringValue, let iid = msg["itemID"]?.stringValue, let x = msg["x"]?.doubleValue, let y = msg["y"]?.doubleValue {

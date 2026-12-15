@@ -70,6 +70,18 @@ public struct DeckList: Codable, Hashable, Sendable {
 }
 
 extension DeckList {
+    /// The items with whether each is the selected one, for a surface's list: the same test that lights a list
+    /// deck's key.
+    public func rows(in state: [String: JSONValue]) -> [(item: Item, selected: Bool)] {
+        items(in: state).map { item in
+            guard let key = selectedKey, !key.isEmpty else { return (item, false) }
+            let value = DeckList.fill(selectedValue ?? "{{itemTitle}}", item.inputs)
+            return (item, StateRule(key: key, equals: value).matches(state))
+        }
+    }
+}
+
+extension DeckList {
     static func fill(_ template: JSONValue, _ values: [String: JSONValue]) -> JSONValue {
         guard case .string(let t) = template, t.contains("{{") else { return template }
         let whole = t.trimmingCharacters(in: .whitespaces)

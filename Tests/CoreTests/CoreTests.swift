@@ -288,6 +288,37 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(s.problems(commandExists: { _ in true }).isEmpty, "\(s.problems(commandExists: { _ in true }))")
     }
 
+    func testSurfaceListRowsAndTaps() async throws {
+        let w = try Workspace(root: tempDir(), host: NullHost())
+        _ = try w.library.save(Command(id: "go", name: "Go to marker", steps: [Step(action: "state.set", ["key": "went", "value": "{{number}}/{{itemTitle}}"])]))
+        var s = Surface(id: "s", name: "Markers")
+        var list = DeckList(stateKey: "markers", commandID: "go", emptyLabel: "Press Refresh")
+        list.selectedKey = "marker"; list.selectedValue = "{{number}}"
+        var item = SurfaceItem(id: "m", kind: .list, x: 16, y: 40, label: "Markers")
+        item.list = list
+        s.items = [item]
+        _ = try w.library.save(s)
+        w.reload()
+        XCTAssertEqual(w.snapshot().surfaces?.first?.items.first?.label, "Press Refresh", "empty, it says what to do")
+        w.engine.setState("markers", .array([.object(["title": "Verse", "number": 1]), .object(["title": "Chorus", "number": 2])]))
+        w.engine.setState("marker", 2)
+        let rows = w.snapshot().surfaces?.first?.items.first?.rows
+        XCTAssertEqual(rows?.map(\.title), ["Verse", "Chorus"])
+        XCTAssertEqual(rows?.map { $0.selected == true }, [false, true])
+        let phone = PairedDevice(id: "p", name: "iPhone", tokenHash: "", pairedAt: Date())
+        w.pickRow(surfaceID: "s", itemID: "m", row: 9, device: phone)
+        w.pickRow(surfaceID: "s", itemID: "m", row: 1, device: phone)
+        for _ in 0..<100 where w.engine.state["went"] == nil { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertEqual(w.engine.state["went"]?.stringValue, "2/Chorus", "a row past the end runs nothing")
+        XCTAssertTrue(s.problems(commandExists: { _ in true }).isEmpty, "\(s.problems(commandExists: { _ in true }))")
+        var broken = s
+        broken.items[0].list = DeckList(stateKey: "", commandID: "")
+        XCTAssertEqual(broken.problems(commandExists: { _ in true }), ["\"Markers\" has no state key to take its rows from.", "\"Markers\" doesn't run a command yet."])
+        // Saved and read back as the library does.
+        let data = try JSONEncoder().encode(s)
+        XCTAssertEqual(try JSONDecoder().decode(Surface.self, from: data).items.first?.list?.stateKey, "markers")
+    }
+
     func testSurfacePresetsFeedCommandsAndLabels() async throws {
         let w = try Workspace(root: tempDir(), host: NullHost())
         _ = try w.library.save(Command(id: "byp", name: "Bypass", inputs: [CommandInput(key: "insert", type: .number, prompt: "Insert")],

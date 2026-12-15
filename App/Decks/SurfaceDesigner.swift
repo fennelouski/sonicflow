@@ -175,6 +175,7 @@ struct SurfaceDesignerScreen: View {
         case .image: return "photo"
         case .xyPad: return "dot.square"
         case .textField: return "character.cursor.ibeam"
+        case .list: return "list.bullet.rectangle"
         }
     }
 
@@ -456,6 +457,26 @@ struct SurfaceItemPreview: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(item.color.map { Color(hex: $0) } ?? .clear, in: outline)
             .overlay(outline.strokeBorder(selected ? p.accent : (item.icon == nil ? p.border : .clear), lineWidth: selected ? 2 : 1))
+        case .list:
+            let rows = item.list?.rows(in: state) ?? []
+            VStack(alignment: .leading, spacing: 3) {
+                if rows.isEmpty {
+                    Text(item.list?.emptyLabel ?? "Nothing listed yet").font(p.ui(12)).foregroundStyle(p.muted)
+                }
+                ForEach(Array(rows.prefix(max(1, item.height / 34)).enumerated()), id: \.offset) { _, r in
+                    Text(r.item.title).font(p.ui(13, .semibold)).lineLimit(1)
+                        .foregroundStyle(r.selected ? Color(hex: DeckList.selectedTextColor) : p.text)
+                        .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                        .background(r.selected ? Color(hex: DeckList.selectedColor) : p.background, in: RoundedRectangle(cornerRadius: 6))
+                }
+                Spacer(minLength: 0)
+                if (item.list?.stateKey ?? "").isEmpty || (item.list?.commandID ?? "").isEmpty {
+                    Text("Needs a list and a command").font(p.mono(9)).foregroundStyle(p.error)
+                }
+            }
+            .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(item.color.map { Color(hex: $0) } ?? p.surface, in: outline)
+            .overlay(outline.strokeBorder(ring, lineWidth: selected ? 2 : 1))
         case .group:
             VStack(alignment: .leading) {
                 if !item.label.isEmpty { MonoLabel(item.label) }
@@ -535,7 +556,7 @@ struct SurfaceItemInspector: View {
                     }
                     .labelsHidden()
                 }
-                if it.wrappedValue.kind.runsCommand && (it.wrappedValue.kind == .fader || it.wrappedValue.opens == nil) {
+                if it.wrappedValue.kind.runsCommand && it.wrappedValue.kind != .list && (it.wrappedValue.kind == .fader || it.wrappedValue.opens == nil) {
                     FieldLabel(it.wrappedValue.kind == .button ? "Runs" : it.wrappedValue.kind == .textField ? "Go runs" : "Runs as it moves")
                     CommandPicker(commandID: it.commandID) { title in
                         if it.wrappedValue.label.isEmpty, let title { it.wrappedValue.label = title }
@@ -583,6 +604,9 @@ struct SurfaceItemInspector: View {
                         }
                         .labelsHidden()
                     }
+                }
+                if it.wrappedValue.kind == .list {
+                    SurfaceListFields(list: Binding(get: { it.wrappedValue.list ?? DeckList(stateKey: "", commandID: "") }, set: { it.wrappedValue.list = $0 }))
                 }
                 if it.wrappedValue.kind == .button || it.wrappedValue.kind == .image {
                     FieldLabel(it.wrappedValue.kind == .image ? "Picture" : "Icon")
@@ -708,5 +732,37 @@ struct SurfacePresetsEditor: View {
         guard !k.isEmpty, !surface.presetKeys.contains(k) else { return }
         surface.addPresetKey(k)
         newKey = ""
+    }
+}
+
+/// Where a surface list's rows come from and what tapping one runs: the same settings as a deck's keys from a list.
+struct SurfaceListFields: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @Binding var list: DeckList
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            FieldLabel("Rows from state key")
+            PBTextField("such as protools.markers", text: $list.stateKey, mono: true)
+            Muted("A list of names, or of objects with a title or name, that a script, a State set step or OSC replies keep up to date. The list scrolls on the phone.", size: 12)
+            FieldLabel("Tapping a row runs")
+            CommandPicker(commandID: Binding(get: { list.commandID.isEmpty ? nil : list.commandID }, set: { list.commandID = $0 ?? "" }))
+            Muted("The command gets {{itemTitle}}, {{itemIndex}} (its place, from 1), {{itemIndex0}} and an object's own fields, such as {{number}}.", size: 12)
+            FieldLabel("Light the row named by state key")
+            HStack(spacing: 8) {
+                PBTextField("Optional, such as protools.selectedTrack", text: Binding(get: { list.selectedKey ?? "" }, set: { list.selectedKey = $0.isEmpty ? nil : $0 }), mono: true)
+                Picker("Holds", selection: Binding(get: { list.selectedValue?.stringValue ?? "{{itemTitle}}" },
+                                                  set: { list.selectedValue = $0 == "{{itemTitle}}" ? nil : .string($0) })) {
+                    Text("the name").tag("{{itemTitle}}")
+                    Text("its place, from 1").tag("{{itemIndex}}")
+                    Text("its place, from 0").tag("{{itemIndex0}}")
+                }.labelsHidden().frame(width: 140)
+            }
+            FieldLabel("While the list is empty")
+            PBTextField("Nothing listed yet", text: Binding(get: { list.emptyLabel ?? "" }, set: { list.emptyLabel = $0.isEmpty ? nil : $0 }))
+            let items = list.items(in: model.engine.state)
+            Muted(items.isEmpty ? "The list is empty right now." : "Now: \(items.prefix(6).map(\.title).joined(separator: ", "))\(items.count > 6 ? " and \(items.count - 6) more" : "").", size: 12)
+        }
     }
 }

@@ -48,6 +48,9 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
         /// A box to type in and a Go key. The command gets what was typed as {{surfaceText}}: a bar number, a
         /// timecode, a marker or track name.
         case textField
+        /// Rows from a list in live state, such as the session's markers or tracks, that scroll. Tapping a row runs
+        /// the list's command with that row as its inputs, as a list deck's key does, and the selected row is lit.
+        case list
 
         public var display: String {
             switch self {
@@ -66,6 +69,7 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
             case .image: return (120, 120)
             case .xyPad: return (200, 200)
             case .textField: return (240, 56)
+            case .list: return (296, 280)
             }
         }
         /// The smallest size the designer allows. Buttons and faders keep a 44-point touch target.
@@ -78,9 +82,10 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
             case .image: return (24, 24)
             case .xyPad: return (96, 96)
             case .textField: return (120, 44)
+            case .list: return (120, 96)
             }
         }
-        public var runsCommand: Bool { self == .button || self == .fader || self == .xyPad || self == .textField }
+        public var runsCommand: Bool { self == .button || self == .fader || self == .xyPad || self == .textField || self == .list }
     }
 
     public var id: String
@@ -118,6 +123,8 @@ public struct SurfaceItem: Codable, Identifiable, Hashable, Sendable {
     public var valueKey: String?
     /// Text fields only: which keyboard the phone shows. Text when left out.
     public var keyboard: Keyboard?
+    /// Lists only: where the rows come from and what a tap runs, as for a list deck. `commandID` is not used.
+    public var list: DeckList?
 
     public enum Keyboard: String, Codable, CaseIterable, Sendable {
         /// Letters, for names.
@@ -404,6 +411,15 @@ extension Surface {
             if it.kind == .button, let o = it.opens, !o.isEmpty {
                 if o == "surface:\(id)" { out.append("\(name) opens this surface, which is already showing.") }
                 else if !opensExists(o) { out.append("\(name) opens \(o.hasPrefix("surface:") ? "a surface" : "a deck") that isn't in the library (\(o)).") }
+                if min(it.width, it.height) < 44 { out.append("\(name) is smaller than 44 points, which is hard to hit with a finger.") }
+            } else if it.kind == .list {
+                let l = it.list
+                if (l?.stateKey ?? "").isEmpty { out.append("\(name) has no state key to take its rows from.") }
+                if let c = l?.commandID, !c.isEmpty {
+                    if !commandExists(String(c.split(separator: "#").first ?? "")) { out.append("\(name) runs \(c), which isn't in the library.") }
+                } else {
+                    out.append("\(name) doesn't run a command yet.")
+                }
                 if min(it.width, it.height) < 44 { out.append("\(name) is smaller than 44 points, which is hard to hit with a finger.") }
             } else if it.kind.runsCommand {
                 if let c = it.commandID, !c.isEmpty {

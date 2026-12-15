@@ -14,7 +14,7 @@ interface Snapshot {
   surfaces?: SurfaceView[];
 }
 interface LayoutItem {
-  id: string; kind: 'button' | 'fader' | 'label' | 'group' | 'image' | 'xyPad' | 'textField'; x: number; y: number; width: number; height: number; label: string;
+  id: string; kind: 'button' | 'fader' | 'label' | 'group' | 'image' | 'xyPad' | 'textField' | 'list'; x: number; y: number; width: number; height: number; label: string;
   color?: string; textColor?: string; icon?: string; active?: boolean; failed?: boolean; value?: number;
   /** A deck ID, or "surface:" and a surface ID, shown when pressed instead of running a command. */
   opens?: string;
@@ -28,6 +28,8 @@ interface LayoutItem {
   keyboard?: 'text' | 'number' | 'timecode';
   /** XY pads: the point's height, 0 at the bottom. `value` is across. */
   valueY?: number;
+  /** Lists: the rows, and which is selected. A tap sends the row's place. */
+  rows?: { title: string; selected?: boolean }[];
 }
 /** A surface laid out in the Mac's surface designer, in points of the screen it was drawn for. */
 interface SurfaceView { id: string; name: string; width: number; height: number; items: LayoutItem[]; presets?: string[]; preset?: string }
@@ -410,6 +412,8 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
       return xyView(v, it, place);
     case 'textField':
       return textFieldView(v, it, place);
+    case 'list':
+      return listView(v, it, place);
     case 'image':
       // A picture from the Mac (a library image or an SF Symbol). Its label, if any, is what a screen reader hears.
       return h('div', { class: 'li image', role: it.label ? 'img' : undefined, 'aria-label': it.label || undefined, 'aria-hidden': it.label ? undefined : 'true',
@@ -439,6 +443,26 @@ function keyFontSize(label: string | undefined, width: number): string {
   const widest = Math.max(...words.map((w) => measurer!.measureText(w).width));
   const room = width - 14; // 6 points of padding and a 1-point border each side
   return widest <= room ? '' : `${Math.max(11, Math.floor((15 * room / widest) * 2) / 2)}px`;
+}
+
+/** Where each list was scrolled to, so a new snapshot redrawing it doesn't jump back to the top. */
+const listScroll = new Map<string, number>();
+
+/** A list: a row for each item of a list in the Mac's live state, such as the session's markers, that scrolls.
+ * Tapping a row runs the list's command with that row; the selected row is lit, as on a deck. */
+function listView(v: SurfaceView, it: LayoutItem, place: Record<string, string>): HTMLElement {
+  const key = `${v.id}:${it.id}`, rows = it.rows ?? [];
+  const box = h('div', {
+    id: `list-${key}`, class: 'li list', role: 'group', 'aria-label': it.label || 'List',
+    style: { ...place, background: it.color ?? '', color: it.textColor ?? '' },
+    onscroll: () => listScroll.set(key, box.scrollTop),
+  }, ...(rows.length ? rows.map((r, i) => h('button', {
+    class: `b row${r.selected ? ' on' : ''}`, type: 'button', 'aria-current': r.selected ? 'true' : undefined,
+    onclick: () => { tap(); send({ type: 'row', surfaceID: v.id, itemID: it.id, row: i }); },
+  }, iconFor(it.icon), h('span', { class: 'rt' }, r.title))) : [h('div', { class: 'm empty' }, it.label || 'Nothing listed yet')]));
+  const was = listScroll.get(key);
+  if (was) requestAnimationFrame(() => { box.scrollTop = was; });
+  return box;
 }
 
 /** A text field: type, then Go (or Return) sends the text, and the Mac runs the field's command with it. */

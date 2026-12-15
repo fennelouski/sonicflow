@@ -67,6 +67,17 @@ fs.writeFileSync(path.join(lib, 'personal/surfaces/vocal.json'), JSON.stringify(
     { id: 'logo', kind: 'image', x: 304, y: 480, width: 72, height: 72, label: 'Studio logo', icon: 'personal/icons/logo.png' },
   ] }));
 
+// A list on a surface: Fill puts rows in state; tapping one runs the list's command with that row.
+cmd('e2e-fill', 'Fill setlist', [{ action: 'state.set', key: 'e2e.songs', value: [{ title: 'Intro', number: 1 }, { title: 'Chorus', number: 2 }, { title: 'Outro', number: 3 }] }]);
+cmd('e2e-song', 'Go to song', [{ action: 'state.set', key: 'e2e.song', value: '{{itemTitle}}' }, { action: 'state.set', key: 'e2e.songNumber', value: 'song {{number}} of the list' }]);
+fs.writeFileSync(path.join(lib, 'personal/surfaces/setlist.json'), JSON.stringify({
+  schemaVersion: 1, id: 'setlist', name: 'Vocal setlist', device: 'phone', items: [
+    { id: 'fill', kind: 'button', x: 16, y: 16, width: 120, height: 56, label: 'Fill', commandID: 'e2e-fill' },
+    { id: 'now', kind: 'label', x: 152, y: 16, width: 224, height: 56, label: '{{e2e.songNumber ?? no song}}' },
+    { id: 'songs', kind: 'list', x: 16, y: 88, width: 360, height: 200, label: 'Songs',
+      list: { stateKey: 'e2e.songs', commandID: 'e2e-song', emptyLabel: 'No songs yet', selectedKey: 'e2e.song' } },
+  ] }));
+
 const cli = path.join(repo, '.build/debug/sonicflow-cli');
 const shots = process.env.SCREENSHOTS;
 
@@ -104,7 +115,7 @@ function serve() {
     await page.fill('#pc', code);
     await page.click('button[type=submit]:has-text("Pair")');
     await page.waitForSelector('.grid button');
-    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Tracks', 'Markers', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools tracking (phone)', 'Vocal booth']);
+    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Tracks', 'Markers', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools tracking (phone)', 'Vocal setlist', 'Vocal booth']);
     assert.match(await page.textContent('header.top'), /Room A.*Connected/);
     // For the website: the pack's phone surface before anything has run, so no run result shows.
     await page.click('.tabs button:has-text("Pro Tools tracking")');
@@ -266,6 +277,18 @@ function serve() {
     await page.focus(`main.layout ${jog}`);
     await page.keyboard.press('ArrowLeft');
     await page.waitForFunction(() => /Last jog -[1-9]/.test(document.querySelector('main.layout').textContent));
+    // A list: empty until Fill runs, then a row per song; a tap runs Go to song with that row, and lights it.
+    await page.click('.tabs button:has-text("Vocal setlist")');
+    await page.waitForSelector('main.layout .list:has-text("No songs yet")');
+    await page.click('main.layout button:has-text("Fill")');
+    await page.waitForSelector('main.layout .list .row:has-text("Outro")');
+    assert.deepStrictEqual(await page.$$eval('main.layout .list .row', (r) => r.map((x) => x.textContent)), ['Intro', 'Chorus', 'Outro']);
+    await page.click('main.layout .list .row:has-text("Chorus")');
+    await page.waitForSelector('main.layout .li:has-text("song 2 of the list")');
+    await page.waitForSelector('main.layout .list .row.on:has-text("Chorus")');
+    assert.strictEqual(await page.getAttribute('main.layout .list .row.on', 'aria-current'), 'true');
+    await shot(page, 'surface-list');
+    await page.click('.tabs button:has-text("Vocal booth")');
     // The designer's QR link opens straight to the surface.
     await page.click('.tabs button:has-text("Tracking")');
     await page.waitForSelector('.grid button');

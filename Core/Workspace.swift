@@ -542,6 +542,12 @@ extension Workspace: SurfaceBackend {
                 view.valueY = state[keys.y]?.doubleValue ?? 0.5
             case .textField:
                 view.keyboard = it.keyboard?.rawValue
+            case .list:
+                // The rows as they are now; an empty list shows its empty label.
+                let rows = it.list?.rows(in: state) ?? []
+                view.rows = rows.map { .init(title: $0.item.title, selected: $0.selected ? true : nil) }
+                if rows.isEmpty { view.label = it.list?.emptyLabel ?? (it.label.isEmpty ? "Nothing listed yet" : it.label) }
+                view.icon = it.list?.icon ?? it.icon
             case .group, .image: break
             }
             return view
@@ -725,6 +731,16 @@ extension Workspace: SurfaceBackend {
         engine.setState(SurfaceItem.faderStateKey(surfaceID: surfaceID, itemID: itemID), .string(t))
         guard let id = item.commandID, !id.isEmpty else { return }
         run(commandID: id, trigger: "Surface: \(device.name)", inputs: surfaceInputs(surfaceID, ["surfaceText": .string(t)]))
+    }
+
+    /// A list's row was tapped on a phone: runs the list's command with that row's inputs, as a list deck's key does.
+    /// The row is looked up in the list as it is now, so a row that has gone since the phone drew it does nothing.
+    public func pickRow(surfaceID: String, itemID: String, row: Int, device: PairedDevice) {
+        lock.lock(); let item = library.surfaces[surfaceID]?.value.item(itemID); lock.unlock()
+        guard let item, item.kind == .list, let list = item.list, !list.commandID.isEmpty else { return }
+        let items = list.items(in: engine.state)
+        guard row >= 0, row < items.count else { return }
+        run(commandID: list.commandID, trigger: "Surface: \(device.name)", inputs: surfaceInputs(surfaceID, items[row].inputs))
     }
 
     /// An XY pad moved on a phone. Remembers the point for every phone, then runs the pad's command with it,
