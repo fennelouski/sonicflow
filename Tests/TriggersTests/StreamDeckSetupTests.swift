@@ -29,4 +29,14 @@ final class StreamDeckSetupTests: XCTestCase {
             XCTAssertEqual("\(e)", "No Stream Deck called \"Right\" is connected. Connected: Left XL, Stream Deck +.")
         }
     }
+
+    func testHolders() {
+        let running: [(bundleID: String?, name: String?)] = [
+            ("com.apple.finder", "Finder"), ("com.elgato.StreamDeck", "Stream Deck"), ("com.example.SonicFlow", "SonicFlow"),
+            (nil, "SoundFlow"), ("org.soundflow.SoundFlowAgent", "SoundFlow Agent"), ("com.elgato.StreamDeck", "Stream Deck")]
+        XCTAssertEqual(StreamDeckSetup.holders(running: running).map(\.name), ["Elgato's Stream Deck app", "SoundFlow"])
+        XCTAssertEqual(StreamDeckSetup.holders(running: [("com.avid.ProTools", "Pro Tools")]), [])
+        XCTAssertTrue(StreamDeckSetup.isHolder("SoundFlow", bundleID: "org.soundflow.x", appName: nil))
+        XCTAssertFalse(StreamDeckSetup.isHolder("SoundFlow", bundleID: "com.example.SonicFlow", appName: "SonicFlow"))
+    }
 }

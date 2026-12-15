@@ -42,7 +42,7 @@ Input Monitoring can need the same fix.
 
 ### Stream Deck not found
 
-Only one app can use a Stream Deck at a time. If Elgato's Stream Deck app is open, SonicFlow says so on **Connections**, with a button that quits it. Remove Stream Deck under System Settings > General > Login Items so it doesn't open again when you log in.
+Only one app can use a Stream Deck at a time. If Elgato's Stream Deck app or SoundFlow is open, SonicFlow says so on **Connections**, with a button that quits it. SoundFlow is found by its name, since its bundle ID hasn't been checked on a Mac yet. Remove Stream Deck under System Settings > General > Login Items so it doesn't open again when you log in.
 
 ### A command can't find a menu item or button
 

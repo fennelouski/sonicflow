@@ -259,29 +259,31 @@ struct QRCode: View {
     }
 }
 
-/// Shown while Elgato's Stream Deck app is open, since it holds the devices.
+/// Shown while another app that can drive Stream Decks is open (Elgato's app, SoundFlow), since it holds the devices.
 struct ElgatoNotice: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
-    @State private var running = false
+    @State private var holders: [StreamDeckSetup.Holder] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if running {
+            ForEach(holders, id: \.name) { h in
                 Row(divider: false) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Elgato's Stream Deck app is open").font(p.ui(14, .semibold)).foregroundStyle(p.text)
-                        Muted("Only one app can use a Stream Deck at a time. Quit Elgato's app and SonicFlow looks for your devices again. It may open again when you log in: to stop that, remove Stream Deck under System Settings > General > Login Items.", size: 13)
+                        Text("\(h.name) is open").font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                        Muted("Only one app can use a Stream Deck at a time. Quit it and SonicFlow looks for your devices again. \(h.detail)", size: 13)
                     }
                     Spacer()
-                    Button("Login Items") { Permission.open(.loginItems) }.buttonStyle(.pb)
-                    Button("Quit Elgato's app") { model.quitElgatoApp(); running = false }.buttonStyle(.pbPrimary)
+                    if h.name.hasPrefix("Elgato") { Button("Login Items") { Permission.open(.loginItems) }.buttonStyle(.pb) }
+                    Button("Quit \(h.name.hasPrefix("Elgato") ? "Elgato's app" : h.name)") {
+                        model.quitStreamDeckHolder(h.name); holders.removeAll { $0 == h }
+                    }.buttonStyle(.pbPrimary)
                 }
             }
         }
         .task {
             while !Task.isCancelled {
-                running = model.elgatoAppRunning
+                holders = model.streamDeckHolders
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
         }

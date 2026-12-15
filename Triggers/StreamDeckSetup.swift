@@ -4,6 +4,33 @@ import Foundation
 public enum StreamDeckSetup {
     /// Elgato's own Stream Deck app. While it runs, it holds the devices.
     public static let elgatoBundleID = "com.elgato.StreamDeck"
+    /// Other apps that can drive Stream Decks, and so keep SonicFlow from them while they run.
+    public struct Holder: Equatable, Sendable {
+        public var name: String
+        public var detail: String
+    }
+
+    /// The running apps that may hold the Stream Decks, from each running app's bundle ID and name. SoundFlow
+    /// is matched by name or a bundle ID containing "soundflow", since its bundle ID isn't confirmed yet.
+    public static func holders(running: [(bundleID: String?, name: String?)]) -> [Holder] {
+        var out: [Holder] = []
+        func add(_ h: Holder) { if !out.contains(h) { out.append(h) } }
+        for app in running {
+            let id = (app.bundleID ?? "").lowercased(), name = (app.name ?? "").lowercased()
+            if id == elgatoBundleID.lowercased() {
+                add(Holder(name: "Elgato's Stream Deck app", detail: "It may open again when you log in: to stop that, remove Stream Deck under System Settings > General > Login Items."))
+            } else if id.contains("soundflow") || name == "soundflow" {
+                add(Holder(name: "SoundFlow", detail: "SoundFlow can drive Stream Decks itself, and Pro Tools 2025.10 and later installs it. If it's using yours, quit it here; you can keep it installed."))
+            }
+        }
+        return out
+    }
+
+    /// Whether a running app is the holder with that name.
+    public static func isHolder(_ name: String, bundleID: String?, appName: String?) -> Bool {
+        holders(running: [(bundleID, appName)]).contains { $0.name == name }
+    }
+
     public static let defaultBrightness = 70
     public static let brightnessRange = 10...100
 

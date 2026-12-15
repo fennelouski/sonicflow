@@ -772,9 +772,18 @@ final class AppModel {
 
     var elgatoAppRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: StreamDeckSetup.elgatoBundleID).isEmpty }
 
+    /// Running apps that may hold the Stream Decks: Elgato's app and SoundFlow.
+    var streamDeckHolders: [StreamDeckSetup.Holder] {
+        StreamDeckSetup.holders(running: NSWorkspace.shared.runningApplications.map { (bundleID: $0.bundleIdentifier, name: $0.localizedName) })
+    }
+
     /// Quits Elgato's Stream Deck app so SonicFlow can use the devices, then looks for them again.
-    func quitElgatoApp() {
-        for app in NSRunningApplication.runningApplications(withBundleIdentifier: StreamDeckSetup.elgatoBundleID) { app.terminate() }
+    func quitElgatoApp() { quitStreamDeckHolder("Elgato's Stream Deck app") }
+
+    /// Quits a holder found by `streamDeckHolders`, then looks for the devices again.
+    func quitStreamDeckHolder(_ name: String) {
+        for app in NSWorkspace.shared.runningApplications
+        where StreamDeckSetup.isHolder(name, bundleID: app.bundleIdentifier, appName: app.localizedName) { app.terminate() }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             self.rescanHardware()
