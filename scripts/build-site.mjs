@@ -303,6 +303,8 @@ export function soundflowRules() {
   for (const m of src.matchAll(/for n in \[([^\]]+)\] \{ m\[n\] = (\w+) \}/g)) {
     for (const n of m[1].match(/"[^"]+"/g)) missing.push([JSON.parse(n), messages[m[2]]]);
   }
+  // Single rules: m["name"] = message or m["name"] = "text".
+  for (const m of src.matchAll(/m\["(\w+)"\] = (?:(\w+)|"((?:[^"\\]|\\.)*)")\n/g)) missing.push([m[1], m[2] ? messages[m[2]] : str(m[3])]);
   missing.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   const extra = [...src.matchAll(/\(#"(.+?)"#,\s*"((?:[^"\\]|\\.)*)"\)/g)].map((m) => [m[1], str(m[2])]);
   const looks = (src.match(/func looksLikeSoundFlow[\s\S]*?range\(of: #"(.+?)"#/) || [])[1];
