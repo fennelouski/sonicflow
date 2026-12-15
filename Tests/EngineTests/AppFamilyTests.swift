@@ -3,7 +3,15 @@ import XCTest
 
 final class AppFamilyTests: XCTestCase {
     func testRXVersionsAreOneApp() {
-        XCTAssertEqual(AppFamily.members("com.izotope.RX"), ["com.izotope.RX12", "com.izotope.RX11", "com.izotope.RX10"])
+        let rx = AppFamily.members("com.izotope.RX")
+        XCTAssertEqual(Array(rx.prefix(1)), ["com.izotope.RX30"], "newest first")
+        for v in ["com.izotope.RX12", "com.izotope.RX11", "com.izotope.RX10", "com.izotope.RX8"] { XCTAssertTrue(rx.contains(v), v) }
+        XCTAssertLessThan(rx.firstIndex(of: "com.izotope.RX12")!, rx.firstIndex(of: "com.izotope.RX8")!)
+        XCTAssertEqual(AppFamily.canonical("com.izotope.RX8"), "com.izotope.RX", "RX 8, as on the studio's Mac")
+        XCTAssertEqual(AppFamily.canonical("com.izotope.rx11"), "com.izotope.RX", "either case")
+        XCTAssertEqual(AppFamily.canonical("com.izotope.RXConnect"), "com.izotope.RXConnect", "only a version number follows")
+        XCTAssertEqual(AppNames.display("com.izotope.RX8"), "iZotope RX 8")
+        for name in ["RX 8", "iZotope RX 8 Audio Editor", "iZotope RX 11", "rx 10"] { XCTAssertEqual(AppNames.bundleID(forName: name), "com.izotope.RX", name) }
         XCTAssertEqual(AppFamily.members("com.avid.ProTools"), ["com.avid.ProTools"])
         XCTAssertEqual(AppFamily.canonical("com.izotope.RX11"), "com.izotope.RX")
         XCTAssertEqual(AppFamily.canonical("com.apple.logic10"), "com.apple.logic10")

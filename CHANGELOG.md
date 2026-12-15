@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Any iZotope RX version.** RX commands, decks and the step list now recognize every numbered RX Audio Editor, RX 8 and later included, as one app, as Cubase and Nuendo already were. Typing "RX 8" or "iZotope RX 8" as an app name works too. RX 8's bundle ID is assumed to follow the same pattern as later versions; not yet checked on a Mac.
 - **Check my DAW asks Pro Tools directly.** For Pro Tools, setup's check also asks its scripting SDK for the open session, and shows its sample rate, bit depth, timecode rate and track count, or says that no session is open or that Pro Tools isn't answering. It needs no permission. Not yet tried on a Mac.
 - **Fixed: live values on deck keys.** A deck key labelled `Take {{take.number}}` or `{{protools.tempo}} BPM` now shows the value on Stream Decks, phones and the Deck window, as designed surfaces already did, instead of the braces.
 - **Fixed: the first deck on a 15-key Stream Deck.** Setup and a newly plugged-in Stream Deck start on your DAW's main deck (Tracking for Pro Tools), not a same-sized deck such as Markers that is empty until Refresh runs.

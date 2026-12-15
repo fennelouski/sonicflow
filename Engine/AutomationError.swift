@@ -152,9 +152,6 @@ public enum AppNames {
         "com.apple.logic10": "Logic Pro",
         "com.ableton.live": "Ableton Live",
         "com.izotope.RX": "iZotope RX",
-        "com.izotope.RX12": "iZotope RX 12",
-        "com.izotope.RX11": "iZotope RX 11",
-        "com.izotope.RX10": "iZotope RX 10",
         "com.steinberg.cubase": "Cubase",
         "com.steinberg.nuendo": "Nuendo",
         "com.apple.finder": "Finder",
@@ -170,12 +167,17 @@ public enum AppNames {
 
     /// "Pro Tools" → "com.avid.ProTools". Also knows process names that differ from app names.
     public static func bundleID(forName name: String) -> String? {
-        let aliases: [String: String] = ["logic pro x": "com.apple.logic10", "live": "com.ableton.live", "izotope rx": "com.izotope.RX", "rx": "com.izotope.RX",
-                                         "rx 12": "com.izotope.RX", "rx 11": "com.izotope.RX", "rx 10": "com.izotope.RX",
-                                         "izotope rx 12 audio editor": "com.izotope.RX", "izotope rx 11 audio editor": "com.izotope.RX",
-                                         "izotope rx 10 audio editor": "com.izotope.RX"]
+        let aliases: [String: String] = ["logic pro x": "com.apple.logic10", "live": "com.ableton.live", "izotope rx": "com.izotope.RX", "rx": "com.izotope.RX"]
         let n = name.lowercased()
         if let a = aliases[n] { return a }
+        // RX by any version: "RX 8", "iZotope RX 11", "iZotope RX 12 Audio Editor".
+        let rx = n.hasPrefix("izotope ") ? String(n.dropFirst(8)) : n
+        if rx.hasPrefix("rx ") {
+            let words = rx.dropFirst(3).split(separator: " ")
+            if let v = words.first, v.allSatisfy(\.isNumber), words.dropFirst().joined(separator: " ").isEmpty || words.dropFirst().joined(separator: " ") == "audio editor" {
+                return "com.izotope.RX"
+            }
+        }
         // Steinberg's apps by any version or edition: "Cubase", "Cubase 14", "Cubase Pro 14", "Nuendo 15".
         for (word, id) in [("cubase", "com.steinberg.cubase"), ("nuendo", "com.steinberg.nuendo")] where n == word || n.hasPrefix(word + " ") {
             let rest = n.dropFirst(word.count).split(separator: " ")
