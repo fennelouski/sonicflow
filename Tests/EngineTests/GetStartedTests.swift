@@ -58,6 +58,8 @@ final class GetStartedTests: XCTestCase {
         for (app, (surface, deck)) in want {
             XCTAssertEqual(GetStarted.surface(forApp: app, in: surfaces)?.id, surface, "\(app): the starter's phone surface, not one that needs AbletonOSC")
             XCTAssertEqual(GetStarted.deck(forApp: app, in: decks)?.id, deck, app)
+            let onMK2 = GetStarted.deck(forApp: app, in: decks, fitting: (rows: 3, columns: 5))
+            XCTAssertNil(onMK2?.list, "\(app): a 15-key Stream Deck doesn't start on a list deck that's empty until Refresh")
         }
     }
 }

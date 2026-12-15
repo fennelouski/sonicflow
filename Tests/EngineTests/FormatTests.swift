@@ -196,6 +196,11 @@ final class FormatTests: XCTestCase {
         let armed = b.resolved(with: ["protools.recordArmed": true])
         XCTAssertEqual(armed.color, "#FF9B8C")
         XCTAssertEqual(armed.label, "Armed")
+        let take = DeckButton(position: 1, label: "Take {{take.number ?? 1}}",
+                              stateRules: [StateRule(key: "protools.loop", equals: true, label: "Loop {{protools.tempo}}")])
+        XCTAssertEqual(take.resolved(with: [:]).label, "Take 1", "a deck key fills live values, as a surface does")
+        XCTAssertEqual(take.resolved(with: ["take.number": 4]).label, "Take 4")
+        XCTAssertEqual(take.resolved(with: ["protools.loop": true, "protools.tempo": 120]).label, "Loop 120", "and in a rule's label")
     }
 
     func testTriggerScopes() {

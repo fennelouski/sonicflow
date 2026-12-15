@@ -175,8 +175,10 @@ public struct DeckButton: Codable, Identifiable, Hashable, Sendable {
     public static let failedTextColor = "#FF8A80"
 
     /// Applies the first rule that matches the current state. A key whose command just failed shows red over any rule.
+    /// Live values in the label, such as `Take {{take.number}}`, are filled in, as on a designed surface.
     public func resolved(with state: [String: JSONValue]) -> DeckButton {
         var b = resolvedIgnoringFailure(with: state)
+        b.label = SurfaceItem.liveText(b.label, state: state)
         if let id = commandID?.split(separator: "#").first, state["command.\(id).failed"]?.boolValue == true {
             b.color = Self.failedColor
             b.textColor = Self.failedTextColor

@@ -481,7 +481,7 @@ extension Workspace: SurfaceBackend {
                                          let failed = raw.commandID.flatMap { $0.split(separator: "#").first }.map { state["command.\($0).failed"]?.isTruthy ?? false } ?? false
                                          // A failed key keeps its own colors; phones outline it in red instead.
                                          let shown = failed ? raw.resolvedIgnoringFailure(with: state) : b
-                                         return .init(position: b.position, label: shown.label, color: shown.color, textColor: shown.textColor, icon: shown.icon,
+                                         return .init(position: b.position, label: SurfaceItem.liveText(shown.label, state: state), color: shown.color, textColor: shown.textColor, icon: shown.icon,
                                                       opensDeck: b.subDeckID, active: running || shown.color != raw.color, failed: failed ? true : nil)
                                      })
         }

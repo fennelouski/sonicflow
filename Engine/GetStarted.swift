@@ -54,7 +54,10 @@ public enum GetStarted {
         let main = top.first { $0.isAppDefault == true }
         let mainCommands = Set(main?.buttons.compactMap(\.commandID) ?? [])
         let shared = { (d: Deck) in d.buttons.compactMap(\.commandID).filter(mainCommands.contains).count }
-        if let size, let exact = top.filter({ $0.rows == size.rows && $0.columns == size.columns })
+        // A deck the device's size, if it's like the main deck: not a list deck, empty until a Refresh runs, and,
+        // when the main deck runs commands, one that runs some of the same ones.
+        let alike = { (d: Deck) in d.list == nil && (mainCommands.isEmpty || shared(d) > 0) }
+        if let size, let exact = top.filter({ $0.rows == size.rows && $0.columns == size.columns && ($0.isAppDefault == true || alike($0)) })
             .sorted(by: { ($0.isAppDefault == true ? 0 : 1, -shared($0), $0.name) < ($1.isAppDefault == true ? 0 : 1, -shared($1), $1.name) }).first {
             return exact
         }

@@ -728,8 +728,12 @@ final class AppModel {
 
     func defaultDeck(for device: StreamDeckManager.Device) -> Deck? {
         if let pinned = prefs.streamDeckDecks[device.id].flatMap(library.deck) { return pinned }
-        let decks = library.decks.values.map(\.value).filter { $0.parentID == nil }
-        return decks.first { $0.rows == device.model.rows && $0.columns == device.model.columns } ?? decks.sorted { $0.name < $1.name }.first
+        let all = library.decks.values.map(\.value)
+        // Your DAW's main deck, or its deck this Stream Deck's size; then any deck this size, by name.
+        let size = (rows: device.model.rows, columns: device.model.columns)
+        for daw in prefs.daws { if let id = AppNames.bundleID(forName: daw), let d = GetStarted.deck(forApp: id, in: all, fitting: size) { return d } }
+        let decks = all.filter { $0.parentID == nil }.sorted { $0.name < $1.name }
+        return decks.first { $0.rows == size.rows && $0.columns == size.columns } ?? decks.first
     }
 
     /// The name to show for a Stream Deck: yours, else its model, numbered when two match.
