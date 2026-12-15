@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-dialogue-isolate-render",
+  "name": "Render Dialogue Isolate",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Modules",
+        "Render",
+        "Dialogue Isolate"
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Processes the selection with Dialogue Isolate's current settings, through Modules > Render, without opening its window. Not yet tried in RX."
+}

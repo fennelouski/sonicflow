@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-mouth-de-click-render",
+  "name": "Render Mouth De-click",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Modules",
+        "Render",
+        "Mouth De-click"
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Processes the selection with Mouth De-click's current settings, through Modules > Render, without opening its window. Not yet tried in RX."
+}

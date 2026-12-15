@@ -9,7 +9,7 @@
     {
       "id": "rx-all-0",
       "position": 0,
-      "label": "Editing (50)",
+      "label": "Editing (65)",
       "icon": "sf:scissors",
       "subDeckID": "rx-all-editing-1",
       "stateRules": []

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "rx-all-editing-1",
-  "name": "Editing 1 of 4",
+  "name": "Editing 1 of 5",
   "rows": 3,
   "columns": 5,
   "app": "com.izotope.RX",
@@ -24,6 +24,21 @@
     {
       "id": "rx-all-editing-1-1",
       "position": 1,
+      "label": "Breath Control",
+      "stateRules": [
+        {
+          "key": "command.rx-breath-control.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:wind",
+      "commandID": "rx-breath-control"
+    },
+    {
+      "id": "rx-all-editing-1-2",
+      "position": 2,
       "label": "Brush tool",
       "stateRules": [
         {
@@ -37,8 +52,8 @@
       "commandID": "rx-tool-b"
     },
     {
-      "id": "rx-all-editing-1-2",
-      "position": 2,
+      "id": "rx-all-editing-1-3",
+      "position": 3,
       "label": "De-click",
       "stateRules": [
         {
@@ -52,8 +67,8 @@
       "commandID": "rx-de-click"
     },
     {
-      "id": "rx-all-editing-1-3",
-      "position": 3,
+      "id": "rx-all-editing-1-4",
+      "position": 4,
       "label": "De-clip",
       "stateRules": [
         {
@@ -67,8 +82,23 @@
       "commandID": "rx-de-clip"
     },
     {
-      "id": "rx-all-editing-1-4",
-      "position": 4,
+      "id": "rx-all-editing-1-5",
+      "position": 5,
+      "label": "De-ess",
+      "stateRules": [
+        {
+          "key": "command.rx-de-ess.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:textformat.size.smaller",
+      "commandID": "rx-de-ess"
+    },
+    {
+      "id": "rx-all-editing-1-6",
+      "position": 6,
       "label": "De-hum",
       "stateRules": [
         {
@@ -82,8 +112,8 @@
       "commandID": "rx-de-hum"
     },
     {
-      "id": "rx-all-editing-1-5",
-      "position": 5,
+      "id": "rx-all-editing-1-7",
+      "position": 7,
       "label": "De-plosive",
       "stateRules": [
         {
@@ -97,8 +127,8 @@
       "commandID": "rx-de-plosive"
     },
     {
-      "id": "rx-all-editing-1-6",
-      "position": 6,
+      "id": "rx-all-editing-1-8",
+      "position": 8,
       "label": "De-reverb",
       "stateRules": [
         {
@@ -112,8 +142,8 @@
       "commandID": "rx-de-reverb"
     },
     {
-      "id": "rx-all-editing-1-7",
-      "position": 7,
+      "id": "rx-all-editing-1-9",
+      "position": 9,
       "label": "Deconstruct",
       "stateRules": [
         {
@@ -127,8 +157,23 @@
       "commandID": "rx-deconstruct"
     },
     {
-      "id": "rx-all-editing-1-8",
-      "position": 8,
+      "id": "rx-all-editing-1-10",
+      "position": 10,
+      "label": "Dialogue Isolate",
+      "stateRules": [
+        {
+          "key": "command.rx-dialogue-isolate.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:person.wave.2",
+      "commandID": "rx-dialogue-isolate"
+    },
+    {
+      "id": "rx-all-editing-1-11",
+      "position": 11,
       "label": "EQ",
       "stateRules": [
         {
@@ -142,64 +187,19 @@
       "commandID": "rx-eq"
     },
     {
-      "id": "rx-all-editing-1-9",
-      "position": 9,
-      "label": "Find similar event",
-      "stateRules": [
-        {
-          "key": "command.rx-find-similar.running",
-          "equals": true,
-          "color": "#1F3B35",
-          "textColor": "#4FD1B5"
-        }
-      ],
-      "icon": "sf:magnifyingglass",
-      "commandID": "rx-find-similar"
-    },
-    {
-      "id": "rx-all-editing-1-10",
-      "position": 10,
-      "label": "Frequency tool",
-      "stateRules": [
-        {
-          "key": "command.rx-tool-f.running",
-          "equals": true,
-          "color": "#1F3B35",
-          "textColor": "#4FD1B5"
-        }
-      ],
-      "icon": "sf:line.diagonal",
-      "commandID": "rx-tool-f"
-    },
-    {
-      "id": "rx-all-editing-1-11",
-      "position": 11,
-      "label": "Gain",
-      "stateRules": [
-        {
-          "key": "command.rx-gain.running",
-          "equals": true,
-          "color": "#1F3B35",
-          "textColor": "#4FD1B5"
-        }
-      ],
-      "icon": "sf:slider.horizontal.3",
-      "commandID": "rx-gain"
-    },
-    {
       "id": "rx-all-editing-1-12",
       "position": 12,
-      "label": "Instant Process",
+      "label": "Fade",
       "stateRules": [
         {
-          "key": "command.rx-instant-process.running",
+          "key": "command.rx-fade.running",
           "equals": true,
           "color": "#1F3B35",
           "textColor": "#4FD1B5"
         }
       ],
-      "icon": "sf:bolt",
-      "commandID": "rx-instant-process"
+      "icon": "sf:chart.line.downtrend.xyaxis",
+      "commandID": "rx-fade"
     },
     {
       "id": "rx-all-editing-1-more",

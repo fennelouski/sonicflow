@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-de-ess",
+  "name": "De-ess",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "flow.try",
+      "steps": [
+        {
+          "action": "menu.click",
+          "path": [
+            "Modules",
+            "Open Module Window",
+            "De-ess"
+          ]
+        }
+      ],
+      "catch": [
+        {
+          "action": "menu.click",
+          "path": [
+            "Modules",
+            "De-ess"
+          ]
+        }
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens the De-ess module window, through the Modules menu: it has no default key. Not yet tried in RX."
+}

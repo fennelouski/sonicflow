@@ -19,6 +19,7 @@ SonicFlow drives the iZotope RX Audio Editor from outside, through its default s
 
 - **Repair Assistant** opens it from its button at the top right.
 - **Render De-click**, **Render De-hum** and the other Render commands process the selection with the module's current settings.
+- **Spectral De-noise**, **Dialogue Isolate**, **Mouth De-click**, **Breath Control**, **De-ess**, **Normalize** and **Fade** have no keys in RX, so they open or render through the Modules menu.
 - **Find similar event**, then **Next similar event**, to step through clicks or breaths like the one you selected.
 - **Module Chain** and **Batch Processor** for whole files.
 
@@ -33,4 +34,5 @@ SonicFlow drives the iZotope RX Audio Editor from outside, through its default s
 
 - Nothing in the pack has been run against a real RX. The keys come from the RX 11 manual; RX 12's release notes list no changes to them.
 - Repair Assistant's button name, and the Repair choice in RX Connect, are from the manual's wording, not read from the app.
+- The Modules menu commands try Modules > Open Module Window > the module, then the module straight under Modules, since the manual doesn't give the submenu titles.
 - `sonicflow-cli probe rx-menus` records RX's menus and window, to check the pack in one pass.

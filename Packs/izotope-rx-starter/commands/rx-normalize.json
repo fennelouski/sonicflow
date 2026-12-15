@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-normalize",
+  "name": "Normalize",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "flow.try",
+      "steps": [
+        {
+          "action": "menu.click",
+          "path": [
+            "Modules",
+            "Open Module Window",
+            "Normalize"
+          ]
+        }
+      ],
+      "catch": [
+        {
+          "action": "menu.click",
+          "path": [
+            "Modules",
+            "Normalize"
+          ]
+        }
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens the Normalize module window, through the Modules menu: it has no default key. Not yet tried in RX."
+}

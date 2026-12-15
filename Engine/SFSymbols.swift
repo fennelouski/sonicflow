@@ -5,6 +5,9 @@ import Foundation
 /// only on a Mac. A name missing here may still exist; check it in Apple's SF Symbols app and add it.
 public enum SFSymbols {
     public static let known: Set<String> = [
+    // iZotope RX starter 1.1.
+    "waveform.badge.minus", "person.wave.2", "mouth", "wind", "textformat.size.smaller", "arrow.up.and.down",
+    "chart.line.downtrend.xyaxis", "graduationcap",
     // Ableton Live starter 1.2.
     "arrow.uturn.backward.circle", "sidebar.left", "arrow.uturn.left", "rectangle.bottomhalf.filled", "info.circle", "snowflake",
     "rectangle.badge.plus", "xmark.circle", "pianokeys.inverse",

@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-all-editing-5",
+  "name": "Editing 5 of 5",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.izotope.RX",
+  "buttons": [
+    {
+      "id": "rx-all-editing-5-0",
+      "position": 0,
+      "label": "Resample",
+      "stateRules": [
+        {
+          "key": "command.rx-resample.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:waveform",
+      "commandID": "rx-resample"
+    },
+    {
+      "id": "rx-all-editing-5-1",
+      "position": 1,
+      "label": "Spectral De-noise",
+      "stateRules": [
+        {
+          "key": "command.rx-spectral-de-noise.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:waveform.badge.minus",
+      "commandID": "rx-spectral-de-noise"
+    },
+    {
+      "id": "rx-all-editing-5-2",
+      "position": 2,
+      "label": "Spectral Repair",
+      "stateRules": [
+        {
+          "key": "command.rx-spectral-repair.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:wand.and.stars",
+      "commandID": "rx-spectral-repair"
+    },
+    {
+      "id": "rx-all-editing-5-3",
+      "position": 3,
+      "label": "Spectrum analyzer",
+      "stateRules": [
+        {
+          "key": "command.rx-spectrum.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:waveform",
+      "commandID": "rx-spectrum"
+    },
+    {
+      "id": "rx-all-editing-5-4",
+      "position": 4,
+      "label": "Suggest De-hum",
+      "stateRules": [
+        {
+          "key": "command.rx-suggest-de-hum.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:bolt",
+      "commandID": "rx-suggest-de-hum"
+    },
+    {
+      "id": "rx-all-editing-5-5",
+      "position": 5,
+      "label": "Time & Pitch",
+      "stateRules": [
+        {
+          "key": "command.rx-time-pitch.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:tuningfork",
+      "commandID": "rx-time-pitch"
+    },
+    {
+      "id": "rx-all-editing-5-6",
+      "position": 6,
+      "label": "Time selection tool",
+      "stateRules": [
+        {
+          "key": "command.rx-tool-t.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.left.and.right",
+      "commandID": "rx-tool-t"
+    },
+    {
+      "id": "rx-all-editing-5-7",
+      "position": 7,
+      "label": "Time-frequency tool",
+      "stateRules": [
+        {
+          "key": "command.rx-tool-r.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:crop",
+      "commandID": "rx-tool-r"
+    },
+    {
+      "id": "rx-all-editing-5-8",
+      "position": 8,
+      "label": "Trim to selection",
+      "stateRules": [
+        {
+          "key": "command.rx-trim.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:crop",
+      "commandID": "rx-trim"
+    },
+    {
+      "id": "rx-all-editing-5-9",
+      "position": 9,
+      "label": "Undo",
+      "stateRules": [
+        {
+          "key": "command.rx-undo.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.uturn.backward",
+      "commandID": "rx-undo"
+    },
+    {
+      "id": "rx-all-editing-5-10",
+      "position": 10,
+      "label": "Voice De-noise",
+      "stateRules": [
+        {
+          "key": "command.rx-voice-de-noise.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:mic",
+      "commandID": "rx-voice-de-noise"
+    },
+    {
+      "id": "rx-all-editing-5-11",
+      "position": 11,
+      "label": "Zoom out full",
+      "stateRules": [
+        {
+          "key": "command.rx-zoom-out.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:minus.magnifyingglass",
+      "commandID": "rx-zoom-out"
+    },
+    {
+      "id": "rx-all-editing-5-12",
+      "position": 12,
+      "label": "Zoom to selection",
+      "stateRules": [
+        {
+          "key": "command.rx-zoom-selection.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:plus.magnifyingglass",
+      "commandID": "rx-zoom-selection"
+    }
+  ],
+  "parentID": "rx-all"
+}

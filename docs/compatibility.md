@@ -10,7 +10,7 @@ Which apps each starter pack drives, and the renamed menu items and controls it 
 | Ableton Live starter | Ableton Live | 1.9.0 | 93 | 0 | Not yet |
 | Logic Pro starter | Logic Pro | 1.9.0 | 129 | 1 | Not yet |
 | Pro Tools starter | Pro Tools | 1.20.0 | 112 | 3 | Not yet |
-| iZotope RX starter | iZotope RX | 1.0.0 | 60 | 0 | Not yet |
+| iZotope RX starter | iZotope RX | 1.1.0 | 75 | 0 | Not yet |
 | Studio utilities | Finder and the system | 1.0.0 | 4 | 0 | Not yet |
 
 ## Renamed labels

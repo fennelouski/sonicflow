@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-spectral-de-noise-render",
+  "name": "Render Spectral De-noise",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Modules",
+        "Render",
+        "Spectral De-noise"
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Processes the selection with Spectral De-noise's current settings, through Modules > Render, without opening its window. Not yet tried in RX."
+}

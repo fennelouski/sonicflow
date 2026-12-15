@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-de-ess-render",
+  "name": "Render De-ess",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Modules",
+        "Render",
+        "De-ess"
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Processes the selection with De-ess's current settings, through Modules > Render, without opening its window. Not yet tried in RX."
+}

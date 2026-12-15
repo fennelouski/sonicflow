@@ -22,6 +22,8 @@ SonicFlow drives Live from outside, through its menus and shortcuts. It doesn't 
 - **Add locator** chooses Create > Add Locator, so Check my DAW can check it.
 - **Session or Arrangement** switches views.
 - **Collect all and save** chooses File > Collect All and Save.
+- **Link tracks**: select the tracks, run it, and type the name of one of them as its header shows it. It right-clicks that header and chooses Link Tracks. **Unlink tracks** and **Bounce track in place** (Live 12.2) work the same way.
+- **Copy time**, **Paste time** and **Delete time** edit every track at once in the Arrangement.
 - **Track on or off** turns track 1 to 8 on or off with Live's F1 to F8 keys.
 
 ## Keys that follow Live: the Ableton Live over OSC pack
@@ -38,6 +40,7 @@ SonicFlow listens for Live's replies on port 11001, on this Mac only, and asks L
 
 - Nothing in either pack has been run against a real Live, and the OSC pack hasn't been tried with AbletonOSC.
 - Live 12.4 renamed some views and settings pages; commands that name them may need updating.
+- Link tracks, Unlink tracks and Bounce track in place find the track header by its name. Whether Live shows that name to macOS this way is checked by `sonicflow-cli probe live-track-context`.
 - Commands press keys briefly. In Live 12, holding a key for about half a second makes it momentary, so a slow press could act differently.
 
 See also: [Requirements and known issues](known-issues.md), [User guide](user-guide.md).

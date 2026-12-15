@@ -1700,10 +1700,27 @@ ICONS.update({"De-clip": "waveform.path", "De-click": "bandage", "De-hum": "bolt
               "Export": "square.and.arrow.up", "Export selection": "square.and.arrow.up", "Markers window": "flag", "Spectrum analyzer": "waveform",
               "Learn Voice De-noise": "ear", "Suggest De-hum": "bolt", "Time selection tool": "arrow.left.and.right", "Time-frequency tool": "crop",
               "Frequency tool": "line.diagonal", "Lasso tool": "hand.draw", "Brush tool": "pencil", "Magic wand": "wand.and.stars"})
+# RX starter 1.1: modules with no default key, through the Modules menu's Open Module Window and Render parts (RX 11
+# manual, pp. 42-43). The submenu titles aren't in the manual, so each tries Modules > Part > Module, then the module
+# straight under Modules, until the rx-menus probe has run on a Mac.
+RX_MENU_MODULES = ["Spectral De-noise", "Dialogue Isolate", "Mouth De-click", "Breath Control", "De-ess", "Normalize", "Fade"]
+def rx_modules_menu(part, name):
+    return [{"action": "flow.try", "steps": [menu("Modules", part, name)], "catch": [menu("Modules", name)]}]
+for name in RX_MENU_MODULES:
+    rx.append(cmd(rx_id(name), name, rx_modules_menu("Open Module Window", name), app=RX, tags=["editing"],
+                  desc=f"Opens the {name} module window, through the Modules menu: it has no default key. Not yet tried in RX."))
+    rx.append(cmd(rx_id(name) + "-render", f"Render {name}", [menu("Modules", "Render", name)], app=RX, tags=["editing"],
+                  desc=f"Processes the selection with {name}'s current settings, through Modules > Render, without opening its window. Not yet tried in RX."))
+rx.append(cmd("rx-learn-spectral-de-noise", "Learn Spectral De-noise", [menu("Modules", "Learn", "Spectral De-noise")], app=RX, tags=["editing"],
+              desc="Learns the noise profile for Spectral De-noise from the selection, through Modules > Learn. Not yet tried in RX."))
+ICONS.update({"Spectral De-noise": "waveform.badge.minus", "Dialogue Isolate": "person.wave.2", "Mouth De-click": "mouth",
+              "Breath Control": "wind", "De-ess": "textformat.size.smaller", "Normalize": "arrow.up.and.down", "Fade": "chart.line.downtrend.xyaxis",
+              "Learn Spectral De-noise": "graduationcap"})
+for _n in RX_MENU_MODULES: ICONS.setdefault("Render " + _n, ICONS[_n])
 for _n, *_ in RX_MODULES: ICONS.setdefault("Render " + _n, ICONS.get(_n, "play.fill"))
 rx_decks = [
     ("1-repair", deck("rx-repair", "Repair", ["Repair Assistant", "De-click", "De-hum", "Voice De-noise", "De-plosive",
-                                             "Render De-click", "Render De-hum", "Render Voice De-noise", "De-reverb", "Spectral Repair",
+                                             "Render De-click", "Spectral De-noise", "Dialogue Isolate", "De-reverb", "Spectral Repair",
                                              "Preview", "Preview bypass", "Instant Process", "Undo", "Send back to your DAW"],
                       rows=3, columns=5, commands=rx, app=RX)),
     ("2-edit", deck("rx-edit", "Edit and deliver", ["Time selection tool", "Time-frequency tool", "Frequency tool", "Lasso tool", "Magic wand",
@@ -1711,10 +1728,11 @@ rx_decks = [
                                                      "Gain", "Loudness", "Module Chain", "Batch Processor", "Export"],
                     rows=3, columns=5, commands=rx, app=RX)),
 ]
-write("izotope-rx-starter", {"schemaVersion": 1, "id": "izotope-rx-starter", "name": "iZotope RX starter", "app": RX, "version": "1.0.0",
+write("izotope-rx-starter", {"schemaVersion": 1, "id": "izotope-rx-starter", "name": "iZotope RX starter", "app": RX, "version": "1.1.0",
       "author": "SonicFlow", "description": "Repair, edit and RX Connect commands for the iZotope RX Audio Editor (RX 10, 11 or 12, Standard or Advanced), using its default shortcuts.",
       "permissions": [], "tags": ["repair", "dialogue", "rx-connect"],
-      "changes": [{"version": "1.0.0", "date": "2026-12-15", "notes": ["First version: open and render 14 modules, Repair Assistant, Send back to your DAW, Batch Processor, Module Chain, Find Similar, the selection tools, preview and transport, with Repair and Edit and deliver decks and an All commands deck. Written from the RX 11 manual's default shortcuts; not yet tried in RX."]}]},
+      "changes": [{"version": "1.1.0", "date": "2026-12-15", "notes": ["Spectral De-noise, Dialogue Isolate, Mouth De-click, Breath Control, De-ess, Normalize and Fade, which have no default keys, open or render through the Modules menu, and Learn Spectral De-noise learns its noise profile. Not yet tried in RX."]},
+                  {"version": "1.0.0", "date": "2026-12-15", "notes": ["First version: open and render 14 modules, Repair Assistant, Send back to your DAW, Batch Processor, Module Chain, Find Similar, the selection tools, preview and transport, with Repair and Edit and deliver decks and an All commands deck. Written from the RX 11 manual's default shortcuts; not yet tried in RX."]}]},
       rx, rx_decks + all_commands("rx", rx, RX))
 
 print("ok")

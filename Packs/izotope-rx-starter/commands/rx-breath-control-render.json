@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-breath-control-render",
+  "name": "Render Breath Control",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Modules",
+        "Render",
+        "Breath Control"
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Processes the selection with Breath Control's current settings, through Modules > Render, without opening its window. Not yet tried in RX."
+}

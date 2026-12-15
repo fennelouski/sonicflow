@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-learn-spectral-de-noise",
+  "name": "Learn Spectral De-noise",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Modules",
+        "Learn",
+        "Spectral De-noise"
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Learns the noise profile for Spectral De-noise from the selection, through Modules > Learn. Not yet tried in RX."
+}
