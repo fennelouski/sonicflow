@@ -14,7 +14,7 @@ as facts in the comparison.
 
 ## Round 25 — Tuesday 15 December 2026
 
-The 17:41 and 19:41 UTC firings, run late as one round. One push to the website, at about 20:15 UTC.
+The 17:41 and 19:41 UTC firings, run late as one round. One push to the website, at about 20:08 UTC.
 
 ### Done
 - **Pro Tools' own scripting interface, built in** (`8c9d8ba`). SonicFlow now
@@ -43,7 +43,7 @@ The 17:41 and 19:41 UTC firings, run late as one round. One push to the website,
 - **Site** (`a8e9d4e`): it links the repository, and the building guide
   clones it. Published as website `f9ca4d51`.
 - **Mac agent:** handed a prompt and a bundle. No `mac-testing` branch or
-  handoff on GitHub yet at about 21:20 UTC.
+  handoff on GitHub yet at about 20:10 UTC.
 
 ### Next round: prioritized build list
 Everything below goes in the one free version; nothing is a paid tier.
@@ -63,8 +63,8 @@ Everything below goes in the one free version; nothing is a paid tier.
    track attribute names, and whether a session ID survives a reconnect.
 
 ### What going live needs
-- **Publish the site: done.** Latest push `f9ca4d51` at about 20:15 UTC,
-  verified live at about 21:20 UTC:
+- **Publish the site: done.** Latest push `f9ca4d51` at about 20:08 UTC,
+  verified live at about 20:12 UTC:
   - On the subdomain: `/`, `/docs`, the Pro Tools SDK guide and
     `/packs/index.json` return 200, a missing page 404, and the page links
     the repository.
