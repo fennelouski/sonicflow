@@ -96,7 +96,7 @@ const shots = process.env.SCREENSHOTS;
     assert.deepStrictEqual([listen.types, listen.args], ['i', [0]], 'track indexes go out as integers');
     assert.ok(heard.some((m) => m.address === '/live/song/start_listen/is_playing'));
 
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: Number(process.env.SCALE || 1) });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
@@ -187,6 +187,8 @@ const shots = process.env.SCREENSHOTS;
     assert.deepStrictEqual(await page.$$eval('main.layout .list', (l) => [...l[0].querySelectorAll('button.row .rt')].map((x) => x.textContent)), ['Intro', 'Verse', 'Chorus']);
     assert.strictEqual(await page.$$eval('main.layout .list button.row', (r) => r.length), 19, '3 markers and 16 tracks');
     assert.deepStrictEqual(await page.$$eval('main.layout .list button.row[aria-current=true] .rt', (r) => r.map((x) => x.textContent)), ['Track 3']);
+    // For the website: both lists filled, before a tap scrolls one.
+    if (shots) await page.screenshot({ path: path.join(shots, 'site-lists.png') });
     await page.click('main.layout .list button.row:has-text("Verse")');
     const rowJump = await waitHeard('a marker row', (m) => m.address === '/live/song/cue_point/jump' && m.args[0] === 1);
     assert.deepStrictEqual(rowJump.types, 'i');
