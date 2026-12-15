@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-library",
+  "name": "Show Library",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "y",
+      "appVersions": "<13"
+    },
+    {
+      "action": "keys.press",
+      "key": "b",
+      "appVersions": ">=13"
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens or closes the patch Library: Y before Logic Pro 13. Logic 13 keeps patches in the Browser, B. From Apple's Logic Pro key commands (U.S. preset)."
+}

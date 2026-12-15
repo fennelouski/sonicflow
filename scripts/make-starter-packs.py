@@ -987,6 +987,29 @@ logic += [
        "Turns looping on or off for the selected regions: L before Logic Pro 13, Control-L in 13. " + APPLE),
 ]
 
+# Logic starter 1.10: patches. Before 13 they're in the Library (Y); 13 moved them to the Browser (B), where Command-F
+# searches and Command-Return loads the chosen patch on the selected track (Apple's Logic Pro 13.0 release notes).
+LOGIC13 = "From the Logic Pro 13 release notes."
+logic += [
+    vk("logic-library", "Show Library", [("<13", "y"), (">=13", "b")], ["mixing"],
+       "Opens or closes the patch Library: Y before Logic Pro 13. Logic 13 keeps patches in the Browser, B. " + APPLE),
+    cmd("logic-load-patch", "Load patch by name", [
+            key("cmd+f"), {"action": "wait.time", "ms": 400},
+            {"action": "keys.type", "text": "{{patch}}"}, {"action": "wait.time", "ms": 800},
+            key("down"), key("cmd+return")],
+        app=LOGIC, tags=["mixing"], requires={"appVersion": ">=13"},
+        desc="Searches the Browser for the patch you name and loads the first result on the selected track. Logic Pro 13: "
+             "before 13, choose it in the Library (Show Library). Not yet tried in Logic. " + LOGIC13,
+        inputs=[{"key": "patch", "type": "text", "prompt": "Patch name", "default": "Classic Electric Piano"}]),
+    cmd("logic-save-patch", "Save track as patch", [
+            {"action": "app.activate", "app": LOGIC},
+            {"action": "ui.rightClick", "target": {"label": "{{track}}"}, "item": "Save*Patch*"}],
+        app=LOGIC, tags=["mixing"], requires={"appVersion": ">=13"},
+        desc="Right-clicks the header of the track you name and chooses its save-as-patch item, then Logic asks for a name. "
+             "Logic Pro 13; before 13, use the Library's Save button. Not yet tried in Logic. " + LOGIC13,
+        inputs=[{"key": "track", "type": "text", "prompt": "Track name, as its header shows it (* for any characters)", "default": "Audio 1"}]),
+]
+
 logic_decks = [
     ("1-tracking", deck("logic-tracking", "Tracking", ["New audio track", "New instrument track", "Record enable track", "Record",
                                                        "Cycle on or off", "Click on or off", "Count-in on or off", "Marker",
@@ -1359,10 +1382,11 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.9.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.10.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.9.0", "date": "2026-12-15", "notes": ["Track zoom in, out and reset, Reset zoom on all tracks, and Loop regions on or off press the right key for your Logic Pro: track zoom moved to Option-Command in 12.3, and Loop regions to Control-L in 13. Toggle track zoom is offered before 12.3 only. Not yet tried in Logic Pro."]},
+      "changes": [{"version": "1.10.0", "date": "2026-12-15", "notes": ["Show Library opens the patch Library (Y before Logic Pro 13; the Browser, B, in 13). In Logic 13, Load patch by name searches the Browser and loads the first match on the selected track, and Save track as patch right-clicks the track's header. Not yet tried in Logic."]},
+                  {"version": "1.9.0", "date": "2026-12-15", "notes": ["Track zoom in, out and reset, Reset zoom on all tracks, and Loop regions on or off press the right key for your Logic Pro: track zoom moved to Option-Command in 12.3, and Loop regions to Control-L in 13. Toggle track zoom is offered before 12.3 only. Not yet tried in Logic Pro."]},
                   {"version": "1.8.0", "date": "2026-12-15", "notes": ["Show Smart Controls and Show Flex Pitch/Time press the right key for your Logic Pro: B and Command-F before 13, Y and F in 13. Show Browser opens Logic Pro 13's Browser. Not yet tried in Logic Pro."]},
                   {"version": "1.7.0", "date": "2026-12-15", "notes": ["Buffer size sets Settings > Audio > Devices' I/O Buffer Size and clicks Apply when Logic offers it, with Recording (64) and Mixing (1024) presets. Not yet tried in Logic Pro."]},
                   {"version": "1.6.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs. Commands that weren't on a deck before have icons of their own."]},

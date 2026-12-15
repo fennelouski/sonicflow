@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-save-patch",
+  "name": "Save track as patch",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "app.activate",
+      "app": "com.apple.logic10"
+    },
+    {
+      "action": "ui.rightClick",
+      "target": {
+        "label": "{{track}}"
+      },
+      "item": "Save*Patch*"
+    }
+  ],
+  "onError": "stop",
+  "description": "Right-clicks the header of the track you name and chooses its save-as-patch item, then Logic asks for a name. Logic Pro 13; before 13, use the Library's Save button. Not yet tried in Logic. From the Logic Pro 13 release notes.",
+  "inputs": [
+    {
+      "key": "track",
+      "type": "text",
+      "prompt": "Track name, as its header shows it (* for any characters)",
+      "default": "Audio 1"
+    }
+  ],
+  "requires": {
+    "appVersion": ">=13"
+  }
+}

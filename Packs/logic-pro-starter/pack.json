@@ -3,7 +3,7 @@
   "id": "logic-pro-starter",
   "name": "Logic Pro starter",
   "app": "com.apple.logic10",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "author": "SonicFlow",
   "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
   "permissions": [],
@@ -13,6 +13,13 @@
     "bounce"
   ],
   "changes": [
+    {
+      "version": "1.10.0",
+      "date": "2026-12-15",
+      "notes": [
+        "Show Library opens the patch Library (Y before Logic Pro 13; the Browser, B, in 13). In Logic 13, Load patch by name searches the Browser and loads the first match on the selected track, and Save track as patch right-clicks the track's header. Not yet tried in Logic."
+      ]
+    },
     {
       "version": "1.9.0",
       "date": "2026-12-15",

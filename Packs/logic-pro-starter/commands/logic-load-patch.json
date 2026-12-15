@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-load-patch",
+  "name": "Load patch by name",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+f"
+    },
+    {
+      "action": "wait.time",
+      "ms": 400
+    },
+    {
+      "action": "keys.type",
+      "text": "{{patch}}"
+    },
+    {
+      "action": "wait.time",
+      "ms": 800
+    },
+    {
+      "action": "keys.press",
+      "key": "down"
+    },
+    {
+      "action": "keys.press",
+      "key": "cmd+return"
+    }
+  ],
+  "onError": "stop",
+  "description": "Searches the Browser for the patch you name and loads the first result on the selected track. Logic Pro 13: before 13, choose it in the Library (Show Library). Not yet tried in Logic. From the Logic Pro 13 release notes.",
+  "inputs": [
+    {
+      "key": "patch",
+      "type": "text",
+      "prompt": "Patch name",
+      "default": "Classic Electric Piano"
+    }
+  ],
+  "requires": {
+    "appVersion": ">=13"
+  }
+}

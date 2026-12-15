@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Logic Pro starter 1.10.0: **Show Library** (Y before Logic Pro 13, the Browser in 13); in Logic 13, **Load patch by name** searches the Browser and loads the first match on the selected track, and **Save track as patch** right-clicks the track's header. Not yet tried in Logic.
 - `sonicflow-cli lint` checks that every key a step presses is one SonicFlow can press. It found **Nudge later** in the Pro Tools starter pressing the keypad's plus key as an unknown key, `num`; shortcuts ending in `num+` now read correctly.
 - Website: a dated **Checked on every build** line says what the linter checks before each deploy (the deploy script now runs it), and the SoundFlow comparison shows eight rows, with the other 14 one click away.
 - iZotope RX starter 1.1.0: **Spectral De-noise**, **Dialogue Isolate**, **Mouth De-click**, **Breath Control**, **De-ess**, **Normalize** and **Fade**, which have no keys in RX, open or render through the Modules menu, and **Learn Spectral De-noise** learns a noise profile. The Repair deck has Spectral De-noise and Dialogue Isolate. Not yet tried in RX.
