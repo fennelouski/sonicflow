@@ -169,6 +169,9 @@ final class AppModel {
     private var midi: MIDIInputMonitor?
     private var appEvents: AppEventMonitor?
     private let streamDeck = StreamDeckManager()
+    private let xkeys = XKeysManager()
+    /// X-keys keypads connected now, by model name.
+    var keypads: [String] = []
     private var watcher: FolderWatcher?
     private var syncTimer: Timer?
     private var frontmostObserver: NSObjectProtocol?
@@ -260,6 +263,19 @@ final class AppModel {
             Task { @MainActor in self?.streamDeckDial(device, event) }
         }
         streamDeck.start()
+        xkeys.onChange = { [weak self] devices in
+            Task { @MainActor in self?.keypads = devices.map(\.model.name) }
+        }
+        xkeys.onKey = { [weak self] device, key in
+            let name = device.model.name
+            Task { @MainActor in self?.input(.keypad(device: name, key: key)) }
+        }
+        xkeys.onHardwareMode = { [weak self] name in
+            Task { @MainActor in
+                self?.toast = "\(name) is in Hardware Mode, so it types its own stored keys and SonicFlow can't see its presses. Switch it back with X-keys' own software."
+            }
+        }
+        xkeys.start()
         if prefs.surfaceServerOn { startSurfaceServer() }
         if prefs.oscOn { startOSC() }
         startSync()

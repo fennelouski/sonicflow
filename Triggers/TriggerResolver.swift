@@ -15,6 +15,8 @@ public enum InputEvent: Hashable, Sendable {
     case schedule(triggerID: String)
     /// This Mac woke, or a device connected or went away. Device events carry its kind and name.
     case system(kind: SystemEventInput.Kind, device: SystemEventInput.Device?, name: String?, serial: String? = nil)
+    /// A key went down on a USB keypad: its model name and the key's index.
+    case keypad(device: String, key: Int)
 }
 
 /// Where the user is right now. Triggers can be scoped to an app or a window title pattern.
@@ -62,6 +64,7 @@ public enum TriggerResolver {
         case (.appEvent(let a), .app(let kind, let b, let title)): return a.matches(kind: kind, bundleID: b, windowTitle: title)
         case (.fileAdded(let f), .file(let path)): return f.matches(path: path)
         case (.system(let e), .system(let kind, let device, let name, let serial)): return e.matches(kind: kind, device: device, name: name, serial: serial)
+        case (.keypad(let k), .keypad(let device, let key)): return k.key == key && (k.device == nil || k.device == device)
         default: return false
         }
     }
@@ -78,6 +81,7 @@ public enum TriggerResolver {
         case .file(let path): return .fileAdded(FileArrivalInput(folder: URL(fileURLWithPath: path).deletingLastPathComponent().path))
         case .schedule: return .schedule(Schedule())
         case .system(let kind, let device, let name, _): return .system(SystemEventInput(kind: kind, device: device ?? .any, namePattern: name))
+        case .keypad(let device, let key): return .keypad(KeypadInput(device: device, key: key))
         }
     }
 }

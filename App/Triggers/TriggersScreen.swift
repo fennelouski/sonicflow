@@ -27,7 +27,7 @@ struct TriggersScreen: View {
                 Card(highlight: p.accent) {
                     HStack {
                         ProgressView().controlSize(.small)
-                        Text("Press a key combination, a MIDI pad, a Stream Deck key or a phone button.").font(p.ui(14)).foregroundStyle(p.text)
+                        Text("Press a key combination, a MIDI pad, a Stream Deck key, an X-keys key or pedal, or a phone button.").font(p.ui(14)).foregroundStyle(p.text)
                         Spacer()
                         Button("Cancel") { model.learning = nil }.buttonStyle(.pbSmall)
                     }

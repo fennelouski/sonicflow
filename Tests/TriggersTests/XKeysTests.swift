@@ -1,0 +1,78 @@
+import XCTest
+@testable import Triggers
+@testable import Engine
+
+final class XKeysTests: XCTestCase {
+    func testModelsByProductID() {
+        XCTAssertEqual(XKeysModel.model(productID: 0x0405)?.model.name, "X-keys XK-24")
+        XCTAssertEqual(XKeysModel.model(productID: 0x0405)?.hardwareMode, false, "the XK-24's factory default sends key reports")
+        XCTAssertEqual(XKeysModel.model(productID: 0x0404)?.hardwareMode, true)
+        XCTAssertEqual(XKeysModel.model(productID: 0x0441)?.model.name, "X-keys XK-80")
+        XCTAssertEqual(XKeysModel.model(productID: 0x0438)?.model.isPedal, true)
+        XCTAssertNil(XKeysModel.model(productID: 0x0060), "a Stream Deck's ID isn't an X-keys")
+        XCTAssertEqual(Set(XKeysModel.all.flatMap { $0.dataPIDs + $0.hardwareModePIDs }).count, 16, "no ID belongs to two models")
+    }
+
+    func testXK24ReportsByColumn() {
+        let xk24 = XKeysModel.model(named: "X-keys XK-24")!
+        // With the report ID: 0, unit ID 0, program switch 0, then columns 1 to 4.
+        var r = [UInt8](repeating: 0, count: 33)
+        r[3] = 0b0000_0011   // column 1, keys 0 and 1
+        r[5] = 0b0010_0000   // column 3, row 6: key 21
+        XCTAssertEqual(xk24.pressedKeys(r), [0, 1, 21])
+        XCTAssertEqual(xk24.pressedKeys(Array(r.dropFirst())), [0, 1, 21], "macOS may leave out the report ID")
+        r[2] = 214
+        XCTAssertNil(xk24.pressedKeys(r), "a descriptor reply isn't key data")
+        r[2] = 2
+        XCTAssertEqual(xk24.pressedKeys(r), [0, 1, 21], "the state that Generate Data asked for")
+        r[5] = 0b1100_0000
+        XCTAssertEqual(xk24.pressedKeys(r), [0, 1], "rows 7 and 8 don't exist on an XK-24")
+        XCTAssertEqual(xk24.keyIndexes.count, 24)
+        XCTAssertEqual(xk24.keyIndexes.prefix(7), [0, 1, 2, 3, 4, 5, 8])
+        XCTAssertNil(xk24.pressedKeys([0, 0, 0]), "too short")
+    }
+
+    func testXK80AndPedal() {
+        let xk80 = XKeysModel.model(named: "X-keys XK-80")!
+        var r = [UInt8](repeating: 0, count: 32)
+        r[2 + 9] = 0b1000_0000
+        XCTAssertEqual(xk80.pressedKeys(r), [79], "column 10, row 8 is the last key")
+        XCTAssertEqual(xk80.keyName(79), "Column 10, row 8")
+        let pedal = XKeysModel.model(named: "X-keys foot pedal")!
+        var p = [UInt8](repeating: 0, count: 32)
+        p[2] = 0x02 | 0x08
+        XCTAssertEqual(pedal.pressedKeys(p), [0, 2], "left and right")
+        XCTAssertEqual(pedal.keyName(1), "Middle pedal")
+        XCTAssertNil(pedal.backlightReport(key: 0, .on), "the pedal has no lights")
+    }
+
+    func testTrackerAndOutputReports() {
+        var t = XKeysKeyTracker()
+        XCTAssertEqual(t.update([3]).pressed, [3])
+        let next = t.update([3, 9])
+        XCTAssertEqual(next.pressed, [9]); XCTAssertEqual(next.released, [])
+        XCTAssertEqual(t.update([]).released, [3, 9])
+        let xk24 = XKeysModel.model(named: "X-keys XK-24")!
+        XCTAssertEqual(Array(xk24.backlightReport(key: 9, .flash, secondColor: true)!.prefix(4)), [0, 181, 41, 2])
+        XCTAssertEqual(xk24.backlightReport(key: 9, .on)!.count, 36)
+        XCTAssertNil(xk24.backlightReport(key: 6, .on), "row 7 isn't a key")
+        XCTAssertEqual(Array(XKeysModel.generateDataReport.prefix(2)), [0, 177])
+    }
+
+    func testKeypadTriggers() {
+        let any = Trigger(input: .keypad(KeypadInput(key: 8)), commandID: "a")
+        let xk24 = Trigger(input: .keypad(KeypadInput(device: "X-keys XK-24", key: 8)), commandID: "b", scope: .app(bundleID: "com.avid.ProTools"))
+        XCTAssertTrue(TriggerResolver.matches(any.input, .keypad(device: "X-keys XK-80", key: 8)))
+        XCTAssertFalse(TriggerResolver.matches(xk24.input, .keypad(device: "X-keys XK-80", key: 8)))
+        XCTAssertFalse(TriggerResolver.matches(any.input, .keypad(device: "X-keys XK-80", key: 9)))
+        let hit = TriggerResolver.resolve(.keypad(device: "X-keys XK-24", key: 8), context: InputContext(bundleID: "com.avid.ProTools"), triggers: [any, xk24])
+        XCTAssertEqual(hit?.commandID, "b", "the app-scoped trigger wins in its app")
+        XCTAssertEqual(TriggerResolver.input(from: .keypad(device: "X-keys XK-24", key: 8)), .keypad(KeypadInput(device: "X-keys XK-24", key: 8)))
+        XCTAssertEqual(xk24.input.displayName, "X-keys XK-24, column 2, row 1")
+        XCTAssertEqual(TriggerInput.keypad(KeypadInput(device: "X-keys foot pedal", key: 2)).displayName, "X-keys foot pedal, right pedal")
+        XCTAssertEqual(xk24.input.kindName, "Keypad")
+        // Saved and read back as JSON, like the library does.
+        let data = try! JSONEncoder().encode(xk24)
+        XCTAssertEqual(try! JSONDecoder().decode(Trigger.self, from: data), xk24)
+    }
+}

@@ -271,6 +271,8 @@ public enum TriggerInput: Codable, Hashable, Sendable {
     case schedule(Schedule)
     /// This Mac wakes, or a Stream Deck, MIDI device or phone connects or disconnects.
     case system(SystemEventInput)
+    /// A key on a USB keypad such as an X-keys, or a foot pedal.
+    case keypad(KeypadInput)
 
     public var kindName: String {
         switch self {
@@ -283,6 +285,7 @@ public enum TriggerInput: Codable, Hashable, Sendable {
         case .fileAdded: return "File"
         case .schedule: return "Schedule"
         case .system(let e): return e.kind.isDevice ? "Device" : "Mac"
+        case .keypad: return "Keypad"
         }
     }
 
@@ -302,7 +305,32 @@ public enum TriggerInput: Codable, Hashable, Sendable {
         case .fileAdded(let f): return f.display
         case .schedule(let s): return s.display
         case .system(let e): return e.display
+        case .keypad(let k): return k.display
         }
+    }
+}
+
+/// A key on a USB keypad. Keys are numbered as the keypad numbers them: column × 8 + row, from 0, or 0 to 2 for a
+/// foot pedal's left, middle and right pedal.
+public struct KeypadInput: Codable, Hashable, Sendable {
+    /// The keypad's model, such as "X-keys XK-24"; nil for a key on any keypad.
+    public var device: String?
+    public var key: Int
+
+    public init(device: String? = nil, key: Int) { self.device = device; self.key = key }
+
+    public var isPedal: Bool { device?.hasSuffix("foot pedal") == true }
+
+    public var display: String {
+        let name = Self.keyName(key, pedal: isPedal)
+        return "\(device ?? "Keypad"), \(name.prefix(1).lowercased() + name.dropFirst())"
+    }
+
+    static let pedals = ["Left pedal", "Middle pedal", "Right pedal"]
+
+    public static func keyName(_ index: Int, pedal: Bool) -> String {
+        if pedal { return pedals.indices.contains(index) ? pedals[index] : "Pedal \(index + 1)" }
+        return "Column \(index / 8 + 1), row \(index % 8 + 1)"
     }
 }
 

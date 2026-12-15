@@ -196,6 +196,7 @@ public final class Workspace: @unchecked Sendable {
         case .system(let kind, let device, let name, _):
             guard kind.isDevice else { return "This Mac woke" }
             return "\(name ?? device?.display ?? "A device") \(kind == .deviceConnected ? "connected" : "disconnected")"
+        case .keypad(let device, let key): return KeypadInput(device: device, key: key).display
         }
     }
 

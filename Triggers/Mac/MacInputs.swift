@@ -264,6 +264,98 @@ public final class StreamDeckManager: @unchecked Sendable {
     }
 }
 
+/// X-keys keypads and the X-keys foot pedal, through their data interface. Each report is the whole key state, so
+/// presses come from comparing with the last. Written from P.I. Engineering's documentation; not yet tried on hardware.
+public final class XKeysManager: @unchecked Sendable {
+    public final class Device: @unchecked Sendable {
+        public let model: XKeysModel
+        let device: IOHIDDevice
+        var tracker = XKeysKeyTracker()
+        var reportBuffer: UnsafeMutablePointer<UInt8>
+        init(device: IOHIDDevice, model: XKeysModel) {
+            self.device = device; self.model = model
+            reportBuffer = .allocate(capacity: 64)
+        }
+        deinit { reportBuffer.deallocate() }
+
+        func send(_ report: [UInt8]) {
+            report.withUnsafeBufferPointer { buf in
+                // The first byte is the report ID, 0; IOHIDDeviceSetReport takes the ID and then the whole report.
+                _ = IOHIDDeviceSetReport(device, kIOHIDReportTypeOutput, CFIndex(buf[0]), buf.baseAddress!, buf.count)
+            }
+        }
+
+        public func setLight(key: Int, _ light: XKeysModel.Light, secondColor: Bool = false) {
+            if let r = model.backlightReport(key: key, light, secondColor: secondColor) { send(r) }
+        }
+    }
+
+    private let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
+    public private(set) var devices: [Device] = []
+    /// A key went down: the keypad and the key's index.
+    public var onKey: (Device, Int) -> Void = { _, _ in }
+    /// A keypad connected or went away.
+    public var onChange: ([Device]) -> Void = { _ in }
+    /// A keypad in Hardware Mode, which types its own stored keys and sends SonicFlow nothing: its model name.
+    public var onHardwareMode: (String) -> Void = { _ in }
+
+    public init() {}
+
+    public func start() {
+        IOHIDManagerSetDeviceMatching(manager, [kIOHIDVendorIDKey: XKeysModel.vendorID,
+                                                kIOHIDPrimaryUsagePageKey: XKeysModel.usagePage,
+                                                kIOHIDPrimaryUsageKey: XKeysModel.usage] as CFDictionary)
+        let me = Unmanaged.passUnretained(self).toOpaque()
+        IOHIDManagerRegisterDeviceMatchingCallback(manager, { ctx, _, _, device in
+            guard let ctx else { return }
+            Unmanaged<XKeysManager>.fromOpaque(ctx).takeUnretainedValue().attach(device)
+        }, me)
+        IOHIDManagerRegisterDeviceRemovalCallback(manager, { ctx, _, _, device in
+            guard let ctx else { return }
+            Unmanaged<XKeysManager>.fromOpaque(ctx).takeUnretainedValue().detach(device)
+        }, me)
+        IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
+        IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+    }
+
+    public func stop() {
+        IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+        devices = []
+    }
+
+    private func attach(_ device: IOHIDDevice) {
+        guard let pid = IOHIDDeviceGetProperty(device, kIOHIDProductIDKey as CFString) as? Int,
+              let found = XKeysModel.model(productID: pid) else { return }
+        if found.hardwareMode { onHardwareMode(found.model.name); return }
+        let d = Device(device: device, model: found.model)
+        devices.append(d)
+        let ctx = Unmanaged.passUnretained(self).toOpaque()
+        IOHIDDeviceRegisterInputReportCallback(device, d.reportBuffer, 64, { ctx, _, sender, _, _, report, length in
+            guard let ctx, let sender else { return }
+            let me = Unmanaged<XKeysManager>.fromOpaque(ctx).takeUnretainedValue()
+            let dev = Unmanaged<IOHIDDevice>.fromOpaque(sender).takeUnretainedValue()
+            me.input(from: dev, Array(UnsafeBufferPointer(start: report, count: length)))
+        }, ctx)
+        // Ask for the current state, so keys already held down aren't read as presses later.
+        d.send(XKeysModel.generateDataReport)
+        onChange(devices)
+    }
+
+    private func detach(_ device: IOHIDDevice) {
+        devices.removeAll { $0.device === device }
+        onChange(devices)
+    }
+
+    private func input(from device: IOHIDDevice, _ report: [UInt8]) {
+        guard let d = devices.first(where: { $0.device === device }), let keys = d.model.pressedKeys(report) else { return }
+        // Program switch 2 or 3 is the reply to Generate Data: the state now, not presses.
+        let r = report.count >= 33 ? Array(report.dropFirst()) : report
+        let pressed = d.tracker.update(keys).pressed
+        if r.count > 1, r[1] >= 2 { return }
+        for k in pressed { onKey(d, k) }
+    }
+}
+
 // MARK: Button images
 
 public enum ButtonRenderer {
