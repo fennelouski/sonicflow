@@ -307,6 +307,54 @@ class SfTrack extends SfElement {
       __sync("wait.noDialog", { app: this.app, timeoutMs: 3000 });
     });
   }
+  // Inserts and sends, A to J. A selector button opens the menu; an assignment button opens the plug-in (or send)
+  // window, and Command-click bypasses it. The send titles are inferred from the insert ones.
+  _slots(kind) { return "ABCDEFGHIJ".split("").map((s) => this._part({ role: "button", label: `${kind} ${s}` })); }
+  get insertButtons() { return this._slots("Insert Assignment"); }
+  get insertSelectorButtons() { return this._slots("Insert selector"); }
+  get sendButtons() { return this._slots("Send Assignment"); }
+  get sendSelectorButtons() { return this._slots("Send selector"); }
+  _slot(n, what) {
+    const i = Number(n);
+    if (!(Number.isInteger(i) && i >= 1 && i <= 10)) throw new Error(`${what} needs a number from 1 to 10.`);
+    return "ABCDEFGHIJ"[i - 1];
+  }
+  // Chooses the last item of pluginPath by name in the selector's menu, wherever the menu keeps it, so a path written
+  // for "plug-in" also works where Pro Tools says "plugin". A plug-in already on the slot is replaced, as asked.
+  trackInsertOrSendSelect(o, second) {
+    return __act(o, second, (opts) => {
+      if (opts.pluginSelector) __sfFail("trackInsertOrSendSelect with pluginSelector", "Pass a pluginPath.");
+      const kind = opts.insertOrSend === "Send" ? "Send" : "Insert";
+      const slot = this._slot(opts.pluginNumber, "trackInsertOrSendSelect's pluginNumber");
+      const path = (opts.pluginPath || []).map(String);
+      if (!path.length) throw new Error("trackInsertOrSendSelect needs a pluginPath, such as [\"no insert\"].");
+      const names = opts.selectForAllSelectedTracks ? __ptTracks.selected() : [];
+      const tracks = names.includes(this.name) ? names : [this.name].concat(names);
+      for (const name of tracks) {
+        const selector = new SfTrack(this.app, name)._part({ role: "button", label: `${kind} selector ${slot}` });
+        if (opts.skipWhenValueIs !== undefined && String(__sync("ui.getValue", selector._p()) || "") === String(opts.skipWhenValueIs)) continue;
+        __sync("ui.popUpFind", selector._p({ name: path[path.length - 1], replace: true }));
+      }
+    });
+  }
+  // Opens or closes the plug-in window: a click on the assignment button, unless it's already as asked.
+  trackInsertToggleShow(o, second) {
+    return __act(o, second, (opts) => {
+      const b = this._part({ role: "button", label: `Insert Assignment ${this._slot(opts.insertNumber, "trackInsertToggleShow's insertNumber")}` });
+      const want = opts.targetValue || "Toggle";
+      if (want !== "Toggle" && /open/.test(b.value.value) === (want === "Enable")) return;
+      __sync("ui.click", b._p());
+      if (opts.waitForInsertWindow && want !== "Disable") __sync("wait.time", { ms: 300 });
+    });
+  }
+  trackInsertToggleBypass(o, second) {
+    return __act(o, second, (opts) => {
+      const b = this._part({ role: "button", label: `Insert Assignment ${this._slot(opts.insertNumber, "trackInsertToggleBypass's insertNumber")}` });
+      const want = opts.targetValue || "Toggle";
+      if (want !== "Toggle" && /bypassed/.test(b.value.value) === (want === "Enable")) return;
+      __sync("ui.click", b._p({ mouse: true, modifiers: "cmd" }));
+    });
+  }
 }
 
 class SfProTools extends SfApp {

@@ -430,6 +430,28 @@ function run(source, results = {}, input = {}) {
   assert.ok(r.calls.some((c) => c.action === 'wait.noDialog'), 'Disappear waits for no dialog');
   assert.deepStrictEqual(r.logs, ['info: true']);
 
+  // Track inserts and sends: the selector by the path's last item, for one track or every selected one.
+  const slotValue = (p) => (p.target.label === 'Insert selector D' && p.target.within !== 'Lead Vox - * Track' ? 'unassigned'
+    : { 'Insert Assignment B': 'open', 'Insert Assignment C': 'bypassed', 'Insert selector D': 'EQ3 7-Band' }[p.target.label] || 'unassigned');
+  r = await run(`
+    const t = sf.ui.proTools.selectedTrack;
+    t.trackInsertOrSendSelect({ insertOrSend: "Insert", pluginNumber: 4, pluginPath: ["plug-in", "EQ", "EQ3 7-Band (mono)"], selectForAllSelectedTracks: true, skipWhenValueIs: "EQ3 7-Band" });
+    t.trackInsertOrSendSelect({ insertOrSend: "Send", pluginNumber: 1, pluginPath: ["bus", "Verb (Stereo)"] });
+    t.trackInsertToggleShow({ insertNumber: 2, targetValue: "Enable" });
+    t.trackInsertToggleShow({ insertNumber: 2, targetValue: "Disable" });
+    t.trackInsertToggleBypass({ insertNumber: 3, targetValue: "Enable" });
+    t.trackInsertToggleBypass({ insertNumber: 1 });
+    t.insertButtons[4].elementClick();
+    log(t.sendSelectorButtons.length, t.insertSelectorButtons[9].title.value);
+    log(t.trackInsertToggleShow({ insertNumber: 11, onError: "Continue" }).error);
+  `, { 'ui.list': lists, 'ui.getValue': slotValue, 'ui.popUpFind': ['bus', 'Verb (Stereo)'] });
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.popUpFind').map((c) => [c.target.within, c.target.label, c.name, c.replace]), [
+    ['BV 1 - * Track', 'Insert selector D', 'EQ3 7-Band (mono)', true],
+    ['Lead Vox - * Track', 'Send selector A', 'Verb (Stereo)', true]], 'Lead Vox already has EQ3 on D, so only BV 1 gets it');
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.click').map((c) => [c.target.label, c.modifiers || '']), [
+    ['Insert Assignment B', ''], ['Insert Assignment A', 'cmd'], ['Insert Assignment E', '']]);
+  assert.deepStrictEqual(r.logs, ['info: 10 Insert selector J', "info: trackInsertToggleShow's insertNumber needs a number from 1 to 10."]);
+
   // The SonicFlow API still works alongside, and confirm works with await too.
   r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });
   assert.deepStrictEqual(r.calls.map((c) => c.action), ['input.confirm']);

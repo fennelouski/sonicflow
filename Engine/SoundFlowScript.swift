@@ -9,7 +9,7 @@ public enum SoundFlowScript {
         let ptOther = "This Pro Tools helper isn't supported yet. Use menuClick, a window lookup or a keyboard step instead."
         var m: [String: String] = [:]
         m["trackShowByName"] = tracks
-        m["trackOpenPlugin"] = "trackOpenPlugin isn't a SoundFlow call. SoundFlow opens a plug-in with trackInsertToggleShow, which SonicFlow doesn't support yet: use the Pro Tools starter's Open insert command."
+        m["trackOpenPlugin"] = "trackOpenPlugin isn't a SoundFlow call. Open a plug-in with trackInsertToggleShow({ insertNumber }), or the Pro Tools starter's Open insert command."
         for n in ["audioSuiteSetOptions",
                   "selectionGetInfo",
                   "selectionDoStartAndEndOfSelection", "colorsSelect", "isPlaying"] { m[n] = ptOther }
