@@ -541,6 +541,8 @@ struct DAWCheckCard: View {
     @State private var settingNotes: [String] = []
     /// Apps reached over OSC for this DAW, such as AbletonOSC, and whether they answered.
     @State private var oscChecks: [Workspace.OSCCheck] = []
+    /// For Live: whether AbletonOSC is in its Remote Scripts folder, read when the card shows and on each check.
+    @State private var oscSetup: AbletonOSCSetup.State?
 
     var name: String { AppNames.display(app) }
 
@@ -564,6 +566,20 @@ struct DAWCheckCard: View {
             }
             ForEach(settingNotes, id: \.self) { n in Row { Tag("Setting", .accent); Muted(n, size: 13) } }
             ForEach(oscChecks, id: \.pack) { c in Row { Tag(c.answering ? "Answering" : "OSC", c.answering ? .ok : .accent); Muted("\(c.pack): \(c.message)", size: 13) } }
+            if let oscSetup {
+                Row {
+                    Tag("AbletonOSC", oscSetup == .installed ? .ok : .accent)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Muted(AbletonOSCSetup.message(oscSetup), size: 13)
+                        HStack(spacing: 8) {
+                            Button("Open Remote Scripts folder") { openRemoteScripts() }.buttonStyle(.pbSmall)
+                            if oscSetup != .installed {
+                                Button("Get AbletonOSC") { if let u = URL(string: AbletonOSCSetup.downloadURL) { NSWorkspace.shared.open(u) } }.buttonStyle(.pbSmall)
+                            }
+                        }
+                    }
+                }
+            }
             if let summary {
                 let unchecked = summary.missing.isEmpty && summary.found.isEmpty && !summary.notCheckable.isEmpty
                 Row { Tag(unchecked ? "Not checked" : summary.missing.isEmpty ? "Ready" : "Check", summary.missing.isEmpty && !unchecked ? .ok : .accent); Text(summary.headline).font(p.ui(14)).foregroundStyle(p.text) }
@@ -576,6 +592,25 @@ struct DAWCheckCard: View {
                 if summary.missing.count > 5 { Muted("And \(summary.missing.count - 5) more. Troubleshooting > Run update check lists them all.", size: 12) }
             }
         }
+        .onAppear { readOSCSetup() }
+    }
+
+    /// AbletonOSC is optional, so only Live's card shows it.
+    func readOSCSetup() {
+        guard app == "com.ableton.live" else { return }
+        oscSetup = AbletonOSCSetup.state(home: FileManager.default.homeDirectoryForCurrentUser)
+    }
+
+    /// Opens Live's Remote Scripts folder in Finder, making it first if it's missing.
+    func openRemoteScripts() {
+        let folder = AbletonOSCSetup.remoteScripts(home: FileManager.default.homeDirectoryForCurrentUser)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            NSWorkspace.shared.open(folder)
+        } catch {
+            note = "Couldn't make \(folder.path): \(error.localizedDescription)"
+        }
+        readOSCSetup()
     }
 
     func check() {
@@ -584,6 +619,7 @@ struct DAWCheckCard: View {
             return
         }
         let version = model.host.appVersion(app)
+        readOSCSetup()
         note = "\(name)\(version.map { " " + $0 } ?? "") is open."
         settingNotes = SetupCheck.settingNotes(app: app, spansDisplays: UserDefaults(suiteName: "com.apple.spaces")?.object(forKey: "spans-displays") as? Bool,
                                                displays: NSScreen.screens.count, version: version)

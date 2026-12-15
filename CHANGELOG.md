@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **AbletonOSC in setup**: Check my Live says whether AbletonOSC is in Live's Remote Scripts folder under the name Live needs (GitHub's zip unpacks as AbletonOSC-master), with **Open Remote Scripts folder**, which makes the folder if it's missing, and **Get AbletonOSC**. `sonicflow-cli osc-check` says the same when Live doesn't answer. Not yet tried on a Mac.
 - **Choose from state**: a Choose step can offer a list from live state, such as `protools.markers`, instead of fixed options, and saves the chosen item, so later steps use `{{choice.number}}` or `{{choice.itemTitle}}`; scripts pass `{ fromState }` to `choose`. The Pro Tools starter's **Go to marker by name** uses it. Not yet tried in Pro Tools.
 - Ableton Live over OSC 1.4.0: a **Live markers and tracks** layout for phones, with Live's markers and tracks as scrolling lists by name, Refresh keys, and Previous, Add or delete and Next under them. A marker's row moves the playhead to it, and a track's row selects it and lights while Live says it's selected. Not yet tried with Live.
 - **X-keys lights follow state**: a key whose command's deck key a state rule lights, such as Loop on while Loop Playback is ticked or a track's mute, shows both backlight colours until the state changes. Not yet tried on a keypad.

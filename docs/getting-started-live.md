@@ -28,9 +28,9 @@ SonicFlow drives Live from outside, through its menus and shortcuts. It doesn't 
 
 The **Ableton Live over OSC** pack works through [AbletonOSC](https://github.com/ideoforms/AbletonOSC), a free, open-source control surface script for Live 11 and later. Its keys light from what Live reports, such as Play while Live is playing and Arm while a track is armed, and its phone surface has four track faders that move when you move Live's own.
 
-1. Download AbletonOSC, rename its folder `AbletonOSC`, and copy it to `~/Music/Ableton/User Library/Remote Scripts/`.
+1. Download AbletonOSC, rename its folder `AbletonOSC`, and copy it to `~/Music/Ableton/User Library/Remote Scripts/`. In setup, Check my Live has **Open Remote Scripts folder**, which makes the folder if Live hasn't, and says whether AbletonOSC is in it under the right name: GitHub's zip unpacks as `AbletonOSC-master`, which needs renaming.
 2. Restart Live. In Settings, Link, Tempo & MIDI (Tempo & MIDI from Live 12.4), choose **AbletonOSC** as a Control Surface. Live says it's listening on port 11000.
-3. Choose **Check my DAW** in setup. It says whether AbletonOSC is answering. From Terminal: `sonicflow-cli osc-check`. The **Check AbletonOSC** command also makes Live's status bar say Received OSC OK.
+3. Choose **Check my DAW** in setup. It says whether AbletonOSC is answering. From Terminal: `sonicflow-cli osc-check`, which also says what's wrong with the Remote Scripts folder when Live doesn't answer. The **Check AbletonOSC** command also makes Live's status bar say Received OSC OK.
 
 SonicFlow listens for Live's replies on port 11001, on this Mac only, and asks Live for its state when either app starts. If keys stop following Live, run **Listen to Live**. AbletonOSC accepts commands from any computer on your network, so use it on networks you trust. Tracks and scenes count from 1, as Live shows them.
 

@@ -475,6 +475,10 @@ case "osc-check":
     let checks = blocking { await ws.checkOSCFeedback(app: app) }
     if checks.isEmpty { print("No installed pack checks an app over OSC\(app.map { " for \($0)" } ?? "").") }
     for c in checks { print("\(c.answering ? "ok  " : "FAIL") \(c.pack): \(c.message)") }
+    // Live not answering: say whether AbletonOSC is where Live looks for it.
+    if checks.contains(where: { !$0.answering && $0.pack.contains("Ableton") }) {
+        print("     \(AbletonOSCSetup.message(AbletonOSCSetup.state(home: FileManager.default.homeDirectoryForCurrentUser)))")
+    }
     if checks.contains(where: { !$0.answering }) { exit(1) }
 
 case "themes":
