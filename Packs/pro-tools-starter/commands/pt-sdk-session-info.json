@@ -31,6 +31,6 @@
   "onError": "stop",
   "description": "Shows and copies the session's sample rate, bit depth and timecode rate, such as 48 kHz \u00b7 24-bit \u00b7 29.97 fps drop, and puts it on a key's label as protools.sessionInfo.",
   "requires": {
-    "appVersion": ">=2022.12"
+    "appVersion": ">=2023.3"
   }
 }

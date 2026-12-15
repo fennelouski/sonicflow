@@ -45,6 +45,6 @@
   "onError": "stop",
   "description": "Renames the first selected track through Pro Tools' scripting interface, with no Rename window.",
   "requires": {
-    "appVersion": ">=2022.12"
+    "appVersion": ">=2023.3"
   }
 }

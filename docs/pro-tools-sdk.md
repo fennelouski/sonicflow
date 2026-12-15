@@ -1,4 +1,4 @@
-# Pro Tools' scripting interface
+# Pro Tools Scripting SDK (PTSL)
 
 Pro Tools 2023.3 and later answer commands from other apps through Avid's Pro Tools Scripting SDK, also called PTSL. SonicFlow speaks it directly: no plug-in, no extra download, no code. It needs no clicks or key presses and nothing on screen, so it works whatever window is in front, wherever a track is scrolled to, and with the Mix or Edit window hidden.
 
@@ -19,8 +19,8 @@ The **Pro Tools SDK** group in the step list has five steps:
 |---|---|---|
 | **Select tracks** | Selects tracks by name. Replace, Add or Remove. | 2023.9 or later |
 | **Set track state** | Mute, Solo, Record arm, Hidden or Inactive: On, Off or Toggle, on any tracks by name, VCA masters included. Toggle follows the first track you name. | 2023.12 or later (Record arm 2025.10) |
-| **Get tracks** | Reads the session's tracks with name, type (Audio, Aux, Vca and so on), selection, mute and solo, into a variable for For each or a condition. Only: All, Selected, Muted, Soloed, Hidden or VCA. | 2022.12 or later |
-| **Get session info** | Reads the open session's name, file, folder, sample rate, bit depth and timecode rate, as `{{session.folder}}` or `{{session.summary}}` ("48 kHz · 24-bit · 29.97 fps drop"). | 2022.12 or later |
+| **Get tracks** | Reads the session's tracks with name, type (Audio, Aux, Vca and so on), selection, mute and solo, into a variable for For each or a condition. Only: All, Selected, Muted, Soloed, Hidden or VCA. | 2023.3 or later |
+| **Get session info** | Reads the open session's name, file, folder, sample rate, bit depth and timecode rate, as `{{session.folder}}` or `{{session.summary}}` ("48 kHz · 24-bit · 29.97 fps drop"). | 2023.3 or later |
 | **Send SDK command** | Sends any SDK command by name or number with a JSON body, and saves Pro Tools' answer. | Depends on the command |
 
 Examples:
@@ -38,13 +38,13 @@ The **Pro Tools SDK** deck, on Stream Decks and phones, has these, each working 
 | Toggle solo by name, Toggle mute by name | One track by name, VCA masters included | 2023.12 |
 | Unsolo all, Unmute all, Show all tracks | Every soloed, muted or hidden track | 2023.12 |
 | Select tracks by name | Names separated by commas | 2023.9 |
-| Loop playback on or off | Lights its key at once | 2022.12 |
+| Loop playback on or off | Lights its key at once | 2023.3 |
 | Add marker named | At the start of the selection, with no dialog; refreshes the Markers deck | 2023.9 |
 | Go to marker by name | Choose from the session's markers | 2023.12 |
 | Refresh markers | Fills the Markers deck and phone list without opening Memory Locations | 2023.3 |
-| Rename selected track | No Rename window | 2022.12 |
-| Session info | Shows and copies the sample rate, bit depth and timecode rate | 2022.12 |
-| Export selected clips to the session | WAV or AIFF, interleaved 24-bit, into the session's Bounced Files folder | 2022.12 |
+| Rename selected track | No Rename window | 2023.3 |
+| Session info | Shows and copies the sample rate, bit depth and timecode rate | 2023.3 |
+| Export selected clips to the session | WAV or AIFF, interleaved 24-bit, into the session's Bounced Files folder | 2023.3 |
 
 None has been tried in a real Pro Tools yet.
 

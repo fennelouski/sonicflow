@@ -1364,7 +1364,7 @@ pro_tools += [
         {"action": "system.notify", "title": "Clips exported", "message": "To {{session.folder}}/Bounced Files"}],
         tags=["delivery", "sdk"], desc="Exports the selected clips as interleaved 24-bit files into the session's Bounced Files folder, at the session's sample rate, renaming any that would clash.",
         inputs=[{"key": "fileType", "type": "choice", "prompt": "File type", "default": "WAV", "options": ["WAV", "AIFF"]}],
-        requires={"appVersion": ">=2022.12"}),
+        requires={"appVersion": ">=2023.3"}),
     cmd("pt-sdk-rename-track", "Rename selected track", [
         {"action": "ptsl.tracks", "only": "Selected", "saveAs": "selected"},
         {"action": "flow.if", "condition": {"var": "selected.0.name", "exists": False}, "then": [
@@ -1372,7 +1372,7 @@ pro_tools += [
         {"action": "input.prompt", "prompt": "New name for {{selected.0.name}}", "default": "{{selected.0.name}}", "saveAs": "newName"},
         {"action": "ptsl.send", "command": "RenameTargetTrack", "body": {"current_name": "{{selected.0.name}}", "new_name": "{{newName}}"}}],
         tags=["editing", "sdk"], desc="Renames the first selected track through Pro Tools' scripting interface, with no Rename window.",
-        requires={"appVersion": ">=2022.12"}),
+        requires={"appVersion": ">=2023.3"}),
     cmd("pt-sdk-refresh-markers", "Refresh markers (SDK)", [
         {"action": "ptsl.send", "command": "GetMemoryLocations", "body": {"pagination_request": {"limit": 1000, "offset": 0}}, "saveAs": "locations"},
         {"action": "state.set", "key": "protools.markers", "value": "{{locations.memory_locations}}"}],
@@ -1400,7 +1400,7 @@ pro_tools += [
         {"action": "system.clipboardSet", "text": "{{session.name}}: {{session.summary}}"},
         {"action": "system.notify", "title": "{{session.name}}", "message": "{{session.summary}} (copied)"}],
         tags=["delivery", "sdk"], desc="Shows and copies the session's sample rate, bit depth and timecode rate, such as 48 kHz · 24-bit · 29.97 fps drop, and puts it on a key's label as protools.sessionInfo.",
-        requires={"appVersion": ">=2022.12"}),
+        requires={"appVersion": ">=2023.3"}),
     cmd("pt-sdk-loop-toggle", "Loop playback on or off (SDK)", [
         {"action": "ptsl.send", "command": "GetPlaybackMode", "saveAs": "playback"},
         {"action": "flow.if", "condition": {"any": [{"var": "playback.current_settings.0", "equals": "PM_Loop"},
@@ -1410,7 +1410,7 @@ pro_tools += [
          "else": [{"action": "ptsl.send", "command": "SetPlaybackMode", "body": {"playback_mode": "PM_Loop"}},
                   {"action": "state.set", "key": "protools.loop", "value": True}]}],
         tags=["tracking", "editing", "sdk"], desc="Turns Loop Playback on or off through Pro Tools' scripting interface, and lights its key at once.",
-        requires={"appVersion": ">=2022.12"}),
+        requires={"appVersion": ">=2023.3"}),
     cmd("pt-sdk-unmute-all", "Unmute all (SDK)", [
         {"action": "ptsl.tracks", "only": "Muted", "saveAs": "muted"},
         {"action": "flow.forEach", "items": "{{muted}}", "as": "t", "steps": [

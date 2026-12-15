@@ -62,6 +62,6 @@
   "onError": "stop",
   "description": "Turns Loop Playback on or off through Pro Tools' scripting interface, and lights its key at once.",
   "requires": {
-    "appVersion": ">=2022.12"
+    "appVersion": ">=2023.3"
   }
 }

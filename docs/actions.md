@@ -850,7 +850,7 @@ Example: Toggle solo on `Drums VCA` from a Stream Deck key, wherever the track i
 
 ### `ptsl.tracks` Get tracks (read-only)
 
-Read the session's tracks with type, selection, mute and solo, for For each or a condition. Pro Tools 2022.12 or later. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+Read the session's tracks with type, selection, mute and solo, for For each or a condition. Pro Tools 2023.3 or later. Default timeout 5000 ms. Runs in a dry run too: it only reads.
 
 Example: Read the soloed tracks as `tracks`, then For each one, unsolo it.
 
@@ -861,7 +861,7 @@ Example: Read the soloed tracks as `tracks`, then For each one, unsolo it.
 
 ### `ptsl.session` Get session info (read-only)
 
-Read the open session's name, file, folder, sample rate, bit depth and timecode rate, as {{session.folder}} or {{session.summary}}. Pro Tools 2022.12 or later. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+Read the open session's name, file, folder, sample rate, bit depth and timecode rate, as {{session.folder}} or {{session.summary}}. Pro Tools 2023.3 or later. Default timeout 5000 ms. Runs in a dry run too: it only reads.
 
 Example: Read the session as `session`, then export clips to `{{session.folder}}/Bounced Files`, or show `{{session.summary}}` on a key.
 

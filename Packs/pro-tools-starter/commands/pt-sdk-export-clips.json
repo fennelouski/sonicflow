@@ -61,6 +61,6 @@
     }
   ],
   "requires": {
-    "appVersion": ">=2022.12"
+    "appVersion": ">=2023.3"
   }
 }

@@ -34,7 +34,7 @@ ${d ? `<meta property="og:description" content="${d}">\n` : ''}<meta property="o
 }
 
 export const docs = [
-  ['user-guide', 'User guide'], ['getting-started-pro-tools', 'Getting started with Pro Tools'], ['getting-started-logic', 'Getting started with Logic Pro'], ['getting-started-live', 'Getting started with Ableton Live'], ['getting-started-rx', 'Getting started with iZotope RX'], ['getting-started-cubase', 'Getting started with Cubase and Nuendo'], ['voice-control', 'Run commands by voice'], ['pro-tools-sdk', "Pro Tools' scripting interface"],
+  ['user-guide', 'User guide'], ['getting-started-pro-tools', 'Getting started with Pro Tools'], ['getting-started-logic', 'Getting started with Logic Pro'], ['getting-started-live', 'Getting started with Ableton Live'], ['getting-started-rx', 'Getting started with iZotope RX'], ['getting-started-cubase', 'Getting started with Cubase and Nuendo'], ['voice-control', 'Run commands by voice'], ['pro-tools-sdk', 'Pro Tools Scripting SDK (PTSL)'],
   ['known-issues', 'Requirements and known issues'], ['compatibility', 'Compatibility'], ['migration', 'Migration guide'], ['command-format', 'Command format'],
   ['script-api', 'Script API'], ['soundflow-scripts', 'SoundFlow scripts'], ['actions', 'Action reference'], ['packs', 'Making packs'],
   ['themes', 'Themes and brand kits'], ['shortcuts', 'Keyboard shortcuts'], ['building', 'Building from source'],
@@ -438,14 +438,19 @@ export function build() {
     FREE_SHORT: openSource ? 'Free and open source.' : 'Free.',
     EYEBROW: openSource ? 'Free and open source for macOS' : (stage === 'released' ? 'Free for macOS' : 'Free for macOS · pre-release'),
     STATUS: stage === 'released' ? ''
-      : `<p class="s" style="font-size:14px;max-width:500px;border-left:3px solid #F2A93B;padding-left:12px">Pre-release: the app hasn't been tested on a Mac or with a real DAW yet. <a href="${'changelog.html'}">See what's built</a>${siteURL ? ', or <a href="changelog.xml">follow the changelog feed</a> to hear when it\'s out' : ''}.</p>`,
+      : `<p class="s" style="font-size:14px;max-width:500px;border-left:3px solid #F2A93B;padding-left:12px">Pre-release: the app hasn't been tested on a Mac or with a real DAW yet. <a href="${'changelog.html'}">See what's built</a>${siteURL ? ', or <a href="changelog.xml">follow the changelog feed</a> to hear when it\'s out' : ''}${config.projectURL ? `, or <a href="${esc(config.projectURL)}/releases">watch releases on GitHub</a>` : ''}.</p>`,
     FREE_ANSWER: openSource ? 'The source is open, so you can read it and build it yourself.'
       : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),
-    META: meta('index.html', `${appName}: studio automation you own`, `Macros and button decks, on Stream Deck and phones, for your DAW and every other Mac app. ${openSource ? 'Free and open source.' : 'Free.'}`)
+    META: meta('index.html', `${appName}: free Pro Tools, Logic and Stream Deck automation for Mac`, `Macros and button decks, on Stream Deck and phones, for Pro Tools (through Avid's scripting SDK too), Logic Pro, Ableton Live and every other Mac app. ${openSource ? 'Free and open source.' : 'Free.'}`)
       + (siteURL ? `<link rel="alternate" type="application/atom+xml" title="${esc(appName)} changelog" href="${siteURL}/changelog.xml">\n` : '')
       + (siteURL ? appStructuredData() : ''),
-    DOWNLOAD_DETAILS: esc([stage === 'prerelease' ? 'Not released yet' : `Version ${version}`, stage === 'prerelease' ? 'will need macOS 14 or later' : 'macOS 14 or later', config.notarized ? 'Signed and notarized by Apple' : ''].filter(Boolean).join(' · ')),
+    // Before a release there is no version to download, so the line says where things stand instead.
+    DOWNLOAD_DETAILS: esc((stage === 'released'
+      ? [`Version ${version}`, 'macOS 14 or later', config.notarized ? 'Signed and notarized by Apple' : '']
+      : stage === 'source'
+        ? ['Source on GitHub', config.license ? `${config.license} license` : '', 'signed, notarized build: in progress', 'will need macOS 14 or later']
+        : ['Not released yet', 'will need macOS 14 or later']).filter(Boolean).join(' · ')),
   });
   fs.writeFileSync(path.join(out, 'index.html'), index);
   for (const f of ['styles.css', 'icon.svg', 'social.png', 'phone-deck.png', 'phone-surface.png', 'phone-lists.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));
