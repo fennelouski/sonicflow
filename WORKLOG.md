@@ -12,6 +12,208 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 18 — Monday 14 to Tuesday 15 December 2026
+
+Started at 21:41 UTC on 14 December, from the scheduled firing. The session
+then stopped on a usage limit and its worker restarted, so the 23:41 and
+01:41 firings were read together at 01:41 UTC on 15 December and the round
+went on as one. Entry written at about 01:57 UTC.
+
+### Done
+- **Probes** (`db7789f`), round 17's item 1. `sonicflow-cli probe` records
+  what each DAW shows, in Markdown and JSON, for the first real-Mac run:
+  - every menu item in Pro Tools, Logic Pro and Live;
+  - Pro Tools Search, Playback Engine, and the Edit and Mix windows;
+  - Logic's and Live's audio settings.
+  Two new actions do the reading, **List menu items** (`menu.list`) and
+  **Dump controls** (`ui.dump`). docs/building.md has a "first run on a
+  real Mac" section.
+- **AudioSuite in imported SoundFlow scripts** (`d09a53f`), item 5.
+  `audioSuiteOpenPlugin` goes through the AudioSuite menu when given a
+  category, and through Pro Tools Search when not. `getAudioSuiteWindow`,
+  `firstAudioSuiteWindow` and `audioSuiteRender` come with it; Render waits
+  for the progress dialog to close.
+- **Pro Tools Tracks deck** (`55f1202`), item 7. Pro Tools starter 1.14.0
+  adds:
+  - **Refresh track names**, which reads the Edit window's track names and
+    the selected track into state;
+  - **Select track**, which clicks a track's name, so it works in any
+    version;
+  - a Tracks deck with a key per track that lights while that track is
+    selected, and More for long sessions. It's a phone tab too.
+  The compat tests run both scripts.
+- **Selection and counter helpers** (`88d3abc`), research item 1. These
+  SoundFlow calls now run in imported scripts, with SoundFlow's names and
+  result fields:
+  - `selectionGet` and `selectionSet`;
+  - `selectionGetInSamples` and `selectionSetInSamples`, which switch View
+    > Main Counter to Samples and back unless `skipCounter` is set;
+  - `mainCounterSetValue`, which returns `{ oldValue }`;
+  - `mainCounterDoWithValue`, which restores the mode even when the action
+    throws;
+  - `getCurrentTimecode`.
+  Setting a field clicks it, types and presses Return, and only the fields
+  given change.
+- **Live markers over OSC** (`76a6e17`), research item 3.
+  - OSC feedback rules take `"fields": ["name", "time"]`, which groups a
+    reply's flat arguments into items.
+  - Ableton Live over OSC 1.3.0 has a **Markers** deck: a key per cue point
+    that jumps to it by index, plus Previous, Next, Add or delete (which
+    asks for the list again) and Refresh.
+  - The OSC e2e checks the Markers deck: the stand-in Live sends three
+    markers, Chorus jumps to index 2, and Add asks again.
+  - Phones without the Mac's icons now show stand-ins for the refresh,
+    track list and search symbols.
+- **Logic buffer size** (`6b8ba82`), research item 4. Logic Pro starter
+  1.7.0 adds **Buffer size**, with Recording (64) and Mixing (1024)
+  presets. It goes to Settings > Audio, opens the Devices tab, sets I/O
+  Buffer Size, and clicks Apply when it's offered. Live still has no
+  buffer command: its Settings window may not be reachable through
+  Accessibility, and the `live-audio-settings` probe will show whether it
+  is.
+- **X-keys** (`89feb4a`), research item 2. The XK-24, XK-60, XK-80 and the
+  X-keys foot pedal work as triggers.
+  - The model table, report parsing, press tracking and backlight reports
+    are in `Triggers/XKeysProtocol.swift`, from P.I. Engineering's SDK
+    pages, with 5 tests.
+  - The new trigger kind is `TriggerInput.keypad`.
+  - The Mac side is `XKeysManager`. It matches usage page 0x0C, usage 1,
+    asks for the current state on connect, and reports keypads in Hardware
+    Mode.
+  - Learn catches presses.
+- **`sf.surfaces` and `event.surface`** (`363ec62`), research item 4.
+  - `sf.surfaces.get(id)` names a SonicFlow surface by the last part of
+    SoundFlow's ID.
+  - `setState` writes `surface.<id>.<key>`.
+  - `show` and `open` call Show deck, and `sf.devices.mobile.getByName`
+    picks a phone.
+  - Commands run from a surface now get `{{triggerSurface}}`, so
+    `event.surface` works.
+  - The import report says to change the surface IDs and phone names.
+- **For each selected clip** (`f4ca5fd`), research item 5.
+  - `clipDoForEachSelectedClip` saves the selection, puts the cursor at its
+    start, and presses Control-Tab to select each next clip until one
+    starts past the end or the selection stops moving.
+  - It runs the action with `{ index, start, end }`, selects each clip
+    again after its action, and restores the selection.
+  - `minimumLength` skips short clips such as fades.
+  - It's tested against a simulated timeline.
+  - It works on one track at a time.
+- **Site** (`116e5eb`, `a378c8c`):
+  - the comparison mentions the Pro Tools Tracks deck, AudioSuite, the
+    selection and counter helpers, the clip loop, surface state and X-keys;
+  - the FAQ mentions probes;
+  - the comparison is marked as checked on 15 December, after the research
+    found SoundFlow's site, changelog and prices unchanged.
+- **Design canvas:** a new board, **Keys from a list**. It shows the
+  Pro Tools Tracks deck in the deck designer with the Fill from a list
+  popover, dimmed list keys, the selected track lit and More. I checked
+  how it renders before publishing. The canvas is at version
+  1797299164-76ed.
+- **SoundFlow comparison:** a subagent wrote
+  `docs/research/round18-helpers-hid-surfaces-site.md`. It covers the
+  selection and counter API, X-keys IDs and report layouts, `sf.surfaces`,
+  Logic's Apply button, AbletonOSC's ports, track and marker addresses,
+  and SoundFlow's site, which is unchanged. It stopped once on the usage
+  limit and was resumed.
+
+### Checks (run at about 01:55 UTC)
+- `swift build` has no warnings.
+- `swift test` runs 338 tests with 0 failures.
+- `lint` finds no problems in 403 pack files.
+- The Surfaces build and check pass.
+- `e2e.js` and `e2e-osc.js` pass.
+- The prelude, SoundFlow and template script tests pass.
+- Site tests pass, and the layout check fits 22 pages at 390 px.
+- All 31 app and Mac files parse. None of the new Mac code has been built
+  or run.
+
+### Next round: prioritized build list
+1. **Native selection helpers (M, Linux):** SonicFlow's own script API
+   gets `proTools.selection()`, `proTools.setSelection({...})` and
+   `proTools.withCounter("Samples", fn)`, sharing the compat code. Add a
+   script template that loops over the selected clips.
+2. **Clips on several tracks (S, Linux):** `clipDoForEachClipInTrack`,
+   and a loop over `selectedTrackNames` with `trackSelectByName`, so post
+   scripts can cover several tracks.
+3. **X-keys lights and Connections (S/M):**
+   - backlights follow the triggered command, lit while it runs;
+   - keypads listed on Connections;
+   - a device-connected event for keypads;
+   - a design board for the keypad trigger editor.
+4. **Pro Tools markers on a deck (M):** a script that reads the Memory
+   Locations window into state, for a Markers deck like Live's. Needs the
+   probe to name the window's controls.
+5. **Live buffer size (S, after the probe):** only if
+   `live-audio-settings` shows a Buffer Size control.
+6. **`selectionSetTimecode` and `nudgeSet` (S, Linux):** the counter code
+   already covers most of both.
+7. **Design boards (S):** the Live Markers deck on a phone, and the X-keys
+   trigger in the trigger editor.
+8. **This round's work on a real Mac (S):**
+   - the probes first;
+   - then X-keys on hardware;
+   - Logic Buffer size;
+   - the Pro Tools Tracks deck;
+   - the counter helpers and the clip loop;
+   - AudioSuite windows.
+9. **Carried (L):**
+   - tables on surfaces;
+   - the Live 12 Shift+letter keys;
+   - the Live view check;
+   - Logic keys by version;
+   - copying inserts and sends, and Freeze;
+   - the real-Mac pass and universal build.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- **Publish the site:** point `sonicflow.nathanfennel.com` at a static
+  host and publish `Site/dist`, with `/packs/index.json`, `changelog.xml`,
+  `phone-deck.png` and `phone-surface.png`. Rebuild `.build/pack-index`
+  first.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+- **License:** choose one, add `LICENSE` and set `license`.
+- **Signing:** an Apple Developer ID ($99 a year) to sign and notarize.
+  Then set `downloadURL` and `notarized: true`.
+- **Real-Mac testing:** build and test on a real Mac first, including a
+  universal build. Run `sonicflow-cli probe all` with each DAW open, fix
+  names from what it records, then try:
+  - this round's work: X-keys, Logic Buffer size, the Pro Tools Tracks
+    deck, the counter helpers and the clip loop, AudioSuite, and the Live
+    Markers deck;
+  - everything rounds 16 and 17 listed.
+- **The changelog feed** needs the site at its real address. Its entry
+  dates come from git, so publish from the repository.
+- **AbletonOSC:** linked, not bundled.
+- **SoundFlow comparison:** re-check the rows by eye. SonicFlow is free
+  forever, with no tiers.
+
+### Unverified
+- **Counter fields:** the titles "Edit Selection Start" and "Edit Selection
+  End" come from SoundFlow's typed API, not a script. Also unchecked:
+  - whether typing into a field replaces its value;
+  - the View > Main Counter item titles;
+  - whether Samples strings have separators.
+- **Control-Tab:**
+  - whether, with the cursor at a clip's start, it selects that clip or
+    the next one;
+  - what it does next to fades and crossfades.
+- **AudioSuite:** the window title pattern `Audio*Suite: <name>*`, and
+  whether Render shows a dialog that `wait.noDialog` sees.
+- **Logic:**
+  - whether Devices is a tab, a button or a segment;
+  - whether the I/O Buffer Size items are plain numbers;
+  - whether Apply turns on after a change.
+- **X-keys:**
+  - whether macOS hands over reports with or without the report ID;
+  - whether matching usage page 0x0C, usage 1 opens the data interface
+    alone;
+  - whether Generate Data replies with program switch 2 or 3.
+- **AbletonOSC markers:** `cue_points` as flat name and time pairs, and
+  jump by index, are from its code and haven't been tried with Live.
+- **App UI:** the X-keys manager, the Hardware Mode toast and the Learn
+  text parse but haven't been built.
+- Every earlier item still listed as unverified.
+
 ## Round 17 — Monday 14 December 2026
 
 Started at 20:41 UTC, when the owner asked for the next round, an hour
