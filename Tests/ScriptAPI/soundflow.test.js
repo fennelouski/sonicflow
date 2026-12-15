@@ -399,6 +399,23 @@ function run(source, results = {}, input = {}) {
   await assert.rejects(run('sf.ui.proTools.audioSuiteOpenPlugin({ category: "Other" });'), /needs the plug-in's name/);
   await assert.rejects(run('sf.ui.proTools.firstAudioSuiteWindow.audioSuiteSetOptions({});'), /audioSuiteSetOptions/);
 
+  // selectedTracks as one object, tools and edit modes through their default keys, and the Memory Locations window.
+  r = await run(`
+    const sel = sf.ui.proTools.selectedTracks;
+    log(sel.names.join("|"), sel.count, sel.trackHeaders.length, sel.firstTrack.normalizedTrackName);
+    sf.ui.proTools.toolsSelect({ tool: "Grabber" });
+    sf.ui.proTools.toolsSelect({ tool: "Smart Tool" });
+    sf.ui.proTools.editModeSet({ mode: "Slip" });
+    log(sf.ui.proTools.editModeSet({ mode: "Grid", action: "Toggle", onError: "Continue" }).error);
+    log(sf.ui.proTools.toolsSelect({ tool: "Hand", onError: "Continue" }).error);
+    sf.ui.proTools.memoryLocationsWindow.elementWaitFor();
+  `, { 'ui.list': lists });
+  assert.deepStrictEqual(r.logs, ['info: Lead Vox|BV 1 2 2 Lead Vox',
+    "info: editModeSet with action Toggle isn't supported in SonicFlow yet. Only Enable is supported: it chooses the mode.",
+    'info: toolsSelect with tool "Hand" isn\'t supported in SonicFlow yet. Use Zoomer, Trim, Selector, Grabber, Scrubber, Pencil or Smart.'], r.logs.join('\n'));
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'keys.press').map((c) => c.key), ['cmd+4', 'cmd+7', 'opt+2']);
+  assert.ok(r.calls.some((c) => c.action === 'wait.window' && c.title === 'Memory Locations'));
+
   // The SonicFlow API still works alongside, and confirm works with await too.
   r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });
   assert.deepStrictEqual(r.calls.map((c) => c.action), ['input.confirm']);

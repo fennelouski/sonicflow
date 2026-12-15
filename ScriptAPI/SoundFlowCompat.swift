@@ -366,6 +366,33 @@ class SfProTools extends SfApp {
   // The nudge value: the time scale is chosen from the value's format, then the value is typed into the nudge field.
   nudgeSet(o, second) { return __act(o, second, (opts) => ({ value: __ptNudge.set(opts.value) })); }
   gridSet(o, second) { return __act(o, second, (opts) => { __ptNudge.grid(opts.gridValueName); }); }
+  // The selected tracks as one object, as SoundFlow's selectedTracks gives them.
+  get selectedTracks() {
+    const names = this.selectedTrackNames;
+    const headers = names.map((n) => new SfTrack(this.app, n));
+    return { names, count: names.length, trackHeaders: headers, firstTrack: headers[0] || null };
+  }
+  get memoryLocationsWindow() { return new SfWindow(this.app, "Memory Locations"); }
+  // Tools and edit modes through Pro Tools' default keys (Command-1 to 7, Option-1 to 4), which choose one.
+  toolsSelect(o, second) {
+    return __act(o, second, (opts) => {
+      const keys = { zoomer: "1", zoom: "1", trim: "2", trimmer: "2", selector: "3", select: "3", grabber: "4", grab: "4",
+                     scrubber: "5", scrub: "5", pencil: "6", smart: "7" };
+      const k = keys[String(opts.tool || "").toLowerCase().replace(/ ?tool$/, "")];
+      if (k === undefined) __sfFail(`toolsSelect with tool ${JSON.stringify(opts.tool)}`, "Use Zoomer, Trim, Selector, Grabber, Scrubber, Pencil or Smart.");
+      if (opts.action && opts.action !== "Enable") __sfFail(`toolsSelect with action ${opts.action}`, "Only Enable is supported: it chooses the tool.");
+      __sync("keys.press", { app: this.app, key: "cmd+" + k });
+    });
+  }
+  editModeSet(o, second) {
+    return __act(o, second, (opts) => {
+      const keys = { shuffle: "1", slip: "2", spot: "3", grid: "4" };
+      const k = keys[String(opts.mode || "").toLowerCase()];
+      if (k === undefined) __sfFail(`editModeSet with mode ${JSON.stringify(opts.mode)}`, "Use Shuffle, Slip, Spot or Grid.");
+      if (opts.action && opts.action !== "Enable") __sfFail(`editModeSet with action ${opts.action}`, "Only Enable is supported: it chooses the mode.");
+      __sync("keys.press", { app: this.app, key: "opt+" + k });
+    });
+  }
   selectionGet(o, second) { return __act(o, second, () => __ptCounter.selection()); }
   selectionSet(o, second) { return __act(o, second, (opts) => { __ptCounter.setSelection(opts); }); }
   // In samples: the counter goes to Samples for the read or write, then back, unless skipCounter says it's there.
