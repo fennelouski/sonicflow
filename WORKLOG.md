@@ -12,6 +12,198 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 20 — Tuesday 15 December 2026
+
+The 05:41 and 07:41 UTC firings arrived together at 07:41, so they ran as one
+round. It also covers the work done after round 19's entry, from about 04:10
+UTC. Entry written at about 08:00 UTC.
+
+### Done
+- **Pro Tools phone layout with lists** (`a936240`), round 19's item 1.
+  Pro Tools starter 1.17.0 adds **Pro Tools markers and tracks (phone)**:
+  - a scrolling list of markers and one of tracks, by name;
+  - a marker's row goes to it and a track's row selects it, and the
+    current one is lit;
+  - Refresh keys, Add marker, Nudge earlier and later, and Nudge 1 frame
+    or 100 ms.
+  Setup still offers the tracking layout on a new phone: layouts with lists
+  rank with those with presets, since they're empty until refreshed.
+- **Memory locations** (`40f1cae`, `d3bbece`), item 2.
+  - `proTools.stepMarker(delta)`, `proTools.addMarker(name, { number })`
+    and `goToMarker(n, { extend: true })`.
+  - SoundFlow's `memoryLocationsGotoDelta`, `memoryLocationsCreate`,
+    `memoryLocationsEnsureWindow`, `memoryLocationsShowWindow` and
+    `sf.proTools.memoryLocationsFetch()` now run.
+  - `extendSelection` works on Goto and GotoDelta: the selection is read
+    in samples, the location recalled, and the selection set from the
+    earlier start to the later end.
+  - **Next marker** and **Previous marker** are on the Markers deck.
+  - The SoundFlow scripts doc's not-yet list no longer names calls that
+    run.
+- **X-keys lights follow state** (`4b8f349`), item 6. A key whose
+  command's deck key a state rule lights, such as Loop on, shows both
+  colours. `XKeysLights.lit` works this out from the decks and state, and
+  the lights refresh on state changes.
+- **Lists in more places** (`14d9181`, `9f422ca`), item 5.
+  - Ableton Live over OSC 1.4.0 adds **Live markers and tracks (phone)**,
+    built by a `lists_phone` helper shared with the Pro Tools layout. The
+    OSC e2e checks its rows, the lit track, and that tapping a row sends
+    the jump or the selection.
+  - A **Choose** step can take `fromState`: the choices are a state list's
+    titles, and the step saves the chosen item, so `{{choice.number}}`
+    works. Scripts pass `{ fromState }` to `choose`.
+  - The Pro Tools starter uses it in **Go to marker by name**.
+- **AbletonOSC step in setup** (`8989acf`), item 4.
+  - `AbletonOSCSetup` reads Live's Remote Scripts folder: missing, no
+    AbletonOSC, a copy under another name such as `AbletonOSC-master`
+    from GitHub's zip, a copy one folder too deep, or in place.
+  - Check my Live shows the state, with **Open Remote Scripts folder**
+    (made if missing) and **Get AbletonOSC**.
+  - `osc-check` prints it when Live doesn't answer.
+- **List inspector** (`2210da3`, `e2bb281`).
+  - A surface List's inspector sets the command's inputs from the row.
+  - The lit-row picker, now one view for surfaces and decks, offers the
+    items' own fields, such as a marker's number. Before this, the
+    markers lists' `{{number}}` couldn't be shown or chosen there.
+  - `sonicflow-cli lint` and the inspector warn when a list's command has
+    an input that no row fills, since each tap would stop to ask on the
+    Mac.
+- **Design** (canvas version `1797320828-5440`).
+  - Checked how round 19's two boards look.
+    - The keypad board's Connections column was crushed to about 160 px,
+      with names overlapping their counts. Its columns are rebalanced,
+      Set keys sits under each row's text, and Loop now shows the
+      state-lit colours, with a legend line for them.
+    - The phone markers board loaded without errors. Its full-size view
+      couldn't be opened at the zoom this check uses.
+  - New board: **Surface designer: a List**. It shows the Pro Tools
+    markers and tracks layout with its Markers list selected, and the
+    inspector as it now works: row inputs and "its number".
+- **User guide** (`90ba3f1`): how a list's row fills its command's
+  inputs.
+- **Research** filed as `docs/research/round20-keys-inserts-missing-calls.md`;
+  summary below.
+- **Site** (`70eda4b`, and this entry's commit).
+  - A third phone picture, the Live markers and tracks lists, from the OSC
+    e2e at 2x. The test now takes `SCALE` and saves a `site-lists` shot.
+  - The phone paragraph, the Pro Tools pack paragraph, the X-keys row and
+    the SoundFlow FAQ mention this round's work.
+  - The permissions answer, and the known-issues table, now say Local
+    Network is also needed for OSC to another device on the network.
+
+### Checks (about 07:55 UTC)
+- `swift build`: 0 warnings. `swift test`: 352 tests, 0 failures.
+- `sonicflow-cli lint Packs`: 412 files, no problems.
+- Surfaces build and check pass.
+- `e2e.js` passes, with the Pro Tools lists layout and Editing at 54
+  commands on 5 pages.
+- `e2e-osc.js` passes, with the Live lists layout.
+- The prelude, SoundFlow and template script tests pass.
+- Site tests pass, and the layout check fits 22 pages at 390 px.
+- All 31 app and Mac files parse. None of the new Mac code has been built:
+  the AbletonOSC row, the inspector's inputs and warnings, the shared
+  lit-row picker, and the keypad state lights.
+
+### Research (subagent comparison with SoundFlow, `docs/research/round20-keys-inserts-missing-calls.md`)
+- **Keys differ by app version, and the packs press one set.**
+  - Logic 13 moved Browser to B, Smart Controls to Y and Flex to F;
+    Command-K is now the Play Surface.
+  - Live 11 has no Metronome key, Freeze, Clip View or Device View
+    commands, and Follow is Command-Shift-F there (Option-Shift-F in 12).
+  - `LabelFixer` rewrites menu titles by version but not `keys.press`.
+- **Live's Shift+letter keys** apply when the Computer MIDI Keyboard is
+  on; they aren't separate view keys. Shift+U is Collapse/Unfold All.
+- **Importer gaps, ranked by forum use.** The track insert and send calls
+  (`trackInsertOrSendSelect`, `trackInsertToggleShow`,
+  `trackInsertToggleBypass`, `insertButtons`, `sendButtons`) are common,
+  unsupported, and missing from the importer's missing-calls list.
+  `trackOpenPlugin` isn't a SoundFlow call. `selectedTracks`,
+  `toolsSelect`, `editModeSet` and `confirmationDialog` are cheap to add.
+- **Pro Tools routes found:** copy inserts and sends through Duplicate
+  Tracks or track presets (Recall Inserts and Recall Sends), and Freeze or
+  Commit up to an insert from the insert's right-click menu.
+- **SoundFlow:** a forum post of 11 December limits meta commands, dynamic
+  decks and surfaces to its Developer Program. Recheck before the site
+  says so; SonicFlow has all of these in its one free version.
+- **Site fix, done this round:** the FAQ and known issues said Local
+  Network is only for a paired phone. A Send OSC step to another computer
+  or device on the network needs it too; OSC to `127.0.0.1` doesn't.
+- **Not found:** Logic 12.0 and 12.2 key tables (rate-limited), the Save
+  Track Preset dialog's control titles, Color Palette swatches, AudioSuite
+  mode pop-ups. AbletonOSC has had no commits since 19 November 2025.
+
+### Next round: prioritized build list
+Everything below goes in the one free version; nothing is a paid tier.
+
+1. **Key fixes by app version** (M; Linux, fully testable). Let a pack's
+   `fixes.json` rewrite a `keys.press` key for a version range. Ship the
+   Logic 13 and pre-13 keys and Live 11's Follow key; commands that don't
+   exist in Live 11 stop with "needs Live 12". Then add the Logic Browser,
+   Smart Controls and Flex commands that were left out.
+2. **Importer: track insert and send calls** (M; Linux with a simulated
+   Edit window). `trackInsertOrSendSelect` through `ui.popUpFind`,
+   `trackInsertToggleShow`, `trackInsertToggleBypass`, `insertButtons`,
+   `sendButtons`, and `selectForAllSelectedTracks`. List them in the
+   report until they run; report `trackOpenPlugin` as not a SoundFlow call.
+3. **Importer: cheap missing calls** (S; Linux). `selectedTracks`,
+   `toolsSelect`, `editModeSet`, `memoryLocationsWindow`,
+   `selectionGetInfo().isEmpty`.
+4. **Dialogs** (S; Linux logic, Mac to confirm). `confirmationDialog` and
+   `confirmationButtonDialog`; let `AXFinder.openDialog` take a titled
+   window with OK and Cancel, for Pro Tools dialogs without `AXDialog`.
+5. **Copy inserts and sends to selected tracks** (M; Linux script, Mac to
+   confirm). By name through the insert pop-ups, and with settings through
+   a track preset and Recall Inserts and Sends.
+6. **Freeze and Commit** (S/M). Track > Freeze, and Freeze or Commit up to
+   insert N from the insert's menu, with Commit's source-track choices.
+7. **Live: "I play notes with the computer keyboard"** (S; Linux). A pack
+   setting that makes the letter commands press Shift+letter; off by
+   default.
+8. **Site and comparison** (S; site tests). Logic 13 and Live 11 notes in
+   the FAQ, a Pro Tools 2026.11 note, and SoundFlow's Developer Program
+   limit once rechecked.
+9. **Mac probes** (S; Mac only). Add this round's unseen titles to
+   `pt-edit-window`: transport buttons, Smart tool, Color Palette,
+   AudioSuite pop-ups, Save Track Preset, Duplicate Tracks.
+10. **Real-Mac pass** (Mac only). Build the app and run the probes; none
+    of rounds 17 to 20's Mac code has been compiled.
+
+### What going live needs (nothing done: no domain, DNS, publishing, email or spending)
+- **Publish the site:** point `sonicflow.nathanfennel.com` at a static
+  host and publish `Site/dist`, with `/packs/index.json`, `changelog.xml`,
+  `phone-deck.png`, `phone-surface.png` and `phone-lists.png`. Rebuild
+  `.build/pack-index` first.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+- **License:** choose one, add `LICENSE` and set `license`.
+- **Signing:** an Apple Developer ID ($99 a year) to sign and notarize.
+  Then set `downloadURL` and `notarized: true`.
+- **Real-Mac testing:** build and test on a real Mac first, including a
+  universal build. Run `sonicflow-cli probe all` with each DAW open, fix
+  names from what it records, then try:
+  - this round's work: the lists layouts on a phone, memory locations
+    (create, step, extend), Choose from state, the AbletonOSC row in
+    setup, X-keys state lights and the List inspector;
+  - everything rounds 16 to 19 listed.
+- **The changelog feed** needs the site at its real address. Its entry
+  dates come from git, so publish from the repository.
+- **AbletonOSC:** linked, not bundled.
+- **SoundFlow comparison:** re-check the rows by eye. SonicFlow is free
+  forever, with no tiers.
+
+### Unverified
+- **New Memory Location dialog:** that its first text field is the number
+  and its second the name (from one forum script), and that keypad Enter
+  opens it with the default preference.
+- **Extend selection:** that recalling a marker moves the Edit Selection
+  Start and End fields to it, which the extension reads back.
+- **Memory Locations' current row:** that the window marks the last
+  recalled location as selected, which Next and Previous step from.
+- **AbletonOSC folder:** that Live lists the folder by its name and needs
+  `__init__.py` at its top.
+- **Keypad state lights:** that both backlights on at once read as one
+  colour on the keypad.
+- Every round 19 item still listed as unverified.
+
 ## Round 19 — Tuesday 15 December 2026
 
 Started at 03:41 UTC from the scheduled firing. Entry written at about
