@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 import Engine
+import struct Engine.LibraryItem
 import Core
 import ScriptAPI
 import Actions
@@ -622,7 +623,13 @@ struct CommandEditor: View {
 
     func runNow(dry: Bool = false, step: Bool = false, from: Int? = nil) {
         if dirty && !locked { save() }
-        let gate: (@Sendable (StepRecord) async -> StepDecision)? = step ? { [stepper] rec in await stepper.wait(rec) } : nil
+        let gate: (@Sendable (StepRecord) async -> StepDecision)?
+        if step {
+            let stepper = self.stepper
+            gate = { record in await stepper.wait(record) }
+        } else {
+            gate = nil
+        }
         let engine = model.engine
         let cmd = command
         let reviewed = !locked

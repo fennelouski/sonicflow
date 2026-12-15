@@ -1,6 +1,8 @@
+import Combine
 import SwiftUI
 import AppKit
 import Engine
+import Core
 import Actions
 import Sync
 import Themes
@@ -521,7 +523,7 @@ extension MakeFirstCommandCard {
         var found: [String: [[String]]] = [:]
         for id in model.prefs.daws.compactMap(AppNames.bundleID(forName:)) {
             guard let running = NSRunningApplication.runningApplications(withBundleIdentifier: id).first else { continue }
-            let paths = AXFinder.allPaths(in: AXNode.app(pid: running.processIdentifier))
+            let paths = AXMenu.allPaths(in: AXNode.app(pid: running.processIdentifier))
             if !paths.isEmpty { found[id] = paths }
         }
         menus = found
