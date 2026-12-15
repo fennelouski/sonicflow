@@ -109,8 +109,13 @@ Everything below goes in the one free version; nothing is a paid tier.
 
 ### What going live needs
 - **Publish the site: done.** `sonicflow.nathanfennel.com` serves the site
-  with a valid certificate. Latest push `cefca071` at about 15:15 UTC;
-  `nathanfennel.com/sonicflow/` works too. To update:
+  with a valid certificate. Latest push `cefca071` at about 15:15 UTC,
+  verified live (production `dpl_E7mL3PuHitsmYqR6qjHvmAPALL38` READY): on the
+  subdomain, `/`, `/docs`, the RX guide, `/packs/index.json` and the RX pack
+  200, a missing page 404, and the header's Changelog button, RX card and
+  feed link present; `nathanfennel.com/sonicflow/`, `nathanfennel.com/`,
+  `/super-kid-maker` and `superkidmaker.` 200, `weather.` 307. The next push
+  adds this to the release record. To update:
   `WEBSITE_REPO=../nathanfennel.com scripts/deploy-site.sh` (with Swift on
   the PATH), then commit there and push `main`.
 - **License: done** (GPL-3.0).
