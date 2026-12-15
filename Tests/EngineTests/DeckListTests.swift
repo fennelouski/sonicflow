@@ -112,4 +112,16 @@ final class DeckListTests: XCTestCase {
         XCTAssertEqual(list.fields(in: state), ["number", "time"], "title fields are {{itemTitle}}; plain names have none")
         XCTAssertEqual(list.fields(in: [:]), [])
     }
+
+    func testUnfilledInputs() {
+        let select = Command(id: "sel", name: "Select track", inputs: [CommandInput(key: "track", type: .text, prompt: "Track name"),
+                                                                       CommandInput(key: "add", type: .bool, prompt: "Add", defaultValue: false),
+                                                                       CommandInput(key: "itemIndex", type: .number, prompt: "Place")], steps: [])
+        var list = DeckList(stateKey: "protools.trackNames", commandID: "sel")
+        XCTAssertEqual(list.unfilledInputs(select).map(\.key), ["track"], "a default or a row name fills the others")
+        XCTAssertEqual(list.unfilledInputProblems(select, where: "Tracks").count, 1)
+        list.inputs = ["track": "{{itemTitle}}"]
+        XCTAssertEqual(list.unfilledInputs(select), [])
+        XCTAssertEqual(DeckList(stateKey: "k", commandID: "sel#preset").unfilledInputs(select), [], "a preset's inputs aren't known here")
+    }
 }

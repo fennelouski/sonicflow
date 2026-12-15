@@ -315,6 +315,9 @@ case "lint":
                     for p in d.listProblems(commandExists: { local.contains($0) || library.command($0) != nil }) {
                         print("\(f.lastPathComponent): \(p)"); problems += 1
                     }
+                    if let l = d.list, let c = commandNamed(l.commandID, near: f) {
+                        for p in l.unfilledInputProblems(c, where: "\(d.name)'s list") { print("\(f.lastPathComponent): \(p)"); problems += 1 }
+                    }
                     if let icon = d.list?.icon, inPack, icon.hasPrefix("sf:"), !SFSymbols.known.contains(String(icon.dropFirst(3))) {
                         print("\(f.lastPathComponent): the list's icon \(icon) isn't a symbol SonicFlow knows."); problems += 1
                     }
@@ -347,6 +350,11 @@ case "lint":
                 }
                 for p in s.problems(commandExists: { local.contains($0) || library.command($0) != nil }, opensExists: opensExists) {
                     print("\(f.lastPathComponent): \(p)"); problems += 1
+                }
+                for it in s.items where it.kind == .list {
+                    if let l = it.list, let c = commandNamed(l.commandID, near: f) {
+                        for p in l.unfilledInputProblems(c, where: "The list \(it.label.isEmpty ? it.id : it.label)") { print("\(f.lastPathComponent): \(p)"); problems += 1 }
+                    }
                 }
             } catch {
                 print("\(f.lastPathComponent): this surface can't be read: \(error.localizedDescription)"); problems += 1
@@ -610,6 +618,18 @@ default:
 }
 
 /// "1 deck", "2 decks".
+/// A command by ID from the commands folder beside a deck or surface file's folder (its pack or library layer), else
+/// from the library. A preset's suffix is dropped.
+func commandNamed(_ id: String, near file: URL) -> Command? {
+    let base = String(id.split(separator: "#").first ?? "")
+    guard !base.isEmpty else { return nil }
+    let dir = file.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("commands")
+    for f in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [] {
+        if let c = try? CommandFile.load(f), c.id == base { return c }
+    }
+    return library.command(base)
+}
+
 func count(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n == 1 ? "" : "s")" }
 
 final class ResultBox: @unchecked Sendable { var record: RunRecord? }

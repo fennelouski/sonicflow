@@ -50,6 +50,25 @@ public struct DeckList: Codable, Hashable, Sendable {
         return out.subtracting(["title", "name", "label"]).sorted()
     }
 
+    /// The command's inputs that nothing fills when a row runs it: not set from the row, with no default, and not one
+    /// of the row's own names (item, itemTitle, itemIndex, itemIndex0). Each would be asked for on the Mac at every
+    /// tap, unless the items happen to carry a field of that name. A preset's inputs aren't known here, so a command
+    /// run with a preset reports none.
+    public func unfilledInputs(_ command: Command) -> [CommandInput] {
+        if commandID.contains("#") { return [] }
+        let own: Set<String> = ["item", "itemTitle", "itemIndex", "itemIndex0"]
+        return command.inputs.filter { $0.defaultValue == nil && inputs?[$0.key] == nil && !own.contains($0.key) }
+    }
+
+    /// One lint line per unfilled input, naming where the list is.
+    public func unfilledInputProblems(_ command: Command, where place: String) -> [String] {
+        unfilledInputs(command).map {
+            "\(place) runs \(command.name) for a row, but no row fills its \(Self.quoted($0.prompt)) input, so every tap would stop to ask for it on the Mac. Set it from the row, such as {{itemTitle}} or one of the items' fields."
+        }
+    }
+
+    static func quoted(_ s: String) -> String { "\u{201C}\(s)\u{201D}" }
+
     public func items(in state: [String: JSONValue]) -> [Item] {
         guard case .array(let raw)? = state[stateKey] else { return [] }
         var out: [Item] = []

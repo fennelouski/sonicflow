@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Lint for lists**: `sonicflow-cli lint` and the List inspector say when a list's command has an input that no row fills, so every tap would stop to ask for it on the Mac.
 - **List settings**: a surface List's inspector sets the command's inputs from the row, such as Go to memory location's location from `{{number}}`, and the lit row can follow one of the items' own fields, such as a marker's number, on surfaces and on decks' keys from a list. Not yet built on a Mac.
 - **AbletonOSC in setup**: Check my Live says whether AbletonOSC is in Live's Remote Scripts folder under the name Live needs (GitHub's zip unpacks as AbletonOSC-master), with **Open Remote Scripts folder**, which makes the folder if it's missing, and **Get AbletonOSC**. `sonicflow-cli osc-check` says the same when Live doesn't answer. Not yet tried on a Mac.
 - **Choose from state**: a Choose step can offer a list from live state, such as `protools.markers`, instead of fixed options, and saves the chosen item, so later steps use `{{choice.number}}` or `{{choice.itemTitle}}`; scripts pass `{ fromState }` to `choose`. The Pro Tools starter's **Go to marker by name** uses it. Not yet tried in Pro Tools.

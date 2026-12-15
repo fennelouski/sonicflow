@@ -766,6 +766,10 @@ struct SurfaceListFields: View {
                                                   }), mono: true)
                     }
                 }
+                ForEach(list.unfilledInputs(command).filter { input in !fields.contains(input.key) }, id: \.key) { input in
+                    Label("Fill \(input.prompt) from the row, or every tap asks for it on the Mac.", systemImage: "exclamationmark.triangle")
+                        .font(p.ui(12)).foregroundStyle(p.error)
+                }
             }
             FieldLabel("Light the row named by state key")
             HStack(spacing: 8) {
