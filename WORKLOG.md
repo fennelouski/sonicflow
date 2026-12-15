@@ -80,6 +80,11 @@ ran as one round. Entry written at about 13:05 UTC.
 - **Published twice**: `ef79b726` in the morning, then `fa7c3d9e` at 12:57
   UTC with this round's site, docs and packs. Each time only
   `public/sonicflow` and the release record changed in that repository.
+  The production deployment `dpl_3KscH5SzPTqY1yU4veGV7Th1tEcK` went live:
+  the new FAQ is served, and `nathanfennel.com/`, `/super-kid-maker`,
+  Super Kid Maker's subdomain, the Logic 1.9.0 pack, the user guide and the
+  changelog feed answer 200, weather's subdomain its usual 307. The release
+  record there gets this verification on the next push (one push a round).
 - **Design** (canvas, version `1797339399-e870`): the Permissions step has
   the new lead, the new Pause key and the Move to Applications card. The
   Setup step has a Keep it running card with Open at login.
