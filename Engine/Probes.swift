@@ -60,9 +60,21 @@ public struct Probe: Identifiable, Sendable {
             """),
         make("pt-edit-window", "Pro Tools Edit window", pt, [
             "The counters and the selection Start, End and Length fields, for selection and counter helpers.",
-            "Track headers and the Track List, for For each selected clip and track lists."], """
+            "Track headers and the Track List, for For each selected clip and track lists.",
+            "The Grid/Nudge cluster: its Grid Value and Nudge value pop-ups and the nudge field, for Set nudge."], """
             [{"action": "app.activate"},
              {"action": "ui.dump", "window": "Edit: *", "depth": 7, "limit": 4000, "saveAs": "editWindow"}]
+            """),
+        make("pt-memory-locations", "Pro Tools Memory Locations", pt, [
+            "The Memory Locations window's tables, column titles and rows, for Refresh markers and the Markers deck.",
+            "Whether Read table finds the header and the rows as one table."], """
+            [{"action": "app.activate"},
+             {"action": "flow.try", "steps": [{"action": "wait.window", "title": "Memory Locations", "timeoutMs": 300}],
+              "catch": [{"action": "menu.click", "path": ["Window", "Memory Locations"]},
+                        {"action": "wait.window", "title": "Memory Locations", "timeoutMs": 4000}]},
+             {"action": "ui.dump", "window": "Memory Locations", "depth": 8, "limit": 3000, "saveAs": "memoryLocationsWindow"},
+             {"action": "flow.try", "steps": [{"action": "ui.table", "app": "com.avid.ProTools", "target": {"role": "table", "label": "Memory Locations", "window": "Memory Locations"}, "saveAs": "memoryLocationsTable"}]},
+             {"action": "flow.try", "steps": [{"action": "window.close", "app": "com.avid.ProTools", "title": "Memory Locations"}]}]
             """),
         make("pt-mix-window", "Pro Tools Mix window", pt, [
             "Insert and send buttons on a track, for Insert plug-in and copying inserts and sends."], """
