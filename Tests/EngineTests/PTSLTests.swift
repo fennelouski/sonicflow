@@ -1,0 +1,61 @@
+import XCTest
+@testable import Engine
+
+final class PTSLTests: XCTestCase {
+    func testRequestBytesMatchTheSchema() throws {
+        // RegisterConnection (70), header version 5, body "{}", as the protobuf library encodes it.
+        XCTAssertEqual(PTSL.request(command: 70, sessionID: "", body: "{}"), [0x0a, 0x04, 0x10, 0x46, 0x18, 0x05, 0x12, 0x02, 0x7b, 0x7d])
+        let withSession = try ProtoMessage(PTSL.request(command: 73, sessionID: "abc", body: "{}"))
+        XCTAssertEqual(try withSession.message(1)?.string(4), "abc")
+        XCTAssertEqual(try withSession.message(1)?.int(2), 73)
+    }
+
+    func testResponsesAndErrors() throws {
+        var header = ProtoWriter(); header.int(2, 85); header.int(3, PTSL.failed)
+        var w = ProtoWriter(); w.message(1, header.bytes)
+        w.string(3, #"{"errors":[{"command_error_type":"PT_NoOpenedSession","command_error_message":"","is_warning":false}]}"#)
+        let r = try PTSL.response(w.bytes)
+        XCTAssertEqual(r.status, PTSL.failed)
+        let f = PTSL.failure(PTSL.command("SetTrackMuteState")!, r)
+        XCTAssertEqual(f.message, "Open a session in Pro Tools first.")
+        XCTAssertFalse(f.needsRegistration)
+        // Numbers work as well as names, and messages that name RegisterConnection mean registering again.
+        let numeric = PTSL.Response(status: 4, body: "", errorJSON: #"{"errors":[{"command_error_type":133}]}"#)
+        XCTAssertEqual(PTSL.failure(PTSL.command("SetTrackColor")!, numeric).message, "SetTrackColor needs Pro Tools 2025.10 or later.")
+        let refused = PTSL.Response(status: 4, body: "", errorJSON: #"{"errors":[{"command_error_type":100,"command_error_message":"Request refused. Use the RegisterConnection command first."}]}"#)
+        XCTAssertTrue(PTSL.failure(PTSL.command(42.description)!, refused).needsRegistration)
+    }
+
+    func testCommandNamesAndBodies() {
+        XCTAssertEqual(PTSL.command("selectTracksByName")?.id, 73)
+        XCTAssertEqual(PTSL.command("CId_GetTrackList")?.id, 3)
+        XCTAssertEqual(PTSL.command("set_track_solo_state")?.id, 86)
+        XCTAssertEqual(PTSL.command("158")?.id, 158, "numbers SonicFlow doesn't name pass through")
+        XCTAssertNil(PTSL.command("Nope"))
+        XCTAssertEqual(Set(PTSL.commands.map(\.id)).count, PTSL.commands.count, "no command number twice")
+        let body = PTSL.body(.object(["trackNames": .string("Vox"), "selectionMode": .string("Remove"), "paginationRequest": .object(["limit": .number(5)])]))
+        XCTAssertEqual(PTSL.json(body), #"{"pagination_request":{"limit":5},"selection_mode":"SM_Subtract","track_names":["Vox"]}"#)
+        XCTAssertEqual(PTSL.json(PTSL.body(.object(["playbackMode": .string("PM_Loop")]))), #"{"playback_mode":"PM_Loop"}"#)
+        XCTAssertEqual(PTSLNames.snake("trackIDs"), "track_ids")
+        XCTAssertEqual(PTSLNames.snake("in_time"), "in_time")
+        XCTAssertEqual(PTSLNames.camel("parent_folder_name"), "parentFolderName")
+    }
+
+    func testTrackListBecomesTrackRecords() throws {
+        let answer = try JSONValue.decode(#"""
+        {"track_list":[
+          {"name":"Vox","type":"TT_Audio","id":"a1","index":1,"track_attributes":{"is_selected":"SetExplicitly","is_muted":"None","is_soloed":"None"}},
+          {"name":"Drums VCA","type":"TT_Vca","id":"v1","index":2,"track_attributes":{"is_selected":"None","is_muted":"SetImplicitly","is_soloed":"SetExplicitly"}}
+        ]}
+        """#)
+        let tracks = PTSL.tracks(answer)
+        XCTAssertEqual(tracks.map { $0.objectValue?["type"]?.stringValue }, ["Audio", "Vca"])
+        XCTAssertEqual(tracks[1].objectValue?["muted"], .bool(false), "muted only through a VCA isn't its own mute")
+        XCTAssertEqual(tracks[1].objectValue?["soloed"], .bool(true))
+        XCTAssertEqual(PTSL.filter(tracks, only: "Selected").count, 1)
+        XCTAssertEqual(PTSL.filter(tracks, only: "VCA").first?.objectValue?["name"], .string("Drums VCA"))
+        XCTAssertEqual(PTSL.tracks(try JSONValue.decode(#"{"track_list":{}}"#)), [], "an empty session answers {}")
+        XCTAssertEqual(PTSL.trackNames(.string(" Vox , Gtr ,")), ["Vox", "Gtr"])
+        XCTAssertEqual(PTSL.trackState("solo")?.command, "SetTrackSoloState")
+    }
+}

@@ -823,6 +823,55 @@ Example: Send /live/song/start_playing to a Live set that listens for OSC.
 | `args` | JSON | Arguments |
 | `types` | text | Argument types |
 
+## Pro Tools SDK
+
+### `ptsl.selectTracks` Select tracks
+
+Select Pro Tools tracks by name through its scripting interface, without clicking. Pro Tools 2023.9 or later. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
+
+Example: Select `Lead Vox, BGV 1, BGV 2` before a command that works on the selection, with no clicks in the Edit window.
+
+| Setting | Kind | |
+|---|---|---|
+| `tracks` | text | Track names, required, e.g. `Vox, Gtr L, Gtr R` |
+| `mode` | Replace / Add / Remove | Selection |
+
+### `ptsl.trackState` Set track state
+
+Mute, solo, record-arm, hide or deactivate Pro Tools tracks by name, VCA masters included. Pro Tools 2023.12 or later. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
+
+Example: Toggle solo on `Drums VCA` from a Stream Deck key, wherever the track is scrolled to.
+
+| Setting | Kind | |
+|---|---|---|
+| `tracks` | text | Track names, required, e.g. `Drums VCA` |
+| `state` | Mute / Solo / Record arm / Hidden / Inactive | State, required |
+| `value` | On / Off / Toggle | Turn it |
+
+### `ptsl.tracks` Get tracks (read-only)
+
+Read the session's tracks with type, selection, mute and solo, for For each or a condition. Pro Tools 2022.12 or later. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Read the soloed tracks as `tracks`, then For each one, unsolo it.
+
+| Setting | Kind | |
+|---|---|---|
+| `only` | All / Selected / Muted / Soloed / VCA | Only |
+| `saveAs` | text | Save as, e.g. `tracks` |
+
+### `ptsl.send` Send SDK command
+
+Send any command from Avid's Pro Tools Scripting SDK, by name or number, with a JSON body. SonicFlow registers and keeps the connection. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
+
+Example: Send `SetPlaybackMode` with `{"playback_mode": "PM_Loop"}`, or a command SonicFlow has no step for yet.
+
+| Setting | Kind | |
+|---|---|---|
+| `command` | text | Command, required, e.g. `GetSessionName` |
+| `body` | JSON | Body |
+| `saveAs` | text | Save answer as |
+| `timeoutMs` | number | Time limit (ms), e.g. `5000` |
+
 ## Image
 
 ### `image.find` Find (V2)

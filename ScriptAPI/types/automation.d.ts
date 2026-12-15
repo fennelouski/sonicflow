@@ -179,6 +179,11 @@ interface SelectedClip {
   end: number;
 }
 /** Pro Tools' selection and counters, through the Edit window, which must be open. Not yet tried in Pro Tools. */
+/** A track from proTools.tracks(). type is Audio, Midi, Aux, Vca, Master and so on. */
+interface ProToolsTrack {
+  name: string; type: string; id?: string; index?: number; color?: string;
+  selected: boolean; muted: boolean; soloed: boolean; recordArmed: boolean; hidden: boolean;
+}
 interface ProTools {
   /** The Main Counter's mode: "Bars|Beats", "Min:Secs", "Timecode", "Feet+Frames" or "Samples". */
   counterMode(): string | null;
@@ -218,6 +223,18 @@ interface ProTools {
   selectedTrackNames(): string[];
   /** Selects tracks by name, the first with a click and the rest with Command-click. add keeps those already selected. */
   selectTracks(names: string | string[], options?: { add?: boolean }): void;
+  /** Sends any command from Avid's Pro Tools Scripting SDK, by name ("GetSessionName", "selectTracksByName") or number, and gives Pro Tools' answer. camelCase keys become snake_case. SonicFlow registers and keeps the connection. */
+  sdk(command: string | number, body?: object, options?: { timeoutMs?: number }): any;
+  /** The session's tracks through the scripting interface: [{ name, type, id, index, selected, muted, soloed, recordArmed, hidden }]. only: "All", "Selected", "Muted", "Soloed" or "VCA". */
+  tracks(only?: "All" | "Selected" | "Muted" | "Soloed" | "VCA"): ProToolsTrack[];
+  /** Selects tracks by name through the scripting interface, with no clicks. Pro Tools 2023.9 or later. */
+  sdkSelectTracks(names: string | string[], options?: { add?: boolean }): void;
+  /** Sets "Mute", "Solo", "Record arm", "Hidden" or "Inactive" on tracks, VCA masters included: true, false or "toggle". Gives the new state. */
+  setTrackState(names: string | string[], state: string, value?: boolean | "toggle"): boolean;
+  /** Mutes tracks (true, the default), unmutes them (false) or toggles them ("toggle"), through the scripting interface. */
+  mute(names: string | string[], value?: boolean | "toggle"): boolean;
+  /** Solos tracks (true, the default), unsolos them (false) or toggles them ("toggle"), through the scripting interface. */
+  solo(names: string | string[], value?: boolean | "toggle"): boolean;
   /** Selects each selected track on its own in turn, with the same time selection, and runs fn(name, index); then selects them all again. Gives how many. */
   forEachSelectedTrack(fn: (name: string, index: number) => unknown): Promise<number>;
 }

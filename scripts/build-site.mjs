@@ -34,7 +34,7 @@ ${d ? `<meta property="og:description" content="${d}">\n` : ''}<meta property="o
 }
 
 export const docs = [
-  ['user-guide', 'User guide'], ['getting-started-pro-tools', 'Getting started with Pro Tools'], ['getting-started-logic', 'Getting started with Logic Pro'], ['getting-started-live', 'Getting started with Ableton Live'], ['getting-started-rx', 'Getting started with iZotope RX'], ['getting-started-cubase', 'Getting started with Cubase and Nuendo'], ['voice-control', 'Run commands by voice'],
+  ['user-guide', 'User guide'], ['getting-started-pro-tools', 'Getting started with Pro Tools'], ['getting-started-logic', 'Getting started with Logic Pro'], ['getting-started-live', 'Getting started with Ableton Live'], ['getting-started-rx', 'Getting started with iZotope RX'], ['getting-started-cubase', 'Getting started with Cubase and Nuendo'], ['voice-control', 'Run commands by voice'], ['pro-tools-sdk', "Pro Tools' scripting interface"],
   ['known-issues', 'Requirements and known issues'], ['compatibility', 'Compatibility'], ['migration', 'Migration guide'], ['command-format', 'Command format'],
   ['script-api', 'Script API'], ['soundflow-scripts', 'SoundFlow scripts'], ['actions', 'Action reference'], ['packs', 'Making packs'],
   ['themes', 'Themes and brand kits'], ['shortcuts', 'Keyboard shortcuts'], ['building', 'Building from source'],

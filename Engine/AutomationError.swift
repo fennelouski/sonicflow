@@ -260,6 +260,10 @@ public enum StepDescriber {
         case "midi.sendNote": return "Send MIDI note \(s("note"))"
         case "midi.sendCC": return "Send MIDI CC \(s("cc"))"
         case "osc.send": return "Send OSC \(s("address"))"
+        case "ptsl.selectTracks": return "Select \(s("tracks")) in Pro Tools"
+        case "ptsl.trackState": return "\(s("state")) \(s("value").isEmpty ? "on" : s("value").lowercased()): \(s("tracks"))"
+        case "ptsl.tracks": return "Get Pro Tools tracks"
+        case "ptsl.send": return "Pro Tools SDK \(s("command"))"
         default:
             return a.split(separator: ".").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
         }

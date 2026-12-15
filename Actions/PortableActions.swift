@@ -170,6 +170,49 @@ public enum PortableActions {
             return .null
         }
 
+        // Pro Tools' scripting interface
+        r.register("ptsl.send") { step, ctx in
+            guard let command = step["command"]?.stringValue, !command.isEmpty else { throw AutomationError.invalidStep("Choose a Pro Tools SDK command, such as GetSessionName.") }
+            var body = step["body"]
+            if case .string(let s)? = body { body = s.isEmpty ? nil : try? JSONValue.decode(s) }
+            let answer = try PTSLClient.shared.send(command, body: body, timeoutMs: step["timeoutMs"]?.intValue ?? 5_000)
+            ctx.log("Pro Tools answered \(command)")
+            return answer
+        }
+        r.register("ptsl.selectTracks") { step, _ in
+            let names = PTSL.trackNames(step["tracks"])
+            guard !names.isEmpty else { throw AutomationError.invalidStep("Name the tracks to select.") }
+            _ = try PTSLClient.shared.send("SelectTracksByName", body: .object([
+                "track_names": .array(names.map(JSONValue.string)), "selection_mode": .string(PTSL.selectionMode(step["mode"]?.stringValue)),
+                "pagination_request": .object(["limit": .number(1000)]),
+            ]))
+            return .null
+        }
+        r.register("ptsl.trackState") { step, ctx in
+            let names = PTSL.trackNames(step["tracks"])
+            guard !names.isEmpty else { throw AutomationError.invalidStep("Name the tracks to change.") }
+            guard let state = PTSL.trackState(step["state"]?.stringValue ?? "") else { throw AutomationError.invalidStep("Choose Mute, Solo, Record arm, Hidden or Inactive.") }
+            var on = step["value"]?.stringValue?.lowercased() != "off"
+            if step["value"]?.stringValue?.lowercased() == "toggle" {
+                // Follow the first named track, as Pro Tools does when you click one of several selected tracks.
+                let list = try PTSLClient.shared.send("GetTrackList", body: PTSL.trackListBody)
+                let raw = list.objectValue?["track_list"]?.arrayValue ?? []
+                guard let first = raw.first(where: { $0.objectValue?["name"]?.stringValue == names[0] }) else {
+                    throw AutomationError.actionFailed("Pro Tools has no track called \(names[0]). Check the name, including capitals.")
+                }
+                on = !PTSL.isOn(first.objectValue?["track_attributes"]?.objectValue?[state.attribute])
+            }
+            _ = try PTSLClient.shared.send(state.command, body: .object(["track_names": .array(names.map(JSONValue.string)), "enabled": .bool(on)]))
+            ctx.log("\(state.title) \(on ? "on" : "off"): \(names.joined(separator: ", "))")
+            return .bool(on)
+        }
+        r.register("ptsl.tracks") { step, ctx in
+            let answer = try PTSLClient.shared.send("GetTrackList", body: PTSL.trackListBody)
+            let tracks = JSONValue.array(PTSL.filter(PTSL.tracks(answer), only: step["only"]?.stringValue))
+            if (step["saveAs"]?.stringValue ?? "").isEmpty { ctx.set("tracks", tracks) } // the runner saves it under any other name
+            return tracks
+        }
+
         r.register("deck.show") { step, ctx in
             guard let deck = step["deck"]?.stringValue, !deck.isEmpty else { throw AutomationError.invalidStep("Choose a deck to show.") }
             let done = try await ctx.host.showDeck(deck, on: step["device"]?.stringValue)

@@ -373,7 +373,15 @@ const __ptClipLoop = async (fn, o, scope, name) => {
   return count;
 };
 
-// Pro Tools helpers for SonicFlow scripts. They work through the Edit window, which must be open.
+const __ptNames = (names) => {
+  const list = (Array.isArray(names) ? names : [names]).filter((n) => n !== undefined && n !== null && String(n) !== "").map(String);
+  if (!list.length) throw new Error("Name one or more tracks.");
+  return list;
+};
+const __ptOnOff = (v) => (v === undefined || v === true ? "On" : v === false ? "Off" : String(v).toLowerCase() === "toggle" ? "Toggle" : String(v));
+
+// Pro Tools helpers for SonicFlow scripts. Most work through the Edit window, which must be open; sdk, tracks,
+// sdkSelectTracks, setTrackState, mute and solo use Pro Tools' scripting interface instead (Pro Tools 2023.3 or later).
 const proTools = {
   counterMode: () => __ptCounter.mode(),
   setCounterMode: (mode) => { const want = __counterMode(mode), old = __ptCounter.mode(); if (old !== want) __ptCounter.setMode(want); return old; },
@@ -413,6 +421,13 @@ const proTools = {
     if (!list.length) throw new Error("selectTracks needs one or more track names.");
     __ptTracks.select(list, (o || {}).add === true);
   },
+  // Pro Tools' scripting interface (Avid's Pro Tools Scripting SDK): no clicks, no keys, nothing needs to be on screen.
+  sdk: (command, body, o) => __sync("ptsl.send", __clean({ command: String(command), body: body || {}, timeoutMs: (o || {}).timeoutMs })),
+  tracks: (only) => __sync("ptsl.tracks", { only: only || "All" }),
+  sdkSelectTracks: (names, o) => { __sync("ptsl.selectTracks", { tracks: __ptNames(names), mode: (o || {}).add ? "Add" : "Replace" }); },
+  setTrackState: (names, state, value) => __sync("ptsl.trackState", { tracks: __ptNames(names), state: String(state), value: __ptOnOff(value) }),
+  mute: (names, value) => __sync("ptsl.trackState", { tracks: __ptNames(names), state: "Mute", value: __ptOnOff(value) }),
+  solo: (names, value) => __sync("ptsl.trackState", { tracks: __ptNames(names), state: "Solo", value: __ptOnOff(value) }),
   // Selects each selected track on its own in turn and runs fn(name, index) with the same time selection on it,
   // then selects them all again and puts the time selection back. With forEachSelectedClip inside, it covers the
   // clips on several tracks.

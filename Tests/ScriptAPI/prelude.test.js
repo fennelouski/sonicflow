@@ -210,6 +210,23 @@ async function runScript(source, results = {}) {
   await assert.rejects(runScript('proTools.stepMarker();', { 'window.list': ['Edit: Song'], 'ui.table': table }), /no location after the last/);
   await assert.rejects(runScript('proTools.stepMarker(0);', {}), /whole number/);
 
+  // Pro Tools' scripting interface: steps, no clicks.
+  const sdk = await runScript(`
+    proTools.solo("Drums VCA", "toggle");
+    proTools.mute(["Vox", "Gtr"], false);
+    proTools.sdkSelectTracks("Vox", { add: true });
+    log(proTools.tracks("VCA").length, proTools.sdk("GetSessionName").session_name);
+  `, { 'ptsl.tracks': [{ name: 'Drums VCA' }], 'ptsl.send': { session_name: 'Song 1' } });
+  assert.deepStrictEqual(sdk.calls, [
+    { action: 'ptsl.trackState', tracks: ['Drums VCA'], state: 'Solo', value: 'Toggle' },
+    { action: 'ptsl.trackState', tracks: ['Vox', 'Gtr'], state: 'Mute', value: 'Off' },
+    { action: 'ptsl.selectTracks', tracks: ['Vox'], mode: 'Add' },
+    { action: 'ptsl.tracks', only: 'VCA' },
+    { action: 'ptsl.send', command: 'GetSessionName', body: {} },
+  ]);
+  assert.deepStrictEqual(sdk.logs, ['info: 1 Song 1']);
+  await assert.rejects(runScript('proTools.mute([]);'), /Name one or more tracks/);
+
   // Uncaught failures reject the script.
   await assert.rejects(runScript('await keys.press("cmd+s");', { 'keys.press': new Error('boom') }), /boom/);
   console.log('script prelude tests passed');

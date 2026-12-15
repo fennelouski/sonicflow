@@ -1,0 +1,74 @@
+# Pro Tools' scripting interface
+
+Pro Tools 2023.3 and later answer commands from other apps through Avid's Pro Tools Scripting SDK, also called PTSL. SonicFlow speaks it directly: no plug-in, no extra download, no code. It needs no clicks or key presses and nothing on screen, so it works whatever window is in front, wherever a track is scrolled to, and with the Mix or Edit window hidden.
+
+SonicFlow isn't made by or affiliated with Avid. It ships none of Avid's files; it sends the same small messages any SDK client sends.
+
+None of this has been tried against a real Pro Tools yet. It has been tested against a stand-in server that speaks the same protocol. Please report what you find.
+
+## What you need
+
+- Pro Tools 2023.3 or later, open, with a session open. Any tier works.
+- Nothing to install or turn on. SonicFlow registers itself the first time a command uses the interface, and again if Pro Tools restarts.
+
+## Steps in the editor
+
+The **Pro Tools SDK** group in the step list has four steps:
+
+| Step | What it does | Pro Tools |
+|---|---|---|
+| **Select tracks** | Selects tracks by name. Replace, Add or Remove. | 2023.9 or later |
+| **Set track state** | Mute, Solo, Record arm, Hidden or Inactive: On, Off or Toggle, on any tracks by name, VCA masters included. Toggle follows the first track you name. | 2023.12 or later (Record arm 2025.10) |
+| **Get tracks** | Reads the session's tracks with name, type (Audio, Aux, Vca and so on), selection, mute and solo, into a variable for For each or a condition. Only: All, Selected, Muted, Soloed or VCA. | 2022.12 or later |
+| **Send SDK command** | Sends any SDK command by name or number with a JSON body, and saves Pro Tools' answer. | Depends on the command |
+
+Examples:
+
+- A Stream Deck key that toggles solo on your **Drums VCA**: one **Set track state** step with Tracks `Drums VCA`, State Solo, Turn it Toggle.
+- Unsolo everything: **Get tracks** with Only Soloed, saved as `tracks`, then **For each** track, **Set track state** with Tracks `{{item.name}}`, Solo, Off.
+- Loop playback: **Send SDK command** `SetPlaybackMode` with the body `{"playback_mode": "PM_Loop"}`.
+
+## In scripts
+
+SonicFlow scripts:
+
+```js
+proTools.solo("Drums VCA", "toggle");        // true, false or "toggle"; gives the new state
+proTools.mute(["Gtr L", "Gtr R"], false);
+proTools.sdkSelectTracks(["Lead Vox", "BGV 1"]);
+const vcas = proTools.tracks("VCA");          // [{ name, type, selected, muted, soloed, ... }]
+const name = proTools.sdk("GetSessionName").session_name;
+```
+
+`proTools.sdk` takes the SDK's command names (`SelectTracksByName`) or SoundFlow-style ones (`selectTracksByName`), and camelCase keys (`trackNames`) become the SDK's snake_case (`track_names`).
+
+Scripts written for SoundFlow work as they are:
+
+```js
+sf.app.proTools.selectTracksByName({ trackNames: ["Vox", "Gtr"], selectionMode: "Replace" });
+const s = sf.app.proTools.getSessionName();   // s.sessionName
+```
+
+`sf.app.proTools.tracks` isn't supported; use `proTools.tracks()`.
+
+## From a terminal
+
+`sonicflow-cli ptsl` lists the commands SonicFlow knows by name, and `sonicflow-cli ptsl GetTrackList` sends one and prints the answer. Commands SonicFlow doesn't name yet can be sent by number.
+
+## Your own SDK tools
+
+If you already have tools built on the SDK, such as a Python script using py-ptsl, they keep working. Run them from a **Run shell command** step and put that on a Stream Deck key, next to SonicFlow's own steps. Pro Tools accepts several clients at once.
+
+## What the SDK can't do yet
+
+Avid's SDK has no commands for VCA or mix group assignment, send levels, or moving faders live (2025.10 can edit volume, pan and mute automation). For those, use SonicFlow's UI steps, which find controls by their names, such as the **Pro Tools starter**'s mixer commands.
+
+## When it fails
+
+| Message | What to do |
+|---|---|
+| Pro Tools isn't answering on its scripting port | Open Pro Tools 2023.3 or later. |
+| Open a session in Pro Tools first | Open or make a session. |
+| ... needs Pro Tools 2025.10 or later | Update Pro Tools, or use the UI steps for that command. |
+| Pro Tools couldn't find that track | Check the name, including capitals and spaces. |
+| Pro Tools is busy | Close any open dialog in Pro Tools and try again. |

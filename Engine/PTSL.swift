@@ -1,0 +1,263 @@
+import Foundation
+
+// Pro Tools' scripting interface (Avid's Pro Tools Scripting SDK, "PTSL"): gRPC on 127.0.0.1:31416,
+// one method, and a command number plus a JSON body in each request. Only the interoperability facts
+// SonicFlow uses are written here (field numbers, command numbers, JSON keys); no Avid file ships with it.
+// SonicFlow isn't made by or affiliated with Avid.
+
+public enum PTSL {
+    public static let host = "127.0.0.1"
+    public static let port = 31416
+    public static let path = "/ptsl.PTSL/SendGrpcRequest"
+    /// The header version that current clients send and Pro Tools 2023.3 to 2025.10 accept.
+    public static let headerVersion = 5
+
+    public struct Command: Sendable, Equatable {
+        public let name: String
+        public let id: Int
+        /// The first Pro Tools release that has it, for messages.
+        public let since: String
+        public let summary: String
+    }
+
+    public static let commands: [Command] = [
+        .init(name: "GetTrackList", id: 3, since: "2022.12", summary: "List the session's tracks with their type, mute, solo and selection"),
+        .init(name: "GetTaskStatus", id: 12, since: "2022.12", summary: "Read a long task's status"),
+        .init(name: "HostReadyCheck", id: 13, since: "2022.12", summary: "Check that Pro Tools is ready for commands"),
+        .init(name: "SetPlaybackMode", id: 32, since: "2022.12", summary: "Set Normal, Loop or Dynamic Transport playback"),
+        .init(name: "GetSessionName", id: 42, since: "2022.12", summary: "Read the open session's name"),
+        .init(name: "GetPTSLVersion", id: 55, since: "2022.12", summary: "Read the scripting interface's version"),
+        .init(name: "GetPlaybackMode", id: 56, since: "2022.12", summary: "Read the playback mode"),
+        .init(name: "GetTransportState", id: 59, since: "2022.12", summary: "Read whether Pro Tools is stopped, playing or recording"),
+        .init(name: "ClearMemoryLocation", id: 61, since: "2023.3", summary: "Clear memory locations by number"),
+        .init(name: "TogglePlayState", id: 64, since: "2023.3", summary: "Start or stop playback"),
+        .init(name: "ToggleRecordEnable", id: 65, since: "2023.3", summary: "Arm or disarm the transport for recording"),
+        .init(name: "PlayHalfSpeed", id: 66, since: "2023.3", summary: "Play at half speed"),
+        .init(name: "RecordHalfSpeed", id: 67, since: "2023.3", summary: "Record at half speed"),
+        .init(name: "EditMemoryLocation", id: 68, since: "2023.3", summary: "Change a memory location"),
+        .init(name: "GetMemoryLocations", id: 69, since: "2023.3", summary: "List markers and memory locations"),
+        .init(name: "RegisterConnection", id: 70, since: "2023.3", summary: "Register a client (SonicFlow does this for you)"),
+        .init(name: "CreateMemoryLocation", id: 71, since: "2023.6", summary: "Add a marker or memory location"),
+        .init(name: "CreateNewTracks", id: 72, since: "2023.9", summary: "Make new tracks"),
+        .init(name: "SelectTracksByName", id: 73, since: "2023.9", summary: "Select tracks by name"),
+        .init(name: "SetTimelineSelection", id: 81, since: "2023.9", summary: "Set the timeline selection"),
+        .init(name: "GetTimelineSelection", id: 82, since: "2023.9", summary: "Read the timeline selection"),
+        .init(name: "SelectMemoryLocation", id: 84, since: "2023.12", summary: "Go to a memory location"),
+        .init(name: "SetTrackMuteState", id: 85, since: "2023.12", summary: "Mute or unmute tracks by name"),
+        .init(name: "SetTrackSoloState", id: 86, since: "2023.12", summary: "Solo or unsolo tracks by name"),
+        .init(name: "SetTrackRecordEnableState", id: 88, since: "2025.10", summary: "Record-arm tracks by name"),
+        .init(name: "SetTrackRecordSafeEnableState", id: 89, since: "2023.12", summary: "Record-safe tracks by name"),
+        .init(name: "SetTrackInputMonitorState", id: 90, since: "2023.12", summary: "Set input monitoring on tracks"),
+        .init(name: "SetTrackHiddenState", id: 92, since: "2023.12", summary: "Hide or show tracks"),
+        .init(name: "SetTrackInactiveState", id: 93, since: "2023.12", summary: "Make tracks inactive or active"),
+        .init(name: "Undo", id: 104, since: "2024.6", summary: "Undo"),
+        .init(name: "Redo", id: 105, since: "2024.6", summary: "Redo"),
+        .init(name: "ClearAllMemoryLocations", id: 117, since: "2024.10", summary: "Clear every memory location"),
+        .init(name: "GetEditSelection", id: 131, since: "2025.6", summary: "Read the edit selection"),
+        .init(name: "PollEvents", id: 135, since: "2025.6", summary: "Read events Pro Tools has queued"),
+        .init(name: "CreateSignalPath", id: 146, since: "2025.10", summary: "Make an input, output or bus path"),
+        .init(name: "SetTrackMainOutputAssignments", id: 147, since: "2025.10", summary: "Route tracks' main outputs"),
+        .init(name: "SetTrackColor", id: 153, since: "2025.10", summary: "Color tracks"),
+        .init(name: "DeleteTracks", id: 157, since: "2025.10", summary: "Delete tracks"),
+    ]
+
+    static let byName: [String: Command] = Dictionary(uniqueKeysWithValues: commands.map { ($0.name.lowercased(), $0) })
+
+    /// A command by SDK name (SelectTracksByName, CId_SelectTracksByName), SoundFlow-style name (selectTracksByName)
+    /// or number. Numbers SonicFlow doesn't list pass through, so newer commands work before they're named here.
+    public static func command(_ text: String) -> Command? {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        if let n = Int(t), n > 0 { return commands.first { $0.id == n } ?? Command(name: "Command \(n)", id: n, since: "", summary: "") }
+        return byName[PTSLNames.command(t).lowercased()]
+    }
+
+    public static func request(command: Int, sessionID: String, body: String) -> [UInt8] {
+        var header = ProtoWriter()
+        header.int(2, command)
+        header.int(3, headerVersion)
+        header.string(4, sessionID)
+        var r = ProtoWriter()
+        r.message(1, header.bytes)
+        r.string(2, body)
+        return r.bytes
+    }
+
+    public struct Response: Equatable, Sendable {
+        public var status: Int
+        public var body: String
+        public var errorJSON: String
+    }
+
+    public static func response(_ bytes: [UInt8]) throws -> Response {
+        let m = try ProtoMessage(bytes)
+        let header = try m.message(1)
+        return Response(status: header?.int(3) ?? 0, body: m.string(2), errorJSON: m.string(3))
+    }
+
+    public static let completed = 3, failed = 4
+
+    /// Request bodies as Pro Tools takes them: snake_case keys, and lists where it wants lists (track_names).
+    public static func body(_ v: JSONValue?) -> JSONValue {
+        guard let v, case .object = v else { return .object([:]) }
+        let snaked = PTSLNames.keys(v, PTSLNames.snake)
+        guard case .object(var o) = snaked else { return snaked }
+        for (k, value) in o where k.hasSuffix("_names") || k.hasSuffix("_ids") {
+            if case .string = value { o[k] = .array([value]) }
+        }
+        // Scripts written for SoundFlow may give "Replace" or "Loop"; Pro Tools names them SM_Replace and PM_Loop.
+        for (k, prefix) in enumPrefixes {
+            if case .string(let s)? = o[k], !s.isEmpty, !s.hasPrefix(prefix) {
+                let word = s == "Remove" && prefix == "SM_" ? "Subtract" : s.prefix(1).uppercased() + s.dropFirst()
+                o[k] = .string(prefix + word)
+            }
+        }
+        return .object(o)
+    }
+
+    static let enumPrefixes = ["selection_mode": "SM_", "playback_mode": "PM_", "track_format": "TF_", "track_timebase": "TTB_", "location_type": "TLType_"]
+
+    public static func json(_ v: JSONValue) -> String { (try? JSONValue.encodeString(v, pretty: false)) ?? "{}" }
+
+    public static func parse(_ s: String) -> JSONValue {
+        guard !s.isEmpty, let v = try? JSONValue.decode(s) else { return .object([:]) }
+        return v
+    }
+
+    public struct Failure: Error, LocalizedError, Equatable, Sendable {
+        public let command: String
+        public let type: String
+        public let message: String
+        public var errorDescription: String? { message }
+        /// Pro Tools lost or never had this client's registration.
+        public var needsRegistration: Bool {
+            type == "SDK_SessionIdParseError" || message.localizedCaseInsensitiveContains("RegisterConnection")
+        }
+    }
+
+    static let errorNames: [Int: String] = [
+        10: "OS_ProToolsIsNotAvailable", 100: "PT_UnknownError", 105: "PT_NoTracksFound", 106: "PT_NoOpenedSession",
+        107: "PT_NoTrackFound", 126: "PT_InvalidParameter", 127: "PT_Forbidden", 130: "PT_ForbiddenTrackType",
+        133: "PT_UnsupportedCommand", 134: "PT_HostNotReady", 135: "PT_CannotBeDone", 137: "PT_CommandTimeout",
+        138: "PT_HostIsBusy", 401: "SDK_VersionMismatch", 402: "SDK_NotImplemented", 403: "SDK_SessionIdParseError", 501: "SDK_GrpcGeneric",
+    ]
+
+    /// Turns a failed answer into a message that says what to do.
+    public static func failure(_ command: Command, _ r: Response) -> Failure {
+        var type = "", detail = ""
+        if case .object(let o) = parse(r.errorJSON), case .array(let errors)? = o["errors"] {
+            let first = errors.first { if case .object(let e) = $0, e["is_warning"] != .bool(true) { return true }; return false } ?? errors.first
+            if case .object(let e)? = first {
+                switch e["command_error_type"] {
+                case .string(let s)?: type = s
+                case .number(let n)?: type = errorNames[Int(n)] ?? "\(Int(n))"
+                default: break
+                }
+                if case .string(let m)? = e["command_error_message"] { detail = m }
+            }
+        }
+        let advice: String
+        switch type {
+        case "PT_NoOpenedSession": advice = "Open a session in Pro Tools first."
+        case "PT_UnsupportedCommand", "SDK_NotImplemented":
+            advice = command.since.isEmpty ? "This Pro Tools doesn't support \(command.name)." : "\(command.name) needs Pro Tools \(command.since) or later."
+        case "PT_HostNotReady", "PT_HostIsBusy": advice = "Pro Tools is busy. Close any open dialog and try again."
+        case "PT_NoTrackFound", "PT_NoTracksFound": advice = "Pro Tools couldn't find that track. Check the name, including capitals."
+        case "PT_InvalidParameter": advice = "Pro Tools didn't accept the body for \(command.name)."
+        case "PT_ForbiddenTrackType": advice = "That kind of track can't do this, such as muting the Master."
+        case "OS_ProToolsIsNotAvailable": advice = "Pro Tools isn't running."
+        default: advice = "Pro Tools couldn't do \(command.name)."
+        }
+        let message = detail.isEmpty || detail == advice ? advice : "\(advice) (\(detail))"
+        return Failure(command: command.name, type: type, message: message)
+    }
+}
+
+// MARK: Steps
+
+extension PTSL {
+    public struct TrackState: Sendable {
+        public let title: String
+        public let command: String
+        /// The key in GetTrackList's track_attributes that shows it.
+        public let attribute: String
+    }
+
+    public static let trackStates: [TrackState] = [
+        .init(title: "Mute", command: "SetTrackMuteState", attribute: "is_muted"),
+        .init(title: "Solo", command: "SetTrackSoloState", attribute: "is_soloed"),
+        .init(title: "Record arm", command: "SetTrackRecordEnableState", attribute: "is_record_enabled"),
+        .init(title: "Hidden", command: "SetTrackHiddenState", attribute: "is_hidden"),
+        .init(title: "Inactive", command: "SetTrackInactiveState", attribute: "is_inactive"),
+    ]
+
+    public static func trackState(_ title: String) -> TrackState? {
+        trackStates.first { $0.title.caseInsensitiveCompare(title) == .orderedSame || $0.command.caseInsensitiveCompare(title) == .orderedSame }
+    }
+
+    /// Track names from a step: a list, or text with commas between names.
+    public static func trackNames(_ v: JSONValue?) -> [String] {
+        switch v {
+        case .array(let a)?: return a.compactMap { $0.stringValue }.filter { !$0.isEmpty }
+        case .string(let s)?: return s.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        default: return []
+        }
+    }
+
+    public static func selectionMode(_ s: String?) -> String {
+        switch s?.lowercased() {
+        case "add": return "SM_Add"
+        case "remove", "subtract": return "SM_Subtract"
+        default: return "SM_Replace"
+        }
+    }
+
+    public static let trackListBody: JSONValue = .object([
+        "page_limit": .number(0),
+        "track_filter_list": .array([.object(["filter": .string("All"), "is_inverted": .bool(false)])]),
+        "is_filter_list_additive": .bool(false),
+        "pagination_request": .object(["limit": .number(1000), "offset": .number(0)]),
+    ])
+
+    /// Whether a track attribute is set: Pro Tools answers with names such as "None" and "SetExplicitly", or booleans.
+    /// A track muted only through its VCA ("SetImplicitly") counts as off, so a toggle turns its own mute on.
+    public static func isOn(_ v: JSONValue?) -> Bool {
+        switch v {
+        case .bool(let b)?: return b
+        case .number(let n)?: return n != 0
+        case .string(let s)?:
+            let l = s.lowercased()
+            return l == "true" || (l.contains("explicit") && !l.hasPrefix("none"))
+        default: return false
+        }
+    }
+
+    /// GetTrackList's answer as plain track records: name, type (Audio, Vca, Aux …), id, index, color and states.
+    public static func tracks(_ answer: JSONValue) -> [JSONValue] {
+        guard case .array(let list)? = answer.objectValue?["track_list"] else { return [] } // {} when the session has none
+        return list.compactMap { t in
+            guard let o = t.objectValue, let name = o["name"]?.stringValue else { return nil }
+            let attrs = o["track_attributes"]?.objectValue ?? [:]
+            var type = o["type"]?.stringValue ?? ""
+            if type.hasPrefix("TT_") { type.removeFirst(3) }
+            if type.hasSuffix("Track") && type.count > 5 { type.removeLast(5) }
+            var r: [String: JSONValue] = [
+                "name": .string(name), "type": .string(type),
+                "selected": .bool(isOn(attrs["is_selected"]) || attrs["is_selected"]?.stringValue?.lowercased().hasPrefix("set") == true),
+                "muted": .bool(isOn(attrs["is_muted"])), "soloed": .bool(isOn(attrs["is_soloed"])),
+                "recordArmed": .bool(isOn(attrs["is_record_enabled"])), "hidden": .bool(isOn(attrs["is_hidden"])),
+            ]
+            for k in ["id", "index", "color", "format", "parent_folder_name"] { if let v = o[k] { r[PTSLNames.camel(k)] = v } }
+            return .object(r)
+        }
+    }
+
+    public static func filter(_ tracks: [JSONValue], only: String?) -> [JSONValue] {
+        switch only?.lowercased() {
+        case "selected": return tracks.filter { $0.objectValue?["selected"] == .bool(true) }
+        case "muted": return tracks.filter { $0.objectValue?["muted"] == .bool(true) }
+        case "soloed": return tracks.filter { $0.objectValue?["soloed"] == .bool(true) }
+        case "vca": return tracks.filter { $0.objectValue?["type"]?.stringValue?.lowercased() == "vca" }
+        default: return tracks
+        }
+    }
+}

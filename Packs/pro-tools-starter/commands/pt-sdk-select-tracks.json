@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-sdk-select-tracks",
+  "name": "Select tracks by name",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "editing",
+    "sdk"
+  ],
+  "steps": [
+    {
+      "action": "ptsl.selectTracks",
+      "tracks": "{{tracks}}",
+      "mode": "Replace"
+    }
+  ],
+  "onError": "stop",
+  "description": "Select tracks by name, separated by commas, through Pro Tools' scripting interface.",
+  "inputs": [
+    {
+      "key": "tracks",
+      "type": "text",
+      "prompt": "Track names, separated by commas",
+      "default": "Lead Vox, BGV 1"
+    }
+  ],
+  "requires": {
+    "appVersion": ">=2023.9"
+  }
+}

@@ -174,6 +174,21 @@
     {
       "id": "pt-all-editing-3-11",
       "position": 11,
+      "label": "Select tracks by name",
+      "stateRules": [
+        {
+          "key": "command.pt-sdk-select-tracks.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-sdk-select-tracks",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "pt-all-editing-3-12",
+      "position": 12,
       "label": "Select unused clips",
       "stateRules": [
         {
@@ -185,21 +200,6 @@
       ],
       "icon": "sf:checkmark",
       "commandID": "pt-select-unused-clips"
-    },
-    {
-      "id": "pt-all-editing-3-12",
-      "position": 12,
-      "label": "Selector tool",
-      "stateRules": [
-        {
-          "key": "command.pt-tool-selector.running",
-          "equals": true,
-          "color": "#1F3B35",
-          "textColor": "#4FD1B5"
-        }
-      ],
-      "icon": "sf:character.cursor.ibeam",
-      "commandID": "pt-tool-selector"
     },
     {
       "id": "pt-all-editing-3-more",

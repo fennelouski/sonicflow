@@ -612,6 +612,20 @@ class SfSurface {
 const __deviceName = (d) => (d === undefined || d === null ? undefined : typeof d === "string" ? d : d.name || d.deviceName || undefined);
 if (event.props.triggerSurface) event.surface = new SfSurface(String(event.props.triggerSurface)).defaultInstance;
 
+const __camelKeys = (v) => Array.isArray(v) ? v.map(__camelKeys)
+  : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase()), __camelKeys(x)])) : v;
+const __sdkProTools = new Proxy({}, {
+  get(_, name) {
+    if (typeof name !== "string" || name === "then" || name === "toJSON") return undefined;
+    if (name === "tracks") __sfFail("sf.app.proTools.tracks", "Use proTools.tracks(), which reads them through the scripting interface.");
+    return (o, second) => __act(o, second, (opts) => {
+      const body = Object.assign({}, opts);
+      delete body.onError; delete body.onCancel;
+      const answer = __sync("ptsl.send", { command: name, body });
+      return answer && typeof answer === "object" && !Array.isArray(answer) ? __camelKeys(answer) : { result: answer };
+    });
+  },
+});
 const sf = {
   ui: {
     get proTools() { return __proTools; },
@@ -708,7 +722,8 @@ const sf = {
     }),
   },
   engine: { checkForCancellation: () => {}, runInBackground: (fn) => fn() },
-  get app() { __sfFail("sf.app (Avid's Pro Tools scripting SDK)", "Use sf.ui calls for now."); },
+  // Avid's Pro Tools Scripting SDK: sf.app.proTools.selectTracksByName({ trackNames: [...] }) and any other command.
+  app: { get proTools() { return __sdkProTools; } },
   get midi() { __sfFail("sf.midi", "Use SonicFlow's midi.note and midi.cc."); },
 };
 

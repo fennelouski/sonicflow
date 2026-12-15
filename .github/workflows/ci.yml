@@ -43,6 +43,8 @@ jobs:
         run: |
           swift build --product sonicflow-cli
           .build/debug/sonicflow-cli --library /tmp/pack-index-library pack-index Packs/* --out .build/pack-index --name "SonicFlow packs"
+      - name: Pro Tools scripting interface against a stand-in server
+        run: node Tests/PTSL/ptsl.test.js
       - name: Website
         run: node Tests/Site/site.test.js
       - name: Upload website

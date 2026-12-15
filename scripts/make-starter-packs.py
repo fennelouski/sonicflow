@@ -1324,13 +1324,33 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.20.0",
+# Through Pro Tools' scripting interface (Avid's Pro Tools Scripting SDK): by track name, nothing on screen.
+SDK_TRACK = {"key": "track", "type": "text", "prompt": "Track name", "default": "Drums VCA"}
+pro_tools += [
+    cmd("pt-sdk-toggle-solo", "Toggle solo by name", [{"action": "ptsl.trackState", "tracks": "{{track}}", "state": "Solo", "value": "Toggle"}],
+        tags=["mixing", "sdk"], desc="Solo or unsolo a track by name, VCA masters included, through Pro Tools' scripting interface: no clicks, wherever the track is scrolled to.",
+        inputs=[SDK_TRACK], requires={"appVersion": ">=2023.12"}),
+    cmd("pt-sdk-toggle-mute", "Toggle mute by name", [{"action": "ptsl.trackState", "tracks": "{{track}}", "state": "Mute", "value": "Toggle"}],
+        tags=["mixing", "sdk"], desc="Mute or unmute a track by name, VCA masters included, through Pro Tools' scripting interface.",
+        inputs=[SDK_TRACK], requires={"appVersion": ">=2023.12"}),
+    cmd("pt-sdk-unsolo-all", "Unsolo all", [
+        {"action": "ptsl.tracks", "only": "Soloed", "saveAs": "soloed"},
+        {"action": "flow.forEach", "items": "{{soloed}}", "as": "t", "steps": [
+            {"action": "ptsl.trackState", "tracks": "{{t.name}}", "state": "Solo", "value": "Off"}]}],
+        tags=["mixing", "sdk"], desc="Unsolo every soloed track through Pro Tools' scripting interface.", requires={"appVersion": ">=2023.12"}),
+    cmd("pt-sdk-select-tracks", "Select tracks by name", [{"action": "ptsl.selectTracks", "tracks": "{{tracks}}", "mode": "Replace"}],
+        tags=["editing", "sdk"], desc="Select tracks by name, separated by commas, through Pro Tools' scripting interface.",
+        inputs=[{"key": "tracks", "type": "text", "prompt": "Track names, separated by commas", "default": "Lead Vox, BGV 1"}], requires={"appVersion": ">=2023.9"}),
+]
+
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.21.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.21.0", "date": "2026-12-15", "notes": ["Toggle solo by name, Toggle mute by name, Unsolo all and Select tracks by name work through Pro Tools' scripting interface (Pro Tools 2023.9 or 2023.12 and later): by track name, VCA masters included, with nothing on screen. Not yet tried in Pro Tools."]},
         {"version": "1.20.0", "date": "2026-12-15", "notes": ["Send to RX finds RX Connect by name (RX 10 Connect to RX 12 Connect) under Noise Reduction or iZotope, however the AudioSuite menu is organised, and chooses Repair before Send. Render RX Connect renders what RX sends back. Not yet tried in Pro Tools."]},
         {"version": "1.19.0", "date": "2026-12-15", "notes": ["Commit up to insert and Freeze up to insert choose Commit or Freeze Up To This Insert on an insert's right-click menu. Commit with settings fills in Commit Tracks (what to commit, the source tracks, and its checkboxes) and clicks OK. Not yet tried in Pro Tools."]},
         {"version": "1.18.0", "date": "2026-12-15", "notes": ["Copy inserts to selected tracks puts the plug-ins on inserts A to E of the first selected track onto the same inserts of the others, by name, without their settings. Freeze or unfreeze tracks chooses Track > Freeze or Unfreeze, whichever applies. Not yet tried in Pro Tools."]},

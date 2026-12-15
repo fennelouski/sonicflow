@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-sdk-unsolo-all",
+  "name": "Unsolo all",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "mixing",
+    "sdk"
+  ],
+  "steps": [
+    {
+      "action": "ptsl.tracks",
+      "only": "Soloed",
+      "saveAs": "soloed"
+    },
+    {
+      "action": "flow.forEach",
+      "items": "{{soloed}}",
+      "as": "t",
+      "steps": [
+        {
+          "action": "ptsl.trackState",
+          "tracks": "{{t.name}}",
+          "state": "Solo",
+          "value": "Off"
+        }
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Unsolo every soloed track through Pro Tools' scripting interface.",
+  "requires": {
+    "appVersion": ">=2023.12"
+  }
+}

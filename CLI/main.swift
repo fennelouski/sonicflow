@@ -1,5 +1,6 @@
 import Foundation
 import Engine
+import Actions
 import ScriptAPI
 import Core
 import Server
@@ -25,6 +26,7 @@ Commands:
                              Serve phone and tablet surfaces. --pair prints a pairing code.
                              --osc-port also listens for OSC triggers.
   osc-check [app]            Check that apps reached over OSC, such as Live with AbletonOSC, are answering
+  ptsl [Command] [JSON]      Send a command to Pro Tools' scripting interface and print the answer; no command lists them
   themes                     List themes and contrast warnings
   pack-import <file>         Install a pack. Shows what it contains and the permissions it uses.
   pack-diff <file or folder> Show what installing this pack would change against the copy installed,
@@ -486,6 +488,25 @@ case "serve":
         fail("Can't start the server: \(error)")
     }
 
+case "ptsl":
+    // Send one command to Pro Tools' scripting interface and print the answer.
+    let port = option("--port").flatMap(Int.init) ?? PTSL.port
+    guard let command = args.first else {
+        print("Usage: sonicflow-cli ptsl <Command> [JSON body] [--port 31416]\nCommands:")
+        for c in PTSL.commands { print("  \(c.name.padding(toLength: 30, withPad: " ", startingAt: 0)) \(c.id)  \(c.since)  \(c.summary)") }
+        exit(0)
+    }
+    var body: JSONValue? = nil
+    if args.count > 1 {
+        guard let b = try? JSONValue.decode(args[1]) else { fail("The body isn't valid JSON: \(args[1])") }
+        body = b
+    }
+    do {
+        let answer = try PTSLClient(port: port).send(command, body: body)
+        print((try? JSONValue.encodeString(answer)) ?? "{}")
+    } catch {
+        fail(error.localizedDescription)
+    }
 case "osc-check":
     let app = args.first
     let ws = workspace

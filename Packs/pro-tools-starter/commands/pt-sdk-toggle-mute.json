@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-sdk-toggle-mute",
+  "name": "Toggle mute by name",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "mixing",
+    "sdk"
+  ],
+  "steps": [
+    {
+      "action": "ptsl.trackState",
+      "tracks": "{{track}}",
+      "state": "Mute",
+      "value": "Toggle"
+    }
+  ],
+  "onError": "stop",
+  "description": "Mute or unmute a track by name, VCA masters included, through Pro Tools' scripting interface.",
+  "inputs": [
+    {
+      "key": "track",
+      "type": "text",
+      "prompt": "Track name",
+      "default": "Drums VCA"
+    }
+  ],
+  "requires": {
+    "appVersion": ">=2023.12"
+  }
+}

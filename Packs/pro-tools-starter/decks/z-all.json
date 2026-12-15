@@ -17,7 +17,7 @@
     {
       "id": "pt-all-1",
       "position": 1,
-      "label": "Editing (55)",
+      "label": "Editing (56)",
       "icon": "sf:scissors",
       "subDeckID": "pt-all-editing-1",
       "stateRules": []
@@ -25,7 +25,7 @@
     {
       "id": "pt-all-2",
       "position": 2,
-      "label": "Mixing (39)",
+      "label": "Mixing (42)",
       "icon": "sf:slider.vertical.3",
       "subDeckID": "pt-all-mixing-1",
       "stateRules": []

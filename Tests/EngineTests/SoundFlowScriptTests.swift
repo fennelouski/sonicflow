@@ -12,10 +12,11 @@ final class SoundFlowScriptTests: XCTestCase {
 
     func testReportListsWhatWontRunWithLineNumbers() {
         let r = SoundFlowScript.report(script)
-        XCTAssertEqual(r.count, 2, "\(r)")
+        XCTAssertEqual(r.count, 1, "\(r)")
         XCTAssertTrue(r[0].hasPrefix("Line 3: trackShowByName: This Pro Tools track helper"))
         XCTAssertTrue(SoundFlowScript.report("const n = sf.ui.proTools.selectedTrackNames;").isEmpty, "track names are supported now")
-        XCTAssertTrue(r[1].hasPrefix("Line 4: sf.app.proTools"))
+        XCTAssertTrue(SoundFlowScript.report("sf.app.proTools.selectTracksByName({ trackNames: ['Vox'] });").isEmpty, "the scripting SDK is supported now")
+        XCTAssertEqual(SoundFlowScript.report("const t = sf.app.proTools.tracks.invalidate().allItems;").count, 1)
         XCTAssertTrue(SoundFlowScript.report("w.popupButtons.whoseValue.endsWith(' Samples').first;").isEmpty, "whoseValue is supported now")
         XCTAssertTrue(SoundFlowScript.report("sf.ui.proTools.menuClick({ menuPath: ['File', 'Save'] });").isEmpty)
         XCTAssertEqual(SoundFlowScript.report("w.groups.first.buttons.whoseTitle.is('Solo').first.elementClick();").count, 1)
@@ -33,7 +34,7 @@ final class SoundFlowScriptTests: XCTestCase {
         let (c, notes) = SoundFlowScript.importScript("  \(script)\n\n", name: "Select and go")
         XCTAssertEqual(c.app, "com.avid.ProTools")
         XCTAssertEqual(c.tags, ["imported", "soundflow"])
-        XCTAssertEqual(notes.count, 2)
+        XCTAssertEqual(notes.count, 1)
         guard case .script(let src) = c.kind else { return XCTFail() }
         XCTAssertTrue(src.hasPrefix("sf.ui.proTools.appActivateMainWindow();"))
         let round = try CommandFile.parse(CommandFile.serialize(c), isScript: true)

@@ -23,7 +23,7 @@ A SoundFlow template with presets becomes a SonicFlow command with **inputs** an
 - Decks, Stream Deck layouts and surfaces: rebuild them (see below).
 - Shortcuts and MIDI triggers: learn them again on **Triggers**.
 - Store packages: SonicFlow can't install SoundFlow's store packages. Look for a SonicFlow pack, or bring across scripts you wrote yourself.
-- Calls that use Avid's Pro Tools scripting SDK (`sf.app.proTools`), and the other calls listed under [Not yet](soundflow-scripts.md#not-yet).
+- The calls listed under [Not yet](soundflow-scripts.md#not-yet). Calls to Avid's Pro Tools scripting SDK (`sf.app.proTools`) run as they are: see [Pro Tools' scripting interface](pro-tools-sdk.md).
 
 ## AppleScripts
 

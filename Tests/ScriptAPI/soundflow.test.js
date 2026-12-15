@@ -511,6 +511,22 @@ function run(source, results = {}, input = {}) {
   r = await run('sf.ui.proTools.mainWindow.groups.whoseTitle.is("Bass - Audio Track ").first.popupButtons.first.popupMenuSelect({ isRightClick: true, menuPath: ["Commit..."] });');
   assert.deepStrictEqual([r.calls[0].action, r.calls[0].item], ['ui.rightClick', ['Commit...']]);
 
+  // sf.app.proTools sends Avid's scripting SDK commands, camelCase in and out; onError still works.
+  r = await run(`
+    sf.app.proTools.selectTracksByName({ trackNames: ["Vox", "Gtr"], selectionMode: "Replace" });
+    const s = sf.app.proTools.getSessionName();
+    log(s.sessionName, s.success);
+    const t = sf.app.proTools.setTrackMuteState({ trackNames: ["Nope"], enabled: true, onError: "Continue" });
+    log(t.success, t.error);
+  `, { 'ptsl.send': (p) => (p.command === 'getSessionName' ? { session_name: 'Song 1' } : p.command === 'setTrackMuteState' ? new Error("Pro Tools couldn't find that track.") : {}) });
+  assert.deepStrictEqual(r.calls, [
+    { action: 'ptsl.send', command: 'selectTracksByName', body: { trackNames: ['Vox', 'Gtr'], selectionMode: 'Replace' } },
+    { action: 'ptsl.send', command: 'getSessionName', body: {} },
+    { action: 'ptsl.send', command: 'setTrackMuteState', body: { trackNames: ['Nope'], enabled: true } },
+  ]);
+  assert.deepStrictEqual(r.logs, ['info: Song 1 true', "info: false Pro Tools couldn't find that track."]);
+  await assert.rejects(run('sf.app.proTools.tracks.invalidate();'), /proTools\.tracks\(\)/);
+
   // The SonicFlow API still works alongside, and confirm works with await too.
   r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });
   assert.deepStrictEqual(r.calls.map((c) => c.action), ['input.confirm']);
