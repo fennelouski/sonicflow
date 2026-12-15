@@ -179,7 +179,8 @@ public enum PackIO {
     /// Zips the folder so the same files always give the same bytes: names in sorted order, one fixed
     /// modification time, UTC, and no per-machine extras (owner, extended times, macOS metadata). A pack
     /// index rebuilt from unchanged packs then changes nothing on the site that serves it.
-    static func zip(folder: URL, to url: URL) async throws {
+    static func zip(folder source: URL, to url: URL) async throws {
+        let folder = source.resolvingSymlinksInPath()
         let fm = FileManager.default
         let parent = folder.deletingLastPathComponent()
         let fixed = Date(timeIntervalSince1970: 1_577_836_800) // 2020-01-01 00:00 UTC
@@ -189,7 +190,7 @@ public enum PackIO {
             try fm.setAttributes([.modificationDate: fixed], ofItemAtPath: f.path)
             if (try? f.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true { continue }
             if f.lastPathComponent == ".DS_Store" { continue }
-            names.append(folder.lastPathComponent + "/" + String(f.path.dropFirst(folder.path.count + 1)))
+            names.append(folder.lastPathComponent + "/" + String(f.resolvingSymlinksInPath().path.dropFirst(folder.path.count + 1)))
         }
         names.sort()
         _ = try await Shell.run("/usr/bin/env", ["TZ=UTC", "zip", "-qXD", url.path] + names, cwd: parent.path)

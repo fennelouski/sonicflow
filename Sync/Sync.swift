@@ -141,13 +141,14 @@ public final class FolderWatcher: @unchecked Sendable {
 
     public var isReachable: Bool { FileManager.default.fileExists(atPath: root.path) }
 
-    static func fingerprint(_ root: URL) -> [String: String] {
+    static func fingerprint(_ input: URL) -> [String: String] {
+        let root = input.resolvingSymlinksInPath()
         var out: [String: String] = [:]
         guard let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey], options: [.skipsHiddenFiles]) else { return out }
         for case let url as URL in e {
             let v = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey, .isDirectoryKey])
             if v?.isDirectory == true { continue }
-            let rel = String(url.path.dropFirst(root.path.count))
+            let rel = String(url.resolvingSymlinksInPath().path.dropFirst(root.path.count))
             out[rel] = "\(v?.fileSize ?? 0)-\(v?.contentModificationDate?.timeIntervalSince1970 ?? 0)"
         }
         return out
