@@ -98,7 +98,12 @@ Everything below goes in the one free version; nothing is a paid tier.
 Unchanged from round 21, with these updates:
 - **Publish the site:** latest push `7fb559b9` at about 13:16 UTC; the
   release record has round 21's verification (`dpl_3KscH5SzPTqY1yU4veGV7Th1tEcK`)
-  and this update. **Still needed:** add `sonicflow.nathanfennel.com` to the
+  and this update. Verified after it went live (production
+  `dpl_12XgvbJqACdvaHNNeePpnVHPgciw`): `nathanfennel.com/` 200,
+  `/super-kid-maker` 200, `superkidmaker.` 200, `weather.` 307, and
+  `/sonicflow/` `index.html` (with the Needs lines), `packs/index.json`, the
+  Pro Tools 1.18.0 and Live 1.8.0 packs and `changelog.xml` 200. The next
+  push adds this to the release record. **Still needed:** add `sonicflow.nathanfennel.com` to the
   `nathanfennel-com` Vercel project (Settings, Domains).
 - **License:** still Nathan's choice (GPL-3.0 or MIT).
 - **Signing, real-Mac testing, repository, AbletonOSC, the comparison:** as
