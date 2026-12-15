@@ -50,6 +50,36 @@
       ],
       "icon": "sf:flag",
       "commandID": "pt-memory-locations"
+    },
+    {
+      "id": "pt-markers-3",
+      "position": 3,
+      "label": "Previous",
+      "stateRules": [
+        {
+          "key": "command.pt-previous-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.left",
+      "commandID": "pt-previous-marker"
+    },
+    {
+      "id": "pt-markers-4",
+      "position": 4,
+      "label": "Next",
+      "stateRules": [
+        {
+          "key": "command.pt-next-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.right",
+      "commandID": "pt-next-marker"
     }
   ],
   "list": {

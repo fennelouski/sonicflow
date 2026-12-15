@@ -319,6 +319,31 @@ function run(source, results = {}, input = {}) {
   assert.ok(r.calls.some((c) => c.action === 'menu.click' && c.path[2] === 'Timecode'), 'selectionSetTimecode switches to Timecode');
   assert.deepStrictEqual(r.calls.filter((c) => c.action === 'menu.click').map((c) => c.path[2]), ['Timecode', 'Samples'], 'and back');
 
+  // Memory locations: go by delta from the current one, create with a number and name, the window, and a fetch.
+  const memTable = {
+    columns: ['Numeration', 'Name', 'Main Counter'],
+    rows: [3, 1, 2].map((n) => ({ cells: [String(n), 'M' + n, n + '|1|000'], selected: n === 2, values: { Numeration: String(n), Name: 'M' + n, 'Main Counter': n + '|1|000' } })),
+  };
+  r = await run(`
+    sf.ui.proTools.memoryLocationsGotoDelta({ delta: 1 });
+    sf.ui.proTools.memoryLocationsGoto({ memoryLocationNumber: 7 });
+    log(sf.ui.proTools.memoryLocationsGotoDelta({ delta: -2, onError: "Continue" }).error);
+    sf.ui.proTools.memoryLocationsCreate({ memoryLocationNumber: 9, name: "Bridge" });
+    log(JSON.stringify(sf.proTools.memoryLocationsFetch().collection.List.map((m) => [m.number, m.name, m.mainCounterValue])));
+    let ran = 0;
+    sf.ui.proTools.memoryLocationsEnsureWindow({ action: () => { ran += 1; }, restoreWindowOpenState: true });
+    sf.ui.proTools.memoryLocationsShowWindow();
+    log(ran);
+  `, { 'window.list': ['Edit: Song'], 'ui.table': memTable });
+  assert.deepStrictEqual(r.logs, ["info: There's no location before the first one.", 'info: [[3,"M3","3|1|000"],[1,"M1","1|1|000"],[2,"M2","2|1|000"]]', 'info: 1'], r.logs.join('\n'));
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'keys.press').map((c) => c.key),
+    ['num.', 'num3', 'num.', 'num.', 'num7', 'num.', 'enter'], 'delta 1 from location 2 is 3, in number order; Create presses keypad Enter');
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.setValue').map((c) => [c.target.index, c.value]), [[0, '9'], [1, 'Bridge']]);
+  assert.deepStrictEqual(r.calls.find((c) => c.action === 'ui.click').target, { role: 'button', label: 'OK', window: 'New Memory Location' });
+  // EnsureWindow with restoreWindowOpenState opens and closes it; ShowWindow leaves it open.
+  assert.deepStrictEqual(r.calls.filter((c) => /^(menu\.click|window\.close)$/.test(c.action)).map((c) => c.action).slice(-3), ['menu.click', 'window.close', 'menu.click']);
+  await assert.rejects(run('sf.ui.proTools.memoryLocationsGotoDelta({ delta: 1, extendSelection: true });'), /extendSelection/);
+
   // Surfaces: a SoundFlow surface ID names a SonicFlow surface by its last part; state is surface.<id>.<key>.
   r = await run(`
     const s = sf.surfaces.get("user:abc123:vocal-booth");

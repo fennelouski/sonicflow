@@ -311,6 +311,16 @@ log(markers.length === 1 ? "1 marker." : `${markers.length} markers.`);
 """))
 
 # Nudge: the Edit window's Grid/Nudge cluster. The time scale follows the value's format, then it's typed into the nudge field.
+for _id, _name, _delta, _word in [("pt-next-marker", "Next marker", 1, "after"), ("pt-previous-marker", "Previous marker", -1, "before")]:
+    pro_tools.append(cmd(_id, _name, [], tags=["editing"],
+        desc=f"Goes to the marker or memory location {_word} the current one, in number order, which Window > Memory Locations "
+             "shows: the window opens for a moment and closes again if it was closed. Not yet tried in Pro Tools.",
+        script=f"""
+const to = proTools.stepMarker({_delta});
+await state.set("protools.selectedMarker", to.number);
+log(to.name || `Location ${{to.number}}`);
+"""))
+
 pro_tools.append(cmd("pt-set-nudge", "Set nudge", [], tags=["editing"],
     desc="Sets the nudge value in the Edit window's Grid/Nudge controls, which must be showing. The time scale follows how the "
          "value is written: 00:00:00:01.00 is Timecode, 0:00.100 is Min:Secs, 0|0|240 is Bars|Beats and a plain number is samples. "
@@ -561,9 +571,9 @@ decks = [
               "inputs": {"track": "{{itemTitle}}"}, "emptyLabel": "No tracks yet: press Refresh",
               "selectedKey": "protools.selectedTrack", "selectedValue": "{{itemTitle}}"})),
     # A key for each marker or memory location, by name, that goes to it. Refresh reads them again.
-    ("9d-markers", dict(relabel(deck("pt-markers", "Markers", ["Refresh markers", "Marker", "Memory Locations"], rows=3, columns=5),
-                                {"Refresh markers": "Refresh", "Marker": "Add marker", "Memory Locations": "Window"},
-                                {"Refresh markers": "arrow.clockwise"}),
+    ("9d-markers", dict(relabel(deck("pt-markers", "Markers", ["Refresh markers", "Marker", "Memory Locations", "Previous marker", "Next marker"], rows=3, columns=5),
+                                {"Refresh markers": "Refresh", "Marker": "Add marker", "Memory Locations": "Window", "Previous marker": "Previous", "Next marker": "Next"},
+                                {"Refresh markers": "arrow.clockwise", "Previous marker": "chevron.left", "Next marker": "chevron.right"}),
         list={"stateKey": "protools.markers", "commandID": "pt-memory-location", "icon": "sf:flag",
               "inputs": {"location": "{{number}}"}, "emptyLabel": "No markers yet: press Refresh",
               "selectedKey": "protools.selectedMarker", "selectedValue": "{{number}}"})),
@@ -1121,7 +1131,7 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
-        {"version": "1.17.0", "date": "2026-12-15", "notes": ["A Markers and tracks layout for phones: a scrolling list of markers and one of tracks, by name, each row going to the marker or selecting the track and lit while it's the current one, with Refresh keys, Add marker, Nudge earlier and later, and nudge set to 1 frame or 100 ms. Not yet tried in Pro Tools."]},
+        {"version": "1.17.0", "date": "2026-12-15", "notes": ["A Markers and tracks layout for phones: a scrolling list of markers and one of tracks, by name, each row going to the marker or selecting the track and lit while it's the current one, with Refresh keys, Add marker, Nudge earlier and later, and nudge set to 1 frame or 100 ms.", "Next marker and Previous marker go to the location after or before the current one, in number order; the Markers deck has keys for them. Not yet tried in Pro Tools."]},
         {"version": "1.16.0", "date": "2026-12-15", "notes": ["A Markers deck, on Stream Decks and phones: a key for each marker and memory location, by name, that goes to it, with Refresh, Add marker and the Memory Locations window. Refresh markers reads them from Window > Memory Locations. Not yet tried in Pro Tools."]},
         {"version": "1.15.0", "date": "2026-12-15", "notes": ["Set nudge sets the Edit window's nudge value, choosing the time scale from how the value is written, with presets for 1 frame, 1 second, 100 ms and 10 ms. Not yet tried in Pro Tools."]},
         {"version": "1.14.0", "date": "2026-12-15", "notes": ["A Tracks deck: a key for each track the Edit window shows, by name, that selects it and lights while it's selected, with More when there are more tracks than keys. Refresh track names reads the names again after tracks change. Not yet tried in Pro Tools."]},

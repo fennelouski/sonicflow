@@ -202,6 +202,13 @@ async function runScript(source, results = {}) {
   assert.ok(!open.calls.some((c) => c.action === 'window.close' || c.action === 'menu.click'), 'a window that was open stays open');
   await assert.rejects(runScript('proTools.markers();', { 'window.list': ['Memory Locations'], 'ui.table': { columns: ['Numeration', 'Comments'], rows: [] } }), /shows no Name column/);
   await assert.rejects(runScript('proTools.goToMarker("two");', {}), /is a number/);
+  // Stepping goes from the current row (Chorus, 2) in number order; adding a marker names it and leaves the number.
+  const step = await runScript('log(proTools.stepMarker(-1).name); proTools.addMarker("Bridge");', { 'window.list': ['Edit: Song'], 'ui.table': table });
+  assert.deepStrictEqual(step.logs, ['info: Verse']);
+  assert.deepStrictEqual(step.calls.filter((c) => c.action === 'keys.press').map((c) => c.key), ['num.', 'num1', 'num.', 'enter']);
+  assert.deepStrictEqual(step.calls.filter((c) => c.action === 'ui.setValue').map((c) => [c.target.index, c.value]), [[1, 'Bridge']]);
+  await assert.rejects(runScript('proTools.stepMarker();', { 'window.list': ['Edit: Song'], 'ui.table': table }), /no location after the last/);
+  await assert.rejects(runScript('proTools.stepMarker(0);', {}), /whole number/);
 
   // Uncaught failures reject the script.
   await assert.rejects(runScript('await keys.press("cmd+s");', { 'keys.press': new Error('boom') }), /boom/);

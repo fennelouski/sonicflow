@@ -301,6 +301,46 @@ const __ptMarkers = {
     for (const d of n) __sync("keys.press", { app: this.app, key: "num" + d });
     __sync("keys.press", { app: this.app, key: "num." });
   },
+  // Steps from the current location (the row Memory Locations has selected) by delta, in number order.
+  step(delta) {
+    const d = Number(delta);
+    if (!Number.isInteger(d) || d === 0) throw new Error("Step by a whole number of locations, such as 1 or -1.");
+    const all = this.read().sort((a, b) => a.number - b.number), at = all.findIndex((m) => m.selected);
+    if (!all.length) throw new Error("The session has no memory locations yet.");
+    if (at < 0) throw new Error("No memory location is current yet: go to one first.");
+    const to = all[at + d];
+    if (!to) throw new Error(d > 0 ? "There's no location after the last one." : "There's no location before the first one.");
+    this.go(to.number);
+    return to;
+  },
+  // Keypad Enter adds a location at the playhead and opens New Memory Location, where the number and name are
+  // typed and OK clicked. The number is the dialog's first text field and the name its second.
+  create(o) {
+    o = o || {};
+    const dialog = "New Memory Location", field = (index) => ({ role: "textField", window: dialog, index });
+    __sync("keys.press", { app: this.app, key: "enter" });
+    __sync("wait.window", { app: this.app, title: dialog, timeoutMs: 3000 });
+    if (o.number !== undefined && o.number !== null && String(o.number) !== "") {
+      const n = String(o.number).trim();
+      if (!/^[0-9]{1,5}$/.test(n)) throw new Error("A memory location is a number, such as 3.");
+      __sync("ui.setValue", { app: this.app, target: field(0), value: n });
+    }
+    if (o.name !== undefined && o.name !== null && String(o.name) !== "") __sync("ui.setValue", { app: this.app, target: field(1), value: String(o.name) });
+    __sync("ui.click", { app: this.app, target: { role: "button", label: "OK", window: dialog } });
+  },
+  // Opens the window if it's closed, runs fn, and closes it again if it was closed and restore isn't false.
+  withWindow(fn, restore) {
+    const wasOpen = (__sync("window.list", { app: this.app }) || []).some((w) => String(w) === this.title);
+    if (!wasOpen) {
+      __sync("menu.click", { app: this.app, path: ["Window", "Memory Locations"] });
+      __sync("wait.window", { app: this.app, title: this.title, timeoutMs: 3000 });
+    }
+    try {
+      return typeof fn === "function" ? fn() : undefined;
+    } finally {
+      if (!wasOpen && restore !== false) __sync("window.close", { app: this.app, title: this.title });
+    }
+  },
 };
 const __ptClipLoop = async (fn, o, scope, name) => {
   o = o || {};
@@ -351,6 +391,8 @@ const proTools = {
   // Markers and other memory locations: [{ number, name, time, selected }], from Window > Memory Locations.
   markers: () => __ptMarkers.read(),
   goToMarker: (number) => __ptMarkers.go(number),
+  stepMarker: (delta) => __ptMarkers.step(delta === undefined ? 1 : delta),
+  addMarker: (name, o) => __ptMarkers.create(Object.assign({}, o, { name })),
   selectedTrackNames: () => __ptTracks.selected(),
   selectTracks: (names, o) => {
     const list = (Array.isArray(names) ? names : [names]).filter((n) => n !== undefined && n !== null && String(n) !== "");

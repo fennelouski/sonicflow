@@ -208,6 +208,10 @@ interface ProTools {
   markers(): Marker[];
   /** Goes to memory location N with the numeric keypad: period, the number, period. */
   goToMarker(number: number | string): void;
+  /** Goes to the location delta places after the current one (the row Memory Locations shows as current), in number order: 1 is the next, -1 the previous. Gives the marker gone to. */
+  stepMarker(delta?: number): Marker;
+  /** Adds a memory location at the playhead with keypad Enter, naming it and, if given, numbering it in the New Memory Location dialog. */
+  addMarker(name?: string, options?: { number?: number }): void;
   /** The selected tracks' names, from the Track List. */
   selectedTrackNames(): string[];
   /** Selects tracks by name, the first with a click and the rest with Command-click. add keeps those already selected. */

@@ -342,6 +342,22 @@ class SfProTools extends SfApp {
       __ptMarkers.go(opts.memoryLocationNumber);
     });
   }
+  memoryLocationsGotoDelta(o, second) {
+    return __act(o, second, (opts) => {
+      if (opts.extendSelection) __sfFail("memoryLocationsGotoDelta with extendSelection", "Go to each location and set the selection with selectionSet.");
+      __ptMarkers.step(opts.delta === undefined ? 1 : opts.delta);
+    });
+  }
+  memoryLocationsCreate(o, second) {
+    return __act(o, second, (opts) => { __ptMarkers.create({ number: opts.memoryLocationNumber, name: opts.name }); });
+  }
+  // The window opens for the action and, with restoreWindowOpenState, closes again if it was closed.
+  memoryLocationsEnsureWindow(o, second) {
+    return __act(o, second, (opts) => { __ptMarkers.withWindow(opts.action, opts.restoreWindowOpenState === true); });
+  }
+  memoryLocationsShowWindow(o, second) {
+    return __act(o, second, () => { __ptMarkers.withWindow(null, false); });
+  }
   // Sets the selection in timecode, switching the counter to Timecode and back, as SoundFlow describes it.
   selectionSetTimecode(o, second) {
     return __act(o, second, (opts) => { __ptCounter.withMode("Timecode", () => __ptCounter.setSelection(opts), opts.skipCounter); });
@@ -490,6 +506,12 @@ const sf = {
     }
     return { waitedMs: Date.now() - start };
   }),
+  // Memory locations as SoundFlow's fetch gives them, read from the Memory Locations window.
+  proTools: {
+    memoryLocationsFetch: (o, second) => __act(o, second, () => ({
+      collection: { List: __ptMarkers.read().map((m) => ({ number: m.number, name: m.name, mainCounterValue: m.time })) },
+    })),
+  },
   surfaces: { get: (path) => new SfSurface(__surfaceID(path)) },
   devices: { mobile: { getByDeviceId: (id) => ({ name: String(id) }), getByName: (name) => ({ name: String(name) }) } },
   soundflow: {
