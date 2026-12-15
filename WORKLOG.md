@@ -192,7 +192,17 @@ No domain purchase, email or spending is needed.
   as Super Kid Maker is. It's recorded there in
   `docs/sonicflow-site-release-2026-12-15.md`. That is a Vercel-only
   release under the site's AWS migration policy: cutover hasn't happened.
-  STATUS_PLACEHOLDER
+  Pushed to its `main` as `ef79b726` on 15 December. The production build
+  serves the files under `nathanfennel.com/sonicflow/`.
+  **Still needed:** add `sonicflow.nathanfennel.com` to the
+  `nathanfennel-com` Vercel project (Settings, Domains). The Vercel
+  connector got 403 adding it. Until then the subdomain answers
+  `DEPLOYMENT_NOT_FOUND`, and the host rewrites are untested. Once it's
+  added, check `/`, `/docs`, `/packs/index.json` and a 404 on the
+  subdomain.
+  **Follow-up:** pack files are rebuilt as new zips each time, so every
+  deploy changes them in the website repo even when the packs haven't
+  changed. Make the zips reproducible.
   To update it later: `WEBSITE_REPO=../nathanfennel.com
   scripts/deploy-site.sh`, then commit and push there.
 - **Signing and notarizing:** `scripts/release-app.sh` on a Mac, after the
