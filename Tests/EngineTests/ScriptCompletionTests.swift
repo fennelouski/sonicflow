@@ -21,8 +21,8 @@ final class ScriptCompletionTests: XCTestCase {
     }
 
     func testProToolsHelpers() {
-        XCTAssertEqual(names("proTools.sel"), ["selection", "selectionInSamples"])
-        XCTAssertEqual(names("await proTools.for"), ["forEachSelectedClip"])
+        XCTAssertEqual(names("await proTools.forEachS"), ["forEachSelectedClip", "forEachSelectedTrack"])
+        XCTAssertEqual(names("proTools.selec"), ["selection", "selectionInSamples", "selectedTrackNames", "selectTracks"])
         XCTAssertNotNil(index.complete("proTools.withC").first?.doc)
         XCTAssertEqual(names("proTools.selectionInSamples().st"), ["start"], "follows the return type")
     }

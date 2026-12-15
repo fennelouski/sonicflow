@@ -178,6 +178,62 @@ const __ptCounter = {
     return s.start === null || s.end === null || s.start >= end || s.start <= last ? null : s;
   },
   at(start, end) { this.setSelection({ selectionStart: String(start), selectionEnd: String(end) }); },
+  // The clips from `from` to `end` (in samples, on the selected track), one at a time: the cursor goes to `from`, then
+  // Control-Tab selects each next clip until one starts at or past `end`, or the selection stops moving. Each clip
+  // is selected again before the next step, so whatever runs on it may change the selection. Counter in Samples.
+  *clips(from, end, o) {
+    const shortest = Number(o.minimumLength) || 0, most = Number(o.maxClips) || 500;
+    this.at(from, from);
+    let last = -1, index = 0;
+    for (let n = 0; n < most; n++) {
+      const c = this.nextClip(end, last);
+      if (!c) return;
+      last = c.start;
+      if (c.end - c.start < shortest) continue;
+      yield { index: index++, start: c.start, end: c.end };
+      this.at(c.start, c.end);
+    }
+  },
+  // Where a clip loop runs: the selection (which must not be empty), or the whole track from its start.
+  scope(saved, scope) {
+    if (scope === "track") return [0, Infinity];
+    if (saved.start === null || saved.end === null || saved.end <= saved.start) throw new Error("Select the clips first: the selection is empty.");
+    return [saved.start, saved.end];
+  },
+  restore(saved) { if (saved && saved.start !== null && saved.end !== null && saved.end >= saved.start) this.at(saved.start, saved.end); },
+};
+// Track selection in the Edit window. A track is selected by a real click near the top-left of its name, since
+// pressing the name opens Rename; Command-click adds one. The Track List shows which are selected.
+const __ptTracks = {
+  app: "com.avid.ProTools",
+  header: (name) => String(name).replace(/[*?]/g, "?") + " - * Track",
+  selected() {
+    const rows = __sync("ui.list", { app: this.app, target: { role: "button", label: "Selected. *", window: "Edit: *", within: "Track List" } }) || [];
+    return rows.map((r) => String(r.title || r.label).replace(/^((Selected|Open)\. )+/, ""));
+  },
+  select(names, add) {
+    names.map(String).forEach((n, i) => {
+      const click = { app: this.app, target: { role: "popUpButton", window: "Edit: *", within: this.header(n) }, mouse: true, offsetX: 5, offsetY: 5 };
+      if (add || i > 0) click.modifiers = "cmd";
+      __sync("ui.click", click);
+    });
+  },
+};
+const __ptClipLoop = async (fn, o, scope, name) => {
+  o = o || {};
+  if (typeof fn !== "function") throw new Error(name + " needs a function to run for each clip.");
+  const old = __ptCounter.mode();
+  if (old !== "Samples") __ptCounter.setMode("Samples");
+  let count = 0, saved = null;
+  try {
+    saved = __ptCounter.samples();
+    const [from, end] = __ptCounter.scope(saved, scope);
+    for (const clip of __ptCounter.clips(from, end, o)) { await fn(clip); count += 1; }
+  } finally {
+    __ptCounter.restore(saved);
+    if (old && old !== "Samples") __ptCounter.setMode(old);
+  }
+  return count;
 };
 
 // Pro Tools helpers for SonicFlow scripts. They work through the Edit window, which must be open.
@@ -201,28 +257,34 @@ const proTools = {
     __ptCounter.withMode("Samples", () => __ptCounter.setSelection(v));
   },
   // Runs fn({ index, start, end }) for each clip in the selection on one track, then puts the selection back.
-  forEachSelectedClip: async (fn, o) => {
-    o = o || {};
-    if (typeof fn !== "function") throw new Error("forEachSelectedClip needs a function to run for each clip.");
-    const shortest = Number(o.minimumLength) || 0, most = Number(o.maxClips) || 500, old = __ptCounter.mode();
-    if (old !== "Samples") __ptCounter.setMode("Samples");
-    let count = 0, saved = null;
+  forEachSelectedClip: (fn, o) => __ptClipLoop(fn, o, "selection", "forEachSelectedClip"),
+  // The same for every clip on the selected track, from the session start.
+  forEachClipInTrack: (fn, o) => __ptClipLoop(fn, o, "track", "forEachClipInTrack"),
+  selectedTrackNames: () => __ptTracks.selected(),
+  selectTracks: (names, o) => {
+    const list = (Array.isArray(names) ? names : [names]).filter((n) => n !== undefined && n !== null && String(n) !== "");
+    if (!list.length) throw new Error("selectTracks needs one or more track names.");
+    __ptTracks.select(list, (o || {}).add === true);
+  },
+  // Selects each selected track on its own in turn and runs fn(name, index) with the same time selection on it,
+  // then selects them all again and puts the time selection back. With forEachSelectedClip inside, it covers the
+  // clips on several tracks.
+  forEachSelectedTrack: async (fn) => {
+    if (typeof fn !== "function") throw new Error("forEachSelectedTrack needs a function to run for each track.");
+    const names = __ptTracks.selected();
+    if (!names.length) throw new Error("Select the tracks first: no track is selected.");
+    const saved = __ptCounter.withMode("Samples", () => __ptCounter.samples());
+    let count = 0;
     try {
-      saved = __ptCounter.samples();
-      if (saved.start === null || saved.end === null || saved.end <= saved.start) throw new Error("Select the clips first: the selection is empty.");
-      __ptCounter.at(saved.start, saved.start);
-      let last = -1;
-      for (let n = 0; n < most; n++) {
-        const c = __ptCounter.nextClip(saved.end, last);
-        if (!c) break;
-        last = c.start;
-        if (c.end - c.start < shortest) continue;
-        await fn({ index: count++, start: c.start, end: c.end });
-        __ptCounter.at(c.start, c.end);
+      for (const name of names) {
+        __ptTracks.select([name]);
+        __ptCounter.withMode("Samples", () => __ptCounter.restore(saved));
+        await fn(name, count);
+        count += 1;
       }
     } finally {
-      if (saved && saved.start !== null && saved.end !== null && saved.end > saved.start) __ptCounter.at(saved.start, saved.end);
-      if (old && old !== "Samples") __ptCounter.setMode(old);
+      __ptTracks.select(names);
+      __ptCounter.withMode("Samples", () => __ptCounter.restore(saved));
     }
     return count;
   },

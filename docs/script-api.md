@@ -51,6 +51,9 @@ Packs that use `shell`, `appleScript` or the network are reviewed once before th
 - `proTools.selectionInSamples()` and `proTools.setSelectionInSamples({ start, length })` work in samples: the counter switches to Samples for the read or write and back afterwards. Give `length` alone to keep the start.
 - `proTools.counterMode()` and `proTools.setCounterMode("Timecode")` read and switch View > Main Counter. `await proTools.withCounter("Samples", async () => { … })` runs a function in a mode and puts the old one back, even if the function throws.
 - `await proTools.forEachSelectedClip(async (clip) => { … }, { minimumLength: 480 })` runs a function on each clip in the selection, on one track: it puts the cursor at the selection's start and presses Control-Tab to select each next clip, gives the function `{ index, start, end }` in samples, selects that clip again after it, and puts the whole selection back at the end. `minimumLength`, in samples, skips short clips such as fades. It gives how many clips it ran on.
+- `await proTools.forEachClipInTrack(async (clip) => { … })` does the same for every clip on the selected track, from the session start.
+- `proTools.selectedTrackNames()` lists the selected tracks, from the Track List. `proTools.selectTracks(["Vox", "Gtr"])` selects them, by a click near the top-left of each track's name (Command-click after the first); `{ add: true }` keeps the tracks already selected.
+- `await proTools.forEachSelectedTrack(async (name, index) => { … })` selects each selected track on its own in turn, with the same time selection, runs the function, then selects them all again and puts the time selection back, even if the function throws. With `forEachSelectedClip` inside, it covers clips on several tracks, which a single Control-Tab loop can't.
 
 ## Other commands, variables and state
 

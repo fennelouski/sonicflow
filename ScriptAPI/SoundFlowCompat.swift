@@ -257,7 +257,7 @@ class SfApp extends SfNode {
 
 // Pro Tools tracks, read from the Edit window. See docs/research/pro-tools-ax.md for where these titles come from.
 const __ptEdit = "Edit: *";
-const __ptHeader = (name) => String(name).replace(/[*?]/g, "?") + " - * Track";
+const __ptHeader = __ptTracks.header;
 const __ptName = (title) => { const t = String(title || "").trim(), i = t.lastIndexOf(" - "); return i < 0 ? t : t.slice(0, i); };
 const __ptOn = (v) => String(v === null || v === undefined ? "" : v).startsWith("on state");
 
@@ -290,10 +290,7 @@ class SfProTools extends SfApp {
   get visibleTrackHeaders() { return this.visibleTrackNames.map((n) => new SfTrack(this.app, n)); }
   // Hidden tracks have no header, so they aren't listed.
   get trackNames() { return this.visibleTrackNames; }
-  get selectedTrackNames() {
-    const rows = __sync("ui.list", { app: this.app, target: { role: "button", label: "Selected. *", window: __ptEdit, within: "Track List" } }) || [];
-    return rows.map((r) => String(r.title || r.label).replace(/^((Selected|Open)\. )+/, ""));
-  }
+  get selectedTrackNames() { return __ptTracks.selected(); }
   get selectedTrackHeaders() { return this.selectedTrackNames.map((n) => new SfTrack(this.app, n)); }
   get selectedTrack() { const n = this.selectedTrackNames[0]; return n === undefined ? null : new SfTrack(this.app, n); }
   get selectedTrackCount() { return this.selectedTrackNames.length; }
@@ -305,7 +302,7 @@ class SfProTools extends SfApp {
     return __act(o, second, (opts) => {
       const names = (opts.names || []).map(String);
       if (!names.length) throw new Error("trackSelectByName needs names.");
-      names.forEach((n, i) => new SfTrack(this.app, n).trackSelect({ isCommand: i > 0 || opts.deselectOthers === false }));
+      __ptTracks.select(names, opts.deselectOthers === false);
     });
   }
   _setByName(button, opts) {
@@ -353,33 +350,33 @@ class SfProTools extends SfApp {
       __ptCounter.withMode("Samples", () => __ptCounter.setSelection(values), opts.skipCounter);
     });
   }
-  // For each selected clip, on one track: save the selection, put the cursor at its start, then Control-Tab selects
-  // each next clip until one starts past the saved end, or the selection stops moving. The action gets
-  // { index, start, end } in samples; each clip is selected again after it, and the saved selection at the end.
+  // The clip loops, through the prelude's __ptCounter.clips (also behind proTools.forEachSelectedClip): in Samples,
+  // the cursor goes to the selection's start (or the session start, for the track), then Control-Tab selects each
+  // next clip until one starts past the end or the selection stops moving. The action gets { index, start, end }
+  // in samples; each clip is selected again after it, and the saved selection at the end. One track at a time.
   // Not yet tried in Pro Tools: what Control-Tab selects next to fades and crossfades is for the first Mac run.
-  clipDoForEachSelectedClip(o, second) {
+  _clipLoop(o, second, scope, name) {
     return __act(o, second, (opts) => {
-      if (typeof opts.action !== "function") throw new Error("clipDoForEachSelectedClip needs an action.");
-      const shortest = Number(opts.minimumLength) || 0, most = Number(opts.maxClips) || 500;
+      if (typeof opts.action !== "function") throw new Error(name + " needs an action.");
       let count = 0;
       __ptCounter.withMode("Samples", () => {
-        const saved = __ptCounter.samples();
-        if (saved.start === null || saved.end === null || saved.end <= saved.start) throw new Error("Select the clips first: the selection is empty.");
-        __ptCounter.at(saved.start, saved.start);
-        let last = -1;
+        const saved = __ptCounter.samples(), [from, end] = __ptCounter.scope(saved, scope);
         try {
-          for (let n = 0; n < most; n++) {
-            const c = __ptCounter.nextClip(saved.end, last);
-            if (!c) break;
-            last = c.start;
-            if (c.end - c.start < shortest) continue;
-            opts.action({ index: count++, start: c.start, end: c.end });
-            __ptCounter.at(c.start, c.end);
+          for (const clip of __ptCounter.clips(from, end, opts)) {
+            try { opts.action(clip); } catch (e) { if (opts.onError !== "Continue") throw e; log.warn(name + ": " + e.message); }
+            count += 1;
           }
-        } finally { __ptCounter.at(saved.start, saved.end); }
+        } finally { __ptCounter.restore(saved); }
       });
       return { clipCount: count };
     });
+  }
+  clipDoForEachSelectedClip(o, second) { return this._clipLoop(o, second, "selection", "clipDoForEachSelectedClip"); }
+  clipDoForEachClipInTrack(o, second) { return this._clipLoop(o, second, "track", "clipDoForEachClipInTrack"); }
+  clipDoForEachClip(o, second) {
+    const scope = ((typeof o === "object" && o) || {}).scope || "InSelection";
+    if (scope !== "InSelection" && scope !== "InTrack") throw new Error('clipDoForEachClip takes scope "InSelection" or "InTrack".');
+    return this._clipLoop(o, second, scope === "InTrack" ? "track" : "selection", "clipDoForEachClip");
   }
   // AudioSuite: with a category, the AudioSuite menu; without one, Pro Tools Search (2022.4 and later).
   // The window's title is matched loosely as "Audio*Suite: <name>*"; check it on a real Mac with the probes.

@@ -105,6 +105,55 @@ async function runScript(source, results = {}) {
   await assert.rejects(runScript('await proTools.forEachSelectedClip(() => { throw new Error("inside"); });', thrown), /inside/);
   assert.strictEqual(thrown.mode, 'Bars|Beats', 'the mode is put back after an error too');
 
+  // Several tracks: an Edit window whose Control-Tab steps through the first selected track's clips.
+  const tracks = (byTrack, selected, sel) => {
+    let field = null, typed = '';
+    const names = { 'Edit Selection Start': 'start', 'Edit Selection End': 'end', 'Edit Selection Length': 'length' };
+    const sim = {
+      sel, get selected() { return selected; },
+      'menu.isChecked': (p) => p.path[2] === 'Samples',
+      'ui.list': () => selected.map((n) => ({ title: `Selected. ${n}` })),
+      'ui.getValue': (p) => (names[p.target.label] === 'length' ? String(sel.end - sel.start) : String(sel[names[p.target.label]])),
+      'ui.click': (p) => {
+        if (p.target.within) {
+          const name = p.target.within.replace(/ - \* Track$/, '');
+          selected = p.modifiers === 'cmd' ? [...selected, name] : [name];
+          return true;
+        }
+        field = names[p.target.label]; typed = ''; return true;
+      },
+      'keys.type': (p) => { typed += p.text; return true; },
+      'keys.press': (p) => {
+        if (p.key === 'return' && field) { const v = Number(typed); if (field === 'length') sel.end = sel.start + v; else { sel[field] = v; if (sel.end < sel.start) sel.end = sel.start; } field = null; }
+        if (p.key === 'ctrl+tab') { const next = byTrack[selected[0]].find(([a]) => (sel.start === sel.end ? a >= sel.start : a > sel.start)); if (next) { sel.start = next[0]; sel.end = next[1]; } }
+        return true;
+      },
+    };
+    return sim;
+  };
+  const room = tracks({ Vox: [[0, 100], [200, 300], [900, 1000]], Gtr: [[50, 150], [400, 500]], Bass: [[0, 1000]] }, ['Vox', 'Gtr'], { start: 0, end: 600 });
+  const multi = await runScript(`
+    const n = await proTools.forEachSelectedTrack(async (name) => {
+      const c = await proTools.forEachSelectedClip(async (clip) => log(name, clip.start, clip.end));
+      log(name, "clips", c);
+    });
+    log("tracks", n, proTools.selectedTrackNames().join(","));
+    proTools.selectTracks("Bass");
+    log("Bass", await proTools.forEachClipInTrack(async () => {}));
+    proTools.selectTracks(["Vox"], { add: true });
+    log(proTools.selectedTrackNames().join(","));
+  `, room);
+  assert.deepStrictEqual(multi.logs, ['info: Vox 0 100', 'info: Vox 200 300', 'info: Vox clips 2', 'info: Gtr 50 150', 'info: Gtr 400 500', 'info: Gtr clips 2',
+    'info: tracks 2 Vox,Gtr', 'info: Bass 1', 'info: Bass,Vox'], multi.logs.join('\n'));
+  assert.deepStrictEqual(room.sel, { start: 0, end: 600 }, 'the time selection is put back');
+  const clicks = multi.calls.filter((c) => c.action === 'ui.click' && c.target.within);
+  assert.deepStrictEqual(clicks[0], { action: 'ui.click', app: 'com.avid.ProTools', target: { role: 'popUpButton', window: 'Edit: *', within: 'Vox - * Track' }, mouse: true, offsetX: 5, offsetY: 5 });
+  await assert.rejects(runScript('await proTools.forEachSelectedTrack(async () => {});', tracks({}, [], { start: 0, end: 0 })), /no track is selected/);
+  await assert.rejects(runScript('proTools.selectTracks([]);', {}), /needs one or more track names/);
+  const broken = tracks({ Vox: [[0, 100]], Gtr: [] }, ['Vox', 'Gtr'], { start: 0, end: 600 });
+  await assert.rejects(runScript('await proTools.forEachSelectedTrack(async (n) => { if (n === "Gtr") throw new Error("stop"); });', broken), /stop/);
+  assert.deepStrictEqual(broken.selected, ['Vox', 'Gtr'], 'the tracks are selected again after an error');
+
   // Uncaught failures reject the script.
   await assert.rejects(runScript('await keys.press("cmd+s");', { 'keys.press': new Error('boom') }), /boom/);
   console.log('script prelude tests passed');

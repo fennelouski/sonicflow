@@ -280,6 +280,22 @@ function run(source, results = {}, input = {}) {
   const stuck = timeline([[0, 1000]], { start: 0, end: 9000 });
   r = await run('log(sf.ui.proTools.clipDoForEachSelectedClip({ action: () => {} }).clipCount);', stuck);
   assert.deepStrictEqual(r.logs, ['info: 1'], 'stops when Control-Tab finds no next clip');
+  // The whole track, from the session start, and clipDoForEachClip with a scope.
+  const track = timeline([[0, 1000], [1500, 3000], [3000, 3010], [4000, 5000], [6000, 7000]], { start: 1600, end: 1700 });
+  r = await run(`
+    const seen = [];
+    log(sf.ui.proTools.clipDoForEachClipInTrack({ minimumLength: 100, action: (c) => seen.push(c.start) }).clipCount, seen.join(" "));
+    log(sf.ui.proTools.clipDoForEachClip({ scope: "InTrack", action: () => {} }).clipCount);
+    log(sf.ui.proTools.clipDoForEachClip({ action: () => {} }).clipCount);
+    let n = 0;
+    const res = sf.ui.proTools.clipDoForEachClipInTrack({ onError: "Continue", action: () => { n += 1; if (n === 2) throw new Error("no fades here"); } });
+    log(res.success, res.clipCount);
+  `, track);
+  // InSelection from inside a clip finds none here: the simulated Control-Tab goes to the next clip's start.
+  // What Pro Tools selects from the middle of a clip is for the first Mac run.
+  assert.deepStrictEqual(r.logs, ['info: 4 0 1500 4000 6000', 'info: 5', 'info: 0', 'warn: clipDoForEachClipInTrack: no fades here', 'info: true 5'], r.logs.join('\n'));
+  assert.deepStrictEqual(track.sel, { start: 1600, end: 1700 }, 'the selection is put back');
+  await assert.rejects(run('sf.ui.proTools.clipDoForEachClip({ scope: "InSession", action: () => {} });', timeline([], { start: 0, end: 0 })), /scope "InSelection" or "InTrack"/);
 
   // Surfaces: a SoundFlow surface ID names a SonicFlow surface by its last part; state is surface.<id>.<key>.
   r = await run(`

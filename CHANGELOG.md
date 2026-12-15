@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Scripts: clips on several tracks. `proTools.forEachSelectedTrack(fn)` selects each selected track on its own, with the same time selection, so `forEachSelectedClip` inside it covers every track; `proTools.forEachClipInTrack(fn)` steps through a whole track; `proTools.selectedTrackNames()` and `proTools.selectTracks(names)` read and set the track selection. SoundFlow's `clipDoForEachClipInTrack` and `clipDoForEachClip({ scope })` now run, and `onError: "Continue"` logs a failed clip and goes on. Not yet tried in Pro Tools.
 - Scripts: a `proTools` object for Pro Tools' selection and counters: `selection()`, `setSelection(...)`, `selectionInSamples()`, `setSelectionInSamples(...)`, `counterMode()`, `setCounterMode(...)`, `withCounter(mode, fn)` and `forEachSelectedClip(fn)`, which selects each clip in turn and puts the selection and counter mode back afterwards, even when a step fails. Editor completion and the type declarations know them. The SoundFlow selection, counter and clip helpers now run on the same code. Not yet tried in Pro Tools.
 - SoundFlow scripts: `clipDoForEachSelectedClip` runs an action on each clip in the selection, one track at a time, by stepping through clips with Control-Tab and putting the selection back afterwards. Not yet tried in Pro Tools.
 - SoundFlow scripts: `sf.surfaces.get(...)` and `event.surface` now run. Setting a surface's state sets `surface.<id>.<key>`, which labels show; `show` opens the surface on phones. Commands run from a surface also get `{{triggerSurface}}`, the surface's ID.

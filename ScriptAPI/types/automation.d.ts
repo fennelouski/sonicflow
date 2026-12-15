@@ -177,6 +177,14 @@ interface ProTools {
   setSelectionInSamples(selection: { start?: number; end?: number; length?: number }): void;
   /** Runs fn for each clip in the selection on one track, selecting each with Control-Tab, then puts the selection back. Gives how many ran. */
   forEachSelectedClip(fn: (clip: SelectedClip) => unknown, options?: { minimumLength?: number; maxClips?: number }): Promise<number>;
+  /** Runs fn on every clip on the selected track, from the session start, then puts the selection back. Gives how many. */
+  forEachClipInTrack(fn: (clip: SelectedClip) => unknown, options?: { minimumLength?: number; maxClips?: number }): Promise<number>;
+  /** The selected tracks' names, from the Track List. */
+  selectedTrackNames(): string[];
+  /** Selects tracks by name, the first with a click and the rest with Command-click. add keeps those already selected. */
+  selectTracks(names: string | string[], options?: { add?: boolean }): void;
+  /** Selects each selected track on its own in turn, with the same time selection, and runs fn(name, index); then selects them all again. Gives how many. */
+  forEachSelectedTrack(fn: (name: string, index: number) => unknown): Promise<number>;
 }
 declare const proTools: ProTools;
 /** The command's inputs and per-Mac variables, such as input.trackName or input.room. */
