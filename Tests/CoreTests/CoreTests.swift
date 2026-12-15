@@ -422,6 +422,9 @@ final class CoreTests: XCTestCase {
         let live = await report("live-track-context")
         XCTAssertEqual(live.captures.map(\.name), ["liveWindow", "trackContextMenu"])
 
+        let logic = await report("logic-inspector")
+        XCTAssertEqual(logic.captures.map(\.name), ["mainWindow", "trackHeaderMenu"])
+
         let search = await report("pt-search")
         XCTAssertTrue(search.markdown().contains("### Window 1"), "every window is listed")
         XCTAssertEqual(search.json["captures"]?["searchWindows"]?.arrayValue?.count, 1)

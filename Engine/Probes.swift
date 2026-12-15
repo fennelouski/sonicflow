@@ -117,6 +117,17 @@ public struct Probe: Identifiable, Sendable {
              {"action": "ui.dump", "window": "*", "depth": 9, "saveAs": "settingsWindows"},
              {"action": "keys.press", "key": "cmd+w"}]
             """),
+        make("logic-inspector", "Logic Pro inspector and track header", logic, [
+            "The inspector channel strip's Setting pop-up: its role and name, for recalling a channel strip setting by name. Show the inspector (I) first.",
+            "The track header's role and name, and in Logic 13 its right-click menu's save-as-patch item. Have a track named Audio 1."], """
+            [{"action": "app.activate"},
+             {"action": "ui.dump", "window": "*", "depth": 10, "limit": 4000, "saveAs": "mainWindow"},
+             {"action": "flow.try", "steps": [
+                {"action": "ui.rightClick", "target": {"label": "Audio 1"}, "timeoutMs": 1500},
+                {"action": "wait.time", "ms": 400},
+                {"action": "ui.dump", "window": "@menu", "depth": 4, "limit": 400, "saveAs": "trackHeaderMenu"},
+                {"action": "keys.press", "key": "escape"}]}]
+            """),
         make("rx-menus", "iZotope RX menu titles", rx, [
             "Every menu path in the RX Audio Editor, including Modules > Open Module Window, Learn and Render, for the RX starter.",
             "The Repair Assistant button's name, and whether the window lists the RX Connect clips."], """
