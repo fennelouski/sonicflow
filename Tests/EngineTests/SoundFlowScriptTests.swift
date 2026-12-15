@@ -28,6 +28,7 @@ final class SoundFlowScriptTests: XCTestCase {
     func testImportFindsTheAppAndKeepsTheSource() throws {
         XCTAssertEqual(SoundFlowScript.app(of: "sf.ui.logic.appActivate();"), "com.apple.logic10")
         XCTAssertEqual(SoundFlowScript.app(of: #"var a = sf.ui.app("com.izotope.RX11");"#), "com.izotope.RX11")
+        XCTAssertEqual(SoundFlowScript.app(of: "sf.ui.izotope.appActivateMainWindow();"), "com.izotope.RX")
         XCTAssertNil(SoundFlowScript.app(of: "sf.keyboard.press({ keys: 'cmd+s' });"))
         let (c, notes) = SoundFlowScript.importScript("  \(script)\n\n", name: "Select and go")
         XCTAssertEqual(c.app, "com.avid.ProTools")

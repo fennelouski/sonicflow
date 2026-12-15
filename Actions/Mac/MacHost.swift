@@ -20,7 +20,7 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
     public init() {}
 
     public func appVersion(_ bundleID: String) -> String? {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID),
+        guard let url = MacActions.installedURL(bundleID),
               let info = Bundle(url: url)?.infoDictionary else { return nil }
         return (info["CFBundleShortVersionString"] as? String) ?? (info["CFBundleVersion"] as? String)
     }
@@ -48,7 +48,7 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
     public func captureFailureScreenshot(app: String?, to url: URL) -> Bool {
         guard CGPreflightScreenCaptureAccess() else { return false }
         var args = ["-x", "-o"]
-        if let app, let pid = NSRunningApplication.runningApplications(withBundleIdentifier: app).first?.processIdentifier,
+        if let app, let pid = MacActions.running(app)?.processIdentifier,
            let id = Self.frontWindowID(pid: pid) {
             args += ["-l", String(id)]
         }

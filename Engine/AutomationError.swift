@@ -151,8 +151,10 @@ public enum AppNames {
         "com.avid.ProTools": "Pro Tools",
         "com.apple.logic10": "Logic Pro",
         "com.ableton.live": "Ableton Live",
-        "com.izotope.RX11": "iZotope RX",
-        "com.izotope.RX10": "iZotope RX",
+        "com.izotope.RX": "iZotope RX",
+        "com.izotope.RX12": "iZotope RX 12",
+        "com.izotope.RX11": "iZotope RX 11",
+        "com.izotope.RX10": "iZotope RX 10",
         "com.apple.finder": "Finder",
         "com.apple.Safari": "Safari",
     ]
@@ -162,8 +164,10 @@ public enum AppNames {
 
     /// "Pro Tools" → "com.avid.ProTools". Also knows process names that differ from app names.
     public static func bundleID(forName name: String) -> String? {
-        let aliases: [String: String] = ["logic pro x": "com.apple.logic10", "live": "com.ableton.live", "rx 11": "com.izotope.RX11",
-                                         "rx 10": "com.izotope.RX10", "izotope rx 11 audio editor": "com.izotope.RX11"]
+        let aliases: [String: String] = ["logic pro x": "com.apple.logic10", "live": "com.ableton.live", "izotope rx": "com.izotope.RX", "rx": "com.izotope.RX",
+                                         "rx 12": "com.izotope.RX", "rx 11": "com.izotope.RX", "rx 10": "com.izotope.RX",
+                                         "izotope rx 12 audio editor": "com.izotope.RX", "izotope rx 11 audio editor": "com.izotope.RX",
+                                         "izotope rx 10 audio editor": "com.izotope.RX"]
         let n = name.lowercased()
         if let a = aliases[n] { return a }
         if name.contains(".") && !name.contains(" ") { return name }

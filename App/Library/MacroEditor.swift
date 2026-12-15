@@ -636,7 +636,7 @@ struct MenuPathField: View {
     }
 
     func load() {
-        guard let app, let running = NSRunningApplication.runningApplications(withBundleIdentifier: app).first, AXIsProcessTrusted() else { all = []; return }
+        guard let app, let running = MacActions.running(app), AXIsProcessTrusted() else { all = []; return }
         all = AXMenu.allPaths(in: AXNode.app(pid: running.processIdentifier))
     }
 }

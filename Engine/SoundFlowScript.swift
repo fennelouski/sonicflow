@@ -51,8 +51,9 @@ public enum SoundFlowScript {
 
     /// Bundle ID a script drives, from its first sf.ui.<app> or sf.ui.app("…").
     public static func app(of source: String) -> String? {
-        let named = ["proTools": "com.avid.ProTools", "logic": "com.apple.logic10", "abletonLive": "com.ableton.live", "finder": "com.apple.finder"]
-        guard let r = source.range(of: #"sf\.ui\.(proTools|logic|abletonLive|finder|app\(\s*["'][^"']+["'])"#, options: .regularExpression) else { return nil }
+        let named = ["proTools": "com.avid.ProTools", "logic": "com.apple.logic10", "abletonLive": "com.ableton.live", "finder": "com.apple.finder",
+                     "izotope": "com.izotope.RX"]
+        guard let r = source.range(of: #"sf\.ui\.(proTools|logic|abletonLive|finder|izotope|app\(\s*["'][^"']+["'])"#, options: .regularExpression) else { return nil }
         let m = String(source[r])
         if let q = m.firstIndex(where: { $0 == "\"" || $0 == "'" }) { return String(m[m.index(after: q)...].dropLast()) }
         return named[String(m.dropFirst("sf.ui.".count))]

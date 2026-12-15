@@ -23,7 +23,7 @@ public enum Frontmost {
                 if AXUIElementCopyAttributeValue(w as! AXUIElement, kAXTitleAttribute as CFString, &t) == .success { title = t as? String }
             }
         }
-        return InputContext(bundleID: app.bundleIdentifier, windowTitle: title)
+        return InputContext(bundleID: AppFamily.canonical(optional: app.bundleIdentifier), windowTitle: title)
     }
 }
 

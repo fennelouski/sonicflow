@@ -59,8 +59,8 @@ struct TroubleshootingScreen: View {
                          fix: model.hotkeysActive ? nil : { Permission.inputMonitoring.request(); model.startTriggers() }))
         for daw in model.prefs.daws.isEmpty ? ["Pro Tools"] : model.prefs.daws {
             guard let id = AppNames.bundleID(forName: daw) else { continue }
-            let installed = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) != nil
-            let running = !NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty
+            let installed = MacActions.installedURL(id) != nil
+            let running = MacActions.running(id) != nil
             out.append(Check(name: daw, status: running ? "Detected" : (installed ? "Not open" : "Not installed"), kind: running ? .ok : .plain, fix: nil))
         }
         out.append(Check(name: "Stream Deck", status: model.streamDecks.isEmpty ? "None connected" : "OK", kind: model.streamDecks.isEmpty ? .plain : .ok, fix: nil))

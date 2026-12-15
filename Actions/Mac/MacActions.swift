@@ -24,11 +24,20 @@ public enum MacActions {
 
     /// The app a step talks to: its own "app" field, then the command's app, then the frontmost app.
     static func bundleID(_ step: Step, _ ctx: RunContext) -> String? {
-        step["app"]?.stringValue ?? ctx.command.app ?? NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        step["app"]?.stringValue ?? ctx.command.app ?? AppFamily.canonical(optional: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
     }
 
-    static func running(_ bundleID: String) -> NSRunningApplication? {
-        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first { !$0.isTerminated }
+    /// The running app for a bundle ID, or for any version of its family (see AppFamily).
+    public static func running(_ bundleID: String) -> NSRunningApplication? {
+        for id in AppFamily.members(bundleID) {
+            if let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { !$0.isTerminated }) { return app }
+        }
+        return nil
+    }
+
+    /// Where the app, or the newest installed version of its family, is.
+    public static func installedURL(_ bundleID: String) -> URL? {
+        AppFamily.members(bundleID).lazy.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }.first
     }
 
     static func appNode(_ step: Step, _ ctx: RunContext) throws -> (AXNode, NSRunningApplication) {
@@ -86,7 +95,7 @@ public enum MacActions {
         r.register("app.launch") { step, ctx in
             guard let id = step["app"]?.stringValue ?? ctx.command.app else { throw AutomationError.invalidStep("Choose an app to launch.") }
             if let app = running(id), app.isFinishedLaunching { app.activate(); return .bool(true) }
-            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { throw AutomationError.appNotInstalled(id) }
+            guard let url = installedURL(id) else { throw AutomationError.appNotInstalled(id) }
             let config = NSWorkspace.OpenConfiguration()
             config.activates = true
             _ = try await NSWorkspace.shared.openApplication(at: url, configuration: config)

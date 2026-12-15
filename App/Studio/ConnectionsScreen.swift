@@ -17,7 +17,7 @@ struct ConnectionsScreen: View {
         ("com.avid.ProTools", "Scripting SDK and UI control"),
         ("com.apple.logic10", "Control surface and UI control"),
         ("com.ableton.live", "UI control and MIDI"),
-        ("com.izotope.RX10", "UI control"),
+        ("com.izotope.RX", "UI control"),
     ]
 
     var body: some View {
@@ -144,8 +144,11 @@ struct ConnectionsScreen: View {
         }
     }
 
-    @ViewBuilder func appStatus(_ bundle: String) -> some View {
-        let installed = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) != nil
+    @ViewBuilder func appStatus(_ family: String) -> some View {
+        // A family such as iZotope RX counts whichever version is installed; permissions go to that version's ID.
+        let url = MacActions.installedURL(family)
+        let bundle = MacActions.running(family)?.bundleIdentifier ?? url.flatMap { Bundle(url: $0)?.bundleIdentifier } ?? family
+        let installed = url != nil
         if !installed {
             Tag("Not installed")
         } else if !Permission.accessibility.isGranted {

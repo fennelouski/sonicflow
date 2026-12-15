@@ -617,6 +617,8 @@ const sf = {
     get proTools() { return __proTools; },
     get logic() { return __app("com.apple.logic10"); },
     get abletonLive() { return __app("com.ableton.live"); },
+    // Any installed iZotope RX: 10, 11 or 12 (see AppFamily).
+    get izotope() { return __app("com.izotope.RX"); },
     get finder() { return __app("com.apple.finder"); },
     get frontmostApp() { __sfFail("sf.ui.frontmostApp", 'Name the app with sf.ui.app("bundle id").'); },
     app: (id) => __app(Array.isArray(id) ? id[0] : id),

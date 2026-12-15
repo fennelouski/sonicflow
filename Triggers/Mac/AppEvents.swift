@@ -24,7 +24,9 @@ public final class AppEventMonitor: @unchecked Sendable {
         for (name, kind) in pairs {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
                 guard let self, let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                      let id = app.bundleIdentifier else { return }
+                      let bundle = app.bundleIdentifier else { return }
+                // Every version of a family (such as iZotope RX) is one app to triggers.
+                let id = AppFamily.canonical(bundle)
                 if kind == .quit { self.windows.forget(bundleID: id) }
                 self.router.handle(.app(kind: kind, bundleID: id, windowTitle: nil))
             })
