@@ -28,6 +28,15 @@ struct LibraryList: View {
     @State private var browsingPacks = false
     /// Search inside commands' steps and scripts, not just their names.
     @State private var inCode = false
+    @FocusState private var searchFocused: Bool
+
+    func move(_ by: Int, in items: [LibraryItem<Command>], _ scroller: ScrollViewProxy) {
+        guard !items.isEmpty else { return }
+        let i = items.firstIndex { $0.value.id == model.selectedCommandID }.map { $0 + by } ?? (by > 0 ? 0 : items.count - 1)
+        let id = items[max(0, min(items.count - 1, i))].value.id
+        model.selectedCommandID = id
+        scroller.scrollTo(id)
+    }
 
     /// Where the query appears inside each command, when searching steps and code.
     var codeHits: [String: [CodeHit]] {
@@ -91,11 +100,15 @@ struct LibraryList: View {
             }
             HStack {
                 PBTextField(inCode ? "Find in steps and code, such as Bounce Mix" : "Search commands", text: $query)
+                    .focused($searchFocused)
+                    .onChange(of: model.librarySearchRequest) { searchFocused = true }
+                    .accessibilityLabel("Search commands")
                 Toggle("In steps and code", isOn: $inCode).toggleStyle(.checkbox).fixedSize()
                     .help("Find a menu item, control, key or script line inside your commands, such as after a DAW update renames a menu item.")
             }
             Picker("Show", selection: $filter) { ForEach(LayerFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                 .pickerStyle(.segmented).labelsHidden()
+            ScrollViewReader { scroller in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(items, id: \.value.id) { item in
@@ -107,6 +120,10 @@ struct LibraryList: View {
                             }
                         }
                             .onTapGesture { model.selectedCommandID = item.value.id }
+                            .accessibilityAction { model.selectedCommandID = item.value.id }
+                            .accessibilityAction(named: "Run") { model.run(item.value.id) }
+                            .accessibilityAction(named: "Dry run") { model.run(item.value.id, dryRun: true) }
+                            .id(item.value.id)
                             .contextMenu {
                                 Button("Run") { model.run(item.value.id) }
                                 Button("Dry run") { model.run(item.value.id, dryRun: true) }
@@ -124,6 +141,15 @@ struct LibraryList: View {
                             .padding(.vertical, 20)
                     }
                 }
+            }
+            // The list works from the keyboard: up and down move the selection, Return runs, Space dry-runs.
+            .focusable()
+            .onKeyPress(.downArrow) { move(1, in: items, scroller); return .handled }
+            .onKeyPress(.upArrow) { move(-1, in: items, scroller); return .handled }
+            .onKeyPress(.return) { if let id = model.selectedCommandID { model.run(id) }; return .handled }
+            .onKeyPress(.space) { if let id = model.selectedCommandID { model.run(id, dryRun: true) }; return .handled }
+            .onChange(of: searchFocused) { _, focused in if !focused, model.selectedCommandID == nil { model.selectedCommandID = items.first?.value.id } }
+            .accessibilityLabel("Commands")
             }
         }
         .padding(20)
@@ -218,11 +244,15 @@ struct CommandRow: View {
             case .personal: if item.overridesTeam { Tag("Override") }
             }
             if let last = model.runs.first(where: { $0.commandID == c.id }) {
-                Circle().fill(last.status == .failed ? p.error : p.ok).frame(width: 7, height: 7)
+                // A shape as well as a color, so pass and fail read without color.
+                Image(systemName: last.status == .failed ? "xmark.circle.fill" : "checkmark.circle.fill")
+                    .font(.system(size: 11)).foregroundStyle(last.status == .failed ? p.error : p.ok)
                     .accessibilityLabel(last.status == .failed ? "Last run failed" : "Last run passed")
             }
         }
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 
@@ -444,11 +474,16 @@ struct CommandEditor: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 MonoLabel(layerLabel)
-                TextField("Name", text: $command.name).textFieldStyle(.plain).font(p.ui(24, .bold)).foregroundStyle(p.text).disabled(locked)
-                let keys = model.library.triggers(for: command.id).compactMap { t -> String? in if case .hotkey(let k) = t.input { return k.display }; return nil }
-                if !keys.isEmpty || added != nil {
-                    Muted(([keys.isEmpty ? nil : "Shortcut: " + keys.joined(separator: ", ")] + [added]).compactMap { $0 }.joined(separator: " · "), size: 12)
+                HStack(spacing: 8) {
+                    TextField("Name", text: $command.name).textFieldStyle(.plain).font(p.ui(24, .bold)).foregroundStyle(p.text).disabled(locked)
+                    Button { command.favorite.toggle(); save() } label: {
+                        Image(systemName: command.favorite ? "star.fill" : "star").foregroundStyle(command.favorite ? p.accent : p.muted)
+                    }
+                    .buttonStyle(.plain).disabled(locked)
+                    .help(command.favorite ? "Remove from favorites" : "Add to favorites")
+                    .accessibilityLabel(command.favorite ? "Remove from favorites" : "Add to favorites")
                 }
+                triggerChips
             }
             Spacer()
             if dirty {
@@ -458,15 +493,6 @@ struct CommandEditor: View {
             Menu {
                 Button("Dry run") { runNow(dry: true) }
                 Button("Step through") { runNow(step: true) }
-                Divider()
-                Button(command.favorite ? "Remove from favorites" : "Add to favorites") { command.favorite.toggle(); save() }
-                Menu("Add to deck") {
-                    ForEach(model.library.sortedDecks) { deck in
-                        Button(deck.firstFreePosition == nil ? "\(deck.name) (full)" : deck.name) { addToDeck(deck) }
-                            .disabled(deck.firstFreePosition == nil)
-                    }
-                }
-                Button("Add keyboard shortcut…") { addingShortcut = true }
                 if case .macro = command.kind {
                     Divider()
                     Button("Make a script copy") { makeScriptCopy() }
@@ -474,6 +500,69 @@ struct CommandEditor: View {
                 if model.library.needsReview(command) { Button("Approve shell and AppleScript steps") { try? model.library.approve(command); model.reload() } }
             } label: { Text("Test") }.menuStyle(.borderlessButton).fixedSize().tourSpot(.runMenu)
             Button { runNow() } label: { Label("Run", systemImage: "play.fill") }.buttonStyle(.pbPrimary).keyboardShortcut("r")
+        }
+    }
+
+    /// How this command is started, under its name: each trigger and deck key as a chip that opens it, then ways to add one.
+    var triggerChips: some View {
+        let uses = model.library.usedBy(command.id).filter { if case .command = $0 { return false }; return true }
+        return HStack(spacing: 6) {
+            ForEach(uses, id: \.self) { ref in
+                Button {
+                    if case .deck = ref { model.screen = .decks } else { model.screen = .triggers }
+                } label: {
+                    Label(chipText(ref), systemImage: chipIcon(ref)).font(p.mono(11)).lineLimit(1)
+                        .padding(.horizontal, 8).frame(minHeight: 24)
+                        .overlay(Capsule().strokeBorder(p.controlBorder))
+                }
+                .buttonStyle(.plain).foregroundStyle(p.text)
+                .help("Open \(ref.display)")
+            }
+            if let added { Muted(added, size: 12) }
+            Button { addingShortcut = true } label: {
+                Label("Shortcut", systemImage: "plus").font(p.mono(11)).padding(.horizontal, 8).frame(minHeight: 24)
+                    .overlay(Capsule().strokeBorder(p.controlBorder, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
+            }
+            .buttonStyle(.plain).foregroundStyle(p.accent).help("Add a keyboard shortcut for this command")
+            Menu {
+                ForEach(model.library.sortedDecks) { deck in
+                    Button(deck.firstFreePosition == nil ? "\(deck.name) (full)" : deck.name) { addToDeck(deck) }
+                        .disabled(deck.firstFreePosition == nil)
+                }
+            } label: {
+                Label("Deck key", systemImage: "plus").font(p.mono(11))
+            }
+            .menuStyle(.borderlessButton).fixedSize().foregroundStyle(p.accent).help("Put this command on a deck's first free key")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Triggers and deck keys")
+    }
+
+    func chipText(_ ref: Library.Reference) -> String {
+        switch ref {
+        case .deck(_, let name, let pos): return "\(name) · key \(pos + 1)"
+        case .trigger(let t): return t.input.displayName
+        case .command(_, let name): return name
+        }
+    }
+
+    func chipIcon(_ ref: Library.Reference) -> String {
+        switch ref {
+        case .deck: return "square.grid.3x3"
+        case .trigger(let t):
+            switch t.input {
+            case .hotkey: return "keyboard"
+            case .midi: return "pianokeys"
+            case .osc: return "dot.radiowaves.left.and.right"
+            case .streamDeck: return "square.grid.3x3"
+            case .surface: return "iphone"
+            case .keypad: return "square.grid.2x2"
+            case .schedule: return "clock"
+            case .fileAdded: return "doc.badge.plus"
+            case .appEvent: return "app"
+            case .system: return "desktopcomputer"
+            }
+        case .command: return "arrow.turn.down.right"
         }
     }
 

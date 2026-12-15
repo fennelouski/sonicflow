@@ -14,6 +14,8 @@ enum Screen: String, CaseIterable, Identifiable, Hashable {
     case library, decks, surfaces, triggers, team, branding, sync, connections, settings, troubleshooting, help
     var id: String { rawValue }
     var title: String { rawValue == "troubleshooting" ? "Troubleshooting" : rawValue.capitalized }
+    /// Command-1 to Command-8 in the Go menu, in sidebar order; the Studio screens follow without keys.
+    static let goOrder: [Screen] = [.library, .decks, .surfaces, .triggers, .connections, .settings, .troubleshooting, .help, .team, .branding, .sync]
 }
 
 /// Settings kept in UserDefaults. Library content lives in files; these are per-Mac preferences.
@@ -81,6 +83,8 @@ final class AppModel {
 
     // Navigation
     var screen: Screen = .library
+    /// Bumped by Find Command (Command-F); the Library's search field takes focus when it changes.
+    var librarySearchRequest = 0
     var selectedCommandID: String? {
         didSet { if let id = selectedCommandID, id != oldValue { editorTabs.open(id, keep: Set(drafts.keys)) } }
     }
@@ -232,13 +236,15 @@ final class AppModel {
         palette(darkAppearance: prefs.mode == .auto ? NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua : prefs.mode == .dark)
     }
 
-    func palette(darkAppearance: Bool) -> Palette {
+    /// increasedContrast follows macOS's Increase Contrast: the main window passes its environment's value, panels ask AppKit.
+    func palette(darkAppearance: Bool, increasedContrast: Bool? = nil) -> Palette {
         var t = theme
         t.mode = prefs.mode
         t.density = prefs.density
         t.buttons.shape = prefs.buttonShape
         if let a = prefs.accent { t.dark.accent = a; t.light?.accent = a }
-        return Palette(theme: t, darkAppearance: darkAppearance, textScale: prefs.textScale)
+        return Palette(theme: t, darkAppearance: darkAppearance, textScale: prefs.textScale,
+                       increasedContrast: increasedContrast ?? NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast)
     }
 
     // MARK: Start-up

@@ -8,6 +8,8 @@ struct Palette: Equatable {
     var surface = Color(hex: "#22252A")
     var sidebar = Color(hex: "#1B1D20")
     var border = Color(hex: "#33373D")
+    /// Outlines of fields, checkboxes and choices: 3:1 against background and surface (WCAG 1.4.11).
+    var controlBorder = Color(hex: "#6B7178")
     var text = Color(hex: "#F2F3F4")
     var muted = Color(hex: "#A9AFB6")
     var accent = Color(hex: "#F2A93B")
@@ -25,8 +27,10 @@ struct Palette: Equatable {
 
     init() {}
 
-    init(theme: Theme, darkAppearance: Bool, textScale: CGFloat = 1) {
-        let p = theme.palette(darkAppearance: darkAppearance)
+    init(theme: Theme, darkAppearance: Bool, textScale: CGFloat = 1, increasedContrast: Bool = false) {
+        let base = theme.palette(darkAppearance: darkAppearance)
+        let p = increasedContrast ? base.increasedContrast() : base
+        controlBorder = Color(hex: p.effectiveControlBorder)
         background = Color(hex: p.background); surface = Color(hex: p.surface); sidebar = Color(hex: p.sidebar)
         border = Color(hex: p.border); text = Color(hex: p.text); muted = Color(hex: p.textMuted)
         accent = Color(hex: p.accent); accentHover = Color(hex: p.accentHover); onAccent = Color(hex: p.onAccent)
@@ -211,7 +215,7 @@ struct PBButtonStyle: ButtonStyle {
                 .background(primary ? (hovering || configuration.isPressed ? p.accentHover : p.accent) : p.surface,
                             in: RoundedRectangle(cornerRadius: p.radius))
                 .overlay(RoundedRectangle(cornerRadius: p.radius)
-                    .strokeBorder(primary ? .clear : (hovering ? p.muted : p.border), lineWidth: 1))
+                    .strokeBorder(primary ? .clear : (hovering ? p.muted : p.controlBorder), lineWidth: 1))
                 .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
                 .contentShape(Rectangle())
         }
@@ -258,7 +262,7 @@ struct PBTextField: View {
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
             .background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
-            .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.border, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.controlBorder, lineWidth: 1))
     }
 }
 
@@ -290,7 +294,7 @@ struct SelectableStyle: ButtonStyle {
             .padding(.horizontal, 16).frame(minHeight: 44)
             .foregroundStyle(p.text)
             .background(p.surface, in: RoundedRectangle(cornerRadius: p.radius))
-            .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(selected ? p.accent : p.border, lineWidth: selected ? 2 : 1))
+            .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(selected ? p.accent : p.controlBorder, lineWidth: selected ? 2 : 1))
             .contentShape(Rectangle())
     }
 }

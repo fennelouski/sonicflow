@@ -39,6 +39,27 @@ public struct Theme: Codable, Hashable, Sendable, Identifiable {
         public var warning: String
         public var error: String
         public var info: String
+        /// Outlines of text fields, checkboxes and choices, which WCAG asks to reach 3:1. Themes without one get it worked out from border and text.
+        public var controlBorder: String?
+
+        /// The control outline to draw: the theme's own, or border moved toward text until it reaches 3:1 on background and surface.
+        public var effectiveControlBorder: String {
+            if let c = controlBorder, Contrast.rgb(c) != nil { return c }
+            for step in 0...20 {
+                let c = Contrast.mix(border, text, Double(step) / 20)
+                if (Contrast.ratio(c, background) ?? 0) >= 3, (Contrast.ratio(c, surface) ?? 0) >= 3 { return c }
+            }
+            return textMuted
+        }
+
+        /// For macOS's Increase Contrast: outlines as strong as controls', muted text closer to text, and control outlines in muted text.
+        public func increasedContrast() -> Palette {
+            var p = self
+            p.border = effectiveControlBorder
+            p.controlBorder = textMuted
+            p.textMuted = Contrast.mix(textMuted, text, 0.5)
+            return p
+        }
     }
 
     public struct Typography: Codable, Hashable, Sendable {
@@ -137,6 +158,13 @@ public enum Contrast {
         return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
     }
 
+    /// a moved toward b by t (0 is a, 1 is b), as #RRGGBB.
+    public static func mix(_ a: String, _ b: String, _ t: Double) -> String {
+        guard let x = rgb(a), let y = rgb(b) else { return a }
+        func c(_ u: Double, _ v: Double) -> Int { Int((u + (v - u) * t) * 255 + 0.5) }
+        return String(format: "#%02X%02X%02X", c(x.0, y.0), c(x.1, y.1), c(x.2, y.2))
+    }
+
     public static func ratio(_ a: String, _ b: String) -> Double? {
         guard let la = luminance(a), let lb = luminance(b) else { return nil }
         return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
@@ -158,6 +186,9 @@ public enum Contrast {
             ("Error", p.error, "surface", p.surface, 4.5),
             ("Info", p.info, "surface", p.surface, 4.5),
             ("Border", p.border, "surface", p.surface, 1.0),
+            // WCAG 1.4.11: the outline that shows where a control is.
+            ("Control border", p.effectiveControlBorder, "background", p.background, 3.0),
+            ("Control border", p.effectiveControlBorder, "surface", p.surface, 3.0),
         ]
         return pairs.compactMap { fgName, fg, bgName, bg, need in
             guard let r = ratio(fg, bg) else {

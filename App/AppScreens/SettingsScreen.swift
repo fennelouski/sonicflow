@@ -66,7 +66,7 @@ struct AppearanceSettings: View {
                 setting("Text size") {
                     HStack {
                         Text("A").font(p.ui(12)).foregroundStyle(p.muted)
-                        Slider(value: $model.prefs.textScale, in: 0.85...1.4, step: 0.05).frame(width: 220)
+                        Slider(value: $model.prefs.textScale, in: 0.85...1.75, step: 0.05).frame(width: 220)
                         Text("A").font(p.ui(20)).foregroundStyle(p.muted)
                     }
                 }

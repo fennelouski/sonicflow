@@ -16,6 +16,11 @@ Keyboard shortcuts for the command palette, the panic key and the editor.
 | Cmd-R | Run the command you're editing |
 | Shift-Cmd-] | Show the next command tab in the editor |
 | Shift-Cmd-[ | Show the previous command tab in the editor |
+| Cmd-1 to Cmd-8 | Go to Library, Decks, Surfaces, Triggers, Connections, Settings, Troubleshooting or Help (the Go menu) |
+| Cmd-comma | Settings |
+| Opt-Cmd-F | Find a command: the Library's search field |
 | Escape | Close the palette, cancel Learn |
 
 In the palette, Up and Down choose a command and Return runs it. Commands for the app in front are listed first.
+
+In the Library's list, Up and Down choose a command, Return runs it and Space dry-runs it. With VoiceOver, each row also offers Run and Dry run actions.

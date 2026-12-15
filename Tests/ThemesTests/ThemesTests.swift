@@ -26,6 +26,23 @@ final class ThemesTests: XCTestCase {
         XCTAssertEqual(t.dark.error, "#FF9B8C")
     }
 
+    func testControlOutlinesReachThreeToOne() {
+        let amber = ThemeStore.defaultTheme.dark
+        XCTAssertEqual(amber.effectiveControlBorder, "#6B7178", "Console Amber's own control outline")
+        XCTAssertGreaterThanOrEqual(Contrast.ratio(amber.effectiveControlBorder, amber.background)!, 3)
+        // A theme without one gets an outline worked out from border and text, which passes too.
+        var p = amber; p.controlBorder = nil
+        XCTAssertGreaterThanOrEqual(Contrast.ratio(p.effectiveControlBorder, p.surface)!, 3)
+        XCTAssertGreaterThanOrEqual(Contrast.ratio(p.effectiveControlBorder, p.background)!, 3)
+        // A theme's own outline that's too faint is flagged.
+        p.controlBorder = "#33373D"
+        XCTAssertTrue(Contrast.check(p).contains { $0.foregroundName == "Control border" })
+        let high = amber.increasedContrast()
+        XCTAssertEqual(high.border, "#6B7178")
+        XCTAssertGreaterThan(Contrast.ratio(high.textMuted, high.surface)!, Contrast.ratio(amber.textMuted, amber.surface)!)
+        XCTAssertEqual(Contrast.mix("#000000", "#FFFFFF", 0.5), "#808080")
+    }
+
     func testContrastMath() {
         XCTAssertEqual(Contrast.ratio("#000000", "#FFFFFF")!, 21, accuracy: 0.01)
         XCTAssertEqual(Contrast.ratio("#FFF", "#FFFFFF")!, 1, accuracy: 0.01)

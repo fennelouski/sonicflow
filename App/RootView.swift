@@ -4,9 +4,11 @@ import Engine
 struct RootView: View {
     @Environment(AppModel.self) var model
     @Environment(\.colorScheme) var scheme
+    @Environment(\.colorSchemeContrast) var contrast
 
     var body: some View {
-        let palette = model.palette(darkAppearance: model.prefs.mode == .auto ? scheme == .dark : model.prefs.mode == .dark)
+        let palette = model.palette(darkAppearance: model.prefs.mode == .auto ? scheme == .dark : model.prefs.mode == .dark,
+                                    increasedContrast: contrast == .increased)
         Group {
             if !model.prefs.onboarded {
                 // Help links during setup open here, since the Help screen isn't shown until setup is done.
@@ -19,7 +21,9 @@ struct RootView: View {
             } else {
                 switch model.prefs.design {
                 case .studio: StudioShell()
-                default: ConsoleShell()
+                case .minimal: MinimalShell()
+                case .touch: TouchShell()
+                case .console: ConsoleShell()
                 }
             }
         }
@@ -114,6 +118,50 @@ struct ConsoleShell: View {
             ScreenView(screen: model.screen)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+}
+
+/// Minimal: the window is a search palette and nothing else. Everything else is one click away, and the menu bar item stays.
+struct MinimalShell: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    @State private var full = false
+    var body: some View {
+        if full {
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button("Back to search") { full = false }.buttonStyle(.pbSmall)
+                }.padding(8).background(p.sidebar)
+                ConsoleShell()
+            }
+        } else {
+            VStack(spacing: 0) {
+                CommandPalette(close: {}).frame(maxWidth: 680).frame(maxHeight: .infinity)
+                HStack(spacing: 16) {
+                    ForEach([Screen.library, .decks, .triggers, .settings], id: \.self) { s in
+                        LinkButton(s.title) { model.screen = s; full = true }
+                    }
+                    Spacer()
+                    Muted("Cmd-K from here, Ctrl-Opt-Space from any app", size: 12)
+                }
+                .padding(.horizontal, 20).frame(minHeight: 44).background(p.sidebar)
+            }
+            .onChange(of: model.screen) { _, s in if s != .library { full = true } }
+        }
+    }
+}
+
+/// Touch: decks first, larger text and roomier controls, for a touchscreen or a Mac seen from across the room.
+struct TouchShell: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.palette) var p
+    var body: some View {
+        var big = p
+        big.textScale = p.textScale * 1.3
+        return ConsoleShell()
+            .environment(\.palette, big)
+            .onAppear { if model.screen == .library { model.screen = .decks } }
     }
 }
 

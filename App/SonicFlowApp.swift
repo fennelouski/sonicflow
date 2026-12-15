@@ -25,6 +25,17 @@ struct SonicFlowApp: App {
                 Button("Show Next Command Tab") { delegate.model.switchEditorTab(by: 1) }.keyboardShortcut("]", modifiers: [.command, .shift])
                 Button("Show Previous Command Tab") { delegate.model.switchEditorTab(by: -1) }.keyboardShortcut("[", modifiers: [.command, .shift])
             }
+            CommandGroup(replacing: .appSettings) {
+                GoButton(model: delegate.model, screen: .settings, title: "Settings…", key: ",")
+            }
+            CommandGroup(after: .textEditing) {
+                GoButton(model: delegate.model, screen: .library, title: "Find Command", key: "f", modifiers: [.command, .option], focusSearch: true)
+            }
+            CommandMenu("Go") {
+                ForEach(Array(Screen.goOrder.enumerated()), id: \.element) { i, screen in
+                    GoButton(model: delegate.model, screen: screen, title: screen.title, key: i < 8 ? KeyEquivalent(Character("\(i + 1)")) : nil)
+                }
+            }
             CommandMenu("Run") {
                 Button("Command Palette") { delegate.showPalette() }.keyboardShortcut("k")
                 Button("Stop Everything") { delegate.model.panic() }.keyboardShortcut(".", modifiers: [.command, .option, .control])
@@ -73,6 +84,25 @@ struct OpenDeckWindowButton: View {
     @Environment(\.openWindow) var openWindow
     var body: some View {
         Button("Deck Window") { openWindow(id: "deck-window") }.keyboardShortcut("d", modifiers: [.command, .option])
+    }
+}
+
+/// Shows a screen in the main window, opening the window if it was closed.
+struct GoButton: View {
+    @Environment(\.openWindow) var openWindow
+    let model: AppModel
+    let screen: Screen
+    let title: String
+    var key: KeyEquivalent?
+    var modifiers: EventModifiers = .command
+    var focusSearch = false
+    var body: some View {
+        let button = Button(title) {
+            model.screen = screen
+            if focusSearch { model.librarySearchRequest += 1 }
+            openWindow(id: "main")
+        }
+        if let key { button.keyboardShortcut(key, modifiers: modifiers) } else { button }
     }
 }
 

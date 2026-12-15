@@ -13,6 +13,7 @@
     "accentHover": "#FFC466",
     "background": "#141517",
     "border": "#33373D",
+    "controlBorder": "#6B7178",
     "error": "#FF9B8C",
     "info": "#7FB2FF",
     "onAccent": "#141517",
