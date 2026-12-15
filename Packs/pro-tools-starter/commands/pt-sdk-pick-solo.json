@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-sdk-pick-solo",
+  "name": "Solo a track from a list",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "mixing",
+    "sdk"
+  ],
+  "steps": [
+    {
+      "action": "ptsl.tracks",
+      "saveAs": "tracks"
+    },
+    {
+      "action": "state.set",
+      "key": "protools.sdkTracks",
+      "value": "{{tracks}}"
+    },
+    {
+      "action": "input.choose",
+      "prompt": "Solo or unsolo which track?",
+      "fromState": "protools.sdkTracks",
+      "saveAs": "picked"
+    },
+    {
+      "action": "ptsl.trackState",
+      "tracks": "{{picked.itemTitle}}",
+      "state": "Solo",
+      "value": "Toggle"
+    }
+  ],
+  "onError": "stop",
+  "description": "Lists the session's tracks, read from Pro Tools' scripting interface, and solos or unsolos the one you pick. Nothing to type and nothing clicked in Pro Tools.",
+  "requires": {
+    "appVersion": ">=2023.12"
+  }
+}

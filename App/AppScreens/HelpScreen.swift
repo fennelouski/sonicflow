@@ -222,7 +222,7 @@ struct ArticleView: View {
     }
 }
 
-/// Six first steps that tick themselves as you do them. Hidden once they're all done, or when you hide it.
+/// Six first steps, and three more first for someone coming from SoundFlow, that tick themselves as you do them. Hidden once they're all done, or when you hide it.
 struct GetStartedCard: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
@@ -249,7 +249,10 @@ struct GetStartedCard: View {
                         }
                         Spacer()
                         if !item.done, let screen = screen(for: item.id) {
-                            Button("Open") { model.screen = screen }.buttonStyle(.pbSmall)
+                            Button(item.id == "soundflow-scripts" ? "Paste scripts" : "Open") {
+                                if item.id == "soundflow-scripts" { model.pendingSoundFlowImport = true }
+                                model.screen = screen
+                            }.buttonStyle(.pbSmall)
                         }
                     }
                 }
@@ -259,9 +262,9 @@ struct GetStartedCard: View {
 
     func screen(for id: String) -> Screen? {
         switch id {
-        case "run", "command": return .library
-        case "device": return .connections
-        case "shortcut": return .triggers
+        case "run", "command", "soundflow-scripts": return .library
+        case "device", "soundflow-deck": return .connections
+        case "shortcut", "soundflow-keys": return .triggers
         case "daw": return .troubleshooting
         case "surface": return .surfaces
         default: return nil

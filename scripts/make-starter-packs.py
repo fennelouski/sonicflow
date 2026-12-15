@@ -719,11 +719,12 @@ decks = [
     # Pro Tools' scripting interface: nothing clicked, whatever window is in front.
     ("9e-sdk", relabel(deck("pt-sdk", "Pro Tools SDK", ["Unsolo all", "Unmute all (SDK)", "Show all tracks (SDK)", "Loop playback on or off (SDK)",
                                                          "Add marker named (SDK)", "Go to marker by name (SDK)", "Rename selected track", "Session info",
-                                                         "Export selected clips to the session", "Select tracks by name", "Refresh markers (SDK)", None]),
+                                                         "Export selected clips to the session", "Select tracks by name", "Refresh markers (SDK)", "Solo a track from a list"]),
                        {"Unmute all (SDK)": "Unmute all", "Show all tracks (SDK)": "Show all", "Loop playback on or off (SDK)": "Loop",
                         "Add marker named (SDK)": "Add marker", "Go to marker by name (SDK)": "Go to marker", "Rename selected track": "Rename track",
-                        "Export selected clips to the session": "Export clips", "Select tracks by name": "Select tracks", "Refresh markers (SDK)": "Refresh markers"},
-                       {"Unsolo all": "s.circle", "Unmute all (SDK)": "speaker.wave.2", "Show all tracks (SDK)": "eye", "Loop playback on or off (SDK)": "repeat",
+                        "Export selected clips to the session": "Export clips", "Select tracks by name": "Select tracks", "Refresh markers (SDK)": "Refresh markers",
+                        "Solo a track from a list": "Solo track…"},
+                       {"Solo a track from a list": "list.bullet", "Unsolo all": "s.circle", "Unmute all (SDK)": "speaker.wave.2", "Show all tracks (SDK)": "eye", "Loop playback on or off (SDK)": "repeat",
                         "Add marker named (SDK)": "flag", "Go to marker by name (SDK)": "arrow.right.to.line", "Rename selected track": "pencil",
                         "Session info": "info.circle", "Export selected clips to the session": "square.and.arrow.up", "Select tracks by name": "list.bullet",
                         "Refresh markers (SDK)": "arrow.clockwise"})),
@@ -1342,6 +1343,13 @@ pro_tools += [
     cmd("pt-sdk-toggle-solo", "Toggle solo by name", [{"action": "ptsl.trackState", "tracks": "{{track}}", "state": "Solo", "value": "Toggle"}],
         tags=["mixing", "sdk"], desc="Solo or unsolo a track by name, VCA masters included, through Pro Tools' scripting interface: no clicks, wherever the track is scrolled to.",
         inputs=[SDK_TRACK], requires={"appVersion": ">=2023.12"}),
+    cmd("pt-sdk-pick-solo", "Solo a track from a list", [
+        {"action": "ptsl.tracks", "saveAs": "tracks"},
+        {"action": "state.set", "key": "protools.sdkTracks", "value": "{{tracks}}"},
+        {"action": "input.choose", "prompt": "Solo or unsolo which track?", "fromState": "protools.sdkTracks", "saveAs": "picked"},
+        {"action": "ptsl.trackState", "tracks": "{{picked.itemTitle}}", "state": "Solo", "value": "Toggle"}],
+        tags=["mixing", "sdk"], desc="Lists the session's tracks, read from Pro Tools' scripting interface, and solos or unsolos the one you pick. Nothing to type and nothing clicked in Pro Tools.",
+        requires={"appVersion": ">=2023.12"}),
     cmd("pt-sdk-toggle-mute", "Toggle mute by name", [{"action": "ptsl.trackState", "tracks": "{{track}}", "state": "Mute", "value": "Toggle"}],
         tags=["mixing", "sdk"], desc="Mute or unmute a track by name, VCA masters included, through Pro Tools' scripting interface.",
         inputs=[SDK_TRACK], requires={"appVersion": ">=2023.12"}),
@@ -1423,13 +1431,14 @@ pro_tools += [
         tags=["editing", "mixing", "sdk"], desc="Shows every hidden track through Pro Tools' scripting interface.", requires={"appVersion": ">=2023.12"}),
 ]
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.22.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.23.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.23.0", "date": "2026-12-15", "notes": ["Solo a track from a list: pick from the session's tracks, read through Pro Tools' scripting interface, on the Pro Tools SDK deck. Not yet tried in Pro Tools."]},
         {"version": "1.22.0", "date": "2026-12-15", "notes": ["Through Pro Tools' scripting interface: Export selected clips to the session (WAV or AIFF into Bounced Files), Rename selected track, Add marker named, Go to marker by name, Refresh markers without opening Memory Locations, Session info (copied and shown on a key), Loop playback on or off with its key lit at once, Unmute all and Show all tracks. Not yet tried in Pro Tools."]},
         {"version": "1.21.0", "date": "2026-12-15", "notes": ["Toggle solo by name, Toggle mute by name, Unsolo all and Select tracks by name work through Pro Tools' scripting interface (Pro Tools 2023.9 or 2023.12 and later): by track name, VCA masters included, with nothing on screen. Not yet tried in Pro Tools."]},
         {"version": "1.20.0", "date": "2026-12-15", "notes": ["Send to RX finds RX Connect by name (RX 10 Connect to RX 12 Connect) under Noise Reduction or iZotope, however the AudioSuite menu is organised, and chooses Repair before Send. Render RX Connect renders what RX sends back. Not yet tried in Pro Tools."]},

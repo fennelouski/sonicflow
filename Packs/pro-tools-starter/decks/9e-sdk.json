@@ -82,6 +82,13 @@
       "label": "Refresh markers",
       "stateRules": [],
       "icon": "sf:arrow.clockwise"
+    },
+    {
+      "id": "pt-sdk-11",
+      "position": 11,
+      "label": "Solo track\u2026",
+      "stateRules": [],
+      "icon": "sf:list.bullet"
     }
   ]
 }

@@ -4,6 +4,8 @@ Moving from another automation tool takes three steps: bring over your scripts, 
 
 ## SoundFlow scripts
 
+If SoundFlow is installed, or you chose **Bring my SoundFlow scripts** in setup, **Get started** on the Help screen begins with three steps for switching, each ticked as you do it: **Bring your SoundFlow scripts** (Paste scripts opens the import), **Give them your old shortcuts** (it counts the imported commands still without one), and **Hand over the Stream Deck** (done once SoundFlow is closed).
+
 Paste a SoundFlow script into **Library > New > Paste SoundFlow script…**, open its `.js` file in SonicFlow, or run `sonicflow-cli import-soundflow script.js`. Common `sf.ui`, `sf.keyboard`, `sf.wait` and `sf.interaction` calls are built to run unchanged, and the import lists any line that won't run yet. See [SoundFlow scripts](soundflow-scripts.md).
 
 ### Macros built in SoundFlow's editor

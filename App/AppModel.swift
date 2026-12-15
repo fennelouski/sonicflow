@@ -57,6 +57,8 @@ struct Preferences: Codable, Equatable {
     var checkedDAW = false
     /// Get started is hidden on the Help screen.
     var getStartedHidden = false
+    /// Setup was asked to bring SoundFlow scripts: Get started leads with the steps for switching.
+    var fromSoundFlow = false
     /// The editor tour was taken or turned down, so the editor stops offering it.
     var editorTourDone = false
 
@@ -314,13 +316,22 @@ final class AppModel {
         }
     }
 
+    /// Commands made from pasted SoundFlow scripts, by ID.
+    var soundFlowImports: [String] {
+        library.commands.values.filter { $0.layer == .personal && $0.value.tags.contains("soundflow") }.map(\.value.id)
+    }
+
     /// What Get started on the Help screen ticks off.
     var getStartedFacts: GetStarted.Facts {
         GetStarted.Facts(ranCommand: !runs.isEmpty, checkedDAW: prefs.checkedDAW,
                          madeCommand: library.commands.values.contains { $0.layer == .personal && !$0.value.id.hasPrefix("util-") },
                          hasShortcut: !library.triggers.isEmpty,
                          hasDevice: !streamDecks.isEmpty || !workspace.pairing.devices.isEmpty,
-                         madeSurface: library.surfaces.values.contains { $0.layer == .personal })
+                         madeSurface: library.surfaces.values.contains { $0.layer == .personal },
+                         fromSoundFlow: prefs.fromSoundFlow || NSWorkspace.shared.urlForApplication(withBundleIdentifier: "org.soundflow.sfsx") != nil,
+                         soundFlowImports: soundFlowImports.count,
+                         soundFlowImportsWithTrigger: soundFlowImports.filter { id in library.triggers.contains { CommandRef($0.commandID).commandID == id } }.count,
+                         soundFlowOpen: !NSRunningApplication.runningApplications(withBundleIdentifier: "org.soundflow.sfsx").isEmpty)
     }
 
     /// The deck setup offers to show on a new Stream Deck or phone: the first chosen DAW's main deck.

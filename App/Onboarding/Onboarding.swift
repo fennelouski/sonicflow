@@ -360,7 +360,7 @@ struct SetupStep: View {
 
     func finish() {
         for id in packs where Self.bundled.contains(id) { model.installBundledPack(id) }
-        if packs.contains("soundflow") { model.pendingSoundFlowImport = true }
+        if packs.contains("soundflow") { model.pendingSoundFlowImport = true; model.prefs.fromSoundFlow = true }
         if packs.contains("applescript") { model.pendingAppleScriptImport = true }
         next()
     }

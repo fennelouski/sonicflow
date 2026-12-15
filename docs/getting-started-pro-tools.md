@@ -1,6 +1,6 @@
 # Getting started with Pro Tools
 
-SonicFlow drives Pro Tools from outside, through its menus, buttons and keys, the way you do. The Pro Tools starter pack has commands for tracking, editing, mixing and delivery, 9 decks and a phone surface. None of it has been run against a real Pro Tools yet, so tell us what doesn't work.
+SonicFlow drives Pro Tools two ways: through its menus, buttons and keys, the way you do, and, in Pro Tools 2023.3 and later, through Avid's own scripting interface, which works by track and marker name with nothing clicked. The Pro Tools starter pack has commands for tracking, editing, mixing and delivery, 14 decks and three phone surfaces. None of it has been run against a real Pro Tools yet, so tell us what doesn't work.
 
 ## Before you start
 
@@ -18,6 +18,17 @@ Pro Tools 2024.10 spells its plug-in menus "plugin"; earlier versions spell them
 3. Make your first command from a menu item, and give it a shortcut if you like.
 4. Put the **Tracking** deck on your Stream Deck, or pair a phone and use the Pro Tools tracking surface.
 
+## Pro Tools' scripting interface (SDK)
+
+Pro Tools 2023.3 and later answer scripts on this Mac through Avid's Pro Tools Scripting SDK. SonicFlow uses it with nothing to download or set up: it only needs Pro Tools open with a session. It doesn't need Accessibility, it doesn't care which window is in front or where a track is scrolled to, and it doesn't move the mouse.
+
+- **Check my DAW** asks it for the open session and shows its sample rate, bit depth, timecode rate and track count, or says that Pro Tools isn't answering.
+- The **Pro Tools SDK** deck has Solo track… (pick from the session's tracks), Unsolo all, Unmute all, Show all tracks, Loop on or off (its key lights at once), Add marker, Go to marker, Rename track, Session info, Export clips and Refresh markers.
+- **Toggle solo by name** and **Toggle mute by name** work on VCA masters too.
+- In your own commands, the **Pro Tools SDK** steps select tracks by name, set mute, solo, record arm, hidden or inactive, read the track list or the session's details, and send any of the SDK's commands. Scripts get `proTools.tracks()`, `proTools.solo()`, `proTools.session()` and `proTools.sdk()`, and SoundFlow scripts' `sf.app.proTools` calls run as they are.
+
+Some commands need a newer Pro Tools than 2023.3, and a step says which when yours is older. [Pro Tools' scripting interface](pro-tools-sdk.md) has the details. None of it has been tried in a real Pro Tools yet.
+
 ## Commands to try
 
 - **New vocal track** asks for a name and makes a mono audio track with it.
@@ -34,4 +45,4 @@ Pro Tools 2024.10 spells its plug-in menus "plugin"; earlier versions spell them
 - The Session deck's keys come from Avid's shortcuts guide for 2025.10. Older versions may differ.
 - Keys that commands press are Pro Tools' defaults. If you changed one, change the step to match.
 
-See also: [Requirements and known issues](known-issues.md), [SoundFlow scripts](soundflow-scripts.md), [User guide](user-guide.md).
+See also: [Pro Tools' scripting interface](pro-tools-sdk.md), [Requirements and known issues](known-issues.md), [SoundFlow scripts](soundflow-scripts.md), [User guide](user-guide.md).

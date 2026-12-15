@@ -18,6 +18,7 @@ Commands:
   run <id|file> [--dry-run] [--from N] [--input key=value ...] [--json]
                              Run a command by ID or from a .json/.js file. --json prints one JSON object:
                              status, steps, log, failure and the command's variables, for shell scripts
+                             --input also answers Ask and Choose steps that save under that name.
   lint [paths ...]           Check command files for errors (defaults to the library)
   log [--limit N]            Show recent runs
   report [run ID] [--with-command]
@@ -61,7 +62,17 @@ final class TerminalHost: AutomationHost, @unchecked Sendable {
     func machineVariables() -> [String: JSONValue] {
         ["room": .string(ProcessInfo.processInfo.environment["SONICFLOW_ROOM"] ?? ProcessInfo.processInfo.hostName)]
     }
+    /// `--input key=value` answers, which also answer Ask and Choose steps that save under that key, so a run
+    /// needs no one at the keyboard.
+    var answers: [String: String] = [:]
     func prompt(_ input: CommandInput, commandName: String) async throws -> JSONValue {
+        if let given = answers[input.key] {
+            switch input.type {
+            case .number: return Double(given).map(JSONValue.number) ?? .string(given)
+            case .bool: return .bool(["y", "yes", "true", "1"].contains(given.lowercased()))
+            default: return .string(given)
+            }
+        }
         let hint = input.defaultValue.map { " [\($0.stringValue ?? "")]" } ?? ""
         FileHandle.standardError.write("\(commandName): \(input.prompt)\(hint) ".data(using: .utf8)!)
         guard let line = readLine() else { throw AutomationError.cancelledByUser }
@@ -132,7 +143,10 @@ case "run":
     var inputs: [String: JSONValue] = [:]
     while let kv = option("--input") {
         let parts = kv.split(separator: "=", maxSplits: 1).map(String.init)
-        if parts.count == 2 { inputs[parts[0]] = Double(parts[1]).map(JSONValue.number) ?? .string(parts[1]) }
+        if parts.count == 2 {
+            inputs[parts[0]] = Double(parts[1]).map(JSONValue.number) ?? .string(parts[1])
+            terminalHost.answers[parts[0]] = parts[1]
+        }
     }
     let command: Command
     if FileManager.default.fileExists(atPath: target) {

@@ -2,6 +2,21 @@ import XCTest
 @testable import Engine
 
 final class GetStartedTests: XCTestCase {
+    func testComingFromSoundFlowAddsThreeStepsFirst() {
+        XCTAssertFalse(GetStarted.items(GetStarted.Facts()).contains { $0.id.hasPrefix("soundflow") })
+        var f = GetStarted.Facts(fromSoundFlow: true, soundFlowOpen: true)
+        var items = GetStarted.items(f)
+        XCTAssertEqual(items.prefix(3).map(\.id), ["soundflow-scripts", "soundflow-keys", "soundflow-deck"])
+        XCTAssertEqual(items.prefix(3).map(\.done), [false, false, false])
+        XCTAssertTrue(items[2].detail.contains("Quit it"))
+        f.soundFlowImports = 12; f.soundFlowImportsWithTrigger = 3; f.soundFlowOpen = false
+        items = GetStarted.items(f)
+        XCTAssertEqual(items.prefix(3).map(\.done), [true, true, true])
+        XCTAssertTrue(items[0].detail.hasPrefix("12 imported"))
+        XCTAssertTrue(items[1].detail.hasPrefix("9 imported commands have no shortcut yet"), items[1].detail)
+        XCTAssertEqual(items.count, 9)
+    }
+
     func testItemsTickFromFacts() {
         let none = GetStarted.items(GetStarted.Facts())
         XCTAssertEqual(none.map(\.id), ["run", "daw", "device", "command", "shortcut", "surface"])

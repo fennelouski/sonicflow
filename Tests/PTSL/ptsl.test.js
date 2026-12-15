@@ -195,6 +195,11 @@ server.listen(0, '127.0.0.1', async () => {
     assert.ok(r.ok, r.out);
     assert.deepStrictEqual(exported, { file_path: '/Sessions/Song 1/Bounced Files', file_type: 'WAV', format: 'EF_Interleaved',
       bit_depth: 'Bit24', duplicate_names: 'AutoRenaming', enforce_avid_compatibility: false });
+    // Solo a track from a list: the session's tracks go into state, the choice is answered, and that track solos.
+    pack('pt-sdk-pick-solo');
+    r = await sf(['run', file, '--input', 'picked=BGV 1'], { SONICFLOW_PTSL_PORT: port, HOME: dir });
+    assert.ok(r.ok, r.out);
+    assert.deepStrictEqual(tracks.map((t) => t.track_attributes.is_soloed), ['None', 'SetExplicitly', 'None']);
 
     // No open session.
     open = false;
