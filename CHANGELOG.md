@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- SoundFlow scripts: `selectionGetInfo().isEmpty` (from whether Edit > Trim Clip > To Selection is available) and `selectionDoStartAndEndOfSelection` now run. Not yet tried in Pro Tools.
 - **SoundFlow and the Stream Deck**: setup, Connections and Settings say when SoundFlow is open, as they do for Elgato's app, since either can hold your Stream Decks, with a button that quits it. Not yet tried on a Mac.
 - **Setup for a first run**: setup says to move SonicFlow to Applications when it's running from Downloads or a disk image, before permissions are given. **Open SonicFlow when I log in** is in setup and Settings > Shortcuts, and says SonicFlow stays in the menu bar. Setup checks every DAW you picked, not just the first, and Check my DAW is on the Troubleshooting screen afterwards, where Get started's Open goes. Joining a team is a link on the first screen rather than a form, and the shortcut sheet and tour say when shortcuts are waiting for Input Monitoring. Not yet tried on a Mac.
 - **Pause shortcuts moved to Ctrl-Option-Cmd-/**: the old Ctrl-Option-Cmd-P is Logic Pro's Toggle Autopunch Mode, which SonicFlow caught before Logic saw it. Settings > Shortcuts now says when the palette, panic or pause key is one macOS or a DAW already uses, and the trigger editor warns about Logic's Autopunch and pre-12.3 track zoom keys.

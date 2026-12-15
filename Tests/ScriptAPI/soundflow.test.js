@@ -452,6 +452,18 @@ function run(source, results = {}, input = {}) {
     ['Insert Assignment B', ''], ['Insert Assignment A', 'cmd'], ['Insert Assignment E', '']]);
   assert.deepStrictEqual(r.logs, ['info: 10 Insert selector J', "info: trackInsertToggleShow's insertNumber needs a number from 1 to 10."]);
 
+  // Start and end of the selection: each action sees a markLength selection at that end, then the selection is back.
+  const edges = timeline([], { start: 1000, end: 5000 });
+  r = await run(`
+    const at = () => { const s = sf.ui.proTools.selectionGetInSamples({ skipCounter: true }); return s.selectionStart + "-" + s.selectionEnd; };
+    sf.ui.proTools.selectionDoStartAndEndOfSelection({ markLength: 10, doStartAction: () => log("start " + at()), doEndAction: () => log("end " + at()) });
+    log("after " + at());
+    log(sf.ui.proTools.selectionGetInfo().isEmpty);
+    try { sf.ui.proTools.selectionGetInfo().hasFullClip; } catch (e) { log(e.message); }
+  `, Object.assign(edges, { 'menu.isEnabled': (p) => p.path.join('>') === 'Edit>Trim Clip>To Selection' }));
+  assert.deepStrictEqual(r.logs, ['info: start 1000-1010', 'info: end 4990-5000', 'info: after 1000-5000', 'info: false',
+    "info: selectionGetInfo's hasFullClip isn't supported in SonicFlow yet. Only isEmpty is read so far, from Edit > Trim Clip > To Selection."], r.logs.join('\n'));
+
   // The SonicFlow API still works alongside, and confirm works with await too.
   r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });
   assert.deepStrictEqual(r.calls.map((c) => c.action), ['input.confirm']);

@@ -10,9 +10,7 @@ public enum SoundFlowScript {
         var m: [String: String] = [:]
         m["trackShowByName"] = tracks
         m["trackOpenPlugin"] = "trackOpenPlugin isn't a SoundFlow call. Open a plug-in with trackInsertToggleShow({ insertNumber }), or the Pro Tools starter's Open insert command."
-        for n in ["audioSuiteSetOptions",
-                  "selectionGetInfo",
-                  "selectionDoStartAndEndOfSelection", "colorsSelect", "isPlaying"] { m[n] = ptOther }
+        for n in ["audioSuiteSetOptions", "colorsSelect", "isPlaying"] { m[n] = ptOther }
         return m
     }()
 

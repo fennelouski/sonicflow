@@ -468,6 +468,35 @@ class SfProTools extends SfApp {
       __sync("keys.press", { app: this.app, key: "opt+" + k });
     });
   }
+  // Only isEmpty has a source: SoundFlow's staff test Edit > Trim Clip > To Selection, which Pro Tools enables only
+  // when the selection holds audio. The other fields stop with advice rather than guess.
+  selectionGetInfo(o, second) {
+    const info = __act(o, second, () => {
+      const hasAudio = __sync("menu.isEnabled", { app: this.app, path: ["Edit", "Trim Clip", "To Selection"] }) === true;
+      return { isEmpty: !hasAudio };
+    });
+    for (const k of ["hasCrossFade", "hasEndFade", "hasStartFade", "hasFades", "hasFullClip", "hasPartialClip", "isClipMuted", "isPureEmptySpace"]) {
+      Object.defineProperty(info, k, { enumerable: false, get() { __sfFail(`selectionGetInfo's ${k}`, "Only isEmpty is read so far, from Edit > Trim Clip > To Selection."); } });
+    }
+    return info;
+  }
+  // Runs doStartAction with the selection at its start, then doEndAction at its end, each a point or markLength
+  // samples long (ending at the end, so it stays inside the selection), then puts the selection back.
+  selectionDoStartAndEndOfSelection(o, second) {
+    return __act(o, second, (opts) => {
+      const mark = Math.max(0, Math.round(Number(opts.markLength) || 0));
+      __ptCounter.withMode("Samples", () => {
+        const saved = __ptCounter.samples();
+        if (saved.start === null || saved.end === null) throw new Error("selectionDoStartAndEndOfSelection couldn't read the selection.");
+        try {
+          __ptCounter.at(saved.start, saved.start + mark);
+          if (typeof opts.doStartAction === "function") opts.doStartAction();
+          __ptCounter.at(Math.max(saved.start, saved.end - mark), saved.end);
+          if (typeof opts.doEndAction === "function") opts.doEndAction();
+        } finally { __ptCounter.restore(saved); }
+      }, opts.skipCounter);
+    });
+  }
   selectionGet(o, second) { return __act(o, second, () => __ptCounter.selection()); }
   selectionSet(o, second) { return __act(o, second, (opts) => { __ptCounter.setSelection(opts); }); }
   // In samples: the counter goes to Samples for the read or write, then back, unless skipCounter says it's there.
