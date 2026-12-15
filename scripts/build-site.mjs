@@ -197,7 +197,8 @@ function docsIndex() {
     const src = fs.readFileSync(path.join(root, 'docs', f + '.md'), 'utf8');
     const first = firstParagraph(src, t);
     const summary = first.replace(/`/g, '').replace(/\*\*/g, '').split(/(?<=\.)\s/)[0];
-    return `<a class="c k" href="${f}.html" style="flex:1 1 300px;padding:22px;gap:8px;text-decoration:none;color:#F2F3F4"><h2>${t}</h2><p class="s">${inline(subst(summary))}</p></a>`;
+    // "../docs/" so the links also work when the index is served at /docs, without a trailing slash.
+    return `<a class="c k" href="../docs/${f}.html" style="flex:1 1 300px;padding:22px;gap:8px;text-decoration:none;color:#F2F3F4"><h2>${t}</h2><p class="s">${inline(subst(summary))}</p></a>`;
   }).join('\n');
   return page({
     title: 'Docs', rootPrefix: '../', current: 'docs', rel: 'docs/index.html', description: `How to use ${appName}: macros, scripts, decks, triggers, packs and themes.`,

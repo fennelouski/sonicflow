@@ -72,6 +72,8 @@ try {
   assert(!licensed.pages['index.html'].includes('open source under'), 'not called open source before the source is out');
   for (const [rel, html] of Object.entries(site.pages)) assert(!/open source/i.test(html), `${rel} claims open source before release`);
   for (const name of ['user-guide', 'script-api', 'actions', 'building']) assert(site.pages[`docs/${name}.html`], `docs/${name}.html built`);
+  // sonicflow.nathanfennel.com/docs serves the docs index without a trailing slash, so its links can't be bare names.
+  assert(!/href="(?!\.\.\/|https?:|#)[^"]+"/.test(site.pages['docs/index.html']), 'docs index links work from /docs and /docs/index.html');
   for (const daw of ['pro-tools', 'logic', 'live']) {
     assert(site.pages[`docs/getting-started-${daw}.html`], `getting started with ${daw} built`);
     assert(site.pages['index.html'].includes(`href="docs/getting-started-${daw}.html"`), `the FAQ links getting started with ${daw}`);

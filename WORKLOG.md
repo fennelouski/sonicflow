@@ -108,10 +108,17 @@ Unchanged from round 21, with these updates:
 - **License: done.** Nathan asked me to choose: GPL-3.0 (`67bc8c7`), so every
   shared copy stays free. `LICENSE`, the README, `Site/site.json` and the
   Surfaces package name it; the site goes out with it in the next push.
-- **Domain:** Nathan approved adding it, but the Vercel connector still gets
-  403 (no permission to update the project) and there's no signed-in CLI
-  here. `docs/handoff-add-sonicflow-domain.md` is a prompt for an agent that
-  can; the scheduled rounds verify the subdomain once it answers.
+- **Domain: done.** After Nathan reconnected the Vercel connector,
+  `sonicflow.nathanfennel.com` was added to `nathanfennel-com` (about 13:28
+  UTC) and verified at once (Vercel DNS). Let's Encrypt certificate, valid to
+  8 March 2027. Checked: `/` 200 (the home page), `/docs` 200,
+  `/packs/index.json` 200 JSON, `/packs.html`, `/docs/user-guide.html` and
+  `/changelog.xml` 200, `/no-such-page` 404; `nathanfennel.com/` 200,
+  `superkidmaker.` 200, `weather.` 307 as before. One bug found: at `/docs`
+  (no trailing slash) the docs index's links went one folder too high; fixed
+  in the site build (`../docs/` links) and goes out with the next push, with
+  the GPL-3.0 wording. `docs/handoff-add-sonicflow-domain.md` is no longer
+  needed.
 - **Signing, real-Mac testing, repository, AbletonOSC, the comparison:** as
   in round 21.
 
