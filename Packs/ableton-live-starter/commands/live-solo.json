@@ -9,10 +9,46 @@
   ],
   "steps": [
     {
-      "action": "keys.press",
-      "key": "s"
+      "action": "flow.try",
+      "steps": [
+        {
+          "action": "menu.isChecked",
+          "app": "com.ableton.live",
+          "path": [
+            "Options",
+            "Computer MIDI Keyboard"
+          ],
+          "saveAs": "midiKeyboard"
+        }
+      ],
+      "catch": []
+    },
+    {
+      "action": "flow.if",
+      "condition": {
+        "var": "midiKeyboard",
+        "equals": true
+      },
+      "then": [
+        {
+          "action": "keys.press",
+          "key": "shift+s",
+          "appVersions": ">=12"
+        },
+        {
+          "action": "flow.stop",
+          "message": "Turn off Live's Computer MIDI Keyboard (press M) first: while it's on, Live plays this key as a note.",
+          "appVersions": "<12"
+        }
+      ],
+      "else": [
+        {
+          "action": "keys.press",
+          "key": "s"
+        }
+      ]
     }
   ],
   "onError": "stop",
-  "description": "Solos the selected tracks. From Ableton's Live 12 manual, Live Keyboard Shortcuts."
+  "description": "Solos the selected tracks. From Ableton's Live 12 manual, Live Keyboard Shortcuts. With the Computer MIDI Keyboard on, it presses Shift-S in Live 12, as Live asks, and asks you to turn the keyboard off in Live 11."
 }

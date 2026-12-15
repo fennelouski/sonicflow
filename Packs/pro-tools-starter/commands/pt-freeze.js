@@ -1,12 +1,9 @@
 /* @command
 {
   "app": "com.avid.ProTools",
-  "description": "Freezes the selected tracks with Track > Freeze, or unfreezes them if they're frozen. Pro Tools 2023.12 and later. Not yet tried in Pro Tools.",
+  "description": "Freezes the selected tracks with Track > Freeze, or unfreezes them if they're frozen. Not yet tried in Pro Tools.",
   "id": "pt-freeze",
   "name": "Freeze or unfreeze tracks",
-  "requires": {
-    "appVersion": ">=2023.12"
-  },
   "schemaVersion": 1,
   "tags": [
     "mixing"

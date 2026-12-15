@@ -4,6 +4,9 @@ import Foundation
 public enum StreamDeckSetup {
     /// Elgato's own Stream Deck app. While it runs, it holds the devices.
     public static let elgatoBundleID = "com.elgato.StreamDeck"
+    /// SoundFlow's bundle ID, from its staff's own `tccutil reset All org.soundflow.sfsx` advice. SoundFlow runs a
+    /// second, nested app from Helpers, which may have another ID, so the name and "soundflow" still match too.
+    public static let soundFlowBundleID = "org.soundflow.sfsx"
     /// Other apps that can drive Stream Decks, and so keep SonicFlow from them while they run.
     public struct Holder: Equatable, Sendable {
         public var name: String
@@ -11,7 +14,7 @@ public enum StreamDeckSetup {
     }
 
     /// The running apps that may hold the Stream Decks, from each running app's bundle ID and name. SoundFlow
-    /// is matched by name or a bundle ID containing "soundflow", since its bundle ID isn't confirmed yet.
+    /// is matched by its bundle ID, any bundle ID containing "soundflow", or its name.
     public static func holders(running: [(bundleID: String?, name: String?)]) -> [Holder] {
         var out: [Holder] = []
         func add(_ h: Holder) { if !out.contains(h) { out.append(h) } }
@@ -19,8 +22,8 @@ public enum StreamDeckSetup {
             let id = (app.bundleID ?? "").lowercased(), name = (app.name ?? "").lowercased()
             if id == elgatoBundleID.lowercased() {
                 add(Holder(name: "Elgato's Stream Deck app", detail: "It may open again when you log in: to stop that, remove Stream Deck under System Settings > General > Login Items."))
-            } else if id.contains("soundflow") || name == "soundflow" {
-                add(Holder(name: "SoundFlow", detail: "SoundFlow can drive Stream Decks itself, and Pro Tools 2025.10 and later installs it. If it's using yours, quit it here; you can keep it installed."))
+            } else if id == soundFlowBundleID || id.contains("soundflow") || name == "soundflow" {
+                add(Holder(name: "SoundFlow", detail: "SoundFlow drives Stream Decks on its paid plans and trial, not on SoundFlow Free, the plan that comes with Pro Tools. If it's using yours, quit it here; you can keep it installed."))
             }
         }
         return out

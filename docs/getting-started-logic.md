@@ -29,6 +29,6 @@ SonicFlow drives Logic Pro from outside, through its menus and key commands. The
 
 - Nothing in the pack has been run against a real Logic.
 - Settings that hide features on Logic 11, and keys you've changed, aren't visible to SonicFlow.
-- Logic 11.1 can add any plug-in from Mix > Search and Add Plug-in (Control-Command-P). The pack has no command for it yet.
+- **Insert plug-in** adds a plug-in by name through Mix > Search and Add Plug-in (Logic 11.1 and later); it hasn't been tried in Logic yet.
 
 See also: [Requirements and known issues](known-issues.md), [User guide](user-guide.md).

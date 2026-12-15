@@ -13,5 +13,8 @@
       "key": "cmd+b"
     }
   ],
-  "onError": "stop"
+  "onError": "stop",
+  "requires": {
+    "appVersion": ">=12.2"
+  }
 }

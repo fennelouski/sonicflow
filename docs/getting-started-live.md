@@ -1,6 +1,6 @@
 # Getting started with Ableton Live
 
-SonicFlow drives Live from outside, through its menus and shortcuts. It doesn't add a control surface to Live's MIDI settings. The Ableton Live starter pack has commands for the Arrangement, Session and mixer, and 4 decks. None of it has been run against a real Live yet, so tell us what doesn't work.
+SonicFlow drives Live from outside, through its menus and shortcuts. It doesn't add a control surface to Live's MIDI settings. The Ableton Live starter pack has commands for the Arrangement, Session and mixer, and 6 decks, including Devices and All commands. None of it has been run against a real Live yet, so tell us what doesn't work.
 
 ## Before you start
 
