@@ -2,10 +2,10 @@
 
 Where the Logic Pro starter's keys come from (1.2.0, 14 December 2026). Each key is Apple's U.S. preset, copied from the Logic Pro User Guide's key command tables, read as the 13.0 pages and compared with the 11.2 tables. Nothing here has been tried on a Mac yet.
 
-Left out for now:
+Version differences, and what is still left out:
 
-- Keys that differ between Apple's 11.2 and 13.0 tables: Show/Hide Browser (B in 13.0), Show/Hide Smart Controls (Y in 13.0, B in 11.2), Individual Track Zoom, Toggle Individual Track Zoom, Loop Regions (Control-L in 13.0, L in 11.2) and Show/Hide Flex (F in 13.0, Command-F in 11.2). A version-aware command could pick the right one.
-- Option-Command-Z, which Apple's 13.0 pages give to both Toggle Individual Track Zoom and Undo History.
+- Keys that differ between versions are now version-aware steps (`appVersions`), from Apple's 11.2, 12.0, 12.2, 12.3 and 13.0 tables: Smart Controls and Show Flex split at 13; Individual Track Zoom in, out and reset split at 12.3 (Control-Option-Command before, Option-Command from 12.3; 12.0 and 12.2 still use Control-Option-Command); Loop Regions splits at 13 (L before, Control-L in 13; on 12.x Control-L is Convert Loops to Regions, so it's never pressed there). Show Browser is offered on 13 only.
+- Toggle Individual Track Zoom from 12.3: Apple's 12.3 and 13.0 pages give Option-Command-Z to both it and Undo History. It's offered before 12.3 only (Control-Option-Command-Z).
 - Delete Unused Tracks, which two Apple pages give different keys.
 - Commands whose only path is a dialog (Go to Position, Go to Marker Number, Save As, Export Track, Repeat) and destructive global edits (Discard Recording, Delete All Automation, Insert Silence, Cut Section, Repeat Section).
 - Pages that couldn't be read on 14 December (rate-limited): Various Windows (zoom), Tool Menu, Mixer and Views Showing Automation.

@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-all-editing-6",
+  "name": "Editing 6 of 6",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.apple.logic10",
+  "buttons": [
+    {
+      "id": "logic-all-editing-6-0",
+      "position": 0,
+      "label": "Undo",
+      "stateRules": [
+        {
+          "key": "command.logic-undo.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.uturn.backward",
+      "commandID": "logic-undo"
+    },
+    {
+      "id": "logic-all-editing-6-1",
+      "position": 1,
+      "label": "Unhide all tracks",
+      "stateRules": [
+        {
+          "key": "command.logic-unhide-all.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:eye",
+      "commandID": "logic-unhide-all"
+    },
+    {
+      "id": "logic-all-editing-6-2",
+      "position": 2,
+      "label": "Waveform zoom in",
+      "stateRules": [
+        {
+          "key": "command.logic-waveform-taller.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:plus.magnifyingglass",
+      "commandID": "logic-waveform-taller"
+    },
+    {
+      "id": "logic-all-editing-6-3",
+      "position": 3,
+      "label": "Waveform zoom out",
+      "stateRules": [
+        {
+          "key": "command.logic-waveform-shorter.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:minus.magnifyingglass",
+      "commandID": "logic-waveform-shorter"
+    }
+  ],
+  "parentID": "logic-all"
+}

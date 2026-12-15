@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-track-zoom-in",
+  "name": "Track zoom in",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+opt+cmd+down",
+      "appVersions": "<12.3"
+    },
+    {
+      "action": "keys.press",
+      "key": "opt+cmd+down",
+      "appVersions": ">=12.3"
+    }
+  ],
+  "onError": "stop",
+  "description": "Makes the selected track taller: Control-Option-Command-Down before Logic Pro 12.3, Option-Command-Down from 12.3. From Apple's Logic Pro key commands (U.S. preset)."
+}

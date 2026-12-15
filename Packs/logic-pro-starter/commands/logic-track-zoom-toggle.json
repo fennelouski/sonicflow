@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-track-zoom-toggle",
+  "name": "Toggle track zoom",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+opt+cmd+z"
+    }
+  ],
+  "onError": "stop",
+  "description": "Zooms the selected track in or back out, before Logic Pro 12.3. From 12.3 Apple lists Option-Command-Z for both this and Undo History, so it isn't offered there until that's tried. From Apple's Logic Pro key commands (U.S. preset).",
+  "requires": {
+    "appVersion": "<12.3"
+  }
+}

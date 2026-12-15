@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-track-zoom-reset-all",
+  "name": "Reset zoom on all tracks",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+opt+delete",
+      "appVersions": "<12.3"
+    },
+    {
+      "action": "keys.press",
+      "key": "opt+shift+cmd+delete",
+      "appVersions": ">=12.3"
+    }
+  ],
+  "onError": "stop",
+  "description": "Puts every track back to the normal height: Control-Option-Delete before Logic Pro 12.3, Option-Shift-Command-Delete from 12.3. From Apple's Logic Pro key commands (U.S. preset)."
+}

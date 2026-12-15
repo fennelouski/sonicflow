@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-track-zoom-out",
+  "name": "Track zoom out",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "ctrl+opt+cmd+up",
+      "appVersions": "<12.3"
+    },
+    {
+      "action": "keys.press",
+      "key": "opt+cmd+up",
+      "appVersions": ">=12.3"
+    }
+  ],
+  "onError": "stop",
+  "description": "Makes the selected track shorter: Control-Option-Command-Up before Logic Pro 12.3, Option-Command-Up from 12.3. From Apple's Logic Pro key commands (U.S. preset)."
+}

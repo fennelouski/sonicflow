@@ -3,7 +3,7 @@
   "id": "logic-pro-starter",
   "name": "Logic Pro starter",
   "app": "com.apple.logic10",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "author": "SonicFlow",
   "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
   "permissions": [],
@@ -13,6 +13,13 @@
     "bounce"
   ],
   "changes": [
+    {
+      "version": "1.9.0",
+      "date": "2026-12-15",
+      "notes": [
+        "Track zoom in, out and reset, Reset zoom on all tracks, and Loop regions on or off press the right key for your Logic Pro: track zoom moved to Option-Command in 12.3, and Loop regions to Control-L in 13. Toggle track zoom is offered before 12.3 only. Not yet tried in Logic Pro."
+      ]
+    },
     {
       "version": "1.8.0",
       "date": "2026-12-15",

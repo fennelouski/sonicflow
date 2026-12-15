@@ -93,8 +93,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-browser",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:sidebar.left",
+      "commandID": "logic-browser"
     },
     {
       "id": "logic-all-mixing-2-6",
@@ -138,8 +138,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-smart-controls",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:slider.horizontal.3",
+      "commandID": "logic-smart-controls"
     },
     {
       "id": "logic-all-mixing-2-9",

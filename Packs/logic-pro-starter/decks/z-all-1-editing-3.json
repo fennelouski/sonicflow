@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "logic-all-editing-3",
-  "name": "Editing 3 of 5",
+  "name": "Editing 3 of 6",
   "rows": 3,
   "columns": 5,
   "app": "com.apple.logic10",
@@ -9,6 +9,21 @@
     {
       "id": "logic-all-editing-3-0",
       "position": 0,
+      "label": "Next marker",
+      "stateRules": [
+        {
+          "key": "command.logic-next-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:chevron.right",
+      "commandID": "logic-next-marker"
+    },
+    {
+      "id": "logic-all-editing-3-1",
+      "position": 1,
       "label": "Next track alternative",
       "stateRules": [
         {
@@ -22,8 +37,8 @@
       "commandID": "logic-next-alternative"
     },
     {
-      "id": "logic-all-editing-3-1",
-      "position": 1,
+      "id": "logic-all-editing-3-2",
+      "position": 2,
       "label": "Normalize region gain",
       "stateRules": [
         {
@@ -37,8 +52,8 @@
       "commandID": "logic-normalize"
     },
     {
-      "id": "logic-all-editing-3-2",
-      "position": 2,
+      "id": "logic-all-editing-3-3",
+      "position": 3,
       "label": "Nudge left",
       "stateRules": [
         {
@@ -52,8 +67,8 @@
       "commandID": "logic-nudge-left"
     },
     {
-      "id": "logic-all-editing-3-3",
-      "position": 3,
+      "id": "logic-all-editing-3-4",
+      "position": 4,
       "label": "Nudge right",
       "stateRules": [
         {
@@ -67,8 +82,8 @@
       "commandID": "logic-nudge-right"
     },
     {
-      "id": "logic-all-editing-3-4",
-      "position": 4,
+      "id": "logic-all-editing-3-5",
+      "position": 5,
       "label": "Open track stack",
       "stateRules": [
         {
@@ -82,8 +97,8 @@
       "commandID": "logic-open-stack"
     },
     {
-      "id": "logic-all-editing-3-5",
-      "position": 5,
+      "id": "logic-all-editing-3-6",
+      "position": 6,
       "label": "Previous marker",
       "stateRules": [
         {
@@ -97,8 +112,8 @@
       "commandID": "logic-previous-marker"
     },
     {
-      "id": "logic-all-editing-3-6",
-      "position": 6,
+      "id": "logic-all-editing-3-7",
+      "position": 7,
       "label": "Previous track alternative",
       "stateRules": [
         {
@@ -112,8 +127,8 @@
       "commandID": "logic-previous-alternative"
     },
     {
-      "id": "logic-all-editing-3-7",
-      "position": 7,
+      "id": "logic-all-editing-3-8",
+      "position": 8,
       "label": "Quantize",
       "stateRules": [
         {
@@ -127,8 +142,8 @@
       "commandID": "logic-quantize"
     },
     {
-      "id": "logic-all-editing-3-8",
-      "position": 8,
+      "id": "logic-all-editing-3-9",
+      "position": 9,
       "label": "Quick swipe comping",
       "stateRules": [
         {
@@ -142,8 +157,8 @@
       "commandID": "logic-quick-swipe"
     },
     {
-      "id": "logic-all-editing-3-9",
-      "position": 9,
+      "id": "logic-all-editing-3-10",
+      "position": 10,
       "label": "Redo",
       "stateRules": [
         {
@@ -157,8 +172,8 @@
       "commandID": "logic-redo"
     },
     {
-      "id": "logic-all-editing-3-10",
-      "position": 10,
+      "id": "logic-all-editing-3-11",
+      "position": 11,
       "label": "Remove overlaps",
       "stateRules": [
         {
@@ -172,8 +187,8 @@
       "commandID": "logic-remove-overlaps"
     },
     {
-      "id": "logic-all-editing-3-11",
-      "position": 11,
+      "id": "logic-all-editing-3-12",
+      "position": 12,
       "label": "Rename marker",
       "stateRules": [
         {
@@ -185,21 +200,6 @@
       ],
       "icon": "sf:pencil",
       "commandID": "logic-rename-marker"
-    },
-    {
-      "id": "logic-all-editing-3-12",
-      "position": 12,
-      "label": "Rename regions",
-      "stateRules": [
-        {
-          "key": "command.logic-rename-regions.running",
-          "equals": true,
-          "color": "#1F3B35",
-          "textColor": "#4FD1B5"
-        }
-      ],
-      "icon": "sf:character.cursor.ibeam",
-      "commandID": "logic-rename-regions"
     },
     {
       "id": "logic-all-editing-3-more",
