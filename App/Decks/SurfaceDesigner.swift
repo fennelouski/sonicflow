@@ -273,10 +273,10 @@ struct SurfaceDesignerScreen: View {
             if let id = draft?.id, let link = model.surfaceLink(id) {
                 QRCode(text: link, label: "QR code that opens this surface").frame(width: 180, height: 180)
                 Text(link).font(p.mono(12)).foregroundStyle(p.accent).textSelection(.enabled)
-                Muted(model.pairingCode == nil ? "Paired phones open straight to it. To add a phone, choose Pair in Connections first." : "Scanning also pairs the phone, with the code showing in Connections.", size: 12)
+                Muted(model.pairingCode == nil ? "Paired phones open straight to it. To add a phone, choose Pair in Devices first." : "Scanning also pairs the phone, with the code showing in Devices.", size: 12)
             } else {
-                Muted("Turn on phones and tablets in Connections first.", size: 13)
-                Button("Open Connections") { showLink = false; model.screen = .connections }.buttonStyle(.pb)
+                Muted("Turn on phones and tablets in Devices first.", size: 13)
+                Button("Open Devices") { showLink = false; model.screen = .connections }.buttonStyle(.pb)
             }
         }
         .padding(20).frame(width: 300)

@@ -23,7 +23,7 @@ struct ConnectionsScreen: View {
     ]
 
     var body: some View {
-        Page(eyebrow: "Hardware, apps and services", title: "Connections") {
+        Page(eyebrow: "Hardware, apps and services", title: "Devices") {
             Button("Scan again") { model.rescanHardware() }.buttonStyle(.pb)
         } content: {
             hardware

@@ -49,9 +49,14 @@ struct Sidebar: View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 2) {
             Text(AppInfo.displayName).font(p.ui(14, .bold)).foregroundStyle(p.text).padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 12)
-            item(.library); item(.decks); item(.surfaces); item(.triggers)
-            MonoLabel("Studio").padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 6)
-            item(.team); item(.branding); item(.sync); item(.connections)
+            item(.library); item(.packs); item(.decks); item(.surfaces); item(.triggers); item(.connections)
+            // Team, Branding and Sync are for studios: until a team is joined, one Studio item leads to them.
+            if model.library.teams.isEmpty {
+                item(.team, title: "Studio")
+            } else {
+                MonoLabel("Studio").padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 6)
+                item(.team); item(.branding); item(.sync)
+            }
             MonoLabel("App").padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 6)
             item(.settings); item(.troubleshooting); item(.help)
             Spacer()
@@ -71,15 +76,17 @@ struct Sidebar: View {
         .accessibilityLabel("Main")
     }
 
-    func item(_ s: Screen) -> some View {
-        let on = model.screen == s
+    func item(_ s: Screen, title: String? = nil) -> some View {
+        let on = model.screen == s || (title != nil && [.branding, .sync].contains(model.screen))
+        let name = title ?? s.title
         return Hover { hovering in
             Button { model.screen = s } label: {
                 HStack {
-                    if model.prefs.showSidebarLabels { Text(s.title) } else { Image(systemName: icon(s)).accessibilityLabel(s.title) }
+                    if model.prefs.showSidebarLabels { Text(name) } else { Image(systemName: icon(s)).accessibilityLabel(name) }
                     Spacer(minLength: 0)
                     if s == .sync, case .conflict(let n) = model.syncStatus { Tag("\(n)", .accent) }
                     if s == .troubleshooting, model.runs.first?.status == .failed { Circle().fill(p.error).frame(width: 7, height: 7) }
+                    if s == .packs, model.packUpdates > 0 { Tag("\(model.packUpdates)", .accent).accessibilityLabel("\(model.packUpdates) updates") }
                 }
                 .font(p.ui(14))
                 .foregroundStyle(on || hovering ? p.text : p.muted)
@@ -95,6 +102,7 @@ struct Sidebar: View {
     func icon(_ s: Screen) -> String {
         switch s {
         case .library: return "list.bullet.rectangle"
+        case .packs: return "shippingbox"
         case .decks: return "square.grid.3x3"
         case .surfaces: return "iphone.gen3"
         case .triggers: return "bolt"
@@ -190,6 +198,7 @@ struct ScreenView: View {
     var body: some View {
         switch screen {
         case .library: LibraryScreen()
+        case .packs: PacksScreen()
         case .decks: DecksScreen()
         case .surfaces: SurfaceDesignerScreen()
         case .triggers: TriggersScreen()

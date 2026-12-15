@@ -11,11 +11,17 @@ import Triggers
 import ScriptAPI
 
 enum Screen: String, CaseIterable, Identifiable, Hashable {
-    case library, decks, surfaces, triggers, team, branding, sync, connections, settings, troubleshooting, help
+    case library, packs, decks, surfaces, triggers, team, branding, sync, connections, settings, troubleshooting, help
     var id: String { rawValue }
-    var title: String { rawValue == "troubleshooting" ? "Troubleshooting" : rawValue.capitalized }
-    /// Command-1 to Command-8 in the Go menu, in sidebar order; the Studio screens follow without keys.
-    static let goOrder: [Screen] = [.library, .decks, .surfaces, .triggers, .connections, .settings, .troubleshooting, .help, .team, .branding, .sync]
+    var title: String {
+        switch self {
+        case .connections: return "Devices"
+        case .troubleshooting: return "Troubleshooting"
+        default: return rawValue.capitalized
+        }
+    }
+    /// Command-1 to Command-9 in the Go menu, in sidebar order; the Studio screens follow without keys.
+    static let goOrder: [Screen] = [.library, .packs, .decks, .surfaces, .triggers, .connections, .settings, .troubleshooting, .help, .team, .branding, .sync]
 }
 
 /// Settings kept in UserDefaults. Library content lives in files; these are per-Mac preferences.
@@ -153,6 +159,14 @@ final class AppModel {
     var toast: String?
     /// A file opened from Finder or the menu, shown in the import sheet.
     var pendingOpen: URL?
+    /// The pack index as last read on the Packs screen, for update badges.
+    var packIndex: PackIndex?
+    /// Installed packs the index has a newer version of.
+    var packUpdates: Int {
+        guard let index = packIndex else { return 0 }
+        let installed = library.packs.mapValues(\.manifest.version)
+        return index.packs.filter { if case .update = PackIndex.status(of: $0, installed: installed) { return true }; return false }.count
+    }
     /// Set by Setup when the person wants to bring AppleScripts over.
     var pendingAppleScriptImport = false
     /// Set by onboarding to open the SoundFlow script import once the library shows.

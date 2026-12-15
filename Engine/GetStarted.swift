@@ -58,7 +58,7 @@ public enum GetStarted {
                      : "Under Triggers, press Learn, then the key or pad you used in SoundFlow. While both apps are open, a key with a shortcut in each runs both.",
                  done: f.soundFlowImports > 0 && f.soundFlowImportsWithTrigger > 0),
             Item(id: "soundflow-deck", title: "Hand over the Stream Deck",
-                 detail: f.soundFlowOpen ? "SoundFlow is open, so it holds your Stream Deck. Quit it, and take it out of Login Items, from Connections."
+                 detail: f.soundFlowOpen ? "SoundFlow is open, so it holds your Stream Deck. Quit it, and take it out of Login Items, from Devices."
                      : "SoundFlow is closed, so SonicFlow can use your Stream Deck. Take it out of Login Items so it doesn't take it back.",
                  done: !f.soundFlowOpen),
         ]

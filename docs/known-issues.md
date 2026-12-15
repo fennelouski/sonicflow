@@ -42,7 +42,7 @@ Input Monitoring can need the same fix.
 
 ### Stream Deck not found
 
-Only one app can use a Stream Deck at a time. If Elgato's Stream Deck app or SoundFlow is open, SonicFlow says so on **Connections**, with a button that quits it. SoundFlow is found by its bundle ID (`org.soundflow.sfsx`) or its name; this hasn't been tried on a Mac yet. Remove Stream Deck under System Settings > General > Login Items so it doesn't open again when you log in.
+Only one app can use a Stream Deck at a time. If Elgato's Stream Deck app or SoundFlow is open, SonicFlow says so on **Devices**, with a button that quits it. SoundFlow is found by its bundle ID (`org.soundflow.sfsx`) or its name; this hasn't been tried on a Mac yet. Remove Stream Deck under System Settings > General > Login Items so it doesn't open again when you log in.
 
 ### A command can't find a menu item or button
 
@@ -50,7 +50,7 @@ DAW updates sometimes rename things. Run the **update check** on **Troubleshooti
 
 ### Stream Deck keeps disconnecting, or keys stop updating
 
-Most Stream Deck problems are power and cabling. Plug it straight into the Mac, or into a powered hub; unpowered hubs, long USB extensions and KVM switches often drop it or can't keep up with key images. If it vanishes, unplug it, wait a few seconds and plug it back in; **Connections** finds it again without a restart.
+Most Stream Deck problems are power and cabling. Plug it straight into the Mac, or into a powered hub; unpowered hubs, long USB extensions and KVM switches often drop it or can't keep up with key images. If it vanishes, unplug it, wait a few seconds and plug it back in; **Devices** finds it again without a restart.
 
 ### Settings Pro Tools and macOS probably need
 

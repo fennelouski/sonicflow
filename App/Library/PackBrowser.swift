@@ -15,15 +15,24 @@ struct PackBrowser: View {
     @State private var query = ""
     @State private var tag: String?
     @State private var downloading: String?
+    @State private var otherIndex = false
+    /// Shown inside the Packs screen rather than as a sheet: no title, no Close, and any width.
+    var inline = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            PageTitle(eyebrow: "Packs", title: "Browse packs")
-            Muted("A pack index is one file anyone can publish. \(AppInfo.displayName) downloads the pack you pick, checks it matches the index, and shows you what's inside before anything is installed.", size: 13)
-            HStack {
-                PBTextField("Index address", text: $address, mono: true)
-                Button(loading ? "Loading…" : "Load") { load() }.buttonStyle(.pb).disabled(loading)
+            if !inline { PageTitle(eyebrow: "Packs", title: "Browse packs") }
+            Muted("\(AppInfo.displayName) downloads the pack you pick, checks it matches the index, and shows you what's inside before anything is installed.", size: 13)
+            // Most people use the website's index; another address is one click away.
+            DisclosureGroup("Use another index", isExpanded: $otherIndex) {
+                Muted("A pack index is one file anyone can publish: a studio's, a school's, or a folder on this Mac.", size: 12)
+                HStack {
+                    PBTextField("Index address", text: $address, mono: true)
+                    Button(loading ? "Loading…" : "Load") { load() }.buttonStyle(.pb).disabled(loading)
+                    if address != AppInfo.packIndexURL { Button("Back to the website's") { address = AppInfo.packIndexURL; load() }.buttonStyle(.pb) }
+                }
             }
+            .font(p.ui(13)).foregroundStyle(p.muted)
             if let error { Text(error).font(p.ui(13)).foregroundStyle(p.error) }
             if let index {
                 PBTextField("Search packs", text: $query)
@@ -49,13 +58,14 @@ struct PackBrowser: View {
                         if hits.isEmpty { Muted("No packs match.", size: 13).padding(.vertical, 16) }
                     }
                 }
-                .frame(minHeight: 220, maxHeight: 360)
+                .frame(minHeight: 220, maxHeight: inline ? .infinity : 360)
             }
-            HStack { Spacer(); Button("Close") { dismiss() }.buttonStyle(.pb) }
+            if !inline { HStack { Spacer(); Button("Close") { dismiss() }.buttonStyle(.pb) } }
         }
-        .padding(28).frame(width: 640).background(p.background)
+        .padding(inline ? 0 : 28).frame(width: inline ? nil : 640).background(inline ? .clear : p.background)
         .onAppear {
             address = model.prefs.packIndexURL ?? AppInfo.packIndexURL
+            otherIndex = address != AppInfo.packIndexURL
             load()
         }
     }
@@ -102,7 +112,7 @@ struct PackBrowser: View {
             do {
                 let i = try await PackIndexClient.fetch(url)
                 await MainActor.run {
-                    index = i; loadedFrom = url; loading = false
+                    index = i; loadedFrom = url; loading = false; model.packIndex = i
                     model.prefs.packIndexURL = address == AppInfo.packIndexURL ? nil : address
                 }
             } catch {
@@ -119,9 +129,13 @@ struct PackBrowser: View {
                 let file = try await PackIndexClient.download(e, indexURL: url)
                 await MainActor.run {
                     downloading = nil
-                    dismiss()
-                    // Opens the pack review once this sheet has closed.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { model.pendingOpen = file }
+                    if inline {
+                        model.pendingOpen = file
+                    } else {
+                        dismiss()
+                        // Opens the pack review once this sheet has closed.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { model.pendingOpen = file }
+                    }
                 }
             } catch {
                 await MainActor.run { self.error = "\(error)"; downloading = nil }

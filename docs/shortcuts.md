@@ -16,7 +16,7 @@ Keyboard shortcuts for the command palette, the panic key and the editor.
 | Cmd-R | Run the command you're editing |
 | Shift-Cmd-] | Show the next command tab in the editor |
 | Shift-Cmd-[ | Show the previous command tab in the editor |
-| Cmd-1 to Cmd-8 | Go to Library, Decks, Surfaces, Triggers, Connections, Settings, Troubleshooting or Help (the Go menu) |
+| Cmd-1 to Cmd-9 | Go to Library, Packs, Decks, Surfaces, Triggers, Devices, Settings, Troubleshooting or Help (the Go menu) |
 | Cmd-comma | Settings |
 | Opt-Cmd-F | Find a command: the Library's search field |
 | Escape | Close the palette, cancel Learn |

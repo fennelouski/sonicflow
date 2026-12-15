@@ -179,6 +179,14 @@ struct TeamScreen: View {
                         Button("Join a team") { showJoin = true }.buttonStyle(.pb)
                     }
                 }
+                Card {
+                    SectionTitle("Also for studios")
+                    Muted("Branding puts your studio's logo and colours in SonicFlow's windows, menu bar and phone surfaces. Sync keeps a team library up to date across Macs.", size: 13)
+                    HStack {
+                        Button("Branding") { model.screen = .branding }.buttonStyle(.pb)
+                        Button("Sync") { model.screen = .sync }.buttonStyle(.pb)
+                    }
+                }
                 roles
             }
             .sheet(isPresented: $showCreate) { CreateTeamSheet() }

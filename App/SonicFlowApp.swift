@@ -33,7 +33,7 @@ struct SonicFlowApp: App {
             }
             CommandMenu("Go") {
                 ForEach(Array(Screen.goOrder.enumerated()), id: \.element) { i, screen in
-                    GoButton(model: delegate.model, screen: screen, title: screen.title, key: i < 8 ? KeyEquivalent(Character("\(i + 1)")) : nil)
+                    GoButton(model: delegate.model, screen: screen, title: screen.title, key: i < 9 ? KeyEquivalent(Character("\(i + 1)")) : nil)
                 }
             }
             CommandMenu("Run") {

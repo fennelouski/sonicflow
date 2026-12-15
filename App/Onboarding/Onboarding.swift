@@ -146,7 +146,7 @@ struct PermissionsStep: View {
                 .padding(.horizontal, 12)
             }
             StopKeysCard().id(tick)
-            Muted("\(AppInfo.displayName) collects no data and makes no network calls unless you turn on sync, browse packs, or a command of yours does.", size: 13)
+            Muted("\(AppInfo.displayName) collects no data and makes no network calls unless you turn on sync, open Packs, or a command of yours does.", size: 13)
             if warned && !Permission.accessibility.isGranted {
                 Text("Without Accessibility, commands can't click menus or buttons, so most of them will fail. You can turn it on later from Troubleshooting.")
                     .font(p.ui(13)).foregroundStyle(p.error).fixedSize(horizontal: false, vertical: true)
@@ -542,7 +542,7 @@ extension MakeFirstCommandCard {
         let key = (deck.buttons.first { $0.commandID == command.id }?.position).map { "key \($0 + 1)" } ?? "a key"
         do {
             let result = try model.showDeck(deck.id, on: nil)
-            shown = "On \(key) of \(deck.name). " + (result.hasPrefix("No Stream Deck") ? "Connect a Stream Deck, or pair a phone in Connections, to press it there." : result + ".")
+            shown = "On \(key) of \(deck.name). " + (result.hasPrefix("No Stream Deck") ? "Connect a Stream Deck, or pair a phone in Devices, to press it there." : result + ".")
         } catch {
             shown = "On \(key) of \(deck.name)."
         }
@@ -724,7 +724,7 @@ struct ShowSetupDeckCard: View {
             Card {
                 SectionTitle("Put \(deck.name) on your device")
                 if devices.isEmpty {
-                    Muted("Connect a Stream Deck or pair a phone (the step before this one, or Connections), then show \(deck.name) on it here.", size: 13)
+                    Muted("Connect a Stream Deck or pair a phone (the step before this one, or Devices), then show \(deck.name) on it here.", size: 13)
                 } else {
                     Muted("Shows the \(deck.name) deck (\(deck.columns) × \(deck.rows)) on \(ListFormatter.localizedString(byJoining: devices)) now. Decks still follow the app in front.", size: 13)
                 }

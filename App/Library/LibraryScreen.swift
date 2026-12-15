@@ -26,7 +26,6 @@ struct LibraryList: View {
     @State private var query = ""
     @State private var filter: LayerFilter = .all
     @State private var pastingSoundFlow = false
-    @State private var browsingPacks = false
     /// Search inside commands' steps and scripts, not just their names.
     @State private var inCode = false
     @FocusState private var searchFocused: Bool
@@ -94,7 +93,7 @@ struct LibraryList: View {
                     if !query.isEmpty && !items.isEmpty {
                         Button("Make a deck from the \(items.count) shown") { model.makeDeck(from: items.map(\.value), name: query) }
                     }
-                    Button("Browse packs…") { browsingPacks = true }
+                    Button("Browse packs…") { model.screen = .packs }
                     Button("Import pack…") { importPack() }
                     Divider()
                     Button("UI inspector") { openWindow(id: "inspector") }
@@ -171,7 +170,6 @@ struct LibraryList: View {
             if model.pendingSoundFlowImport { model.pendingSoundFlowImport = false; pastingSoundFlow = true }
             if model.pendingAppleScriptImport { model.pendingAppleScriptImport = false; importAppleScript() }
         }
-        .sheet(isPresented: $browsingPacks) { PackBrowser() }
         .sheet(isPresented: $pastingSoundFlow) {
             VStack(alignment: .leading, spacing: 14) {
                 SoundFlowImportView(source: "", name: "", editable: true)
