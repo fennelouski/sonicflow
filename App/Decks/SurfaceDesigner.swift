@@ -741,6 +741,8 @@ struct SurfaceListFields: View {
     @Environment(\.palette) var p
     @Binding var list: DeckList
 
+    var fields: [String] { list.fields(in: model.engine.state) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             FieldLabel("Rows from state key")
@@ -749,20 +751,50 @@ struct SurfaceListFields: View {
             FieldLabel("Tapping a row runs")
             CommandPicker(commandID: Binding(get: { list.commandID.isEmpty ? nil : list.commandID }, set: { list.commandID = $0 ?? "" }))
             Muted("The command gets {{itemTitle}}, {{itemIndex}} (its place, from 1), {{itemIndex0}} and an object's own fields, such as {{number}}.", size: 12)
+            // The command's own inputs, filled from the row: Go to memory location's location from {{number}}, say.
+            if let command = model.library.command(list.commandID), !command.inputs.isEmpty {
+                FieldLabel("Its inputs, from the row")
+                ForEach(command.inputs, id: \.key) { input in
+                    HStack(spacing: 8) {
+                        Text(input.prompt).font(p.ui(13)).foregroundStyle(p.text).frame(width: 120, alignment: .leading)
+                        PBTextField(fields.first.map { "such as {{\($0)}}" } ?? "such as {{itemTitle}}",
+                                    text: Binding(get: { list.inputs?[input.key]?.stringValue ?? "" },
+                                                  set: { v in
+                                                      var all = list.inputs ?? [:]
+                                                      all[input.key] = v.isEmpty ? nil : .string(v)
+                                                      list.inputs = all.isEmpty ? nil : all
+                                                  }), mono: true)
+                    }
+                }
+            }
             FieldLabel("Light the row named by state key")
             HStack(spacing: 8) {
                 PBTextField("Optional, such as protools.selectedTrack", text: Binding(get: { list.selectedKey ?? "" }, set: { list.selectedKey = $0.isEmpty ? nil : $0 }), mono: true)
-                Picker("Holds", selection: Binding(get: { list.selectedValue?.stringValue ?? "{{itemTitle}}" },
-                                                  set: { list.selectedValue = $0 == "{{itemTitle}}" ? nil : .string($0) })) {
-                    Text("the name").tag("{{itemTitle}}")
-                    Text("its place, from 1").tag("{{itemIndex}}")
-                    Text("its place, from 0").tag("{{itemIndex0}}")
-                }.labelsHidden().frame(width: 140)
+                ListLitPicker(selectedValue: $list.selectedValue, fields: fields).frame(width: 140)
             }
             FieldLabel("While the list is empty")
             PBTextField("Nothing listed yet", text: Binding(get: { list.emptyLabel ?? "" }, set: { list.emptyLabel = $0.isEmpty ? nil : $0 }))
             let items = list.items(in: model.engine.state)
             Muted(items.isEmpty ? "The list is empty right now." : "Now: \(items.prefix(6).map(\.title).joined(separator: ", "))\(items.count > 6 ? " and \(items.count - 6) more" : "").", size: 12)
         }
+    }
+}
+
+/// What a list's lit-row state key holds: the item's name, its place, or one of an object item's own fields, such as
+/// a marker's number. A value the list already holds stays offered.
+struct ListLitPicker: View {
+    @Binding var selectedValue: JSONValue?
+    let fields: [String]
+
+    var body: some View {
+        let current = selectedValue?.stringValue ?? "{{itemTitle}}"
+        let builtIn = ["{{itemTitle}}", "{{itemIndex}}", "{{itemIndex0}}"]
+        let more = Array(Set(fields.map { "{{\($0)}}" } + [current])).filter { !builtIn.contains($0) }.sorted()
+        Picker("Holds", selection: Binding(get: { current }, set: { selectedValue = $0 == "{{itemTitle}}" ? nil : .string($0) })) {
+            Text("the name").tag("{{itemTitle}}")
+            Text("its place, from 1").tag("{{itemIndex}}")
+            Text("its place, from 0").tag("{{itemIndex0}}")
+            ForEach(more, id: \.self) { v in Text("its \(v.trimmingCharacters(in: CharacterSet(charactersIn: "{}")))").tag(v) }
+        }.labelsHidden()
     }
 }

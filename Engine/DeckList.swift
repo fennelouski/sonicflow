@@ -41,6 +41,15 @@ public struct DeckList: Codable, Hashable, Sendable {
 
     /// The items in `state`, in order. Entries with nothing to show (null, empty text, arrays) are left out, and
     /// `itemIndex` is still the entry's place in the whole list, so it matches the app's track or marker number.
+    /// The fields of the list's object items in `state`, such as number, sorted, for a row's inputs and its lit
+    /// value to name. The title fields are left out: {{itemTitle}} stands for them.
+    public func fields(in state: [String: JSONValue]) -> [String] {
+        guard case .array(let raw)? = state[stateKey] else { return [] }
+        var out: Set<String> = []
+        for case .object(let o) in raw { out.formUnion(o.keys) }
+        return out.subtracting(["title", "name", "label"]).sorted()
+    }
+
     public func items(in state: [String: JSONValue]) -> [Item] {
         guard case .array(let raw)? = state[stateKey] else { return [] }
         var out: [Item] = []

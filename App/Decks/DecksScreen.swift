@@ -726,12 +726,7 @@ struct DeckListEditor: View {
                 HStack(spacing: 8) {
                     PBTextField("Optional, such as live.selectedTrack", text: Binding(get: { list.wrappedValue.selectedKey ?? "" },
                                                                                 set: { list.wrappedValue.selectedKey = $0.isEmpty ? nil : $0 }), mono: true)
-                    Picker("Holds", selection: Binding(get: { list.wrappedValue.selectedValue?.stringValue ?? "{{itemTitle}}" },
-                                                      set: { list.wrappedValue.selectedValue = $0 == "{{itemTitle}}" ? nil : .string($0) })) {
-                        Text("the name").tag("{{itemTitle}}")
-                        Text("its place, from 1").tag("{{itemIndex}}")
-                        Text("its place, from 0").tag("{{itemIndex0}}")
-                    }.labelsHidden().frame(width: 150)
+                    ListLitPicker(selectedValue: list.selectedValue, fields: list.wrappedValue.fields(in: model.engine.state)).frame(width: 150)
                 }
                 Muted("Such as the selected track, so its key lights while it's selected.", size: 12)
                 FieldLabel("Icon")

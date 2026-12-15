@@ -105,4 +105,11 @@ final class DeckListTests: XCTestCase {
         XCTAssertNil(old.list)
         XCTAssertFalse(String(decoding: try JSONEncoder().encode(old), as: UTF8.self).contains("list"))
     }
+
+    func testFieldsOfObjectItems() {
+        let list = DeckList(stateKey: "protools.markers", commandID: "go")
+        let state: [String: JSONValue] = ["protools.markers": .array([.object(["title": "Verse", "number": 1]), .object(["name": "Chorus", "number": 4, "time": "17|1|000"]), "Bridge"])]
+        XCTAssertEqual(list.fields(in: state), ["number", "time"], "title fields are {{itemTitle}}; plain names have none")
+        XCTAssertEqual(list.fields(in: [:]), [])
+    }
 }
