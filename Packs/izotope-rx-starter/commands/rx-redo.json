@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-redo",
+  "name": "Redo",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+cmd+z"
+    }
+  ],
+  "onError": "stop",
+  "description": "Redoes it. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

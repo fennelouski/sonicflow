@@ -80,10 +80,12 @@ try {
   }
   assert(site.pages['packs.html'].includes('Pro Tools starter'), 'packs page lists the starter packs');
   // Each DAW card says what it's for by job and what it needs, and links its getting-started guide.
-  for (const guide of ['getting-started-pro-tools', 'getting-started-logic', 'getting-started-live']) {
+  for (const guide of ['getting-started-pro-tools', 'getting-started-logic', 'getting-started-live', 'getting-started-rx']) {
     assert(site.pages['index.html'].includes(`href="docs/${guide}.html">First ten minutes`), `front page links ${guide} from a Needs line`);
   }
-  assert((site.pages['index.html'].match(/<strong>Needs:<\/strong>/g) || []).length === 3, 'three Needs lines on the front page');
+  assert((site.pages['index.html'].match(/<strong>Needs:<\/strong>/g) || []).length === 4, 'a Needs line for each DAW and RX');
+  // Before release the header's main button says Changelog, so it must go there, not to the hero.
+  assert(/<a class="b p" href="changelog.html">Changelog<\/a>/.test(site.pages['index.html']), 'header Changelog button links the changelog');
   assert(site.pages['index.html'].includes('comp with Quick Swipe') && site.pages['index.html'].includes('load any device or plug-in by name'), 'Logic and Live cards list jobs');
   assert(site.pages['docs/actions.html'].includes('<code>app.launch</code>'), 'action reference rendered');
   // Everything is served from the site itself: no fonts, scripts or images from elsewhere.

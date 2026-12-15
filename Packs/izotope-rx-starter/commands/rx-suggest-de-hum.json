@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-suggest-de-hum",
+  "name": "Suggest De-hum",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+alt+cmd+4"
+    }
+  ],
+  "onError": "stop",
+  "description": "Asks De-hum to suggest settings for the selection. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

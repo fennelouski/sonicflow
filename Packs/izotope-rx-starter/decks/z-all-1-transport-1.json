@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-all-transport-1",
+  "name": "Transport",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.izotope.RX",
+  "buttons": [
+    {
+      "id": "rx-all-transport-1-0",
+      "position": 0,
+      "label": "Loop on or off",
+      "stateRules": [
+        {
+          "key": "command.rx-loop.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:repeat",
+      "commandID": "rx-loop"
+    },
+    {
+      "id": "rx-all-transport-1-1",
+      "position": 1,
+      "label": "Play or stop",
+      "stateRules": [
+        {
+          "key": "command.rx-play.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:playpause",
+      "commandID": "rx-play"
+    },
+    {
+      "id": "rx-all-transport-1-2",
+      "position": 2,
+      "label": "Preview",
+      "stateRules": [
+        {
+          "key": "command.rx-preview.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:ear",
+      "commandID": "rx-preview"
+    },
+    {
+      "id": "rx-all-transport-1-3",
+      "position": 3,
+      "label": "Preview bypass",
+      "stateRules": [
+        {
+          "key": "command.rx-preview-bypass.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:eye.slash",
+      "commandID": "rx-preview-bypass"
+    }
+  ],
+  "parentID": "rx-all"
+}

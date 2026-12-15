@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-de-clip",
+  "name": "De-clip",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+1"
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens the De-clip module window. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

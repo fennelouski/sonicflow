@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "izotope-rx-starter",
+  "name": "iZotope RX starter",
+  "app": "com.izotope.RX",
+  "version": "1.0.0",
+  "author": "SonicFlow",
+  "description": "Repair, edit and RX Connect commands for the iZotope RX Audio Editor (RX 10, 11 or 12, Standard or Advanced), using its default shortcuts.",
+  "permissions": [],
+  "tags": [
+    "repair",
+    "dialogue",
+    "rx-connect"
+  ],
+  "changes": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-15",
+      "notes": [
+        "First version: open and render 14 modules, Repair Assistant, Send back to your DAW, Batch Processor, Module Chain, Find Similar, the selection tools, preview and transport, with Repair and Edit and deliver decks and an All commands deck. Written from the RX 11 manual's default shortcuts; not yet tried in RX."
+      ]
+    }
+  ]
+}

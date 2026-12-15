@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-add-marker",
+  "name": "Add marker",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "m"
+    }
+  ],
+  "onError": "stop",
+  "description": "Adds a marker at the cursor, or a region over the selection. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

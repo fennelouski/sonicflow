@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-undo",
+  "name": "Undo",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+z"
+    }
+  ],
+  "onError": "stop",
+  "description": "Undoes the last step. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

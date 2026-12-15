@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-discard-connect",
+  "name": "Discard Connect clips",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+delete"
+    }
+  ],
+  "onError": "stop",
+  "description": "Throws away the clips RX Connect sent, without sending them back. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

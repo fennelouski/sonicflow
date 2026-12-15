@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-de-reverb-render",
+  "name": "Render De-reverb",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+8"
+    }
+  ],
+  "onError": "stop",
+  "description": "Processes the selection with De-reverb's current settings, without opening its window. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

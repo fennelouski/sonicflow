@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-voice-de-noise-render",
+  "name": "Render Voice De-noise",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+4"
+    }
+  ],
+  "onError": "stop",
+  "description": "Processes the selection with Voice De-noise's current settings, without opening its window. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

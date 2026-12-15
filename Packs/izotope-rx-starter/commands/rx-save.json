@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-save",
+  "name": "Save",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "delivery"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+s"
+    }
+  ],
+  "onError": "stop",
+  "description": "Saves the file. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

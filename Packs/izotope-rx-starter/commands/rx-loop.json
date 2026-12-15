@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-loop",
+  "name": "Loop on or off",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+l"
+    }
+  ],
+  "onError": "stop",
+  "description": "Turns looping on or off. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

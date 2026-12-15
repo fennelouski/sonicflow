@@ -27,7 +27,7 @@ public struct Probe: Identifiable, Sendable {
         return Probe(id: id, title: title, app: app, answers: answers, steps: steps)
     }
 
-    static let pt = "com.avid.ProTools", logic = "com.apple.logic10", live = "com.ableton.live"
+    static let pt = "com.avid.ProTools", logic = "com.apple.logic10", live = "com.ableton.live", rx = "com.izotope.RX"
 
     public static let all: [Probe] = [
         make("pt-menus", "Pro Tools menu titles", pt, [
@@ -116,6 +116,13 @@ public struct Probe: Identifiable, Sendable {
              {"action": "wait.time", "ms": 1200},
              {"action": "ui.dump", "window": "*", "depth": 9, "saveAs": "settingsWindows"},
              {"action": "keys.press", "key": "cmd+w"}]
+            """),
+        make("rx-menus", "iZotope RX menu titles", rx, [
+            "Every menu path in the RX Audio Editor, including Modules > Open Module Window, Learn and Render, for the RX starter.",
+            "The Repair Assistant button's name, and whether the window lists the RX Connect clips."], """
+            [{"action": "app.activate"},
+             {"action": "menu.list", "saveAs": "menus"},
+             {"action": "ui.dump", "window": "*", "depth": 5, "limit": 1500, "saveAs": "rxWindow"}]
             """),
         make("live-menus", "Ableton Live menu titles", live, [
             "Every menu path the Ableton Live starter uses.",

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-gain",
+  "name": "Gain",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+alt+6"
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens the Gain module window. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-play",
+  "name": "Play or stop",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "space"
+    }
+  ],
+  "onError": "stop",
+  "description": "Plays or stops. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

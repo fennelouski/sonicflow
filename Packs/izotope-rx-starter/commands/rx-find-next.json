@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-find-next",
+  "name": "Next similar event",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+cmd+f"
+    }
+  ],
+  "onError": "stop",
+  "description": "Selects the next similar event. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

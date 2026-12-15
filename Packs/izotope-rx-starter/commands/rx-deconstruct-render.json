@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-deconstruct-render",
+  "name": "Render Deconstruct",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+7"
+    }
+  ],
+  "onError": "stop",
+  "description": "Processes the selection with Deconstruct's current settings, without opening its window. Needs RX Advanced. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

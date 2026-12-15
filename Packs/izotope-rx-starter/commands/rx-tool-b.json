@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-tool-b",
+  "name": "Brush tool",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "b"
+    }
+  ],
+  "onError": "stop",
+  "description": "Chooses the brush tool. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

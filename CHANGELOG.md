@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **iZotope RX starter 1.0.0**, a new pack: open or render 14 RX modules (De-click, De-hum, Voice De-noise, De-reverb and more), Repair Assistant, Find Similar, the selection tools, preview, Module Chain, the Batch Processor and Send back to your DAW, with Repair and Edit and deliver decks and an All commands deck. It works with RX 10, 11 or 12 and comes with a getting-started guide. Written from the RX 11 manual; not yet tried in RX.
+- **One app for every RX version**: RX's bundle ID changes with each version, so commands, decks and triggers for iZotope RX now name `com.izotope.RX`, which matches whichever RX is installed or in front. SoundFlow scripts' `sf.ui.izotope` works too.
+- Pro Tools starter 1.20.0: **Send to RX** finds RX Connect by name, however your AudioSuite menu is organised, and chooses Repair before Send; **Render RX Connect** finishes the round trip.
+- Website: an iZotope RX card and FAQ answer; the header's Changelog button now opens the changelog; the pre-release note links the changelog feed.
+- `sonicflow-cli probe rx-menus` records RX's menus and window.
 - Pro Tools starter 1.19.0: **Commit up to insert** and **Freeze up to insert** choose Commit or Freeze Up To This Insert on an insert's right-click menu, for inserts 1 to 10. **Commit with settings** fills in Commit Tracks (Selected Tracks or Edit Selection, what happens to the source tracks, and its checkboxes) and clicks OK, with presets to hide or keep the source. Not yet tried in Pro Tools.
 - **Right-click menus**: a Right-click step can choose an item in the menu it opens, and SoundFlow scripts' `popupMenuSelect({ isRightClick: true, menuPath })` now runs. Not yet tried on a Mac.
 - **License**: SonicFlow is licensed under GPL-3.0 (`LICENSE`). The website names the license now, and links the source once the repository is public.

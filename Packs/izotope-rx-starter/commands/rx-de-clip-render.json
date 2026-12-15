@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-de-clip-render",
+  "name": "Render De-clip",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+1"
+    }
+  ],
+  "onError": "stop",
+  "description": "Processes the selection with De-clip's current settings, without opening its window. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

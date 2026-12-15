@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-de-reverb",
+  "name": "De-reverb",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+8"
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens the De-reverb module window. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

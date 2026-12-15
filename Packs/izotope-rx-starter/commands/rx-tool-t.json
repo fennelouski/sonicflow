@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-tool-t",
+  "name": "Time selection tool",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "t"
+    }
+  ],
+  "onError": "stop",
+  "description": "Chooses the time selection tool. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

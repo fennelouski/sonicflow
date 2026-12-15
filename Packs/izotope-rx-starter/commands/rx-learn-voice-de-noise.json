@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-learn-voice-de-noise",
+  "name": "Learn Voice De-noise",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+alt+cmd+5"
+    }
+  ],
+  "onError": "stop",
+  "description": "Learns the noise profile for Voice De-noise from the selection. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

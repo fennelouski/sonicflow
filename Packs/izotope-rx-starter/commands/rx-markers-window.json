@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-markers-window",
+  "name": "Markers window",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "alt+m"
+    }
+  ],
+  "onError": "stop",
+  "description": "Shows or hides the Markers window. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

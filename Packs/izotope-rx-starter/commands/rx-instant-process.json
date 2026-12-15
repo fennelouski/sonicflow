@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-instant-process",
+  "name": "Instant Process",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "i"
+    }
+  ],
+  "onError": "stop",
+  "description": "Turns Instant Process on or off. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

@@ -89,9 +89,21 @@ pro_tools = [
     cmd("pt-strip-silence", "Strip silence", [key("cmd+u")], tags=["editing"]),
     cmd("pt-consolidate", "Consolidate clip", [key("alt+shift+3")], tags=["editing"]),
     cmd("pt-fade", "Fade selection", [key("cmd+f"), {"action": "wait.window", "title": "Fades", "timeoutMs": 2000}, key("return")], tags=["editing"]),
-    cmd("pt-send-rx", "Send to RX", [menu("AudioSuite", "Other", "RX Connect"), {"action": "wait.window", "title": "RX Connect", "timeoutMs": 3000},
-        click("button", "Send")], tags=["editing"],
-        desc="Sends the selection to iZotope RX through RX Connect. Where RX Connect sits in the AudioSuite menu depends on your RX version: edit step 1 to match."),
+    # RX Connect is "RX 11 Connect", "RX 12 Connect" and so on, under Noise Reduction when plug-in menus are organised by
+    # category (RX 11 manual, ch. 68), and under iZotope by manufacturer. Choosing Repair, not Reference, sends it to fix.
+    cmd("pt-send-rx", "Send to RX", [
+        {"action": "flow.try", "steps": [menu("AudioSuite", "Noise Reduction", "RX * Connect")], "catch": [
+            {"action": "flow.try", "steps": [menu("AudioSuite", "Noise Reduction", "iZotope", "RX * Connect")],
+             "catch": [menu("AudioSuite", "iZotope", "RX * Connect")]}]},
+        {"action": "wait.element", "target": {"role": "button", "label": "Send"}, "timeoutMs": 5000},
+        {"action": "flow.try", "steps": [{"action": "ui.click", "target": {"label": "Repair"}}], "catch": []},
+        click("button", "Send")], tags=["editing"], version=2,
+        desc="Sends the selected clips to iZotope RX for repair through RX Connect (RX 10 and later), however your AudioSuite "
+             "menu is organised. Fix them in RX, use Send back to Pro Tools there, then Render RX Connect here. Not yet tried in Pro Tools."),
+    cmd("pt-render-rx", "Render RX Connect", [
+        {"action": "wait.element", "target": {"role": "button", "label": "Render"}, "timeoutMs": 5000},
+        click("button", "Render")], tags=["editing"],
+        desc="Renders what came back from iZotope RX in the RX Connect window, after Send back to Pro Tools in RX. Not yet tried in Pro Tools."),
     cmd("pt-color-tracks", "Color palette", [menu("Window", "Color Palette")], tags=["mixing"],
         desc="Opens the Color Palette window to color the selected tracks."),
     cmd("pt-route-bus", "Route to bus", [{"action": "input.choose", "prompt": "Which bus?", "options": ["Drum Bus", "Vocal Bus", "FX Bus"], "saveAs": "bus"},
@@ -1283,13 +1295,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.19.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.20.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.20.0", "date": "2026-12-15", "notes": ["Send to RX finds RX Connect by name (RX 10 Connect to RX 12 Connect) under Noise Reduction or iZotope, however the AudioSuite menu is organised, and chooses Repair before Send. Render RX Connect renders what RX sends back. Not yet tried in Pro Tools."]},
         {"version": "1.19.0", "date": "2026-12-15", "notes": ["Commit up to insert and Freeze up to insert choose Commit or Freeze Up To This Insert on an insert's right-click menu. Commit with settings fills in Commit Tracks (what to commit, the source tracks, and its checkboxes) and clicks OK. Not yet tried in Pro Tools."]},
         {"version": "1.18.0", "date": "2026-12-15", "notes": ["Copy inserts to selected tracks puts the plug-ins on inserts A to E of the first selected track onto the same inserts of the others, by name, without their settings. Freeze or unfreeze tracks chooses Track > Freeze or Unfreeze, whichever applies. Not yet tried in Pro Tools."]},
         {"version": "1.17.0", "date": "2026-12-15", "notes": ["A Markers and tracks layout for phones: a scrolling list of markers and one of tracks, by name, each row going to the marker or selecting the track and lit while it's the current one, with Refresh keys, Add marker, Nudge earlier and later, and nudge set to 1 frame or 100 ms.", "Next marker and Previous marker go to the location after or before the current one, in number order; the Markers deck has keys for them. Go to marker by name asks which marker, from the list Memory Locations shows. Not yet tried in Pro Tools."]},
@@ -1582,5 +1595,85 @@ write("ableton-live-osc", {"schemaVersion": 1, "id": "ableton-live-osc", "name":
                   {"version": "1.0.1", "date": "2026-12-14", "notes": ["Check my DAW and `sonicflow-cli osc-check` say whether AbletonOSC is answering."]},
                   {"version": "1.0.0", "date": "2026-12-14", "notes": ["First version: 18 commands, a 5 x 3 deck and a phone surface with four track faders, all lit from what Live reports over AbletonOSC."]}]},
       aosc_cmds, [("live-osc", aosc_deck), ("live-tracks", aosc_tracks), ("live-markers", aosc_markers)], surfaces=[aosc_phone, aosc_lists_phone])
+
+# iZotope RX: the Audio Editor's default Mac shortcuts, from the RX 11 manual's shortcut table (ch. 70); RX 12's
+# release notes list no shortcut changes. The pack's app is the RX family, so it works with RX 10, 11 or 12.
+RX = "com.izotope.RX"
+RX_NOTE = " From the RX 11 manual's default shortcuts; not yet tried in RX."
+# (name, open key, process key, Advanced only)
+RX_MODULES = [("De-clip", "shift+1", "cmd+1", False), ("De-click", "shift+2", "cmd+2", False), ("De-hum", "shift+3", "cmd+3", False),
+              ("Voice De-noise", "shift+4", "cmd+4", False), ("De-plosive", "shift+5", "cmd+5", False),
+              ("Spectral Repair", "shift+6", "cmd+6", False), ("Deconstruct", "shift+7", "cmd+7", True), ("De-reverb", "shift+8", "cmd+8", False),
+              ("Gain", "shift+alt+6", "alt+cmd+6", False), ("EQ", "shift+alt+7", "alt+cmd+7", False), ("Loudness", "shift+alt+4", "alt+cmd+4", False),
+              ("Time & Pitch", "shift+alt+3", "alt+cmd+3", False), ("Resample", "shift+alt+9", "alt+cmd+9", False), ("Leveler", "shift+alt+0", "alt+cmd+0", True)]
+def rx_id(name): return "rx-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+rx = []
+for name, open_key, run_key, adv in RX_MODULES:
+    need = " Needs RX Advanced." if adv else ""
+    rx.append(cmd(rx_id(name), name, [key(open_key)], app=RX, tags=["editing"],
+                  desc=f"Opens the {name} module window." + need + RX_NOTE))
+    rx.append(cmd(rx_id(name) + "-render", f"Render {name}", [key(run_key)], app=RX, tags=["editing"],
+                  desc=f"Processes the selection with {name}'s current settings, without opening its window." + need + RX_NOTE))
+rx += [
+    cmd("rx-learn-voice-de-noise", "Learn Voice De-noise", [key("shift+alt+cmd+5")], app=RX, tags=["editing"],
+        desc="Learns the noise profile for Voice De-noise from the selection." + RX_NOTE),
+    cmd("rx-suggest-de-hum", "Suggest De-hum", [key("shift+alt+cmd+4")], app=RX, tags=["editing"],
+        desc="Asks De-hum to suggest settings for the selection." + RX_NOTE),
+    cmd("rx-repair-assistant", "Repair Assistant", [click("button", "Repair Assistant")], app=RX, tags=["editing"],
+        desc="Opens Repair Assistant from its button at the top right of the window. It has no default key. Not yet tried in RX."),
+    cmd("rx-send-back", "Send back to your DAW", [key("cmd+return")], app=RX, tags=["delivery"],
+        desc="Sends the RX Connect clips back to Pro Tools or another host. Then render RX Connect there." + RX_NOTE),
+    cmd("rx-discard-connect", "Discard Connect clips", [key("cmd+delete")], app=RX, tags=["delivery"],
+        desc="Throws away the clips RX Connect sent, without sending them back." + RX_NOTE),
+    cmd("rx-batch", "Batch Processor", [key("cmd+b")], app=RX, tags=["delivery"], desc="Opens the Batch Processing window." + RX_NOTE),
+    cmd("rx-module-chain", "Module Chain", [key("c")], app=RX, tags=["editing"], desc="Shows or hides the Module Chain window." + RX_NOTE),
+    cmd("rx-instant-process", "Instant Process", [key("i")], app=RX, tags=["editing"], desc="Turns Instant Process on or off." + RX_NOTE),
+    cmd("rx-find-similar", "Find similar event", [key("cmd+f")], app=RX, tags=["editing"], desc="Opens Find Similar Event for the selection." + RX_NOTE),
+    cmd("rx-find-next", "Next similar event", [key("shift+cmd+f")], app=RX, tags=["editing"], desc="Selects the next similar event." + RX_NOTE),
+    cmd("rx-find-previous", "Previous similar event", [key("alt+cmd+f")], app=RX, tags=["editing"], desc="Selects the previous similar event." + RX_NOTE),
+    cmd("rx-add-marker", "Add marker", [key("m")], app=RX, tags=["editing"], desc="Adds a marker at the cursor, or a region over the selection." + RX_NOTE),
+    cmd("rx-trim", "Trim to selection", [key("cmd+t")], app=RX, tags=["editing"], desc="Trims the file to the selection." + RX_NOTE),
+    cmd("rx-preview", "Preview", [key("shift+space")], app=RX, tags=["transport"], desc="Previews the open module's processing, or stops." + RX_NOTE),
+    cmd("rx-preview-bypass", "Preview bypass", [key("shift+b")], app=RX, tags=["transport"], desc="Hears the selection with and without the module while previewing." + RX_NOTE),
+    cmd("rx-play", "Play or stop", [key("space")], app=RX, tags=["transport"], desc="Plays or stops." + RX_NOTE),
+    cmd("rx-loop", "Loop on or off", [key("cmd+l")], app=RX, tags=["transport"], desc="Turns looping on or off." + RX_NOTE),
+    cmd("rx-zoom-selection", "Zoom to selection", [key("cmd+\\")], app=RX, tags=["editing"], desc="Zooms to the selection." + RX_NOTE),
+    cmd("rx-zoom-out", "Zoom out full", [key("cmd+0")], app=RX, tags=["editing"], desc="Zooms out to the whole file." + RX_NOTE),
+    cmd("rx-undo", "Undo", [key("cmd+z")], app=RX, tags=["editing"], desc="Undoes the last step." + RX_NOTE),
+    cmd("rx-redo", "Redo", [key("shift+cmd+z")], app=RX, tags=["editing"], desc="Redoes it." + RX_NOTE),
+    cmd("rx-save", "Save", [key("cmd+s")], app=RX, tags=["delivery"], desc="Saves the file." + RX_NOTE),
+    cmd("rx-export", "Export", [key("cmd+e")], app=RX, tags=["delivery"], desc="Opens Export for the file." + RX_NOTE),
+    cmd("rx-export-selection", "Export selection", [key("shift+cmd+e")], app=RX, tags=["delivery"], desc="Opens Export for the selection." + RX_NOTE),
+    cmd("rx-markers-window", "Markers window", [key("alt+m")], app=RX, tags=["editing"], desc="Shows or hides the Markers window." + RX_NOTE),
+    cmd("rx-spectrum", "Spectrum analyzer", [key("alt+r")], app=RX, tags=["editing"], desc="Shows or hides the Spectrum Analyzer." + RX_NOTE),
+]
+RX_TOOLS = [("Time selection tool", "t"), ("Time-frequency tool", "r"), ("Frequency tool", "f"), ("Lasso tool", "l"), ("Brush tool", "b"), ("Magic wand", "w")]
+rx += [cmd("rx-tool-" + k, n, [key(k)], app=RX, tags=["editing"], desc=f"Chooses the {n[0].lower() + n[1:]}." + RX_NOTE) for n, k in RX_TOOLS]
+ICONS.update({"De-clip": "waveform.path", "De-click": "bandage", "De-hum": "bolt", "Voice De-noise": "mic", "De-plosive": "speaker.wave.2",
+              "Spectral Repair": "wand.and.stars", "De-reverb": "waveform.circle", "Gain": "slider.horizontal.3", "EQ": "slider.horizontal.3",
+              "Loudness": "speaker.wave.3", "Time & Pitch": "tuningfork", "Resample": "waveform", "Deconstruct": "rectangle.3.group", "Leveler": "slider.vertical.3",
+              "Repair Assistant": "wand.and.stars", "Send back to your DAW": "square.and.arrow.up", "Discard Connect clips": "trash",
+              "Batch Processor": "list.bullet", "Module Chain": "link", "Instant Process": "bolt", "Find similar event": "magnifyingglass",
+              "Next similar event": "chevron.right", "Previous similar event": "chevron.left", "Trim to selection": "crop", "Preview": "ear",
+              "Preview bypass": "eye.slash", "Loop on or off": "repeat", "Zoom to selection": "plus.magnifyingglass", "Zoom out full": "minus.magnifyingglass",
+              "Export": "square.and.arrow.up", "Export selection": "square.and.arrow.up", "Markers window": "flag", "Spectrum analyzer": "waveform",
+              "Learn Voice De-noise": "ear", "Suggest De-hum": "bolt", "Time selection tool": "arrow.left.and.right", "Time-frequency tool": "crop",
+              "Frequency tool": "line.diagonal", "Lasso tool": "hand.draw", "Brush tool": "pencil", "Magic wand": "wand.and.stars"})
+for _n, *_ in RX_MODULES: ICONS.setdefault("Render " + _n, ICONS.get(_n, "play.fill"))
+rx_decks = [
+    ("1-repair", deck("rx-repair", "Repair", ["Repair Assistant", "De-click", "De-hum", "Voice De-noise", "De-plosive",
+                                             "Render De-click", "Render De-hum", "Render Voice De-noise", "De-reverb", "Spectral Repair",
+                                             "Preview", "Preview bypass", "Instant Process", "Undo", "Send back to your DAW"],
+                      rows=3, columns=5, commands=rx, app=RX)),
+    ("2-edit", deck("rx-edit", "Edit and deliver", ["Time selection tool", "Time-frequency tool", "Frequency tool", "Lasso tool", "Magic wand",
+                                                     "Find similar event", "Previous similar event", "Next similar event", "Zoom to selection", "Zoom out full",
+                                                     "Gain", "Loudness", "Module Chain", "Batch Processor", "Export"],
+                    rows=3, columns=5, commands=rx, app=RX)),
+]
+write("izotope-rx-starter", {"schemaVersion": 1, "id": "izotope-rx-starter", "name": "iZotope RX starter", "app": RX, "version": "1.0.0",
+      "author": "SonicFlow", "description": "Repair, edit and RX Connect commands for the iZotope RX Audio Editor (RX 10, 11 or 12, Standard or Advanced), using its default shortcuts.",
+      "permissions": [], "tags": ["repair", "dialogue", "rx-connect"],
+      "changes": [{"version": "1.0.0", "date": "2026-12-15", "notes": ["First version: open and render 14 modules, Repair Assistant, Send back to your DAW, Batch Processor, Module Chain, Find Similar, the selection tools, preview and transport, with Repair and Edit and deliver decks and an All commands deck. Written from the RX 11 manual's default shortcuts; not yet tried in RX."]}]},
+      rx, rx_decks + all_commands("rx", rx, RX))
 
 print("ok")

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-preview-bypass",
+  "name": "Preview bypass",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "transport"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "shift+b"
+    }
+  ],
+  "onError": "stop",
+  "description": "Hears the selection with and without the module while previewing. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

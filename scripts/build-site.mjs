@@ -34,7 +34,7 @@ ${d ? `<meta property="og:description" content="${d}">\n` : ''}<meta property="o
 }
 
 export const docs = [
-  ['user-guide', 'User guide'], ['getting-started-pro-tools', 'Getting started with Pro Tools'], ['getting-started-logic', 'Getting started with Logic Pro'], ['getting-started-live', 'Getting started with Ableton Live'],
+  ['user-guide', 'User guide'], ['getting-started-pro-tools', 'Getting started with Pro Tools'], ['getting-started-logic', 'Getting started with Logic Pro'], ['getting-started-live', 'Getting started with Ableton Live'], ['getting-started-rx', 'Getting started with iZotope RX'],
   ['known-issues', 'Requirements and known issues'], ['compatibility', 'Compatibility'], ['migration', 'Migration guide'], ['command-format', 'Command format'],
   ['script-api', 'Script API'], ['soundflow-scripts', 'SoundFlow scripts'], ['actions', 'Action reference'], ['packs', 'Making packs'],
   ['themes', 'Themes and brand kits'], ['shortcuts', 'Keyboard shortcuts'], ['building', 'Building from source'],
@@ -128,7 +128,7 @@ function header(rootPrefix, current) {
     `<a class="navlink" href="${href}"${current === key ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<header style="border-bottom:1px solid #33373D"><div class="f wrap" style="padding:14px 24px;flex-wrap:wrap">
 <a href="${rootPrefix}index.html" class="g navlink" style="font-size:17px;font-weight:700;min-width:140px">${esc(appName)}</a>
-<nav class="w" aria-label="Site" style="gap:20px;align-items:center">${link(rootPrefix + 'index.html#features', 'Features')}${link(rootPrefix + 'packs.html', 'Packs', 'packs')}${link(rootPrefix + 'index.html#switch', 'Switching')}${link(rootPrefix + 'index.html#faq', 'FAQ')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${current === 'home' ? '#download' : (stage === 'released' ? download.href : rootPrefix + download.href)}">${download.nav}</a></nav>
+<nav class="w" aria-label="Site" style="gap:20px;align-items:center">${link(rootPrefix + 'index.html#features', 'Features')}${link(rootPrefix + 'packs.html', 'Packs', 'packs')}${link(rootPrefix + 'index.html#switch', 'Switching')}${link(rootPrefix + 'index.html#faq', 'FAQ')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${current === 'home' && stage !== 'prerelease' ? '#download' : (stage === 'released' ? download.href : rootPrefix + download.href)}">${download.nav}</a></nav>
 </div></header>`;
 }
 
@@ -238,6 +238,11 @@ const PACK_JOBS = {
     needs: "menus in English and Live's default shortcuts; Live 12 (Live 11 works, less a few keys); Use Tab to Move Focus off; on Live 11, the Computer MIDI Keyboard off for letter-key commands. For the OSC pack, AbletonOSC in Live 11 or later",
     guide: 'getting-started-live',
   },
+  'izotope-rx-starter': {
+    jobs: 'open any of 14 modules, such as De-click, De-hum, Voice De-noise and De-reverb, or render one with its current settings without opening it; Repair Assistant, Learn Voice De-noise and Suggest De-hum; find similar events and step through them; the selection tools, preview and preview bypass, Instant Process, Module Chain and the Batch Processor; send RX Connect clips back to your DAW, and export. With the Pro Tools starter, Send to RX and Render RX Connect make the round trip',
+    needs: "the RX Audio Editor 10, 11 or 12, Standard or Advanced (RX Elements has no editor); RX's default shortcuts; menus in English for Send to RX",
+    guide: 'getting-started-rx',
+  },
 };
 
 /// A card for a DAW starter pack other than Pro Tools (which has a hand-written one): what it does by job, its decks and what it needs.
@@ -259,7 +264,7 @@ function packStrip(packID, title) {
 
 function packCounts() {
   const dir = path.join(root, 'Packs');
-  const names = { 'com.avid.ProTools': 'Pro Tools', 'com.apple.logic10': 'Logic Pro', 'com.ableton.live': 'Ableton Live' };
+  const names = { 'com.avid.ProTools': 'Pro Tools', 'com.apple.logic10': 'Logic Pro', 'com.ableton.live': 'Ableton Live', 'com.izotope.RX': 'iZotope RX' };
   let total = 0;
   const parts = [];
   for (const d of fs.readdirSync(dir).sort()) {
@@ -387,14 +392,14 @@ export function build() {
     }[stage],
     PACK_COUNTS: packCounts(),
     PT_COUNT: `${commandCount('pro-tools-starter')} commands`,
-    DAW_PACKS: packStrip('logic-pro-starter', 'Logic Pro') + packStrip('ableton-live-starter', 'Ableton Live'),
+    DAW_PACKS: packStrip('logic-pro-starter', 'Logic Pro') + packStrip('ableton-live-starter', 'Ableton Live') + packStrip('izotope-rx-starter', 'iZotope RX'),
     LOGIC_COUNT: String(commandCount('logic-pro-starter')), LIVE_COUNT: String(commandCount('ableton-live-starter')),
     CTA_TITLE: stage === 'released' ? 'Get your evenings back' : 'Not released yet',
     SOURCE_ROW: openSource ? `Open, ${esc(config.license)} license` : (config.license ? `${esc(config.license)} license; source published at release` : 'To be published at release; license not chosen yet'),
     FREE_SHORT: openSource ? 'Free and open source.' : 'Free.',
     EYEBROW: openSource ? 'Free and open source for macOS' : (stage === 'released' ? 'Free for macOS' : 'Free for macOS · pre-release'),
     STATUS: stage === 'released' ? ''
-      : `<p class="s" style="font-size:14px;max-width:500px;border-left:3px solid #F2A93B;padding-left:12px">Pre-release: the app hasn't been tested on a Mac or with a real DAW yet. <a href="${'changelog.html'}">See what's built</a>.</p>`,
+      : `<p class="s" style="font-size:14px;max-width:500px;border-left:3px solid #F2A93B;padding-left:12px">Pre-release: the app hasn't been tested on a Mac or with a real DAW yet. <a href="${'changelog.html'}">See what's built</a>${siteURL ? ', or <a href="changelog.xml">follow the changelog feed</a> to hear when it\'s out' : ''}.</p>`,
     FREE_ANSWER: openSource ? 'The source is open, so you can read it and build it yourself.'
       : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),

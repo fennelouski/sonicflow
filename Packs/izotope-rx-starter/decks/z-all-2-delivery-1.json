@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-all-delivery-1",
+  "name": "Delivery",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.izotope.RX",
+  "buttons": [
+    {
+      "id": "rx-all-delivery-1-0",
+      "position": 0,
+      "label": "Batch Processor",
+      "stateRules": [
+        {
+          "key": "command.rx-batch.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:list.bullet",
+      "commandID": "rx-batch"
+    },
+    {
+      "id": "rx-all-delivery-1-1",
+      "position": 1,
+      "label": "Discard Connect clips",
+      "stateRules": [
+        {
+          "key": "command.rx-discard-connect.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:trash",
+      "commandID": "rx-discard-connect"
+    },
+    {
+      "id": "rx-all-delivery-1-2",
+      "position": 2,
+      "label": "Export",
+      "stateRules": [
+        {
+          "key": "command.rx-export.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.up",
+      "commandID": "rx-export"
+    },
+    {
+      "id": "rx-all-delivery-1-3",
+      "position": 3,
+      "label": "Export selection",
+      "stateRules": [
+        {
+          "key": "command.rx-export-selection.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.up",
+      "commandID": "rx-export-selection"
+    },
+    {
+      "id": "rx-all-delivery-1-4",
+      "position": 4,
+      "label": "Save",
+      "stateRules": [
+        {
+          "key": "command.rx-save.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "rx-save",
+      "icon": "sf:square.and.arrow.up"
+    },
+    {
+      "id": "rx-all-delivery-1-5",
+      "position": 5,
+      "label": "Send back to your DAW",
+      "stateRules": [
+        {
+          "key": "command.rx-send-back.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.up",
+      "commandID": "rx-send-back"
+    }
+  ],
+  "parentID": "rx-all"
+}

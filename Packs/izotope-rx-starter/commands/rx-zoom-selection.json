@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-zoom-selection",
+  "name": "Zoom to selection",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+\\"
+    }
+  ],
+  "onError": "stop",
+  "description": "Zooms to the selection. From the RX 11 manual's default shortcuts; not yet tried in RX."
+}

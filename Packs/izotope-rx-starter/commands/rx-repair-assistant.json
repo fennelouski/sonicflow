@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-repair-assistant",
+  "name": "Repair Assistant",
+  "app": "com.izotope.RX",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "ui.click",
+      "target": {
+        "role": "button",
+        "label": "Repair Assistant"
+      }
+    }
+  ],
+  "onError": "stop",
+  "description": "Opens Repair Assistant from its button at the top right of the window. It has no default key. Not yet tried in RX."
+}

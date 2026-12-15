@@ -3,23 +3,69 @@
   "id": "pt-send-rx",
   "name": "Send to RX",
   "app": "com.avid.ProTools",
-  "version": 1,
+  "version": 2,
   "tags": [
     "editing"
   ],
   "steps": [
     {
-      "action": "menu.click",
-      "path": [
-        "AudioSuite",
-        "Other",
-        "RX Connect"
+      "action": "flow.try",
+      "steps": [
+        {
+          "action": "menu.click",
+          "path": [
+            "AudioSuite",
+            "Noise Reduction",
+            "RX * Connect"
+          ]
+        }
+      ],
+      "catch": [
+        {
+          "action": "flow.try",
+          "steps": [
+            {
+              "action": "menu.click",
+              "path": [
+                "AudioSuite",
+                "Noise Reduction",
+                "iZotope",
+                "RX * Connect"
+              ]
+            }
+          ],
+          "catch": [
+            {
+              "action": "menu.click",
+              "path": [
+                "AudioSuite",
+                "iZotope",
+                "RX * Connect"
+              ]
+            }
+          ]
+        }
       ]
     },
     {
-      "action": "wait.window",
-      "title": "RX Connect",
-      "timeoutMs": 3000
+      "action": "wait.element",
+      "target": {
+        "role": "button",
+        "label": "Send"
+      },
+      "timeoutMs": 5000
+    },
+    {
+      "action": "flow.try",
+      "steps": [
+        {
+          "action": "ui.click",
+          "target": {
+            "label": "Repair"
+          }
+        }
+      ],
+      "catch": []
     },
     {
       "action": "ui.click",
@@ -30,5 +76,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Sends the selection to iZotope RX through RX Connect. Where RX Connect sits in the AudioSuite menu depends on your RX version: edit step 1 to match."
+  "description": "Sends the selected clips to iZotope RX for repair through RX Connect (RX 10 and later), however your AudioSuite menu is organised. Fix them in RX, use Send back to Pro Tools there, then Render RX Connect here. Not yet tried in Pro Tools."
 }

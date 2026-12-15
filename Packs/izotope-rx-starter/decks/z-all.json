@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-all",
+  "name": "All commands",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.izotope.RX",
+  "buttons": [
+    {
+      "id": "rx-all-0",
+      "position": 0,
+      "label": "Editing (50)",
+      "icon": "sf:scissors",
+      "subDeckID": "rx-all-editing-1",
+      "stateRules": []
+    },
+    {
+      "id": "rx-all-1",
+      "position": 1,
+      "label": "Transport (4)",
+      "icon": "sf:play.fill",
+      "subDeckID": "rx-all-transport-1",
+      "stateRules": []
+    },
+    {
+      "id": "rx-all-2",
+      "position": 2,
+      "label": "Delivery (6)",
+      "icon": "sf:square.and.arrow.up",
+      "subDeckID": "rx-all-delivery-1",
+      "stateRules": []
+    }
+  ]
+}
