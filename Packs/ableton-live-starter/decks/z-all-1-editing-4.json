@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "live-all-editing-4",
-  "name": "Editing 4 of 4",
+  "name": "Editing 4 of 5",
   "rows": 3,
   "columns": 5,
   "app": "com.ableton.live",
@@ -9,6 +9,141 @@
     {
       "id": "live-all-editing-4-0",
       "position": 0,
+      "label": "Session or Arrangement",
+      "stateRules": [
+        {
+          "key": "command.live-toggle-view.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:rectangle.2.swap",
+      "commandID": "live-toggle-view"
+    },
+    {
+      "id": "live-all-editing-4-1",
+      "position": 1,
+      "label": "Set end marker",
+      "stateRules": [
+        {
+          "key": "command.live-end-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.right.to.line",
+      "commandID": "live-end-marker"
+    },
+    {
+      "id": "live-all-editing-4-2",
+      "position": 2,
+      "label": "Set loop end",
+      "stateRules": [
+        {
+          "key": "command.live-loop-end.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.right.to.line",
+      "commandID": "live-loop-end"
+    },
+    {
+      "id": "live-all-editing-4-3",
+      "position": 3,
+      "label": "Set loop start",
+      "stateRules": [
+        {
+          "key": "command.live-loop-start.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.left.to.line",
+      "commandID": "live-loop-start"
+    },
+    {
+      "id": "live-all-editing-4-4",
+      "position": 4,
+      "label": "Set start marker",
+      "stateRules": [
+        {
+          "key": "command.live-start-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.left.to.line",
+      "commandID": "live-start-marker"
+    },
+    {
+      "id": "live-all-editing-4-5",
+      "position": 5,
+      "label": "Settings",
+      "stateRules": [
+        {
+          "key": "command.live-settings.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:gearshape",
+      "commandID": "live-settings"
+    },
+    {
+      "id": "live-all-editing-4-6",
+      "position": 6,
+      "label": "Slice to new MIDI track",
+      "stateRules": [
+        {
+          "key": "command.live-slice-midi.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "live-slice-midi",
+      "icon": "sf:scissors"
+    },
+    {
+      "id": "live-all-editing-4-7",
+      "position": 7,
+      "label": "Snap to grid",
+      "stateRules": [
+        {
+          "key": "command.live-snap.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:grid",
+      "commandID": "live-snap"
+    },
+    {
+      "id": "live-all-editing-4-8",
+      "position": 8,
+      "label": "Split clip",
+      "stateRules": [
+        {
+          "key": "command.live-split.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:scissors",
+      "commandID": "live-split"
+    },
+    {
+      "id": "live-all-editing-4-9",
+      "position": 9,
       "label": "Triplet grid",
       "stateRules": [
         {
@@ -22,8 +157,8 @@
       "commandID": "live-triplet-grid"
     },
     {
-      "id": "live-all-editing-4-1",
-      "position": 1,
+      "id": "live-all-editing-4-10",
+      "position": 10,
       "label": "Undo",
       "stateRules": [
         {
@@ -37,49 +172,42 @@
       "commandID": "live-undo"
     },
     {
-      "id": "live-all-editing-4-2",
-      "position": 2,
-      "label": "Widen grid",
+      "id": "live-all-editing-4-11",
+      "position": 11,
+      "label": "Undo history",
       "stateRules": [
         {
-          "key": "command.live-widen-grid.running",
+          "key": "command.live-undo-history.running",
           "equals": true,
           "color": "#1F3B35",
           "textColor": "#4FD1B5"
         }
       ],
-      "icon": "sf:grid",
-      "commandID": "live-widen-grid"
+      "commandID": "live-undo-history",
+      "icon": "sf:scissors"
     },
     {
-      "id": "live-all-editing-4-3",
-      "position": 3,
-      "label": "Zoom back",
+      "id": "live-all-editing-4-12",
+      "position": 12,
+      "label": "Unlink tracks",
       "stateRules": [
         {
-          "key": "command.live-zoom-back.running",
+          "key": "command.live-unlink-tracks.running",
           "equals": true,
           "color": "#1F3B35",
           "textColor": "#4FD1B5"
         }
       ],
-      "icon": "sf:minus.magnifyingglass",
-      "commandID": "live-zoom-back"
+      "commandID": "live-unlink-tracks",
+      "icon": "sf:scissors"
     },
     {
-      "id": "live-all-editing-4-4",
-      "position": 4,
-      "label": "Zoom to selection",
-      "stateRules": [
-        {
-          "key": "command.live-zoom-selection.running",
-          "equals": true,
-          "color": "#1F3B35",
-          "textColor": "#4FD1B5"
-        }
-      ],
-      "icon": "sf:plus.magnifyingglass",
-      "commandID": "live-zoom-selection"
+      "id": "live-all-editing-4-more",
+      "position": 13,
+      "label": "More",
+      "icon": "sf:chevron.right",
+      "subDeckID": "live-all-editing-5",
+      "stateRules": []
     }
   ],
   "parentID": "live-all"

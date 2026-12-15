@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "live-consolidate-time-scene",
+  "name": "Consolidate time to new scene",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Create",
+        "Consolidate Time to New Scene"
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "In Arrangement View: makes a new Session scene from the selected time, one clip per track. From Ableton's Live 12 manual and release notes."
+}

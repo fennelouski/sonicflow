@@ -9,7 +9,7 @@
     {
       "id": "live-all-0",
       "position": 0,
-      "label": "Tracking (13)",
+      "label": "Tracking (14)",
       "icon": "sf:mic",
       "subDeckID": "live-all-tracking-1",
       "stateRules": []
@@ -17,7 +17,7 @@
     {
       "id": "live-all-1",
       "position": 1,
-      "label": "Editing (44)",
+      "label": "Editing (55)",
       "icon": "sf:scissors",
       "subDeckID": "live-all-editing-1",
       "stateRules": []
@@ -25,7 +25,7 @@
     {
       "id": "live-all-2",
       "position": 2,
-      "label": "Mixing (13)",
+      "label": "Mixing (14)",
       "icon": "sf:slider.vertical.3",
       "subDeckID": "live-all-mixing-1",
       "stateRules": []

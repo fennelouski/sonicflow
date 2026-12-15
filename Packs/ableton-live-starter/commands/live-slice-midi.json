@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "live-slice-midi",
+  "name": "Slice to new MIDI track",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Create",
+        "Slice to New MIDI Track"
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "Needs an audio clip selected. Live asks how to slice, then makes a Drum Rack track that plays the slices. From Ableton's Live 12 manual and release notes."
+}

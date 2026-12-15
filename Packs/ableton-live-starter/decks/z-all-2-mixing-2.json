@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "live-all-mixing-2",
+  "name": "Mixing 2 of 2",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.ableton.live",
+  "buttons": [
+    {
+      "id": "live-all-mixing-2-0",
+      "position": 0,
+      "label": "Ungroup tracks",
+      "stateRules": [
+        {
+          "key": "command.live-ungroup.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:rectangle.split.3x1",
+      "commandID": "live-ungroup"
+    }
+  ],
+  "parentID": "live-all"
+}

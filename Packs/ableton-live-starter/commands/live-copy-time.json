@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "live-copy-time",
+  "name": "Copy time",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "keys.press",
+      "key": "cmd+shift+c",
+      "appVersions": ">=12.4"
+    },
+    {
+      "action": "menu.click",
+      "path": [
+        "Edit",
+        "Copy Time"
+      ],
+      "appVersions": "<12.4"
+    }
+  ],
+  "onError": "stop",
+  "description": "In Arrangement View: copies the selected time on every track. Command-Shift-C from Live 12.4, where it stopped capturing MIDI; Edit > Copy Time before. From Ableton's Live 12 manual and release notes."
+}

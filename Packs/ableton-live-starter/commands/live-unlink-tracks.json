@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "live-unlink-tracks",
+  "name": "Unlink tracks",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "editing"
+  ],
+  "steps": [
+    {
+      "action": "app.activate",
+      "app": "com.ableton.live"
+    },
+    {
+      "action": "ui.rightClick",
+      "target": {
+        "label": "{{track}}"
+      },
+      "item": "Unlink Track*"
+    }
+  ],
+  "onError": "stop",
+  "description": "Chooses Unlink Track(s) on the named track's header. Not yet tried in Live. From Ableton's Live 12 manual and release notes.",
+  "inputs": [
+    {
+      "key": "track",
+      "type": "text",
+      "prompt": "Track name, as its header shows it (* for any characters)",
+      "default": "1-Audio"
+    }
+  ]
+}

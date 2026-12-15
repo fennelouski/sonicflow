@@ -418,6 +418,10 @@ final class CoreTests: XCTestCase {
         let commit = await report("pt-freeze-commit")
         XCTAssertEqual(commit.captures.map(\.name), ["trackMenu", "commitWindow", "trackNameMenu", "insertMenu"])
 
+        // Live's track header: the window, then the header's right-click menu.
+        let live = await report("live-track-context")
+        XCTAssertEqual(live.captures.map(\.name), ["liveWindow", "trackContextMenu"])
+
         let search = await report("pt-search")
         XCTAssertTrue(search.markdown().contains("### Window 1"), "every window is listed")
         XCTAssertEqual(search.json["captures"]?["searchWindows"]?.arrayValue?.count, 1)

@@ -130,6 +130,17 @@ public struct Probe: Identifiable, Sendable {
             [{"action": "app.activate"},
              {"action": "menu.list", "saveAs": "menus"}]
             """),
+        make("live-track-context", "Ableton Live track header menu", live, [
+            "The track header's accessibility role and name, for Link tracks, Unlink tracks and Bounce track in place.",
+            "The items on a track header's right-click menu. Open a new Live Set first: its tracks are named 1-Audio to 4-MIDI."], """
+            [{"action": "app.activate"},
+             {"action": "ui.dump", "window": "*", "depth": 8, "limit": 3000, "saveAs": "liveWindow"},
+             {"action": "flow.try", "steps": [
+                {"action": "ui.rightClick", "target": {"label": "1-Audio"}, "timeoutMs": 1500},
+                {"action": "wait.time", "ms": 400},
+                {"action": "ui.dump", "window": "@menu", "depth": 4, "limit": 400, "saveAs": "trackContextMenu"},
+                {"action": "keys.press", "key": "escape"}]}]
+            """),
         make("live-audio-settings", "Ableton Live audio settings", live, [
             "Settings > Audio: the buffer size control's name, for Buffer size in Live."], """
             [{"action": "app.activate"},

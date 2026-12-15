@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "live-all-editing-5",
+  "name": "Editing 5 of 5",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.ableton.live",
+  "buttons": [
+    {
+      "id": "live-all-editing-5-0",
+      "position": 0,
+      "label": "Widen grid",
+      "stateRules": [
+        {
+          "key": "command.live-widen-grid.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:grid",
+      "commandID": "live-widen-grid"
+    },
+    {
+      "id": "live-all-editing-5-1",
+      "position": 1,
+      "label": "Zoom back",
+      "stateRules": [
+        {
+          "key": "command.live-zoom-back.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:minus.magnifyingglass",
+      "commandID": "live-zoom-back"
+    },
+    {
+      "id": "live-all-editing-5-2",
+      "position": 2,
+      "label": "Zoom to selection",
+      "stateRules": [
+        {
+          "key": "command.live-zoom-selection.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:plus.magnifyingglass",
+      "commandID": "live-zoom-selection"
+    }
+  ],
+  "parentID": "live-all"
+}

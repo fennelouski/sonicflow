@@ -1379,6 +1379,46 @@ write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name
       [surface("logic-tracking-phone", "Logic tracking (phone)", "Tracking",
                ["Play or stop", "Record", "Cycle on or off", "Click on or off", "Count-in on or off", "Marker", "Undo", "Save project"], logic,
                opens=[("Mixing deck", "logic-mixing", "slider.vertical.3")], app=LOGIC)])
+# Live starter 1.9: commands with no key, or keys new in Live 12.x, from the Live 12 manual and release notes.
+LIVE_RN = "From Ableton's Live 12 manual and release notes."
+def lm(id, name, path, tags, desc, **kw): return cmd(id, name, [menu(*path)], app=LIVE, tags=tags, desc=desc + " " + LIVE_RN, **kw)
+live += [
+    lak("live-undo-history", "Undo history", "cmd+opt+z", ["editing"], "Shows or hides the Undo History, where any earlier step can be gone back to."),
+    cmd("live-copy-time", "Copy time", [{"action": "keys.press", "key": "cmd+shift+c", "appVersions": ">=12.4"},
+                                        dict(menu("Edit", "Copy Time"), appVersions="<12.4")], app=LIVE, tags=["editing"],
+        desc="In Arrangement View: copies the selected time on every track. Command-Shift-C from Live 12.4, where it stopped capturing MIDI; Edit > Copy Time before. " + LIVE_RN),
+    lak("live-paste-time", "Paste time", "cmd+shift+v", ["editing"], "In Arrangement View: pastes copied time at the insert marker, moving what follows later."),
+    lak("live-delete-time", "Delete time", "cmd+shift+delete", ["editing"], "In Arrangement View: deletes the selected time on every track and closes the gap."),
+    lm("live-consolidate-time-scene", "Consolidate time to new scene", ["Create", "Consolidate Time to New Scene"], ["editing"],
+       "In Arrangement View: makes a new Session scene from the selected time, one clip per track."),
+    lm("live-slice-midi", "Slice to new MIDI track", ["Create", "Slice to New MIDI Track"], ["editing"],
+       "Needs an audio clip selected. Live asks how to slice, then makes a Drum Rack track that plays the slices."),
+    lm("live-harmony-midi", "Convert harmony to new MIDI track", ["Create", "Convert Harmony to New MIDI Track"], ["editing"],
+       "Needs an audio clip selected: chords to MIDI notes on a new track."),
+    lm("live-melody-midi", "Convert melody to new MIDI track", ["Create", "Convert Melody to New MIDI Track"], ["editing"],
+       "Needs an audio clip selected: a melody to MIDI notes on a new track."),
+    lm("live-drums-midi", "Convert drums to new MIDI track", ["Create", "Convert Drums to New MIDI Track"], ["editing"],
+       "Needs an audio clip selected: kick, snare and hi-hat hits to MIDI notes on a new track."),
+    lm("live-chase-midi", "Chase MIDI notes", ["Options", "Chase MIDI Notes"], ["tracking"],
+       "On or off: whether playback starting in the middle of a long MIDI note plays it."),
+]
+# Track-header context menu commands: Live gives them no key or menu bar item. They right-click the header of the
+# track you name, so selected tracks stay selected. The header's accessibility name is a guess until the
+# live-track-context probe runs on a Mac.
+def ltc(id, name, item, tags, desc, **kw):
+    return cmd(id, name, [{"action": "app.activate", "app": LIVE},
+                          {"action": "ui.rightClick", "target": {"label": "{{track}}"}, "item": item}],
+               app=LIVE, tags=tags, desc=desc + " Not yet tried in Live. " + LIVE_RN,
+               inputs=[{"key": "track", "type": "text", "prompt": "Track name, as its header shows it (* for any characters)", "default": "1-Audio"}], **kw)
+live += [
+    ltc("live-link-tracks", "Link tracks", "Link Tracks", ["editing"],
+        "Select the tracks first, then name one of them: chooses Link Tracks on its header, so edits to one track's clips go to the others too."),
+    ltc("live-unlink-tracks", "Unlink tracks", "Unlink Track*", ["editing"],
+        "Chooses Unlink Track(s) on the named track's header."),
+    ltc("live-bounce-in-place", "Bounce track in place", "Bounce Track in Place", ["mixing"],
+        "Chooses Bounce Track in Place on the named track's header: renders it to audio on the same track. Live 12.2 and later.",
+        requires={"appVersion": ">=12.2"}),
+]
 # Live 11 has no key for these, or no such view (Live 11 and 12 manuals, and the Live 12.0 release notes).
 LIVE_12_ONLY = {"live-metronome", "live-freeze", "live-clip-view", "live-device-view"}
 for c in live:
@@ -1407,10 +1447,11 @@ for c in live:
         "With the Computer MIDI Keyboard on, it presses Shift-" + k.upper() + " in Live 12, as Live asks, and asks you to turn the keyboard off in Live 11.")
 live.append(cmd("live-midi-keyboard", "Computer MIDI keyboard on or off", [key("m")], app=LIVE, tags=["tracking"],
     desc="Turns Live's Computer MIDI Keyboard on or off (M). While it's on, the letter keys play notes; the pack's letter commands then press Shift with the letter in Live 12."))
-write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.8.0",
+write("ableton-live-starter", {"schemaVersion": 1, "id": "ableton-live-starter", "name": "Ableton Live starter", "app": LIVE, "version": "1.9.0",
       "author": "SonicFlow", "description": "Arrangement, Session, editing, mixing and export commands for Ableton Live 12, using its default shortcuts.",
       "permissions": [], "tags": ["arrangement", "session", "editing", "export"],
-      "changes": [{"version": "1.8.0", "date": "2026-12-15", "notes": ["Letter-key commands, such as Solo track and Arm track, check Live's Computer MIDI Keyboard first: while it's on, they press Shift with the letter in Live 12, as Live asks, and ask you to turn it off in Live 11. Computer MIDI keyboard on or off presses M. Bounce to new track says it needs Live 12.2. Not yet tried in Live."]},
+      "changes": [{"version": "1.9.0", "date": "2026-12-15", "notes": ["Undo history, Copy time, Paste time and Delete time, from Live 12's Edit and View menus. Copy time presses Command-Shift-C from Live 12.4 and chooses Edit > Copy Time before.", "Consolidate time to new scene, Slice to new MIDI track, Convert harmony, melody or drums to new MIDI track, and Chase MIDI notes, through Live's menus.", "Link tracks, Unlink tracks and Bounce track in place (Live 12.2) right-click the header of the track you name. Not yet tried in Live."]},
+                  {"version": "1.8.0", "date": "2026-12-15", "notes": ["Letter-key commands, such as Solo track and Arm track, check Live's Computer MIDI Keyboard first: while it's on, they press Shift with the letter in Live 12, as Live asks, and ask you to turn it off in Live 11. Computer MIDI keyboard on or off presses M. Bounce to new track says it needs Live 12.2. Not yet tried in Live."]},
                   {"version": "1.7.0", "date": "2026-12-15", "notes": ["Follow playback presses Command-Shift-F on Live 11 and Option-Shift-F on Live 12. Metronome, Freeze track, Clip view and Device view say they need Live 12 instead of pressing a key Live 11 doesn't have."]},
         {"version": "1.6.0", "date": "2026-12-14", "notes": ["An All commands deck: a key for each kind of command (tracking, editing, mixing and so on) opens 5 x 3 pages holding every command in the pack, with More and Back keys. The pages aren't phone tabs. Commands that weren't on a deck before have icons of their own."]},
         {"version": "1.5.0", "date": "2026-12-14", "notes": ["Load device loads a device or plug-in by name from the browser's search onto the selected track, with presets and a Devices deck for EQ Eight, Compressor, Glue Compressor, Reverb, Delay and Utility."]},

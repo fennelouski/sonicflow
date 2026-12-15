@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ableton Live starter 1.9.0: **Undo history**, **Copy time** (Command-Shift-C from Live 12.4, Edit > Copy Time before), **Paste time** and **Delete time**; **Consolidate time to new scene**, **Slice to new MIDI track**, **Convert harmony, melody or drums to new MIDI track** and **Chase MIDI notes** through Live's menus; and **Link tracks**, **Unlink tracks** and **Bounce track in place** (Live 12.2), which right-click the header of the track you name. Not yet tried in Live.
+- `sonicflow-cli probe live-track-context` records Live's window and what right-clicking a track header offers.
 - **iZotope RX starter 1.0.0**, a new pack: open or render 14 RX modules (De-click, De-hum, Voice De-noise, De-reverb and more), Repair Assistant, Find Similar, the selection tools, preview, Module Chain, the Batch Processor and Send back to your DAW, with Repair and Edit and deliver decks and an All commands deck. It works with RX 10, 11 or 12 and comes with a getting-started guide. Written from the RX 11 manual; not yet tried in RX.
 - **One app for every RX version**: RX's bundle ID changes with each version, so commands, decks and triggers for iZotope RX now name `com.izotope.RX`, which matches whichever RX is installed or in front. SoundFlow scripts' `sf.ui.izotope` works too.
 - Pro Tools starter 1.20.0: **Send to RX** finds RX Connect by name, however your AudioSuite menu is organised, and chooses Repair before Send; **Render RX Connect** finishes the round trip.

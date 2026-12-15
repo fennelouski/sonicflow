@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "live-chase-midi",
+  "name": "Chase MIDI notes",
+  "app": "com.ableton.live",
+  "version": 1,
+  "tags": [
+    "tracking"
+  ],
+  "steps": [
+    {
+      "action": "menu.click",
+      "path": [
+        "Options",
+        "Chase MIDI Notes"
+      ]
+    }
+  ],
+  "onError": "stop",
+  "description": "On or off: whether playback starting in the middle of a long MIDI note plays it. From Ableton's Live 12 manual and release notes."
+}
