@@ -481,6 +481,11 @@ function run(source, results = {}, input = {}) {
   assert.strictEqual(r.calls.filter((c) => c.action === 'ui.popUpFind').length, 2);
   await assert.rejects(run(copyJS, { 'ui.list': (p) => p.target.within === 'Track List' ? [{ role: 'AXButton', title: 'Selected. Lead Vox' }] : [] }), /Select the track to copy from first/);
 
+  // Freeze chooses Freeze or Unfreeze, whichever Track menu item is there and enabled.
+  r = await run(packScript('pt-freeze'), { 'menu.isEnabled': (p) => (p.path[1] === 'Unfreeze' ? true : new Error('No such menu item')) });
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'menu.click').map((c) => c.path), [['Track', 'Unfreeze']]);
+  await assert.rejects(run(packScript('pt-freeze'), { 'menu.isEnabled': false }), /greyed out/);
+
   // The SonicFlow API still works alongside, and confirm works with await too.
   r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });
   assert.deepStrictEqual(r.calls.map((c) => c.action), ['input.confirm']);

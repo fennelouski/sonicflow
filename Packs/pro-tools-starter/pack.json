@@ -40,7 +40,7 @@
       "version": "1.18.0",
       "date": "2026-12-15",
       "notes": [
-        "Copy inserts to selected tracks puts the plug-ins on inserts A to E of the first selected track onto the same inserts of the others, by name, without their settings. Not yet tried in Pro Tools."
+        "Copy inserts to selected tracks puts the plug-ins on inserts A to E of the first selected track onto the same inserts of the others, by name, without their settings. Freeze or unfreeze tracks chooses Track > Freeze or Unfreeze, whichever applies. Not yet tried in Pro Tools."
       ]
     },
     {

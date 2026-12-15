@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Pro Tools starter 1.18.0: **Copy inserts to selected tracks** puts the plug-ins on inserts A to E of the first selected track onto the same inserts of the others, by name, without their settings. Not yet tried in Pro Tools.
+- Pro Tools starter 1.18.0: **Copy inserts to selected tracks** puts the plug-ins on inserts A to E of the first selected track onto the same inserts of the others, by name, without their settings. **Freeze or unfreeze tracks** chooses Track > Freeze or Unfreeze, whichever applies. Not yet tried in Pro Tools.
 - SoundFlow scripts: `selectionGetInfo().isEmpty` (from whether Edit > Trim Clip > To Selection is available) and `selectionDoStartAndEndOfSelection` now run. Not yet tried in Pro Tools.
 - **SoundFlow and the Stream Deck**: setup, Connections and Settings say when SoundFlow is open, as they do for Elgato's app, since either can hold your Stream Decks, with a button that quits it. Not yet tried on a Mac.
 - **Setup for a first run**: setup says to move SonicFlow to Applications when it's running from Downloads or a disk image, before permissions are given. **Open SonicFlow when I log in** is in setup and Settings > Shortcuts, and says SonicFlow stays in the menu bar. Setup checks every DAW you picked, not just the first, and Check my DAW is on the Troubleshooting screen afterwards, where Get started's Open goes. Joining a team is a link on the first screen rather than a form, and the shortcut sheet and tour say when shortcuts are waiting for Input Monitoring. Not yet tried on a Mac.
