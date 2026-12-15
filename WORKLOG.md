@@ -12,6 +12,178 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 21 — Tuesday 15 December 2026
+
+Started at the 09:41 UTC firing. The 11:41 firing arrived at 12:53, after a
+restart of this session's worker, while this round was still going, so the two
+ran as one round. Entry written at about 13:05 UTC.
+
+### Done
+- **Steps for an app version** (`96e98bd`), round 20's item 1. A step can
+  carry `appVersions` (`<13`, `>=12, <12.3`); on other versions it's skipped,
+  and if the version can't be read the command stops and says so. Lint
+  checks the range, and the macro editor has an **Only on app versions**
+  field. Logic starter 1.8.0: Smart Controls and Show Flex by version, Show
+  Browser on 13 only. Live starter 1.7.0: Follow by version; Metronome,
+  Freeze, Clip View and Device View need Live 12.
+- **Logic starter 1.9.0** (`e0e79f3`), from this round's research: Track zoom
+  in, out and reset and Reset zoom on all tracks switch to Option-Command at
+  12.3; Loop regions is L before 13 and Control-L in 13. It never presses
+  Control-L on 12.x, where that converts loops to regions. Toggle track zoom
+  is offered before 12.3 only, because Apple lists Option-Command-Z for Undo
+  History too. The new commands, and 13's Smart Controls, Flex and Browser,
+  have deck icons.
+- **Reproducible pack zips** (`0e5c4e7`): sorted names, a fixed date, the
+  same bytes on every build, so the website repository only changes when a
+  pack does.
+- **SoundFlow importer** (`fcc4e39`, `62780ae`, `4e31d5b`), round 20's items 2
+  to 4:
+  - `selectedTracks`, `toolsSelect`, `editModeSet`, `memoryLocationsWindow`;
+  - `confirmationDialog` and `confirmationButtonDialog`. On the Mac, an
+    untitled window with a button counts as a dialog, and so does a titled
+    one whose own buttons include OK or Cancel;
+  - on a track: `trackInsertOrSendSelect` (the path's last item through
+    `ui.popUpFind`, for every selected track if asked, with
+    `skipWhenValueIs`), `trackInsertToggleShow`, `trackInsertToggleBypass`,
+    and `insertButtons`, `insertSelectorButtons`, `sendButtons` and
+    `sendSelectorButtons`. The send titles are guessed from the insert ones.
+- **Pause key moved** (`bbecdd8`): Ctrl-Option-Cmd-P is Logic's Toggle
+  Autopunch Mode, which SonicFlow caught first. Pause is now
+  Ctrl-Option-Cmd-/. `ConflictChecker.globalKeyWarnings` says when the
+  palette, panic or pause key is one macOS or a DAW uses, shown under each
+  key in Settings > Shortcuts. Logic's Autopunch and pre-12.3 zoom keys are
+  in the known shortcuts.
+- **Setup for a first run** (`3ad3905`), from the research:
+  - a **Move SonicFlow to Applications first** card when it runs from
+    Downloads, a disk image or a translocated copy (`InstallLocation`,
+    tested);
+  - **Open SonicFlow when I log in** (SMAppService) in setup and Settings >
+    Shortcuts, saying it stays in the menu bar;
+  - Check my DAW for every picked DAW, also on Troubleshooting, where Get
+    started's **Check your DAW** now opens;
+  - Join a team behind a link;
+  - the shortcut sheet and the palette tour line say when Input Monitoring
+    is still off;
+  - docs: move to Applications first, Logic 12.3 and 13 keys, SoundFlow
+    holding Stream Decks, the menu bar icon's states, "Commands to try".
+- **Site** (`03e3e09`): the Logic and Live answer says which keys follow the
+  app's version; the Pro Tools answer covers plug-in and plugin menus. New
+  answers on keeping SoundFlow installed and on Windows. A comparison row for
+  commands and decks made by scripts, quoting SoundFlow's staff with a link.
+  The page's script check reads single import rules again, so
+  `trackShowByName` and `trackOpenPlugin` are flagged as in the app.
+- **Publishing** (`700d4d9`, `967e4a4`): Nathan said to publish through the
+  existing nathanfennel.com project. `scripts/deploy-site.sh` copies the
+  built site into that repository's `public/sonicflow`.
+  `scripts/release-app.sh` signs, notarizes and staples a release on a Mac.
+  The pack counts on the page now include script commands.
+- **Published twice**: `ef79b726` in the morning, then `fa7c3d9e` at 12:57
+  UTC with this round's site, docs and packs. Each time only
+  `public/sonicflow` and the release record changed in that repository.
+- **Design** (canvas, version `1797339399-e870`): the Permissions step has
+  the new lead, the new Pause key and the Move to Applications card. The
+  Setup step has a Keep it running card with Open at login.
+
+### Checks (about 12:55 UTC)
+- `swift build`: no warnings. `swift test`: 359 tests, no failures.
+- `sonicflow-cli lint Packs`: 422 files, no problems.
+- Surfaces build and check; `e2e.js`; `e2e-osc.js`; the prelude, templates
+  and SoundFlow script tests: all passed, the last run after the insert
+  calls.
+- Site build, `site.test.js` and `layout.test.js` (22 pages at 390 px):
+  passed.
+- `swiftc -parse` on every file in App, Actions/Mac and Triggers/Mac: no
+  failures.
+
+### Research (subagent comparison with SoundFlow, `docs/research/round21-onboarding-site-logic-keys.md`)
+- **Logic keys by version**: Apple's 11.2, 12.0, 12.2, 12.3 and 13.0 tables
+  were read. Track zoom moved in 12.3, not 12.0. Loop Regions moved in 13,
+  and Control-L means something else before it. Built this round.
+- **SoundFlow's forum post -19459**: staff confirm that meta commands, and
+  Dynamic Decks and Surfaces, are for their Developer Program. The site
+  quotes and links it.
+- **Onboarding**: SoundFlow's flow hasn't changed since round 19. SonicFlow
+  gaps found: no open at login, Check my DAW unreachable after setup, silent
+  shortcuts without Input Monitoring, the Pause key on Logic's Autopunch, no
+  install step, and nothing about SoundFlow holding Stream Decks. All but
+  the last are built; the last is in the docs and FAQ, and detecting
+  SoundFlow is item 1 below.
+- **Site**: answers for switchers (keep SoundFlow, versions, Windows) were
+  added. Still open: rewriting the Logic and Live sections by job, and a
+  requirements line per DAW.
+
+### Next round: prioritized build list
+Everything below goes in the one free version; nothing is a paid tier.
+
+1. **Detect SoundFlow holding the Stream Deck** (S; Mac to confirm). Look
+   for a running app named SoundFlow, as for Elgato's, and say so in setup's
+   Devices and on Connections. Its bundle ID is unknown; match by name
+   until it's read on a Mac.
+2. **Site: Logic and Live by job, and a requirements line per DAW** (S/M;
+   site tests). Write the `{{DAW_PACKS}}` paragraphs from pack tags, like
+   the Pro Tools one, and add "Needs: English menus, default key commands…"
+   with a link to each getting-started page.
+3. **Copy inserts and sends to selected tracks** (M; Linux script, Mac to
+   confirm), round 20's item 5, now on `trackInsertOrSendSelect`.
+4. **Freeze and Commit** (S/M), round 20's item 6.
+5. **Live: "I play notes with the computer keyboard"** (S; Linux), round 20's
+   item 7.
+6. **Importer: `selectionGetInfo` and `selectionDoStartAndEndOfSelection`**
+   (S; Linux), the last cheap Pro Tools helpers.
+7. **Pick a design later** (S; design first). Setup could default the design
+   and point to Settings, as the research suggests. Decide on the canvas
+   first.
+8. **Mac probes** (S; Mac only): this round's insert, send and dialog
+   titles, the Logic keys by version, and App Translocation.
+
+### What going live needs
+Nathan has said (15 December) that the site can be published at
+`sonicflow.nathanfennel.com`, and that there is an Apple Developer account.
+No domain purchase, email or spending is needed.
+- **Publish the site:** done through the nathanfennel.com repository
+  (`public/sonicflow`, host rewrites in `next.config.ts`), recorded in its
+  `docs/sonicflow-site-release-2026-12-15.md` as a Vercel-only release under
+  that repository's AWS migration policy. Latest push `fa7c3d9e`, about 12:57
+  UTC. **Still needed:** add `sonicflow.nathanfennel.com` to the
+  `nathanfennel-com` Vercel project (Settings, Domains); the connector gets
+  403. Until then the subdomain answers `DEPLOYMENT_NOT_FOUND`, and the host
+  rewrites are untested. Then check `/`, `/docs`, `/packs/index.json` and a
+  404 on it. To update: `WEBSITE_REPO=../nathanfennel.com
+  scripts/deploy-site.sh` (with Swift on the PATH), then commit there and
+  push `main`.
+- **Signing and notarizing:** `scripts/release-app.sh` on a Mac, after the
+  one-time setup in `docs/building.md`. Serve the zip with `RELEASE_ZIP`,
+  then set `downloadURL` and `notarized: true` in `Site/site.json`.
+- **Real-Mac testing first:** don't release a download until the app is
+  built and run on a Mac, including a universal build. Run
+  `sonicflow-cli probe all` with each DAW open, fix names, then try this
+  round's work (version steps, the new Logic keys, the importer calls, Open
+  at login, the install card, the Pause key) and everything rounds 16 to 20
+  listed.
+- **License:** Nathan's choice (GPL-3.0 or MIT was asked). Then add
+  `LICENSE` and set `license`.
+- **Repository:** a public GitHub repository, then set `projectURL`.
+- **The changelog feed** works once the site is at its address.
+- **AbletonOSC:** linked, not bundled.
+- **SoundFlow comparison:** re-check the rows by eye.
+
+### Unverified
+- **Option-Command-Z in Logic 12.3 and later:** Toggle Individual Track Zoom
+  or Undo History.
+- **Logic 12.2.x point releases** match 12.2's keys.
+- **Pro Tools send controls** are titled `Send selector A` and
+  `Send Assignment A`, like the inserts.
+- **Pro Tools confirmation dialogs** are found by the untitled-window-with-a-button
+  and OK/Cancel rules.
+- **App Translocation:** that an unzipped, notarized SonicFlow run from
+  Downloads shows the translocated path, and whether moving it keeps the
+  Accessibility grant.
+- **SoundFlow and SonicFlow together:** whether both fire on one shortcut,
+  and SoundFlow's bundle ID.
+- **Open at login:** SMAppService.mainApp with an unsandboxed,
+  Developer ID app.
+- Everything round 20 listed as unverified.
+
 ## Round 20 — Tuesday 15 December 2026
 
 The 05:41 and 07:41 UTC firings arrived together at 07:41, so they ran as one
