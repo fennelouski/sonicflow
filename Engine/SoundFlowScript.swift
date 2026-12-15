@@ -28,6 +28,8 @@ public enum SoundFlowScript {
             (#"sf\.midi\.|sf\.osc\."#, "SoundFlow's MIDI and OSC calls aren't supported. Use SonicFlow's midi and osc script functions."),
             (#"\.(buttons|checkBoxes|comboBoxes|popupButtons|radioButtons|sliders|textFields|textAreas|groups|tables|scrollAreas|children|splitGroups|tabGroups)\.first\.(buttons|checkBoxes|comboBoxes|popupButtons|radioButtons|sliders|textFields|textAreas|groups|tables|scrollAreas|children|splitGroups|tabGroups|getFirst|childrenByRole)"#,
              "This looks inside a control found without a title. Filter it with whoseTitle or whoseDescription first, so SonicFlow knows which one."),
+            (#"sf\.surfaces\.get"#, "sf.surfaces.get names a SoundFlow surface. After saving, change it to your SonicFlow surface's ID; the part after the last colon is used. setState keys become surface.<id>.<key>, for labels to show."),
+            (#"sf\.devices\.mobile"#, "Phones go by the name they were paired with in SonicFlow, not SoundFlow's device ID. After saving, check the name."),
             (#"sf\.soundflow\.runCommand"#, "runCommand names a SoundFlow command ID. After saving, change it to the ID of the SonicFlow command it should run."),
             (#"sf\.ui\.frontmostApp"#, "sf.ui.frontmostApp isn't supported yet. Name the app with sf.ui.app(\"bundle id\")."),
         ]

@@ -436,6 +436,37 @@ for (const [name, advice] of Object.entries(__sfMissing)) {
 const __keyText = (k) => String(k).trim().toLowerCase()
   .replace(/numpad\s*enter/g, "enter").replace(/numpad\s*(\S+)/g, "num$1").replace(/\s*\+\s*/g, "+");
 
+// Surfaces: a SoundFlow surface ID such as "user:abc:my-surface" names a SonicFlow surface by its last part.
+// Surface state keys are surface.<id>.<name>, which labels show as {{surface.<id>.<name>}} and faders follow.
+const __surfaceID = (path) => { const p = String(path || "").split(":"); return p[p.length - 1]; };
+class SfSurfaceInstance {
+  constructor(surface, key) { this.surface = surface; this.instanceKey = key; }
+  get fullInstanceId() { return `${this.surface.surfaceId}:${this.instanceKey}`; }
+  get isVisible() { return true; }
+  _key(name) { return `surface.${this.surface.surfaceId}.${name}`; }
+  get state() {
+    const me = this;
+    return new Proxy({}, { get(_, name) { if (typeof name !== "string") return undefined; const v = __getState(me._key(name)); return v === "" ? undefined : JSON.parse(v); } });
+  }
+  setState(obj) { for (const [k, v] of Object.entries(obj || {})) __setState(this._key(k), JSON.stringify(v === undefined ? null : v)); }
+  setDefaultState(obj) { for (const [k, v] of Object.entries(obj || {})) if (__getState(this._key(k)) === "") this.setState({ [k]: v }); }
+  setFormStateIn(name, value) { this.setState({ [name]: value }); }
+  show(o, second) { return __act(o, second, (opts) => { __sync("deck.show", __clean({ deck: this.surface.surfaceId, device: __deviceName(opts.device) })); }); }
+  open(o, second) { return this.show(o, second); }
+  hide() { __sfFail("Hiding a surface", "Show another deck or surface with show() or showDeck instead."); }
+  close() { this.hide(); }
+}
+class SfSurface {
+  constructor(id) { this.surfaceId = id; this.defaultInstance = new SfSurfaceInstance(this, "default"); }
+  // Every phone shows the same state, so there's one instance.
+  getInstance() { return this.defaultInstance; }
+  getAllLoadedInstances() { return [this.defaultInstance]; }
+  setStateForAll(obj) { this.defaultInstance.setState(obj); }
+  open(o, second) { return this.defaultInstance.show(o, second); }
+}
+const __deviceName = (d) => (d === undefined || d === null ? undefined : typeof d === "string" ? d : d.name || d.deviceName || undefined);
+if (event.props.triggerSurface) event.surface = new SfSurface(String(event.props.triggerSurface)).defaultInstance;
+
 const sf = {
   ui: {
     get proTools() { return __proTools; },
@@ -463,6 +494,8 @@ const sf = {
     }
     return { waitedMs: Date.now() - start };
   }),
+  surfaces: { get: (path) => new SfSurface(__surfaceID(path)) },
+  devices: { mobile: { getByDeviceId: (id) => ({ name: String(id) }), getByName: (name) => ({ name: String(name) }) } },
   soundflow: {
     runCommand: (o, second) => __act(o, second, (opts) => {
       const p = { command: String(opts.commandId) };

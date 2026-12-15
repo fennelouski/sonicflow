@@ -552,10 +552,14 @@ extension Workspace: SurfaceBackend {
     }
 
     /// What a command run from a surface gets: the chosen preset's values, under the item's own inputs.
+    /// A surface item's inputs: its own, the chosen preset's values, and {{triggerSurface}}, the surface's ID, which
+    /// imported SoundFlow scripts read as event.surface.
     func surfaceInputs(_ surfaceID: String, _ own: [String: JSONValue] = [:]) -> [String: JSONValue] {
         lock.lock(); let surface = library.surfaces[surfaceID]?.value; lock.unlock()
-        guard let surface, !surface.presets.isEmpty else { return own }
-        return surface.inputs(own, state: engine.state)
+        var out = own
+        if let surface, !surface.presets.isEmpty { out = surface.inputs(own, state: engine.state) }
+        if out["triggerSurface"] == nil { out["triggerSurface"] = .string(surfaceID) }
+        return out
     }
 
     /// Chooses a surface's preset for every phone. Names the surface doesn't have are ignored.

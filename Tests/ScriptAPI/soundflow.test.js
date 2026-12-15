@@ -250,6 +250,21 @@ function run(source, results = {}, input = {}) {
   await assert.rejects(run('sf.ui.proTools.mainCounterSetValue({ targetValue: "Beats" });'), /no mode "Beats"/);
   await assert.rejects(run('sf.ui.proTools.selectionSetInSamples({ selectionStart: 1.5 });', { 'menu.isChecked': true }), /whole number of samples/);
 
+  // Surfaces: a SoundFlow surface ID names a SonicFlow surface by its last part; state is surface.<id>.<key>.
+  r = await run(`
+    const s = sf.surfaces.get("user:abc123:vocal-booth");
+    s.defaultInstance.setState({ take: 3, talkback: true });
+    s.defaultInstance.setDefaultState({ take: 1, artist: "Sam" });
+    log(s.surfaceId, s.getAllLoadedInstances().length, s.defaultInstance.state.take);
+    s.defaultInstance.show({ device: sf.devices.mobile.getByName("Booth iPad") });
+    event.surface.setFormStateIn("bar", "17");
+  `, {}, { triggerSurface: 'mix-remote' });
+  assert.deepStrictEqual(r.state, { 'surface.vocal-booth.take': 3, 'surface.vocal-booth.talkback': true, 'surface.vocal-booth.artist': 'Sam', 'surface.mix-remote.bar': '17' },
+    'setDefaultState leaves keys that are set; event.surface is the surface the command ran from');
+  assert.deepStrictEqual(r.logs, ['info: vocal-booth 1 3']);
+  assert.deepStrictEqual(r.calls.find((c) => c.action === 'deck.show'), { action: 'deck.show', deck: 'vocal-booth', device: 'Booth iPad' });
+  await assert.rejects(run('sf.surfaces.get("x").defaultInstance.hide();'), /Hiding a surface/);
+
   // AudioSuite by category goes through the AudioSuite menu; without one, through Pro Tools Search.
   r = await run(`
     const win = sf.ui.proTools.audioSuiteOpenPlugin({ category: "Other", name: "Gain" }).window;
