@@ -464,6 +464,23 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(r.logs, ['info: start 1000-1010', 'info: end 4990-5000', 'info: after 1000-5000', 'info: false',
     "info: selectionGetInfo's hasFullClip isn't supported in SonicFlow yet. Only isEmpty is read so far, from Edit > Trim Clip > To Selection."], r.logs.join('\n'));
 
+  // Copy inserts: from the first selected track's used inserts to the same slots on the others, by name.
+  const copyJS = packScript('pt-copy-inserts');
+  const insertsOn = (p) => {
+    const vox = p.target.within === 'Lead Vox - * Track';
+    if (/Insert Assignment [AC]$/.test(p.target.label)) return vox ? 'open' : (p.target.label.endsWith('C') ? 'bypassed' : 'unassigned');
+    if (p.target.label === 'Insert selector A') return vox ? 'EQ3 7-Band ' : '';
+    if (p.target.label === 'Insert selector C') return vox ? 'Dyn3 Compressor/Limiter' : 'Trim';
+    return 'unassigned';
+  };
+  r = await run(copyJS, { 'ui.list': lists, 'ui.getValue': insertsOn, 'ui.popUpFind': ['plugin', 'EQ3 7-Band (mono)'] }, { replace: false });
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.popUpFind').map((c) => [c.target.within, c.target.label, c.name, c.replace]),
+    [['BV 1 - * Track', 'Insert selector A', 'EQ3 7-Band', false]]);
+  assert.deepStrictEqual(r.logs, ['info: BV 1 already has a plug-in on insert C; left as it is.', 'info: Copied 1 insert from Lead Vox.']);
+  r = await run(copyJS, { 'ui.list': lists, 'ui.getValue': insertsOn, 'ui.popUpFind': [] }, { replace: true });
+  assert.strictEqual(r.calls.filter((c) => c.action === 'ui.popUpFind').length, 2);
+  await assert.rejects(run(copyJS, { 'ui.list': (p) => p.target.within === 'Track List' ? [{ role: 'AXButton', title: 'Selected. Lead Vox' }] : [] }), /Select the track to copy from first/);
+
   // The SonicFlow API still works alongside, and confirm works with await too.
   r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });
   assert.deepStrictEqual(r.calls.map((c) => c.action), ['input.confirm']);
