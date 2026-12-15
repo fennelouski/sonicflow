@@ -3,7 +3,7 @@
   "id": "ableton-live-osc",
   "name": "Ableton Live over OSC",
   "app": "com.ableton.live",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": "SonicFlow",
   "description": "Transport, scenes, arm, mute, solo and track volume for Ableton Live 11 and 12 through AbletonOSC, with keys and phone faders that follow Live. Needs AbletonOSC installed in Live.",
   "permissions": [
@@ -207,6 +207,13 @@
     }
   },
   "changes": [
+    {
+      "version": "1.4.0",
+      "date": "2026-12-15",
+      "notes": [
+        "A Live markers and tracks layout for phones: a scrolling list of Live's markers and one of its tracks, by name, with Refresh keys and Previous, Add or delete and Next under them. A marker's row moves the playhead to it; a track's row selects it and is lit while it's selected. From AbletonOSC's documentation and code; not yet tried with Live."
+      ]
+    },
     {
       "version": "1.3.0",
       "date": "2026-12-15",

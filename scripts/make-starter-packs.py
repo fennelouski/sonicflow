@@ -1021,33 +1021,36 @@ def surface(id, name, title, labels, commands, device="phone", columns=2, width=
     if app: s["app"] = app
     return s
 
-def pt_lists_phone():
-    """Markers and tracks on a phone: a scrolling list of each, by name, with the nudge keys under them."""
-    def key(id, x, y, w, label, command, icon, h=48):
-        return {"id": f"ptl-{id}", "kind": "button", "x": x, "y": y, "width": w, "height": h, "label": label, "commandID": command,
+def lists_phone(id, prefix, name, app, markers, refresh_markers, tracks, refresh_tracks, bottom, last=()):
+    """Markers and tracks on a phone: a scrolling list of each, by name, with Refresh keys, a row of three keys and an
+    optional row of two under them. markers and tracks are the lists' settings; bottom and last are (label, command, icon)."""
+    def key(kid, x, y, w, label, command, icon, h=48):
+        return {"id": f"{prefix}-{kid}", "kind": "button", "x": x, "y": y, "width": w, "height": h, "label": label, "commandID": command,
                 "icon": "sf:" + icon, "stateRules": [{"key": f"command.{command}.running", "equals": True, "color": "#1F3B35", "textColor": "#4FD1B5"}]}
-    def heading(id, y, text):
-        return {"id": f"ptl-{id}", "kind": "label", "x": 16, "y": y, "width": 236, "height": 48, "label": text}
-    items = [{"id": "ptl-title", "kind": "label", "x": 16, "y": 16, "width": 360, "height": 48, "label": "Markers and tracks"},
+    def heading(hid, y, text):
+        return {"id": f"{prefix}-{hid}", "kind": "label", "x": 16, "y": y, "width": 236, "height": 48, "label": text}
+    items = [{"id": f"{prefix}-title", "kind": "label", "x": 16, "y": 16, "width": 360, "height": 48, "label": "Markers and tracks"},
              heading("markers", 72, "Markers"),
-             key("refresh-markers", 260, 72, 116, "Refresh", "pt-marker-names", "arrow.clockwise"),
-             {"id": "ptl-marker-list", "kind": "list", "x": 16, "y": 128, "width": 360, "height": 186, "label": "Markers",
-              "list": {"stateKey": "protools.markers", "commandID": "pt-memory-location", "icon": "sf:flag",
-                       "inputs": {"location": "{{number}}"}, "emptyLabel": "No markers yet: press Refresh",
-                       "selectedKey": "protools.selectedMarker", "selectedValue": "{{number}}"}},
+             key("refresh-markers", 260, 72, 116, "Refresh", refresh_markers, "arrow.clockwise"),
+             {"id": f"{prefix}-marker-list", "kind": "list", "x": 16, "y": 128, "width": 360, "height": 186, "label": "Markers", "list": markers},
              heading("tracks", 322, "Tracks"),
-             key("refresh-tracks", 260, 322, 116, "Refresh", "pt-track-names", "arrow.clockwise"),
-             {"id": "ptl-track-list", "kind": "list", "x": 16, "y": 378, "width": 360, "height": 186, "label": "Tracks",
-              "list": {"stateKey": "protools.trackNames", "commandID": "pt-select-track", "icon": "sf:music.note.list",
-                       "inputs": {"track": "{{itemTitle}}"}, "emptyLabel": "No tracks yet: press Refresh",
-                       "selectedKey": "protools.selectedTrack", "selectedValue": "{{itemTitle}}"}},
-             key("add-marker", 16, 576, 116, "Add marker", "pt-marker", "flag", h=56),
-             key("nudge-earlier", 138, 576, 116, "Nudge earlier", "pt-nudge-earlier", "chevron.left", h=56),
-             key("nudge-later", 260, 576, 116, "Nudge later", "pt-nudge-later", "chevron.right", h=56),
-             key("nudge-frame", 16, 640, 176, "Nudge 1 frame", "pt-set-nudge#frame", "slider.horizontal.3"),
-             key("nudge-100ms", 200, 640, 176, "Nudge 100 ms", "pt-set-nudge#100ms", "slider.horizontal.3")]
-    return {"schemaVersion": 1, "id": "pt-lists-phone", "name": "Pro Tools markers and tracks (phone)", "deckIDs": [],
-            "showTransport": True, "showMixer": False, "device": "phone", "items": items, "app": PT}
+             key("refresh-tracks", 260, 322, 116, "Refresh", refresh_tracks, "arrow.clockwise"),
+             {"id": f"{prefix}-track-list", "kind": "list", "x": 16, "y": 378, "width": 360, "height": 186, "label": "Tracks", "list": tracks}]
+    items += [key(f"b{i}", 16 + i * 122, 576, 116, l, c, ic, h=56) for i, (l, c, ic) in enumerate(bottom)]
+    items += [key(f"l{i}", 16 + i * 184, 640, 176, l, c, ic) for i, (l, c, ic) in enumerate(last)]
+    return {"schemaVersion": 1, "id": id, "name": name, "deckIDs": [], "showTransport": True, "showMixer": False,
+            "device": "phone", "items": items, "app": app}
+
+def pt_lists_phone():
+    return lists_phone("pt-lists-phone", "ptl", "Pro Tools markers and tracks (phone)", PT,
+        {"stateKey": "protools.markers", "commandID": "pt-memory-location", "icon": "sf:flag",
+         "inputs": {"location": "{{number}}"}, "emptyLabel": "No markers yet: press Refresh",
+         "selectedKey": "protools.selectedMarker", "selectedValue": "{{number}}"}, "pt-marker-names",
+        {"stateKey": "protools.trackNames", "commandID": "pt-select-track", "icon": "sf:music.note.list",
+         "inputs": {"track": "{{itemTitle}}"}, "emptyLabel": "No tracks yet: press Refresh",
+         "selectedKey": "protools.selectedTrack", "selectedValue": "{{itemTitle}}"}, "pt-track-names",
+        [("Add marker", "pt-marker", "flag"), ("Nudge earlier", "pt-nudge-earlier", "chevron.left"), ("Nudge later", "pt-nudge-later", "chevron.right")],
+        [("Nudge 1 frame", "pt-set-nudge#frame", "slider.horizontal.3"), ("Nudge 100 ms", "pt-set-nudge#100ms", "slider.horizontal.3")])
 
 # The All commands deck: a key per kind of command, each opening sub-decks that hold every command in the pack, so any
 # command is a few presses away on a phone or Stream Deck. Sub-decks aren't phone tabs; each has a Back key to All
@@ -1372,17 +1375,22 @@ for t in range(4):
 for n in range(4):
     items.append({"id": f"aosc-phone-s{n}", "kind": "button", "x": 16 + n * 92, "y": 576, "width": 84, "height": 56, "label": f"Scene {n + 1}",
                   "commandID": f"aosc-scene#{n + 1}", "icon": "sf:play", "stateRules": []})
+# A second phone layout: Live's markers and tracks as lists, by name, with Previous, Next and Add or delete under them.
+aosc_lists_phone = lists_phone("aosc-lists-phone", "aosc-lists", "Live markers and tracks (phone)", LIVE,
+    dict(aosc_markers["list"], emptyLabel="No markers yet: press Refresh"), "aosc-marker-names", aosc_tracks["list"], "aosc-track-names",
+    [("Previous", "aosc-previous-marker", "chevron.left"), ("Add or delete", "aosc-add-marker", "flag"), ("Next", "aosc-next-marker", "chevron.right")])
 aosc_phone = {"schemaVersion": 1, "id": "aosc-phone", "name": "Live over OSC (phone)", "deckIDs": [], "showTransport": False, "showMixer": False,
               "device": "phone", "app": LIVE, "items": items}
 
-write("ableton-live-osc", {"schemaVersion": 1, "id": "ableton-live-osc", "name": "Ableton Live over OSC", "app": LIVE, "version": "1.3.0",
+write("ableton-live-osc", {"schemaVersion": 1, "id": "ableton-live-osc", "name": "Ableton Live over OSC", "app": LIVE, "version": "1.4.0",
       "author": "SonicFlow", "description": "Transport, scenes, arm, mute, solo and track volume for Ableton Live 11 and 12 through AbletonOSC, with keys and phone faders that follow Live. Needs AbletonOSC installed in Live.",
       "permissions": ["network"], "tags": ["live", "osc", "session", "mixing"], "oscFeedback": aosc_feedback,
-      "changes": [{"version": "1.3.0", "date": "2026-12-15", "notes": ["A Markers deck: a key for each of Live's markers, by name, that moves the playhead to it, with Previous, Next, Add or delete and Refresh. Go to marker, Next marker, Previous marker, Add or delete marker and Refresh markers are commands too. From AbletonOSC's documentation and code; not yet tried with Live."]},
+      "changes": [{"version": "1.4.0", "date": "2026-12-15", "notes": ["A Live markers and tracks layout for phones: a scrolling list of Live's markers and one of its tracks, by name, with Refresh keys and Previous, Add or delete and Next under them. A marker's row moves the playhead to it; a track's row selects it and is lit while it's selected. From AbletonOSC's documentation and code; not yet tried with Live."]},
+                  {"version": "1.3.0", "date": "2026-12-15", "notes": ["A Markers deck: a key for each of Live's markers, by name, that moves the playhead to it, with Previous, Next, Add or delete and Refresh. Go to marker, Next marker, Previous marker, Add or delete marker and Refresh markers are commands too. From AbletonOSC's documentation and code; not yet tried with Live."]},
                   {"version": "1.2.0", "date": "2026-12-14", "notes": ["A Tracks deck: a key for each of Live's tracks, by name, that selects it and lights while it's selected, with More when there are more tracks than keys. Refresh track names asks Live again after you add or rename tracks."]},
                   {"version": "1.1.0", "date": "2026-12-14", "notes": ["Tempo up, Tempo down and Track pan.", "Track and scene numbers count from 1, as Live shows them."]},
                   {"version": "1.0.1", "date": "2026-12-14", "notes": ["Check my DAW and `sonicflow-cli osc-check` say whether AbletonOSC is answering."]},
                   {"version": "1.0.0", "date": "2026-12-14", "notes": ["First version: 18 commands, a 5 x 3 deck and a phone surface with four track faders, all lit from what Live reports over AbletonOSC."]}]},
-      aosc_cmds, [("live-osc", aosc_deck), ("live-tracks", aosc_tracks), ("live-markers", aosc_markers)], surfaces=[aosc_phone])
+      aosc_cmds, [("live-osc", aosc_deck), ("live-tracks", aosc_tracks), ("live-markers", aosc_markers)], surfaces=[aosc_phone, aosc_lists_phone])
 
 print("ok")

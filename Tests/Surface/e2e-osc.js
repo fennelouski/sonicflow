@@ -181,6 +181,19 @@ const shots = process.env.SCREENSHOTS;
     assert.ok(heard.filter((m) => m.address === '/live/song/get/cue_points').length > asked, 'adding a marker asks for the list again');
     if (shots) await page.screenshot({ path: path.join(shots, 'live-markers.png') });
 
+    // The lists layout: the same markers and tracks as scrolling rows; Live's selected track (index 2) is the lit row.
+    await page.click('.tabs button:has-text("Live markers and tracks")');
+    await page.waitForSelector('main.layout .list button.row:has-text("Verse")');
+    assert.deepStrictEqual(await page.$$eval('main.layout .list', (l) => [...l[0].querySelectorAll('button.row .rt')].map((x) => x.textContent)), ['Intro', 'Verse', 'Chorus']);
+    assert.strictEqual(await page.$$eval('main.layout .list button.row', (r) => r.length), 19, '3 markers and 16 tracks');
+    assert.deepStrictEqual(await page.$$eval('main.layout .list button.row[aria-current=true] .rt', (r) => r.map((x) => x.textContent)), ['Track 3']);
+    await page.click('main.layout .list button.row:has-text("Verse")');
+    const rowJump = await waitHeard('a marker row', (m) => m.address === '/live/song/cue_point/jump' && m.args[0] === 1);
+    assert.deepStrictEqual(rowJump.types, 'i');
+    await page.click('main.layout .list button.row:has-text("Track 5")');
+    await waitHeard('a track row', (m) => m.address === '/live/view/set/selected_track' && m.args[0] === 4);
+    if (shots) await page.screenshot({ path: path.join(shots, 'live-lists.png') });
+
     // Live restarting says so, and the server subscribes again.
     const before = heard.filter((m) => m.address === '/live/track/start_listen/volume').length;
     tell('/live/startup');

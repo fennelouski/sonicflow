@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "id": "aosc-lists-phone",
+  "name": "Live markers and tracks (phone)",
+  "deckIDs": [],
+  "showTransport": true,
+  "showMixer": false,
+  "device": "phone",
+  "items": [
+    {
+      "id": "aosc-lists-title",
+      "kind": "label",
+      "x": 16,
+      "y": 16,
+      "width": 360,
+      "height": 48,
+      "label": "Markers and tracks"
+    },
+    {
+      "id": "aosc-lists-markers",
+      "kind": "label",
+      "x": 16,
+      "y": 72,
+      "width": 236,
+      "height": 48,
+      "label": "Markers"
+    },
+    {
+      "id": "aosc-lists-refresh-markers",
+      "kind": "button",
+      "x": 260,
+      "y": 72,
+      "width": 116,
+      "height": 48,
+      "label": "Refresh",
+      "commandID": "aosc-marker-names",
+      "icon": "sf:arrow.clockwise",
+      "stateRules": [
+        {
+          "key": "command.aosc-marker-names.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "aosc-lists-marker-list",
+      "kind": "list",
+      "x": 16,
+      "y": 128,
+      "width": 360,
+      "height": 186,
+      "label": "Markers",
+      "list": {
+        "stateKey": "live.markers",
+        "commandID": "aosc-marker",
+        "icon": "sf:flag",
+        "inputs": {
+          "marker": "{{itemIndex}}"
+        },
+        "emptyLabel": "No markers yet: press Refresh"
+      }
+    },
+    {
+      "id": "aosc-lists-tracks",
+      "kind": "label",
+      "x": 16,
+      "y": 322,
+      "width": 236,
+      "height": 48,
+      "label": "Tracks"
+    },
+    {
+      "id": "aosc-lists-refresh-tracks",
+      "kind": "button",
+      "x": 260,
+      "y": 322,
+      "width": 116,
+      "height": 48,
+      "label": "Refresh",
+      "commandID": "aosc-track-names",
+      "icon": "sf:arrow.clockwise",
+      "stateRules": [
+        {
+          "key": "command.aosc-track-names.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "aosc-lists-track-list",
+      "kind": "list",
+      "x": 16,
+      "y": 378,
+      "width": 360,
+      "height": 186,
+      "label": "Tracks",
+      "list": {
+        "stateKey": "live.trackNames",
+        "commandID": "aosc-select-track",
+        "icon": "sf:music.note.list",
+        "inputs": {
+          "track": "{{itemIndex}}"
+        },
+        "emptyLabel": "No tracks yet: press Refresh",
+        "selectedKey": "live.selectedTrack",
+        "selectedValue": "{{itemIndex0}}"
+      }
+    },
+    {
+      "id": "aosc-lists-b0",
+      "kind": "button",
+      "x": 16,
+      "y": 576,
+      "width": 116,
+      "height": 56,
+      "label": "Previous",
+      "commandID": "aosc-previous-marker",
+      "icon": "sf:chevron.left",
+      "stateRules": [
+        {
+          "key": "command.aosc-previous-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "aosc-lists-b1",
+      "kind": "button",
+      "x": 138,
+      "y": 576,
+      "width": 116,
+      "height": 56,
+      "label": "Add or delete",
+      "commandID": "aosc-add-marker",
+      "icon": "sf:flag",
+      "stateRules": [
+        {
+          "key": "command.aosc-add-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "aosc-lists-b2",
+      "kind": "button",
+      "x": 260,
+      "y": 576,
+      "width": 116,
+      "height": 56,
+      "label": "Next",
+      "commandID": "aosc-next-marker",
+      "icon": "sf:chevron.right",
+      "stateRules": [
+        {
+          "key": "command.aosc-next-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    }
+  ],
+  "app": "com.ableton.live"
+}

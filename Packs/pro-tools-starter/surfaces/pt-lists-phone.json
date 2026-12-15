@@ -113,7 +113,7 @@
       }
     },
     {
-      "id": "ptl-add-marker",
+      "id": "ptl-b0",
       "kind": "button",
       "x": 16,
       "y": 576,
@@ -132,7 +132,7 @@
       ]
     },
     {
-      "id": "ptl-nudge-earlier",
+      "id": "ptl-b1",
       "kind": "button",
       "x": 138,
       "y": 576,
@@ -151,7 +151,7 @@
       ]
     },
     {
-      "id": "ptl-nudge-later",
+      "id": "ptl-b2",
       "kind": "button",
       "x": 260,
       "y": 576,
@@ -170,7 +170,7 @@
       ]
     },
     {
-      "id": "ptl-nudge-frame",
+      "id": "ptl-l0",
       "kind": "button",
       "x": 16,
       "y": 640,
@@ -189,7 +189,7 @@
       ]
     },
     {
-      "id": "ptl-nudge-100ms",
+      "id": "ptl-l1",
       "kind": "button",
       "x": 200,
       "y": 640,
