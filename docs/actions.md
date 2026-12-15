@@ -193,7 +193,7 @@ Example: Record every control in Playback Engine, to find the buffer size pop-up
 
 | Setting | Kind | |
 |---|---|---|
-| `window` | text | Window title, e.g. `Playback Engine, or * for every window` |
+| `window` | text | Window title, e.g. `Playback Engine, * for every window, or @menu for an open context menu` |
 | `depth` | number | Levels |
 | `limit` | number | Most controls |
 | `app` | bundle ID | App |
