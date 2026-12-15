@@ -286,6 +286,26 @@ extension PTSL {
         }
     }
 
+    /// The Pro Tools row in Check my DAW: whether the scripting SDK answered, and what it said.
+    public struct Check: Equatable, Sendable {
+        public enum Status: String, Sendable { case answering = "Answering", noSession = "No session", notAnswering = "No answer" }
+        public var status: Status
+        public var text: String
+    }
+
+    public static func check(session: JSONValue?, trackCount: Int?, error: String?) -> Check {
+        if let error {
+            if error.localizedCaseInsensitiveContains("session") && !error.localizedCaseInsensitiveContains("isn't answering") {
+                return Check(status: .noSession, text: "Pro Tools answered, but no session is open. Open one, then press Check again.")
+            }
+            return Check(status: .notAnswering, text: error)
+        }
+        let name = session?["name"]?.stringValue.map { "Session \($0)" } ?? "The session"
+        let summary = session?["summary"]?.stringValue ?? ""
+        let tracks = trackCount.map { ", \($0) track\($0 == 1 ? "" : "s")" } ?? ""
+        return Check(status: .answering, text: "\(name)\(summary.isEmpty ? "" : ": " + summary)\(tracks). Solo, mute, markers and loop work through it with no permission needed.")
+    }
+
     /// The commands Get session info sends, each answer kept under its name. Only the first must answer.
     public static let sessionCommands = ["GetSessionName", "GetSessionPath", "GetSessionSampleRate", "GetSessionBitDepth", "GetSessionTimeCodeRate"]
 

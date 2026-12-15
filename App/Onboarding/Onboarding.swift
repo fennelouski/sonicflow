@@ -564,6 +564,8 @@ struct DAWCheckCard: View {
     @State private var oscChecks: [Workspace.OSCCheck] = []
     /// For Live: whether AbletonOSC is in its Remote Scripts folder, read when the card shows and on each check.
     @State private var oscSetup: AbletonOSCSetup.State?
+    /// For Pro Tools: whether its scripting SDK answered, with the session it has open.
+    @State private var sdkCheck: PTSL.Check?
 
     var name: String { AppNames.display(app) }
 
@@ -586,6 +588,15 @@ struct DAWCheckCard: View {
                 Row { Tag("Menus", .error); Muted("\(name)'s menus don't look English. The starter commands find menu items by their English names, so switch \(name) to English for them to work.", size: 13) }
             }
             ForEach(settingNotes, id: \.self) { n in Row { Tag("Setting", .accent); Muted(n, size: 13) } }
+            if let sdkCheck {
+                Row {
+                    Tag(sdkCheck.status.rawValue, sdkCheck.status == .answering ? .ok : sdkCheck.status == .noSession ? .accent : .error)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Pro Tools scripting SDK").font(p.ui(13, .semibold)).foregroundStyle(p.text)
+                        Muted(sdkCheck.text, size: 13)
+                    }
+                }
+            }
             ForEach(oscChecks, id: \.pack) { c in Row { Tag(c.answering ? "Answering" : "OSC", c.answering ? .ok : .accent); Muted("\(c.pack): \(c.message)", size: 13) } }
             if let oscSetup {
                 Row {
@@ -614,6 +625,22 @@ struct DAWCheckCard: View {
             }
         }
         .onAppear { readOSCSetup() }
+    }
+
+    /// Asks Pro Tools over its scripting SDK for the open session and its tracks. Needs no permission.
+    static func checkSDK() async -> PTSL.Check {
+        await Task.detached {
+            do {
+                var answers: [String: JSONValue] = [:]
+                for command in PTSL.sessionCommands { answers[command] = try? PTSLClient.shared.send(command, body: nil) }
+                // GetSessionName alone says why when nothing answers.
+                if answers["GetSessionName"] == nil { _ = try PTSLClient.shared.send("GetSessionName", body: nil) }
+                let list = try? PTSLClient.shared.send("GetTrackList", body: PTSL.trackListBody)
+                return PTSL.check(session: PTSL.sessionInfo(answers), trackCount: list.map { PTSL.tracks($0).count }, error: nil)
+            } catch {
+                return PTSL.check(session: nil, trackCount: nil, error: error.localizedDescription)
+            }
+        }.value
     }
 
     /// AbletonOSC is optional, so only Live's card shows it.
@@ -663,6 +690,7 @@ struct DAWCheckCard: View {
             }
             summary = SetupCheck.summarize(runs)
             oscChecks = await model.workspace.checkOSCFeedback(app: app)
+            if AppFamily.canonical(app) == "com.avid.ProTools" { sdkCheck = await Self.checkSDK() }
             checking = false
             model.prefs.checkedDAW = true
         }

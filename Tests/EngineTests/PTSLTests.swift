@@ -83,6 +83,15 @@ final class PTSLTests: XCTestCase {
         XCTAssertEqual(PTSL.filter([.object(["name": .string("A"), "hidden": .bool(true)]), .object(["name": .string("B"), "hidden": .bool(false)])], only: "Hidden").count, 1)
     }
 
+    func testCheckMyDAWRow() {
+        let ok = PTSL.check(session: .object(["name": .string("Mix v12"), "summary": .string("48 kHz · 24-bit")]), trackCount: 48, error: nil)
+        XCTAssertEqual(ok.status, .answering)
+        XCTAssertTrue(ok.text.hasPrefix("Session Mix v12: 48 kHz · 24-bit, 48 tracks."), ok.text)
+        XCTAssertEqual(PTSL.check(session: nil, trackCount: nil, error: "Open a session in Pro Tools first.").status, .noSession)
+        let down = PTSL.check(session: nil, trackCount: nil, error: "Pro Tools isn't answering on its scripting port. Open Pro Tools 2023.3 or later, with a session.")
+        XCTAssertEqual(down.status, .notAnswering, "a message that mentions a session but says it isn't answering")
+    }
+
     func testTrackListBecomesTrackRecords() throws {
         let answer = try JSONValue.decode(#"""
         {"track_list":[

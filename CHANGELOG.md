@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Check my DAW asks Pro Tools directly.** For Pro Tools, setup's check also asks its scripting SDK for the open session, and shows its sample rate, bit depth, timecode rate and track count, or says that no session is open or that Pro Tools isn't answering. It needs no permission. Not yet tried on a Mac.
 - **Fixed: live values on deck keys.** A deck key labelled `Take {{take.number}}` or `{{protools.tempo}} BPM` now shows the value on Stream Decks, phones and the Deck window, as designed surfaces already did, instead of the braces.
 - **Fixed: the first deck on a 15-key Stream Deck.** Setup and a newly plugged-in Stream Deck start on your DAW's main deck (Tracking for Pro Tools), not a same-sized deck such as Markers that is empty until Refresh runs.
 - **More of Pro Tools through its scripting interface.** Pro Tools starter 1.22.0 adds a **Pro Tools SDK** deck with Export selected clips to the session (WAV or AIFF into Bounced Files), Rename selected track, Add marker named, Go to marker by name, Refresh markers without opening Memory Locations, Session info, Loop playback on or off (its key lights at once), Unmute all and Show all tracks. A new **Get session info** step, and `proTools.session()` in scripts, give the session's folder, sample rate, bit depth and timecode rate in plain words. Get tracks can list hidden tracks. Fixed: SDK requests no longer turn `duplicate_names` into a list. Tested against a stand-in server; not yet tried in Pro Tools.
