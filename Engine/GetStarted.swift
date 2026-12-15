@@ -38,10 +38,14 @@ public enum GetStarted {
     /// the app's own deck wins, then the one sharing the most commands with it (Logic's Transport and markers
     /// rather than Comping), then the name.
     /// A designed phone surface for the app, if a pack or the user made one: setup offers it on phones in place of
-    /// a deck, since it was laid out for a phone. Phone layouts first, then ones without presets (a layout that acts
-    /// on a chosen insert or track is for one job, not a first look), then by name.
+    /// a deck, since it was laid out for a phone. Phone layouts first, then ones without presets or lists (a layout
+    /// that acts on a chosen insert, or whose lists are empty until a Refresh runs, is for one job, not a first look),
+    /// then by name.
     public static func surface(forApp app: String, in surfaces: [Surface]) -> Surface? {
-        func rank(_ s: Surface) -> (Int, Int, String) { (s.device == .phone ? 0 : 1, s.presets.isEmpty ? 0 : 1, s.name) }
+        func rank(_ s: Surface) -> (Int, Int, String) {
+            let oneJob = !s.presets.isEmpty || s.items.contains { $0.kind == .list }
+            return (s.device == .phone ? 0 : 1, oneJob ? 1 : 0, s.name)
+        }
         return surfaces.filter { $0.app == app && !$0.items.isEmpty }.min { rank($0) < rank($1) }
     }
 

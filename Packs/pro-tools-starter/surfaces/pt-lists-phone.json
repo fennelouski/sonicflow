@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-lists-phone",
+  "name": "Pro Tools markers and tracks (phone)",
+  "deckIDs": [],
+  "showTransport": true,
+  "showMixer": false,
+  "device": "phone",
+  "items": [
+    {
+      "id": "ptl-title",
+      "kind": "label",
+      "x": 16,
+      "y": 16,
+      "width": 360,
+      "height": 48,
+      "label": "Markers and tracks"
+    },
+    {
+      "id": "ptl-markers",
+      "kind": "label",
+      "x": 16,
+      "y": 72,
+      "width": 236,
+      "height": 48,
+      "label": "Markers"
+    },
+    {
+      "id": "ptl-refresh-markers",
+      "kind": "button",
+      "x": 260,
+      "y": 72,
+      "width": 116,
+      "height": 48,
+      "label": "Refresh",
+      "commandID": "pt-marker-names",
+      "icon": "sf:arrow.clockwise",
+      "stateRules": [
+        {
+          "key": "command.pt-marker-names.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "ptl-marker-list",
+      "kind": "list",
+      "x": 16,
+      "y": 128,
+      "width": 360,
+      "height": 186,
+      "label": "Markers",
+      "list": {
+        "stateKey": "protools.markers",
+        "commandID": "pt-memory-location",
+        "icon": "sf:flag",
+        "inputs": {
+          "location": "{{number}}"
+        },
+        "emptyLabel": "No markers yet: press Refresh",
+        "selectedKey": "protools.selectedMarker",
+        "selectedValue": "{{number}}"
+      }
+    },
+    {
+      "id": "ptl-tracks",
+      "kind": "label",
+      "x": 16,
+      "y": 322,
+      "width": 236,
+      "height": 48,
+      "label": "Tracks"
+    },
+    {
+      "id": "ptl-refresh-tracks",
+      "kind": "button",
+      "x": 260,
+      "y": 322,
+      "width": 116,
+      "height": 48,
+      "label": "Refresh",
+      "commandID": "pt-track-names",
+      "icon": "sf:arrow.clockwise",
+      "stateRules": [
+        {
+          "key": "command.pt-track-names.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "ptl-track-list",
+      "kind": "list",
+      "x": 16,
+      "y": 378,
+      "width": 360,
+      "height": 186,
+      "label": "Tracks",
+      "list": {
+        "stateKey": "protools.trackNames",
+        "commandID": "pt-select-track",
+        "icon": "sf:music.note.list",
+        "inputs": {
+          "track": "{{itemTitle}}"
+        },
+        "emptyLabel": "No tracks yet: press Refresh",
+        "selectedKey": "protools.selectedTrack",
+        "selectedValue": "{{itemTitle}}"
+      }
+    },
+    {
+      "id": "ptl-add-marker",
+      "kind": "button",
+      "x": 16,
+      "y": 576,
+      "width": 116,
+      "height": 56,
+      "label": "Add marker",
+      "commandID": "pt-marker",
+      "icon": "sf:flag",
+      "stateRules": [
+        {
+          "key": "command.pt-marker.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "ptl-nudge-earlier",
+      "kind": "button",
+      "x": 138,
+      "y": 576,
+      "width": 116,
+      "height": 56,
+      "label": "Nudge earlier",
+      "commandID": "pt-nudge-earlier",
+      "icon": "sf:chevron.left",
+      "stateRules": [
+        {
+          "key": "command.pt-nudge-earlier.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "ptl-nudge-later",
+      "kind": "button",
+      "x": 260,
+      "y": 576,
+      "width": 116,
+      "height": 56,
+      "label": "Nudge later",
+      "commandID": "pt-nudge-later",
+      "icon": "sf:chevron.right",
+      "stateRules": [
+        {
+          "key": "command.pt-nudge-later.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "ptl-nudge-frame",
+      "kind": "button",
+      "x": 16,
+      "y": 640,
+      "width": 176,
+      "height": 48,
+      "label": "Nudge 1 frame",
+      "commandID": "pt-set-nudge#frame",
+      "icon": "sf:slider.horizontal.3",
+      "stateRules": [
+        {
+          "key": "command.pt-set-nudge#frame.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    },
+    {
+      "id": "ptl-nudge-100ms",
+      "kind": "button",
+      "x": 200,
+      "y": 640,
+      "width": 176,
+      "height": 48,
+      "label": "Nudge 100 ms",
+      "commandID": "pt-set-nudge#100ms",
+      "icon": "sf:slider.horizontal.3",
+      "stateRules": [
+        {
+          "key": "command.pt-set-nudge#100ms.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ]
+    }
+  ],
+  "app": "com.avid.ProTools"
+}

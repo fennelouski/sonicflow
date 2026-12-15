@@ -1011,6 +1011,34 @@ def surface(id, name, title, labels, commands, device="phone", columns=2, width=
     if app: s["app"] = app
     return s
 
+def pt_lists_phone():
+    """Markers and tracks on a phone: a scrolling list of each, by name, with the nudge keys under them."""
+    def key(id, x, y, w, label, command, icon, h=48):
+        return {"id": f"ptl-{id}", "kind": "button", "x": x, "y": y, "width": w, "height": h, "label": label, "commandID": command,
+                "icon": "sf:" + icon, "stateRules": [{"key": f"command.{command}.running", "equals": True, "color": "#1F3B35", "textColor": "#4FD1B5"}]}
+    def heading(id, y, text):
+        return {"id": f"ptl-{id}", "kind": "label", "x": 16, "y": y, "width": 236, "height": 48, "label": text}
+    items = [{"id": "ptl-title", "kind": "label", "x": 16, "y": 16, "width": 360, "height": 48, "label": "Markers and tracks"},
+             heading("markers", 72, "Markers"),
+             key("refresh-markers", 260, 72, 116, "Refresh", "pt-marker-names", "arrow.clockwise"),
+             {"id": "ptl-marker-list", "kind": "list", "x": 16, "y": 128, "width": 360, "height": 186, "label": "Markers",
+              "list": {"stateKey": "protools.markers", "commandID": "pt-memory-location", "icon": "sf:flag",
+                       "inputs": {"location": "{{number}}"}, "emptyLabel": "No markers yet: press Refresh",
+                       "selectedKey": "protools.selectedMarker", "selectedValue": "{{number}}"}},
+             heading("tracks", 322, "Tracks"),
+             key("refresh-tracks", 260, 322, 116, "Refresh", "pt-track-names", "arrow.clockwise"),
+             {"id": "ptl-track-list", "kind": "list", "x": 16, "y": 378, "width": 360, "height": 186, "label": "Tracks",
+              "list": {"stateKey": "protools.trackNames", "commandID": "pt-select-track", "icon": "sf:music.note.list",
+                       "inputs": {"track": "{{itemTitle}}"}, "emptyLabel": "No tracks yet: press Refresh",
+                       "selectedKey": "protools.selectedTrack", "selectedValue": "{{itemTitle}}"}},
+             key("add-marker", 16, 576, 116, "Add marker", "pt-marker", "flag", h=56),
+             key("nudge-earlier", 138, 576, 116, "Nudge earlier", "pt-nudge-earlier", "chevron.left", h=56),
+             key("nudge-later", 260, 576, 116, "Nudge later", "pt-nudge-later", "chevron.right", h=56),
+             key("nudge-frame", 16, 640, 176, "Nudge 1 frame", "pt-set-nudge#frame", "slider.horizontal.3"),
+             key("nudge-100ms", 200, 640, 176, "Nudge 100 ms", "pt-set-nudge#100ms", "slider.horizontal.3")]
+    return {"schemaVersion": 1, "id": "pt-lists-phone", "name": "Pro Tools markers and tracks (phone)", "deckIDs": [],
+            "showTransport": True, "showMixer": False, "device": "phone", "items": items, "app": PT}
+
 # The All commands deck: a key per kind of command, each opening sub-decks that hold every command in the pack, so any
 # command is a few presses away on a phone or Stream Deck. Sub-decks aren't phone tabs; each has a Back key to All
 # commands, and a More key when the kind has more commands than one page holds.
@@ -1086,13 +1114,14 @@ def write(pack_id, manifest, commands, decks=(), fixes=(), surfaces=()):
     if fixes:
         with open(os.path.join(base, "fixes.json"), "w") as f: json.dump(list(fixes), f, indent=2); f.write("\n")
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.16.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.17.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.17.0", "date": "2026-12-15", "notes": ["A Markers and tracks layout for phones: a scrolling list of markers and one of tracks, by name, each row going to the marker or selecting the track and lit while it's the current one, with Refresh keys, Add marker, Nudge earlier and later, and nudge set to 1 frame or 100 ms. Not yet tried in Pro Tools."]},
         {"version": "1.16.0", "date": "2026-12-15", "notes": ["A Markers deck, on Stream Decks and phones: a key for each marker and memory location, by name, that goes to it, with Refresh, Add marker and the Memory Locations window. Refresh markers reads them from Window > Memory Locations. Not yet tried in Pro Tools."]},
         {"version": "1.15.0", "date": "2026-12-15", "notes": ["Set nudge sets the Edit window's nudge value, choosing the time scale from how the value is written, with presets for 1 frame, 1 second, 100 ms and 10 ms. Not yet tried in Pro Tools."]},
         {"version": "1.14.0", "date": "2026-12-15", "notes": ["A Tracks deck: a key for each track the Edit window shows, by name, that selects it and lights while it's selected, with More when there are more tracks than keys. Refresh track names reads the names again after tracks change. Not yet tried in Pro Tools."]},
@@ -1140,7 +1169,8 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
                        ("D-Verb on {{slot}}", "pt-insert-plugin#d-verb", "waveform"),
                        ("Mod Delay on {{slot}}", "pt-insert-plugin#mod-delay", "repeat"),
                        ("Trim on {{slot}}", "pt-insert-plugin#trim", "speaker.wave.2")],
-                      [(f"Insert {l}", {"insert": n, "slot": l}) for n, l in enumerate("ABCDE", start=1)], PT)])
+                      [(f"Insert {l}", {"insert": n, "slot": l}) for n, l in enumerate("ABCDE", start=1)], PT),
+       pt_lists_phone()])
 write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name": "Studio utilities", "version": "1.0.0", "author": "SonicFlow",
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],

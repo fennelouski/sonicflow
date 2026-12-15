@@ -115,12 +115,19 @@ function serve() {
     await page.fill('#pc', code);
     await page.click('button[type=submit]:has-text("Pair")');
     await page.waitForSelector('.grid button');
-    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Tracks', 'Markers', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools tracking (phone)', 'Vocal setlist', 'Vocal booth']);
+    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Tracks', 'Markers', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools markers and tracks (phone)', 'Pro Tools tracking (phone)', 'Vocal setlist', 'Vocal booth']);
     assert.match(await page.textContent('header.top'), /Room A.*Connected/);
     // For the website: the pack's phone surface before anything has run, so no run result shows.
     await page.click('.tabs button:has-text("Pro Tools tracking")');
     await page.waitForSelector('main.layout .li');
     await shot(page, 'site-surface');
+
+    // The pack's lists layout: before Refresh runs, each list says how to fill it.
+    await page.click('.tabs button:has-text("Pro Tools markers and tracks")');
+    await page.waitForSelector('main.layout .list .empty:has-text("No markers yet: press Refresh")');
+    assert.ok(await page.$('main.layout .list .empty:has-text("No tracks yet: press Refresh")'));
+    assert.ok(await page.$('main.layout button:has-text("Nudge 1 frame")'));
+    await shot(page, 'surface-lists');
 
     // Surface presets: one inserts layout, Insert A to E chosen above it; labels and the keys' inputs follow the choice.
     await page.click('.tabs button:has-text("Pro Tools inserts")');
