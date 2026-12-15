@@ -246,6 +246,7 @@ struct SetupStep: View {
     let back: () -> Void
     let next: () -> Void
     @State private var packs: Set<String> = ["studio-utilities"]
+    @State private var showDesigns = false
     let daws = ["Pro Tools", "Logic Pro", "Ableton Live", "Something else"]
 
     var body: some View {
@@ -268,8 +269,15 @@ struct SetupStep: View {
                     Muted("Starter pack commands find menus and buttons by their English names, so keep your DAW's language set to English. They haven't been run against every version yet: dry run one before relying on it.", size: 13)
                 }
             }
+            // The look is one decision fewer in the first minutes: the current design shows, with a link to change it.
             VStack(alignment: .leading, spacing: 10) {
-                SectionTitle("Pick a design")
+                HStack(spacing: 10) {
+                    Tag(model.prefs.design.title, .accent)
+                    Muted("\(model.prefs.design.summary) Change the look any time in Settings > Appearance.", size: 13)
+                    Spacer()
+                    LinkButton(showDesigns ? "Done" : "Choose another look") { showDesigns.toggle() }
+                }
+                if showDesigns {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
                     ForEach(Design.allCases, id: \.self) { d in
                         Button { model.prefs.design = d; applyDesignTheme(d) } label: {
@@ -282,6 +290,7 @@ struct SetupStep: View {
                         }
                         .buttonStyle(SelectableStyle(selected: model.prefs.design == d))
                     }
+                }
                 }
             }
             VStack(alignment: .leading, spacing: 10) {
