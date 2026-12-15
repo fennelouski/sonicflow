@@ -178,7 +178,17 @@ public enum AXFinder {
             if let sub = w.subrole, sub == "AXDialog" || sub == "AXSystemDialog" { return w }
             if let sheet = w.children.first(where: { $0.role == "AXSheet" }) { return sheet }
         }
+        // Pro Tools' confirmation dialogs are plain windows with no title and no dialog subrole, and Pro Tools also
+        // leaves blank hidden windows like them, so an untitled window counts only when it holds a button.
+        for w in app.windows where (w.title ?? "").isEmpty && hasButton(w, depth: 3) { return w }
+        // Some Pro Tools 2026 dialogs keep their title but lose the dialog subrole: their own OK or Cancel gives them away.
+        for w in app.windows where w.children.contains(where: { $0.role == "AXButton" && ["OK", "Cancel"].contains($0.title ?? "") }) { return w }
         return nil
+    }
+
+    static func hasButton(_ node: AXNode, depth: Int) -> Bool {
+        guard depth > 0 else { return false }
+        return node.children.contains { $0.role == "AXButton" || hasButton($0, depth: depth - 1) }
     }
 
     /// Windows to search, most likely first: matching title, then focused, then the rest.

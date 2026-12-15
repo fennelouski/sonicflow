@@ -416,6 +416,20 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(r.calls.filter((c) => c.action === 'keys.press').map((c) => c.key), ['cmd+4', 'cmd+7', 'opt+2']);
   assert.ok(r.calls.some((c) => c.action === 'wait.window' && c.title === 'Memory Locations'));
 
+  // Confirmation dialogs: whichever dialog is open with a button, under either name.
+  let dialogUp = 0;
+  r = await run(`
+    const d = sf.ui.proTools.confirmationDialog;
+    d.elementWaitFor({ timeout: 2000 });
+    d.buttons.whoseTitle.is("Remove").first.elementClick();
+    sf.ui.proTools.confirmationButtonDialog.okButton.elementClick();
+    d.elementWaitFor({ waitType: "Disappear" });
+    log(sf.ui.proTools.confirmationDialog.exists);
+  `, { 'ui.exists': () => (dialogUp += 1) > 1 });
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.click').map((c) => [c.target.label, c.target.window]), [['Remove', '@dialog'], ['OK', '@dialog']]);
+  assert.ok(r.calls.some((c) => c.action === 'wait.noDialog'), 'Disappear waits for no dialog');
+  assert.deepStrictEqual(r.logs, ['info: true']);
+
   // The SonicFlow API still works alongside, and confirm works with await too.
   r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });
   assert.deepStrictEqual(r.calls.map((c) => c.action), ['input.confirm']);

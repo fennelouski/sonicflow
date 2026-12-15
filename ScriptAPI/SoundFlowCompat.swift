@@ -227,6 +227,31 @@ class SfMenuItem {
   invalidate() { return this; }
 }
 
+// Pro Tools' confirmation dialogs: whichever dialog is open, found by its having a button, since Pro Tools
+// also leaves blank hidden windows that look like one (SoundFlow's confirmationButtonDialog, 2024).
+class SfDialog extends SfWindow {
+  constructor(app) { super(app, "@dialog"); }
+  get exists() { return __sync("ui.exists", { app: this.app, target: { role: "button", window: "@dialog" } }) === true; }
+  get title() { return { value: "", invalidate() { return this; } }; }
+  get okButton() { return new SfElement(this.app, { role: "button", label: "OK", window: "@dialog" }); }
+  get deleteButton() { return new SfElement(this.app, { role: "button", label: "Delete", window: "@dialog" }); }
+  elementWaitFor(o, second) {
+    return __act(o, second, (opts) => {
+      const timeout = opts.timeout || 5000;
+      if (opts.waitType === "Disappear" || opts.waitForNoElement) {
+        __sync("wait.noDialog", { app: this.app, timeoutMs: timeout });
+        return { element: null };
+      }
+      const end = Date.now() + timeout;
+      while (!this.exists) {
+        if (Date.now() > end) throw new Error(`No dialog opened within ${timeout / 1000} seconds.`);
+        __sync("wait.time", { ms: 100 });
+      }
+      return { element: this };
+    });
+  }
+}
+
 class SfApp extends SfNode {
   constructor(bundleID) { super(bundleID, undefined); this.bundleID = bundleID; }
   get windows() { return new SfCollection(this, "window", undefined, true); }
@@ -373,6 +398,8 @@ class SfProTools extends SfApp {
     return { names, count: names.length, trackHeaders: headers, firstTrack: headers[0] || null };
   }
   get memoryLocationsWindow() { return new SfWindow(this.app, "Memory Locations"); }
+  get confirmationDialog() { return new SfDialog(this.app); }
+  get confirmationButtonDialog() { return new SfDialog(this.app); }
   // Tools and edit modes through Pro Tools' default keys (Command-1 to 7, Option-1 to 4), which choose one.
   toolsSelect(o, second) {
     return __act(o, second, (opts) => {
