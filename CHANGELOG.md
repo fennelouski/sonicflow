@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `sonicflow-cli probe pt-freeze-commit` records Pro Tools' Track menu, the Commit Tracks window (opened from Commit..., then cancelled) and what right-clicking a track name and insert A offer, for Freeze and Commit commands. `ui.dump` takes `@menu` for an open context menu. Probe reports now keep what steps inside a Try read, such as the Memory Locations table, which they used to leave out.
 - Website: the Logic Pro and Ableton Live cards say what each pack does by job, in place of the first 14 command names, and every DAW card has a **Needs** line with a link to its getting-started guide.
 - Ableton Live starter 1.8.0: letter-key commands, such as **Solo track** and **Arm track**, check Live's Computer MIDI Keyboard first. While it's on, they press Shift with the letter in Live 12, as Live asks, and ask you to turn it off in Live 11. **Computer MIDI keyboard on or off** presses M. **Bounce to new track** says it needs Live 12.2. Not yet tried in Live.
 - Pro Tools starter 1.18.0: **Copy inserts to selected tracks** puts the plug-ins on inserts A to E of the first selected track onto the same inserts of the others, by name, without their settings. **Freeze or unfreeze tracks** chooses Track > Freeze or Unfreeze, whichever applies. Not yet tried in Pro Tools.

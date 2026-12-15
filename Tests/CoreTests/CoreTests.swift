@@ -385,7 +385,7 @@ final class CoreTests: XCTestCase {
         let engineWindow = UIDumpNode(role: "AXWindow", title: "Playback Engine", children: [
             UIDumpNode(role: "AXPopUpButton", label: "H/W Buffer Size", value: "1024 Samples"),
             UIDumpNode(role: "AXButton", title: "Cancel"), UIDumpNode(role: "AXButton", title: "OK", enabled: false)])
-        for name in ["app.activate", "menu.click", "wait.window", "ui.click", "keys.press", "keys.type"] {
+        for name in ["app.activate", "menu.click", "wait.window", "ui.click", "ui.rightClick", "keys.press", "keys.type", "wait.time"] {
             w.registry.register(name) { _, _ in .bool(true) }
         }
         w.registry.register("ui.dump") { step, _ in
@@ -413,6 +413,10 @@ final class CoreTests: XCTestCase {
         let menus = await report("pt-menus").markdown()
         XCTAssertTrue(menus.contains("- Window > Pro Tools Search"), menus)
         XCTAssertTrue(menus.contains("- ✓ 1: Mix"), menus)
+
+        // Freeze and Commit: the Track menu, the Commit window, and two context menus read as "@menu".
+        let commit = await report("pt-freeze-commit")
+        XCTAssertEqual(commit.captures.map(\.name), ["trackMenu", "commitWindow", "trackNameMenu", "insertMenu"])
 
         let search = await report("pt-search")
         XCTAssertTrue(search.markdown().contains("### Window 1"), "every window is listed")

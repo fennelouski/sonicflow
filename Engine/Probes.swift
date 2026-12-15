@@ -65,6 +65,29 @@ public struct Probe: Identifiable, Sendable {
             [{"action": "app.activate"},
              {"action": "ui.dump", "window": "Edit: *", "depth": 7, "limit": 4000, "saveAs": "editWindow"}]
             """),
+        make("pt-freeze-commit", "Pro Tools Freeze and Commit", pt, [
+            "The Track menu's titles, such as Freeze, Unfreeze and Commit..., for Freeze and Commit.",
+            "The Commit Tracks window's pop-ups and checkboxes, for a Commit command with settings. It opens only from Commit..., which asks first, and closes with Cancel.",
+            "What right-clicking a track name and insert A offer, such as Commit Up To This Insert and Freeze Up To This Insert."], """
+            [{"action": "app.activate"},
+             {"action": "menu.list", "path": ["Track"], "saveAs": "trackMenu"},
+             {"action": "flow.try", "steps": [
+                {"action": "menu.click", "path": ["Track", "Commit..."]},
+                {"action": "wait.window", "title": "Commit*", "timeoutMs": 4000},
+                {"action": "ui.dump", "window": "Commit*", "depth": 8, "saveAs": "commitWindow"},
+                {"action": "flow.try", "steps": [{"action": "ui.click", "target": {"role": "button", "label": "Cancel", "window": "Commit*"}}],
+                 "catch": [{"action": "keys.press", "key": "escape"}]}]},
+             {"action": "flow.try", "steps": [
+                {"action": "ui.rightClick", "app": "com.avid.ProTools", "target": {"role": "popUpButton", "window": "Edit: *", "within": "* - * Track"}},
+                {"action": "wait.time", "ms": 500},
+                {"action": "ui.dump", "app": "com.avid.ProTools", "window": "@menu", "depth": 3, "saveAs": "trackNameMenu"},
+                {"action": "keys.press", "key": "escape"}]},
+             {"action": "flow.try", "steps": [
+                {"action": "ui.rightClick", "app": "com.avid.ProTools", "target": {"role": "button", "label": "Insert Assignment A", "window": "Edit: *", "within": "* - * Track"}},
+                {"action": "wait.time", "ms": 500},
+                {"action": "ui.dump", "app": "com.avid.ProTools", "window": "@menu", "depth": 3, "saveAs": "insertMenu"},
+                {"action": "keys.press", "key": "escape"}]}]
+            """),
         make("pt-memory-locations", "Pro Tools Memory Locations", pt, [
             "The Memory Locations window's tables, column titles and rows, for Refresh markers and the Markers deck.",
             "Whether Read table finds the header and the rows as one table."], """
@@ -95,7 +118,8 @@ public struct Probe: Identifiable, Sendable {
              {"action": "keys.press", "key": "cmd+w"}]
             """),
         make("live-menus", "Ableton Live menu titles", live, [
-            "Every menu path the Ableton Live starter uses."], """
+            "Every menu path the Ableton Live starter uses.",
+            "Options > Computer MIDI Keyboard's title and whether it shows a tick, for the letter-key commands."], """
             [{"action": "app.activate"},
              {"action": "menu.list", "saveAs": "menus"}]
             """),
@@ -123,7 +147,13 @@ public struct ProbeReport: Sendable {
 
     public init(probe: Probe, date: Date = Date(), appVersion: String? = nil, variables: [String: JSONValue], problems: [String] = []) {
         self.probe = probe; self.date = date; self.appVersion = appVersion; self.problems = problems
-        let names = probe.steps.compactMap { $0["saveAs"]?.stringValue }
+        // Names saved anywhere, nested steps included (a step inside a Try still records what it read).
+        func saved(_ v: JSONValue) -> [String] {
+            guard let o = v.objectValue else { return [] }
+            return (o["saveAs"]?.stringValue.map { [$0] } ?? [])
+                + ["steps", "catch", "then", "else"].flatMap { (o[$0]?.arrayValue ?? []).flatMap(saved) }
+        }
+        let names = probe.steps.flatMap { saved(.object($0.json)) }
         captures = names.compactMap { n in variables[n].map { (n, $0) } }
     }
 

@@ -275,6 +275,8 @@ public enum MacActions {
                 return out
             }
             if pattern == "*" { return .array(app.windows.map { dump($0, 0).json }) }
+            // An open context menu is the app's own child, not a window.
+            if pattern == "@menu" { return .array(app.children.filter { $0.role == kAXMenuRole }.map { dump($0, 0).json }) }
             let found: AXNode? = pattern.isEmpty ? app.node(kAXFocusedWindowAttribute)
                 : try await ctx.poll(intervalMs: 100, { app.windows.first { Wildcard.matches(pattern, $0.title ?? "") } })
             guard let window = found else { throw AutomationError.windowNotFound(pattern.isEmpty ? "the focused window" : pattern, timeoutMs: ctx.timeoutMs) }
