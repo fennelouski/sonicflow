@@ -198,7 +198,9 @@ public enum StepDescriber {
             let mods = held.sorted().map(\.symbol).joined(separator: "-")
             return (mods.isEmpty ? "Click" : "\(mods)-click") + " \(Target.friendlyRole(t?.role)) \(tl)"
         case "ui.doubleClick": return "Double-click \(Target.friendlyRole(t?.role)) \(tl)"
-        case "ui.rightClick": return "Right-click \(Target.friendlyRole(t?.role)) \(tl)"
+        case "ui.rightClick":
+            let item = step["item"]?.arrayValue?.compactMap(\.stringValue) ?? step["item"]?.stringValue.map { [$0] } ?? []
+            return "Right-click \(Target.friendlyRole(t?.role)) \(tl)" + (item.isEmpty ? "" : ", then choose \(item.joined(separator: " > "))")
         case "ui.setValue":
             let v = step["value"]?.arrayValue?.compactMap(\.stringValue).joined(separator: " > ") ?? s("value")
             return "Set \(tl) to \(v)"

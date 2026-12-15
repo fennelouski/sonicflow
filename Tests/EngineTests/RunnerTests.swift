@@ -273,6 +273,8 @@ final class RunnerTests: XCTestCase {
     func testListValuesAreDescribed() {
         XCTAssertEqual(StepDescriber.describe(Step(action: "ui.setValue", ["target": ["label": "Bounce Source"], "value": ["bus", "Drums"]])),
                        "Set Bounce Source to bus > Drums")
+        let right = StepDescriber.describe(Step(action: "ui.rightClick", ["target": ["role": "button", "label": "Insert Assignment C"], "item": ["Freeze Up To This Insert"]]))
+        XCTAssertTrue(right.hasSuffix("Insert Assignment C, then choose Freeze Up To This Insert"), right)
     }
 
     func testStepThroughCanSkipAndStop() async {

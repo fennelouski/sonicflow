@@ -451,8 +451,9 @@ struct ParamField: View {
             AppField(value: Binding(get: { step[param.key]?.stringValue ?? "" }, set: { step[param.key] = $0.isEmpty ? nil : .string($0) }),
                      placeholder: commandApp.map { "Command's app: \(AppNames.display($0))" } ?? "Frontmost app")
         case .menuPath:
-            MenuPathField(path: Binding(get: { step["path"]?.arrayValue?.compactMap(\.stringValue) ?? [] },
-                                        set: { step["path"] = .array($0.map(JSONValue.string)) }),
+            // Most menu paths are "path"; a Right-click step's item is "item".
+            MenuPathField(path: Binding(get: { step[param.key]?.arrayValue?.compactMap(\.stringValue) ?? [] },
+                                        set: { step[param.key] = $0.isEmpty ? nil : .array($0.map(JSONValue.string)) }),
                           app: step["app"]?.stringValue ?? commandApp)
         case .target:
             TargetField(target: Binding(get: { step.target ?? Target() }, set: { step.target = $0 }), app: step["app"]?.stringValue ?? commandApp)
