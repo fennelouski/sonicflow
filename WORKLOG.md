@@ -105,7 +105,13 @@ Unchanged from round 21, with these updates:
   Pro Tools 1.18.0 and Live 1.8.0 packs and `changelog.xml` 200. The next
   push adds this to the release record. **Still needed:** add `sonicflow.nathanfennel.com` to the
   `nathanfennel-com` Vercel project (Settings, Domains).
-- **License:** still Nathan's choice (GPL-3.0 or MIT).
+- **License: done.** Nathan asked me to choose: GPL-3.0 (`67bc8c7`), so every
+  shared copy stays free. `LICENSE`, the README, `Site/site.json` and the
+  Surfaces package name it; the site goes out with it in the next push.
+- **Domain:** Nathan approved adding it, but the Vercel connector still gets
+  403 (no permission to update the project) and there's no signed-in CLI
+  here. `docs/handoff-add-sonicflow-domain.md` is a prompt for an agent that
+  can; the scheduled rounds verify the subdomain once it answers.
 - **Signing, real-Mac testing, repository, AbletonOSC, the comparison:** as
   in round 21.
 
