@@ -42,6 +42,17 @@ The 17:41 and 19:41 UTC firings, run late as one round. One push to the website,
   PRD's persona names.
 - **Site** (`a8e9d4e`): it links the repository, and the building guide
   clones it. Published as website `f9ca4d51`.
+- **Trigger editor defaults** (design P10, `6fa41b8`): Add trigger listens
+  first, runs the command you were on, in that command's app. Apps are picked
+  by name and icon, with the bundle ID under Advanced. The keyboard map has a
+  search field.
+- **Every SDK command by name** (`3bee18b`). A comparison subagent
+  (`docs/research/round25-site-onboarding-sdk.md`) found the import report
+  called SoundFlow's `getSessionPath` and `renameTrack` supported when they
+  would fail. SonicFlow now knows all of Avid's command names and numbers
+  (read from py-ptsl's stubs, BSD-3-Clause; names and numbers only).
+  `invalidate()` does nothing, and SoundFlow's own helpers and unknown names
+  are listed with advice. The site's wording says "by command name".
 - **Mac agent:** handed a prompt and a bundle. No `mac-testing` branch or
   handoff on GitHub yet at about 20:10 UTC.
 
@@ -50,17 +61,28 @@ Everything below goes in the one free version; nothing is a paid tier.
 
 1. **Merge `mac-testing`** and act on `docs/handoff/mac-agent.md` when it
    appears: compile errors first, then probe results.
-2. **Design P7, "Fix this step"** (M): from a failed run, open the step with
-   the failing setting focused and a Pick again button.
-3. **Design P10, trigger editor defaults** (S): new triggers start on the
-   app in front and its most-used deck.
-4. **Design P9, Packs screen** (M): installed, updates and browse in one
-   list, with what each pack needs shown before install.
-5. **Design P6, script editor** (L): inline errors and the API list beside
-   the code.
-6. **Cubase and Nuendo** and **Onboarding** (round 24's items 2 and 3).
-7. **Pro Tools SDK in a real Pro Tools** (Mac): check the header version,
-   track attribute names, and whether a session ID survives a reconnect.
+2. **SDK starter commands, batch 1** (M; Mac to verify): export selected
+   clips to the session folder, rename the selected track, add or go to a
+   marker by name, a session info key, a loop toggle that lights, unmute all
+   and show all, and print mix.
+3. **The site leads with the SDK** (S): hero, title and meta, the Pro Tools
+   card and its out-of-date FAQ, a generated SDK command reference, and a
+   status strip ("Signed, notarized build: in progress") in place of
+   "Version 0.1.0", plus "Watch releases on GitHub".
+4. **Design P7, "Fix this step"** (M): the failure card lists the controls
+   that are in the window, each with Use this one, which rewrites the target
+   and re-runs from that step.
+5. **Setup for Pro Tools and switchers** (S; Mac to try): an SDK row in
+   Check my DAW, an SDK first command (Toggle solo with a track picker), and
+   "Coming from SoundFlow" (paste scripts, learn old keys, hand over the
+   Stream Deck). The Pro Tools guide gets an SDK section.
+6. **Design P9, Packs** (M): a Packs place in the sidebar with updates and
+   browse in place, Studio items folded until a team is joined, Connections
+   renamed Devices.
+7. **Design P6, script editor** (L): token colours, line numbers, Check's
+   errors in the gutter, and the last run's pass or fail per step.
+8. **Pro Tools SDK in a real Pro Tools** (Mac): the header version, track
+   attribute names, and whether a session ID survives a reconnect.
 
 ### What going live needs
 - **Publish the site: done.** Latest push `f9ca4d51` at about 20:08 UTC,
