@@ -182,7 +182,7 @@ public final class StreamDeckManager: @unchecked Sendable {
         public let model: StreamDeckModel
         let device: IOHIDDevice
         var tracker = StreamDeckKeyTracker()
-        var dialTracker = StreamDeckKeyTracker()
+        var dialTracker = DialPressTracker()
         var reportBuffer: UnsafeMutablePointer<UInt8>
         init(device: IOHIDDevice, model: StreamDeckModel, serial: String) {
             self.device = device; self.model = model; self.id = serial
@@ -278,9 +278,18 @@ public final class StreamDeckManager: @unchecked Sendable {
         case .dialTurn(let dial, let delta):
             onDial(d, .turn(dial: dial, delta: delta))
         case .dialPress(let states):
-            for i in d.dialTracker.pressed(states) { onDial(d, .press(dial: i)) }
+            for change in d.dialTracker.update(states) {
+                switch change {
+                case .down(let i): onDial(d, .press(dial: i))
+                case .up(let i, let held): onDial(d, .release(dial: i, heldFor: held))
+                }
+            }
         case .touch(let x, _):
             onDial(d, .touch(x: x))
+        case .longTouch(let x, _):
+            onDial(d, .longTouch(x: x))
+        case .swipe(let from, let to):
+            onDial(d, .swipe(fromX: from, toX: to))
         }
     }
 }
@@ -468,7 +477,8 @@ public enum ButtonRenderer {
     }
 
     /// Draws the touch strip of a Stream Deck +: one panel per dial with its label, divided by thin lines.
-    public static func touchStrip(dials: [DeckDial?], width: Int, height: Int) -> Data? {
+    /// With more than one page of dials, dots along the bottom show which page this is.
+    public static func touchStrip(dials: [DeckDial?], width: Int, height: Int, page: Int = 0, pages: Int = 1) -> Data? {
         guard !dials.isEmpty, let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                                   space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
         let w = CGFloat(width) / CGFloat(dials.count), h = CGFloat(height)
@@ -486,6 +496,14 @@ public enum ButtonRenderer {
                 .font: NSFont.systemFont(ofSize: 20, weight: .semibold), .foregroundColor: NSColor.white, .paragraphStyle: para])
             let tb = text.boundingRect(with: CGSize(width: w - 16, height: h), options: [.usesLineFragmentOrigin])
             text.draw(with: CGRect(x: rect.minX + 8, y: (h - tb.height) / 2, width: w - 16, height: tb.height), options: [.usesLineFragmentOrigin])
+        }
+        if pages > 1 {
+            let dot: CGFloat = 6, gap: CGFloat = 8
+            let total = CGFloat(pages) * dot + CGFloat(pages - 1) * gap
+            for i in 0..<pages {
+                ctx.setFillColor(color(i == page ? "#FFFFFF" : "#55595F"))
+                ctx.fillEllipse(in: CGRect(x: (CGFloat(width) - total) / 2 + CGFloat(i) * (dot + gap), y: 6, width: dot, height: dot))
+            }
         }
         NSGraphicsContext.restoreGraphicsState()
         guard let image = ctx.makeImage() else { return nil }

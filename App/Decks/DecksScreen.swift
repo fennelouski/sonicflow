@@ -10,6 +10,8 @@ struct DecksScreen: View {
     @State private var draft: Deck?
     @State private var selectedPosition: Int?
     @State private var selectedDial: Int?
+    /// The page of dials shown, for Stream Deck + decks with more than four.
+    @State private var dialPage = 0
     @State private var dirty = false
     @State private var showList = false
     @State private var history = DeckHistory()
@@ -264,25 +266,40 @@ struct DecksScreen: View {
 
     // MARK: Dials
 
-    /// Stream Deck + knobs. Shown on 2×4 decks, or any deck that already has dials.
+    /// Stream Deck + knobs. Shown on 2×4 decks, or any deck that already has dials. More than four make pages,
+    /// turned by swiping the touch strip.
     @ViewBuilder func dials(_ deck: Binding<Deck>) -> some View {
         let d = deck.wrappedValue
         if d.dials != nil || (d.rows == 2 && d.columns == 4) {
+            let pages = d.dialPageCount(dialCount: 4)
+            let page = min(dialPage, pages)
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     FieldLabel("Dials")
-                    Muted("Stream Deck +: turn left, turn right, press, or tap the strip above.", size: 12)
+                    Muted("Stream Deck +: turn left, turn right, press, hold, or tap the strip above.", size: 12)
+                    Spacer()
+                    if pages > 1 || page > 0 {
+                        Button { dialPage = max(0, page - 1); selectedDial = nil } label: { Image(systemName: "chevron.left") }
+                            .buttonStyle(.pbSmall).disabled(page == 0).help("Previous page of dials")
+                        Text("Page \(page + 1) of \(max(pages, page + 1))").font(p.mono(12)).foregroundStyle(p.muted)
+                        Button { dialPage = page + 1; selectedDial = nil } label: { Image(systemName: "chevron.right") }
+                            .buttonStyle(.pbSmall).disabled(page + 1 >= pages).help("Next page of dials")
+                    }
+                    Button("Add a page") { dialPage = pages; selectedDial = pages * 4 }
+                        .buttonStyle(.pbSmall).disabled(page >= pages || d.dials == nil)
+                        .help("Four more dials. On the Stream Deck +, swipe the strip to reach them.")
                 }
                 HStack(spacing: 10) {
-                    ForEach(0..<4, id: \.self) { i in
+                    ForEach(0..<4, id: \.self) { slot in
+                        let i = page * 4 + slot
                         let dial = d.dial(i)
                         let on = selectedDial == i
                         VStack(spacing: 6) {
-                            Text(dial?.label.isEmpty == false ? dial!.label : "Dial \(i + 1)")
+                            Text(dial?.label.isEmpty == false ? dial!.label : "Dial \(slot + 1)")
                                 .font(p.ui(13, .semibold)).foregroundStyle(dial == nil ? p.muted : p.text).lineLimit(1)
                             Circle().strokeBorder(on ? p.accent : p.border, lineWidth: on ? 2 : 1)
                                 .background(Circle().fill(p.surface)).frame(width: 44, height: 44)
-                            Text([dial?.left, dial?.right, dial?.press].compactMap { $0 }.isEmpty ? "Not set" : "\([dial?.left, dial?.right, dial?.press].compactMap { $0 }.count) of 3 set")
+                            Text((dial?.setCount ?? 0) == 0 ? "Not set" : "\(dial!.setCount) of 5 set")
                                 .font(p.mono(10)).foregroundStyle(p.muted)
                         }
                         .frame(maxWidth: 120).padding(.vertical, 10)
@@ -293,6 +310,9 @@ struct DecksScreen: View {
                     }
                 }
                 .frame(maxWidth: 4 * 130, alignment: .leading)
+                if pages > 1 {
+                    Muted("Swipe the touch strip right to left for the next page, left to right for the one before. Dots on the strip show which page is up.", size: 12)
+                }
             }
         }
     }
@@ -301,7 +321,7 @@ struct DecksScreen: View {
 
     func select(_ d: Deck?) {
         restored = d
-        draft = d; dirty = false; selectedPosition = nil; selectedDial = nil
+        draft = d; dirty = false; selectedPosition = nil; selectedDial = nil; dialPage = 0
         history.reset()
         model.selectedDeckID = d?.id
     }
@@ -670,7 +690,7 @@ struct DialInspector: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                MonoLabel("Dial \(index + 1)")
+                MonoLabel(index >= 4 ? "Dial \(index % 4 + 1), page \(index / 4 + 1)" : "Dial \(index + 1)")
                 FieldLabel("Label on the strip")
                 PBTextField("Vocal level", text: Binding(get: { dial.wrappedValue.label }, set: { var d = dial.wrappedValue; d.label = $0; dial.wrappedValue = d }))
                 FieldLabel("Turn left")
@@ -679,9 +699,11 @@ struct DialInspector: View {
                 CommandPicker(commandID: ref(\.right))
                 FieldLabel("Press")
                 CommandPicker(commandID: ref(\.press))
+                FieldLabel("Press and hold")
+                CommandPicker(commandID: ref(\.hold))
                 FieldLabel("Tap the strip")
                 CommandPicker(commandID: ref(\.touch))
-                Muted("Turning passes {{dialSteps}}, how many clicks the knob moved, and {{dialDelta}}, negative to the left. Use them with Repeat to move a fader by the right amount. Tapping the strip runs Press when it has no command of its own.", size: 12)
+                Muted("Turning passes {{dialSteps}}, how many clicks the knob moved, and {{dialDelta}}, negative to the left. Use them with Repeat to move a fader by the right amount. Tapping the strip runs Press when it has no command of its own. With a hold command, holding the dial or the strip above it for half a second runs it, and Press runs when a short press comes back up.", size: 12)
                 if deck.dial(index) != nil {
                     Button("Clear dial", role: .destructive) { deck.dials?.removeAll { $0.index == index }; if deck.dials?.isEmpty == true { deck.dials = nil } }.buttonStyle(.pbSmall)
                 }

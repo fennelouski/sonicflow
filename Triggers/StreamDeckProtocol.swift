@@ -138,6 +138,10 @@ public struct StreamDeckModel: Hashable, Sendable {
         case dialTurn(dial: Int, delta: Int)
         case dialPress([Bool])
         case touch(x: Int, y: Int)
+        /// A finger held on the touch strip.
+        case longTouch(x: Int, y: Int)
+        /// A finger dragged along the touch strip, from one x to another.
+        case swipe(fromX: Int, toX: Int)
     }
 
     /// Parses an input report (report ID 0x01 already included as byte 0).
@@ -162,11 +166,36 @@ public struct StreamDeckModel: Hashable, Sendable {
                 return .dialPress((0..<dials).map { report[5 + $0] != 0 })
             }
             if dials > 0, report[1] == 0x02, report.count >= 10 {
-                return .touch(x: Int(report[6]) | Int(report[7]) << 8, y: Int(report[8]) | Int(report[9]) << 8)
+                // Byte 4 says what the finger did: 1 a tap, 2 a long press, 3 a drag, which adds where it ended
+                // in bytes 10 to 13 (as python-elgato-streamdeck reads it; not yet checked on hardware).
+                let x = Int(report[6]) | Int(report[7]) << 8, y = Int(report[8]) | Int(report[9]) << 8
+                switch report[4] {
+                case 0x02: return .longTouch(x: x, y: y)
+                case 0x03 where report.count >= 14: return .swipe(fromX: x, toX: Int(report[10]) | Int(report[11]) << 8)
+                default: return .touch(x: x, y: y)
+                }
             }
             guard report.count >= 4 + keyCount else { return nil }
             return .keys(Array(report[4..<(4 + keyCount)]).map { $0 != 0 })
         }
+    }
+}
+
+/// Turns Stream Deck + dial-press reports into downs and ups, with how long each dial was held.
+public struct DialPressTracker: Sendable {
+    var downAt: [Int: Date] = [:]
+    var previous: [Bool] = []
+    public init() {}
+    public enum Change: Equatable, Sendable { case down(Int), up(Int, heldFor: TimeInterval) }
+    public mutating func update(_ states: [Bool], now: Date = Date()) -> [Change] {
+        defer { previous = states }
+        var out: [Change] = []
+        for i in states.indices {
+            let was = previous.indices.contains(i) && previous[i]
+            if states[i] && !was { downAt[i] = now; out.append(.down(i)) }
+            if !states[i] && was { out.append(.up(i, heldFor: downAt[i].map { now.timeIntervalSince($0) } ?? 0)); downAt[i] = nil }
+        }
+        return out
     }
 }
 

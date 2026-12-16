@@ -780,9 +780,25 @@ final class AppModel {
         else { input(.streamDeck(deckID: deckID, position: pos)) }
     }
 
+    /// The dial page each Stream Deck + shows, by device. Swiping the strip turns it.
+    var dialPage: [String: Int] = [:]
+
+    func dialPage(_ device: StreamDeckManager.Device, deck: Deck) -> Int {
+        min(dialPage[device.id] ?? 0, deck.dialPageCount(dialCount: device.model.dials) - 1)
+    }
+
     private func streamDeckDial(_ device: StreamDeckManager.Device, _ event: DialEvent) {
-        guard let deckID = deckOnStreamDeck[device.id] ?? defaultDeck(for: device)?.id, let deck = library.deck(deckID),
-              let action = deck.action(for: event, dialCount: device.model.dials, stripWidth: device.model.touchStripSize?.width ?? 800) else { return }
+        guard let deckID = deckOnStreamDeck[device.id] ?? defaultDeck(for: device)?.id, let deck = library.deck(deckID) else { return }
+        let page = dialPage(device, deck: deck)
+        if case .swipe(let from, let to) = event {
+            if let next = deck.dialPage(afterSwipeFrom: from, to: to, page: page, dialCount: device.model.dials) {
+                dialPage[device.id] = next
+                refreshStreamDecks()
+            }
+            return
+        }
+        guard let action = deck.action(for: event, dialCount: device.model.dials, stripWidth: device.model.touchStripSize?.width ?? 800,
+                                       page: page) else { return }
         let engine = self.engine
         Task.detached {
             _ = await engine.run(commandID: action.commandRef, options: RunOptions(inputs: action.inputs, trigger: "Stream Deck \(action.description.lowercased())"))
@@ -935,7 +951,10 @@ final class AppModel {
                 if let jpeg { device.setImage(key: key, jpeg: jpeg) }
             }
             if let strip = device.model.touchStripSize,
-               let jpeg = ButtonRenderer.touchStrip(dials: (0..<device.model.dials).map { deck.dial($0) }, width: strip.width, height: strip.height) {
+               case let page = dialPage(device, deck: shown),
+               let jpeg = ButtonRenderer.touchStrip(dials: (0..<device.model.dials).map { deck.dial($0 + page * device.model.dials) },
+                                                    width: strip.width, height: strip.height,
+                                                    page: page, pages: shown.dialPageCount(dialCount: device.model.dials)) {
                 device.setTouchStrip(jpeg: jpeg)
             }
         }

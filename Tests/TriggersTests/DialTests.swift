@@ -68,4 +68,51 @@ final class DialTests: XCTestCase {
         guard case .dialTurn(let dial, let delta)? = plus.parse([0x01, 0x03, 0x05, 0x00, 0x01, 0, 0xFE, 0, 0]) else { return XCTFail() }
         XCTAssertEqual(dial, 1); XCTAssertEqual(delta, -2)
     }
+
+    func testHoldAndPressOnTheSameDial() {
+        var d = Deck(id: "d", name: "D", rows: 2, columns: 4)
+        d.set(DeckDial(index: 0, label: "Vox", press: "mute", hold: "solo"))
+        d.set(DeckDial(index: 1, label: "Fx", press: "bypass"))
+        XCTAssertNil(d.action(for: .press(dial: 0), dialCount: 4), "with a hold command, a press waits for the release")
+        XCTAssertEqual(d.action(for: .release(dial: 0, heldFor: 0.2), dialCount: 4)?.commandRef, "mute")
+        XCTAssertEqual(d.action(for: .release(dial: 0, heldFor: 0.8), dialCount: 4)?.commandRef, "solo")
+        XCTAssertEqual(d.action(for: .release(dial: 0, heldFor: 0.8), dialCount: 4)?.description, "Dial 1 hold")
+        XCTAssertEqual(d.action(for: .press(dial: 1), dialCount: 4)?.commandRef, "bypass", "without one, press runs on the way down")
+        XCTAssertNil(d.action(for: .release(dial: 1, heldFor: 2), dialCount: 4))
+        XCTAssertEqual(d.action(for: .longTouch(x: 50), dialCount: 4)?.commandRef, "solo")
+        XCTAssertEqual(d.action(for: .longTouch(x: 250), dialCount: 4)?.commandRef, "bypass", "a long touch falls back to touch, then press")
+    }
+
+    func testDialPagesAndSwipes() {
+        var d = Deck(id: "d", name: "D", rows: 2, columns: 4)
+        d.set(DeckDial(index: 0, label: "Vox", right: "vox-up"))
+        XCTAssertEqual(d.dialPageCount(dialCount: 4), 1)
+        XCTAssertNil(d.dialPage(afterSwipeFrom: 700, to: 100, page: 0, dialCount: 4), "one page: a swipe does nothing")
+        d.set(DeckDial(index: 9, label: "Reverb", right: "verb-up", touch: "verb-solo"))
+        XCTAssertEqual(d.dialPageCount(dialCount: 4), 3)
+        XCTAssertEqual(d.dialPage(afterSwipeFrom: 700, to: 100, page: 0, dialCount: 4), 1, "right to left: next page")
+        XCTAssertEqual(d.dialPage(afterSwipeFrom: 100, to: 700, page: 0, dialCount: 4), 2, "left to right wraps to the last")
+        XCTAssertEqual(d.dialPage(afterSwipeFrom: 700, to: 100, page: 2, dialCount: 4), 0)
+        XCTAssertNil(d.dialPage(afterSwipeFrom: 400, to: 380, page: 0, dialCount: 4), "a wobble isn't a swipe")
+        XCTAssertEqual(d.action(for: .turn(dial: 1, delta: 2), dialCount: 4, page: 2)?.commandRef, "verb-up")
+        XCTAssertEqual(d.action(for: .turn(dial: 1, delta: 2), dialCount: 4, page: 2)?.description, "Dial 2 on page 3 right")
+        XCTAssertNil(d.action(for: .turn(dial: 0, delta: 2), dialCount: 4, page: 2))
+        XCTAssertEqual(d.action(for: .touch(x: 300), dialCount: 4, page: 2)?.commandRef, "verb-solo")
+        XCTAssertEqual(d.action(for: .turn(dial: 0, delta: 1), dialCount: 4)?.commandRef, "vox-up")
+    }
+
+    func testTouchStripReportsAndDialTiming() {
+        let plus = StreamDeckModel.all.first { $0.dials == 4 }!
+        XCTAssertEqual(plus.parse([0x01, 0x02, 0x0E, 0x00, 0x01, 0x00, 0x2C, 0x01, 0x32, 0x00, 0, 0, 0, 0]), .touch(x: 300, y: 50))
+        XCTAssertEqual(plus.parse([0x01, 0x02, 0x0E, 0x00, 0x02, 0x00, 0x2C, 0x01, 0x32, 0x00, 0, 0, 0, 0]), .longTouch(x: 300, y: 50))
+        XCTAssertEqual(plus.parse([0x01, 0x02, 0x0E, 0x00, 0x03, 0x00, 0xBC, 0x02, 0x32, 0x00, 0x64, 0x00, 0x32, 0x00]), .swipe(fromX: 700, toX: 100))
+        var t = DialPressTracker()
+        let start = Date(timeIntervalSince1970: 1000)
+        XCTAssertEqual(t.update([true, false, false, false], now: start), [.down(0)])
+        XCTAssertEqual(t.update([true, true, false, false], now: start.addingTimeInterval(0.1)), [.down(1)])
+        guard case .up(0, let a)? = t.update([false, true, false, false], now: start.addingTimeInterval(0.7)).first else { return XCTFail() }
+        XCTAssertEqual(a, 0.7, accuracy: 0.001)
+        guard case .up(1, let b)? = t.update([false, false, false, false], now: start.addingTimeInterval(0.9)).first else { return XCTFail() }
+        XCTAssertEqual(b, 0.8, accuracy: 0.001)
+    }
 }
