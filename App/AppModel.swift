@@ -196,6 +196,9 @@ final class AppModel {
     var keypads: [String] = []
     @ObservationIgnored private var keypadEventsReady = false
     private var watcher: FolderWatcher?
+    /// Watches the personal folder, so a command, deck or trigger file edited in another app, a script
+    /// or an AI agent shows up without a restart. The app's own saves don't count (see `reload()`).
+    private var personalWatcher: FolderWatcher?
     private var syncTimer: Timer?
     private var frontmostObserver: NSObjectProtocol?
     private var windowTimer: Timer?
@@ -317,6 +320,7 @@ final class AppModel {
         if prefs.surfaceServerOn { startSurfaceServer() }
         if prefs.oscOn { startOSC() }
         startSync()
+        startPersonalWatch()
         // Lights keys from ticked menu items, such as Loop Playback, while the app that owns them is in front.
         workspace.frontmostApp = { AppFamily.canonical(optional: NSWorkspace.shared.frontmostApplication?.bundleIdentifier) }
         workspace.startStateWatches()
@@ -565,6 +569,24 @@ final class AppModel {
         conflicts = ConflictDetector.scan(library.root)
         refreshStreamDecks()
         refreshKeypadLights()
+        personalWatcher?.resync()
+    }
+
+    /// Reloads when files in the personal folder change outside the app.
+    func startPersonalWatch() {
+        guard personalWatcher == nil else { return }
+        let w = FolderWatcher(root: library.personalURL, interval: 1.5)
+        w.onChange = { [weak self] all in
+            let changed = FolderWatcher.libraryChanges(all)
+            guard !changed.isEmpty else { return }
+            Task { @MainActor in
+                guard let self else { return }
+                self.reload()
+                self.toast = FolderWatcher.describe(changed)
+            }
+        }
+        w.start()
+        personalWatcher = w
     }
 
     func save(_ command: Command, layer: Layer = .personal) {

@@ -14,6 +14,8 @@ Commands and decks live in a library folder: `~/Library/Application Support/Soni
 
 When a personal command has the same ID as a team command, yours wins on your Mac. The library list marks it "Overrides team".
 
+Every command, deck, surface and the triggers list is a plain JSON or JavaScript file, so you can edit them in another editor, with a script, or with an AI coding agent. SonicFlow watches the personal folder and reloads within a couple of seconds when a file there changes, with a note saying which; a command you have open with unsaved changes keeps them. Run `sonicflow-cli lint` on the folder to check a file before you rely on it.
+
 Commands you open stay open as **tabs** above the editor, up to eight, and come back next time you open SonicFlow. A tab with unsaved changes has a dot; switching to another tab and back keeps them, and closing it asks first. Shift-Cmd-] and Shift-Cmd-[ move between tabs; right-click a tab for **Close other tabs**.
 
 Search finds commands by name, tag and app. Tick **In steps and code** to look inside them instead: menu paths, control names, keys, file paths and script lines, with where each match is. It's the quickest way to find every command that chooses File > Bounce Mix… after a DAW update renames it. `sonicflow-cli grep "Bounce Mix"` does the same in Terminal. A command's settings list what uses it: decks, surfaces, triggers and other commands.

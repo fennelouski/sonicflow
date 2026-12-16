@@ -139,7 +139,36 @@ public final class FolderWatcher: @unchecked Sendable {
         return changed
     }
 
+    /// Takes the folder as it is now as the last look, without reporting anything, so the app's own
+    /// saves don't come back as changes. Runs on the watcher's queue, after any check in progress.
+    public func resync() {
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.snapshot = Self.fingerprint(self.root)
+        }
+    }
+
     public var isReachable: Bool { FileManager.default.fileExists(atPath: root.path) }
+
+    /// The changed paths that the library loads: commands, decks, surfaces, themes, packs, triggers and
+    /// label fixes. Other files there, such as pinned presets or the trust list, are left out.
+    public static func libraryChanges(_ changed: [String]) -> [String] {
+        let folders: Set<String> = ["commands", "decks", "surfaces", "themes", "packs"]
+        let files: Set<String> = ["triggers.json", "fixes.json"]
+        return changed.filter { path in
+            let parts = path.split(separator: "/").map(String.init)
+            guard let first = parts.first else { return false }
+            return parts.count == 1 ? files.contains(first) : folders.contains(first)
+        }
+    }
+
+    /// A short line for a change found on disk: the one file's name, or how many files.
+    public static func describe(_ changed: [String]) -> String {
+        if changed.count == 1, let one = changed.first {
+            return "Reloaded \((one as NSString).lastPathComponent), changed outside SonicFlow."
+        }
+        return "Reloaded \(changed.count) files changed outside SonicFlow."
+    }
 
     static func fingerprint(_ input: URL) -> [String: String] {
         let root = input.resolvingSymlinksInPath()

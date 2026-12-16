@@ -56,6 +56,28 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(w.check(), [])
     }
 
+    func testResyncTakesTheAppsOwnSavesAsSeen() throws {
+        let root = tmp()
+        let w = FolderWatcher(root: root)
+        try "x".write(to: root.appendingPathComponent("a.json"), atomically: true, encoding: .utf8)
+        w.resync()
+        let done = expectation(description: "resync")
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) { done.fulfill() }
+        wait(for: [done], timeout: 2)
+        XCTAssertEqual(w.check(), [], "a save the app made itself isn't reported")
+        try "y2".write(to: root.appendingPathComponent("a.json"), atomically: true, encoding: .utf8)
+        XCTAssertEqual(w.check(), ["/a.json"], "a later change from elsewhere is")
+    }
+
+    func testOnlyLibraryFilesCount() {
+        let changed = ["/commands/abc.json", "/decks/main.json", "/packs/pt/commands/x.json", "/triggers.json",
+                       "/fixes.json", "/trust.json", "/pinned-presets.json", "/icons/a.png", "/commands"]
+        XCTAssertEqual(FolderWatcher.libraryChanges(changed),
+                       ["/commands/abc.json", "/decks/main.json", "/packs/pt/commands/x.json", "/triggers.json", "/fixes.json"])
+        XCTAssertEqual(FolderWatcher.describe(["/commands/abc.json"]), "Reloaded abc.json, changed outside SonicFlow.")
+        XCTAssertEqual(FolderWatcher.describe(["/a", "/b"]), "Reloaded 2 files changed outside SonicFlow.")
+    }
+
     func testInviteCodeRoundTrip() throws {
         let invite = TeamInvite(team: "Northside Studio", method: .git, gitRemote: "git@github.com:northside/library.git", gitBranch: "main", role: .editor, invitedBy: "Nathan")
         let code = invite.code
