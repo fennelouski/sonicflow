@@ -364,6 +364,7 @@ struct PairingCard: View {
                         Text(model.surfaceURL ?? "").font(p.mono(13)).foregroundStyle(p.accent).textSelection(.enabled)
                         if let fp = model.workspace.certificateFingerprint {
                             Muted("The browser will warn about this Mac's own certificate. Check it matches: \(fp.prefix(23))…", size: 12)
+                            Muted("To go on: in Safari on iPhone or iPad, tap Show Details, then visit this website. In Chrome on Android, tap Advanced, then Proceed. The names can differ between versions.", size: 12)
                         }
                         Muted("The code works for 10 minutes.", size: 12)
                         Button("Done") { model.pairingCode = nil; model.workspace.pairing.cancelPairing() }.buttonStyle(.pbSmall)
