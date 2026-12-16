@@ -157,3 +157,13 @@ Members use everything and propose changes; editors change team commands; admins
 ### AI coding agents
 
 `sonicflow-cli mcp` serves your library to an AI coding agent, such as Claude Code or Cursor, over the Model Context Protocol. The agent can list, read and search commands, write one to your personal library, lint it, and dry-run it, and read and write decks, which shows each step without pressing anything. It can also read the action reference and the script API's declarations, so the commands it writes use real actions. The tool comes inside the app, and **Settings > Privacy** shows the exact line for your copy of it with a **Copy** button. In Claude Code, add it with `claude mcp add sonicflow -- /Applications/SonicFlow.app/Contents/MacOS/sonicflow-cli mcp`; other agents take the same command in their MCP settings. Every save keeps the version before it in the command's History, the app picks up the change within a couple of seconds, and pack commands are never changed: a write with a pack command's ID makes a personal copy that overrides it on this Mac. Add `--read-only` to leave out writing. [Write commands with an AI agent](ai-agents.md) has the setup for other agents and example requests. Nothing runs for real: the agent can't press keys or click in your apps through it. What the agent reads, it sends wherever it sends your other work, usually its own company's servers.
+
+## Removing SonicFlow
+
+1. Quit SonicFlow from its menu bar icon.
+2. Drag SonicFlow from Applications to the Trash. Its **Open at login** item goes with it.
+3. To remove your commands, decks and settings too, delete the `~/Library/Application Support/SonicFlow` folder (your library, command History, and the certificate phones use) and `~/Library/Preferences/com.nathanfennel.SonicFlow.plist`. The library is plain files, so copy it somewhere first if you might come back.
+4. If you like, remove SonicFlow from the lists in **System Settings > Privacy & Security**: Accessibility, Input Monitoring, Screen Recording and Automation.
+5. If you added it to an AI coding agent, remove it there too; in Claude Code, `claude mcp remove sonicflow`.
+
+Team libraries in a shared folder or git repository stay where they are, for the rest of the team. Nothing is kept on a server of ours, so there's no account to close. Your Stream Deck goes back to Elgato's app the next time you open it.
