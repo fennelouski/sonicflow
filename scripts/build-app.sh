@@ -14,12 +14,16 @@ echo "• Building the phone and tablet app"
 
 echo "• Building Swift ($CONFIG)"
 swift build -c "$CONFIG" --product SonicFlow
+swift build -c "$CONFIG" --product sonicflow-cli
 BIN="$(swift build -c "$CONFIG" --show-bin-path)"
 
 echo "• Assembling $OUT"
 rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$BIN/SonicFlow" "$OUT/Contents/MacOS/SonicFlow"
+# The command line tool rides along beside the app, so it finds the same resource bundles. It's what
+# `claude mcp add sonicflow -- /Applications/SonicFlow.app/Contents/MacOS/sonicflow-cli mcp` runs.
+cp "$BIN/sonicflow-cli" "$OUT/Contents/MacOS/sonicflow-cli"
 cp App/Info.plist "$OUT/Contents/Info.plist"
 VERSION="$(sed -n 's/.*version = "\(.*\)".*/\1/p' Engine/Library.swift | head -1)"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$OUT/Contents/Info.plist"
@@ -40,6 +44,8 @@ echo "• Signing"
 # (A plain string, not an array: macOS's bash 3.2 treats an empty array as unset under set -u.)
 TIMESTAMP=""
 if [ -n "${SIGN_ID:-}" ]; then TIMESTAMP="--timestamp"; fi
+# The helper first, then the app around it.
+codesign --force --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP --sign "${SIGN_ID:--}" "$OUT/Contents/MacOS/sonicflow-cli"
 codesign --force --deep --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP --sign "${SIGN_ID:--}" "$OUT"
 codesign --verify --deep --strict "$OUT"
 echo "Built $OUT ($VERSION)"

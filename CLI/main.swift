@@ -46,6 +46,8 @@ Commands:
   import-soundflow <file> [--name NAME]
                              Make a script command from a SoundFlow script and list calls that won't run yet
   actions [--markdown]       List every built-in action and its settings
+  mcp [--read-only]          Serve the library to an AI coding agent over MCP (stdio): list, read, search,
+                             write, lint and dry-run commands. --read-only leaves out writing.
   to-script <command ID>     Print a macro as a script that runs the same steps
   probe [id|all] [--out dir]  Record what a DAW's menus and windows show, for the first run on a real Mac; with no id, list the probes
   compatibility [packs dir]  Print the compatibility table for a folder of packs (default: ./Packs)
@@ -122,6 +124,30 @@ terminalHost.showOnPhones = { [unowned workspace] ref, device in try workspace.s
 let library = workspace.library
 
 switch verb {
+case "mcp":
+    // Lint and dry runs go through this same program, so they print exactly what the terminal would.
+    let me = Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0])
+    func runSelf(_ arguments: [String]) -> String {
+        let p = Process()
+        p.executableURL = me
+        p.arguments = arguments + ["--library", root.path]
+        let pipe = Pipe()
+        p.standardOutput = pipe; p.standardError = pipe
+        p.standardInput = FileHandle.nullDevice
+        do { try p.run() } catch { return "Couldn't run sonicflow-cli: \(error.localizedDescription)" }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    let server = MCPServer(library: library, readOnly: flag("--read-only"),
+                           lint: { runSelf(["lint", $0.path]) },
+                           dryRun: { id, inputs in runSelf(["run", id, "--dry-run", "--json"] + inputs.sorted { $0.key < $1.key }.flatMap { ["--input", "\($0.key)=\($0.value)"] }) },
+                           actionsReference: { ActionReference.markdown() },
+                           scriptTypes: ScriptTypes.definitions)
+    FileHandle.standardError.write(Data("SonicFlow MCP server on stdio, library \(root.path)\n".utf8))
+    server.serve()
+    exit(0)
+
 case "grep":
     let q = args.filter { !$0.hasPrefix("--") }.joined(separator: " ")
     guard !q.isEmpty else { fail("Give some text to look for, such as: sonicflow-cli grep \"Bounce Mix\"") }

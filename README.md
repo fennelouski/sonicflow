@@ -24,7 +24,7 @@ Macros, decks and control surfaces for your DAW and every other Mac app. Free fo
 | `ScriptAPI` | The JavaScript API and its JavaScriptCore runner. |
 | `Core` | Ties the above together; packs. Shared by the app and the CLI. |
 | `App` | The SwiftUI Mac app. |
-| `CLI` | `sonicflow-cli`: run, lint, serve, import and export from Terminal. |
+| `CLI` | `sonicflow-cli`: run, lint, serve, import and export from Terminal, and `mcp` for AI coding agents. |
 | `Surfaces` | The phone and tablet web app (TypeScript, no framework). |
 | `Packs` | Starter packs. |
 | `Site` | The project website (the Promo web page design), built by `scripts/build-site.mjs` into `Site/dist`. |
@@ -57,6 +57,7 @@ swift run sonicflow-cli run "New vocal track" --dry-run
 swift run sonicflow-cli run "Save as next version" --json | jq -r .variables.name
 swift run sonicflow-cli lint Packs
 swift run sonicflow-cli serve --pair
+swift run sonicflow-cli mcp            # MCP server on stdio for an AI coding agent
 swift run sonicflow-cli actions --markdown > docs/actions.md
 ```
 

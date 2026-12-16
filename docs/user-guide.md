@@ -153,3 +153,7 @@ Members use everything and propose changes; editors change team commands; admins
 ## Command line
 
 `sonicflow-cli` runs, lints and serves the same library from Terminal. Run it with no arguments for help. `sonicflow-cli probe` records what a DAW's menus and windows show, as Markdown and JSON, to check commands against your version or to attach to a bug report; it only opens, reads and closes.
+
+### AI coding agents
+
+`sonicflow-cli mcp` serves your library to an AI coding agent, such as Claude Code or Cursor, over the Model Context Protocol. The agent can list, read and search commands, write one to your personal library, lint it, and dry-run it, which shows each step without pressing anything. It can also read the action reference and the script API's declarations, so the commands it writes use real actions. The tool comes inside the app. In Claude Code, add it with `claude mcp add sonicflow -- /Applications/SonicFlow.app/Contents/MacOS/sonicflow-cli mcp`; other agents take the same command in their MCP settings. Every save keeps the version before it in the command's History, the app picks up the change within a couple of seconds, and pack commands are never changed: a write with a pack command's ID makes a personal copy that overrides it on this Mac. Add `--read-only` to leave out writing. Nothing runs for real: the agent can't press keys or click in your apps through it.
