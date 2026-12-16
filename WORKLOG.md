@@ -12,6 +12,86 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Rounds 29 and 30 — Wednesday 16 December 2026
+
+Round 29 started at 03:41 UTC and stopped at the owner's usage limit before
+it published the site or wrote this entry. Round 30 (05:41 UTC) finished both.
+`mac-testing` is still at `9f85aff`, so there was nothing to merge.
+
+### Done
+- **AI coding agents** (`09e76df`, `65694d9`, `5bdcd45`): a new guide,
+  `docs/ai-agents.md`, with setup for Claude Code and a JSON `mcpServers`
+  config, the tools, example requests and what stays safe; it's in the docs
+  list, the Help screen and the user guide. The MCP server gains
+  `list_decks`, `read_deck` and `write_deck` (11 tools); `write_deck` fills in
+  `schemaVersion` and `buttons`, saves to the personal layer, names keys whose
+  command is missing and lints. The home page has an "Ask your AI coding
+  agent" card.
+- **Print mix through the SDK and Track Pin** (`1779144`): Pro Tools starter
+  1.24.0.
+  - **Print mix (SDK)** sends `ExportMix` with enum names (`EM_WAV`,
+    `Bit24`, `SR_<session rate>`, `EM_FD_SessionFolder`, `TB_True`), a
+    one-hour timeout, and a notification when it's done; it's on the Pro
+    Tools SDK deck.
+  - **Pin or unpin selected track**, **Pin track by name** and **Pin and
+    replace** use the track name's right-click menu (Pro Tools 2026.4).
+  - **Fixed:** the generator built the Pro Tools SDK deck before its
+    commands, so since 1.22.0 its keys had no commands.
+  - `GetExportMixSourceList` (128) joins the SDK command names.
+  - Research in `docs/research/round29-exportmix-pin-site.md` (subagent).
+    It also corrected round 28: pinning arrived in Pro Tools 2026.4, not
+    2025.10; round 28's notes now say so.
+- **Site and guide** (`7feace0`, `ff01888`): a **Works with** table after the
+  promises strip (app, versions, how SonicFlow drives it); FAQ answers on
+  removing the app, SoundFlow store packages and decks, and printing a mix and
+  Track Pin; the Pro Tools answer mentions printing through the SDK; a
+  **Removing SonicFlow** section in the user guide. Checked at 390 and 1280 px
+  with no sideways scrolling.
+- **Design canvas:** the Promo board's script card mentions AI agents
+  (version `1797392737-9897`).
+- **Comparison (task 5):** the round 29 subagent compared the site and Pro
+  Tools coverage with SoundFlow's; its site list is items 3 to 6 of the
+  research file. Items 3 and 5 are done; the rest is below.
+
+### Checks
+- `swift build` ok; `swift test` 434 tests, 0 failures.
+- 646 pack files lint clean; `docs/actions.md` and `docs/compatibility.md`
+  match.
+- Surfaces build and check; surface and OSC e2e; script API, SoundFlow,
+  templates and PTSL Node tests; site build and both site tests: all pass.
+- Every file under App, Actions/Mac and Triggers/Mac passes `swiftc -parse`.
+
+### Next round
+1. **Merge `mac-testing`** and act on its handoff. New for the Mac agent:
+   Print mix (SDK) in Pro Tools 2023.3 or later (does the output name
+   match, does `EM_FD_SessionFolder` land in Bounced Files, do 2025.6's
+   names work), the pin labels in Pro Tools 2026.4, the Pro Tools SDK deck's
+   keys, and the MCP deck tools. Round 28's list still stands.
+2. **Pro Tools SDK in a real Pro Tools** (Mac), as before.
+3. **Site: requirements beside the build button, and a "Help test the first
+   build" section (S).** Research items 1 and 2, without email sign-up.
+4. **Site: put the five deciding comparison rows first, one sentence per
+   cell, with a "Stay with SoundFlow if…" line (S).** Research item 4.
+5. **Site: one status box instead of the scattered "not yet" phrases (S).**
+   Research item 6; real pictures after the first Mac run.
+6. **Print mix: pick the source from `GetExportMixSourceList` on Pro Tools
+   2025.6 and later (S),** once the Mac run shows what it returns.
+7. **Stream Deck + XL** (M, needs the hardware), as before.
+
+### What going live needs
+- **Publish the site: done.** Push `55c7e8f8` at about 06:03 UTC, verified
+  live (production `dpl_35vzZ8j9r6dwgvdxBqWpxDDavTqB` READY): on the
+  subdomain `/`, `/docs/`, the AI agents guide, the user guide and
+  `/packs/index.json` (Pro Tools starter 1.24.0) return 200, a missing page
+  404, and the page shows the Works with table and the new FAQ;
+  `nathanfennel.com/sonicflow/`, `nathanfennel.com/`, `/super-kid-maker`,
+  `superkidmaker.` and `weather.` return 200. Round 28's verification is now
+  in the release record; this one goes in with the next push.
+- **Repository: done.** **License: done** (GPL-3.0).
+- **Signing and notarizing:** `scripts/release-app.sh` on a Mac, after the
+  one-time setup in `docs/building.md`; then set `downloadURL` and `notarized`.
+- **Real-Mac testing:** the Mac agent's job, as above.
+
 ## Round 28 — Wednesday 16 December 2026
 
 The 01:41 UTC firing, run from about 01:20 to 02:20 UTC. One push to the website, at about 01:51 UTC.
