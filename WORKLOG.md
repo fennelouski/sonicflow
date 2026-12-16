@@ -12,6 +12,79 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 27 — Tuesday 15 and Wednesday 16 December 2026
+
+The 23:41 UTC firing, run from about 23:10 to 01:20 UTC. One push to the website, at about 01:15 UTC.
+
+### Done
+- **Mac handoff `9f85aff` merged** (fast-forward): the Mac build passed with
+  384 Swift tests and the five Node test files. Its fixes: missing imports,
+  `AXMenu.allPaths`, a notification fallback that is always registered, and
+  symlink-safe paths in pack zips and sync. No newer `mac-testing` commits at
+  about 01:03 UTC.
+- **Any numbered RX** (`884f002`): `com.izotope.RX*` is one app family, and
+  "RX 8" or "iZotope RX 8" names it. RX 8's bundle ID is assumed; check on the Mac.
+- **Design P7, Fix this step** (`acbdad6`): on a control that isn't found, the
+  failure lists the window's closest controls (`StepRepair`, same-role bonus),
+  and **Use this one** rewrites the step's target and reruns from that step.
+  Pack and team commands are read-only. CLI and Copy report list them too.
+- **Phone tabs by app** (`0ce9d5f`): the front app's decks and any-app decks
+  are tabs, the rest under **More decks**; **Show on phones** hides a deck and
+  its sub-decks; running keys go by command ID (preset keys light now).
+  `serve --app`.
+- **On/off keys in one step** (`1c33933`): **Shows on/off from…** writes the
+  two state rules, then shows only On and Off looks.
+- **Coming from SoundFlow and Solo from a list** (`6191f34`): three Get started
+  steps for switchers; Pro Tools starter 1.23.0 adds Solo a track from a list
+  (SDK); `run --input` answers Ask and Choose; the Pro Tools guide has an SDK
+  section.
+- **Deck designer copy, paste, duplicate, undo** (`5780668`), and **Make a
+  deck from a tag or search** (`73898c8`, `make-deck`). The pack script still
+  has its own deck builder; sharing `DeckGenerator` with it is open.
+- **Design P9, Packs** (`02a9236`): a Packs screen with updates and browse in
+  place, Connections renamed Devices, Team/Branding/Sync behind one Studio
+  item until a team exists, Go menu Command-1 to 9.
+- **Design P6, script editor** (`60f79bd`): token colours, line numbers, Check
+  problems marked in the gutter with a dotted underline, and ✓/✕ per line
+  from the last run. Each script call now passes its own line (the prelude
+  reads `command.js` frames from the stack), recorded as `StepRecord.line`
+  and in `run --json`. Tested in Node (V8); JavaScriptCore's stack format
+  needs checking on the Mac: if it differs, lines are simply absent.
+- **Design canvas:** new **Packs** and **Script editor** boards (in the
+  Settings and support row). Older boards' sidebars still say Connections.
+- **Site** (`8c7ea87`): the script editor card and comparison row.
+- Checks: 410 Swift tests, the Node tests, both surface e2e tests, lint of 642
+  pack files, the site build and tests: all pass.
+
+### Next round: prioritized build list
+Everything below goes in the one free version; nothing is a paid tier.
+
+1. **Merge `mac-testing`** and act on its handoff. New things for the Mac
+   agent to try: the script gutter (do lines come through JavaScriptCore?),
+   Fix this step on a real dialog, phone tabs with two apps, on/off keys,
+   deck copy/paste/undo, Make a deck, the Packs screen, RX 8's bundle ID.
+2. **Pro Tools SDK in a real Pro Tools** (Mac), as before.
+3. **Share `DeckGenerator` with `scripts/make-starter-packs.py`** (S–M): the
+   pack script's All commands decks should come from the CLI's `make-deck`.
+4. **Script editor, next** (M): see `docs/research/round27-script-editor.md`
+   when it lands; at least run to a line / step through a script, and click a
+   failed mark to open the step's run detail.
+5. **Canvas sidebars** (S): Packs, Devices and Studio on the remaining boards.
+
+### What going live needs
+- **Publish the site: done.** Latest push `8a42c8d7` at about 01:15 UTC,
+  verified live at about 01:18 UTC (production `dpl_9m1mG9moNMUuCvahf7vaMr2mhYuY`
+  READY): on the subdomain `/`, `/docs/`, the user guide and
+  `/packs/index.json` (Pro Tools starter 1.23.0) return 200, a missing page
+  404, and the page shows the new script editor copy;
+  `nathanfennel.com/sonicflow/`, `nathanfennel.com/`, `/super-kid-maker`,
+  `superkidmaker.` and `weather.` end at 200. Round 26's verification is now
+  in the release record; this one goes in with the next push.
+- **Repository: done.** **License: done** (GPL-3.0).
+- **Signing and notarizing:** `scripts/release-app.sh` on a Mac, after the
+  one-time setup in `docs/building.md`; then set `downloadURL` and `notarized`.
+- **Real-Mac testing:** the Mac agent's job, as above.
+
 ## Round 26 — Tuesday 15 December 2026
 
 The 21:41 UTC firing. One push to the website, at about 21:51 UTC.
