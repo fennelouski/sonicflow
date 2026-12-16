@@ -12,6 +12,91 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 28 — Wednesday 16 December 2026
+
+The 01:41 UTC firing, run from about 01:20 to 02:05 UTC. One push to the website, at about 01:51 UTC.
+
+### Done
+- **No new Mac handoff:** `origin/mac-testing` is still `9f85aff` (checked at
+  about 01:41 and 01:53 UTC).
+- **Every console line knows its script line** (`34bc08d`, round 27's items
+  3.2, 3.4 and 3.6): `log()` and uncaught errors carry their line (errors read
+  "(line N)"), and the console's **line N** buttons on steps, messages and the
+  failure select that line in the editor. **Go to line** is Command-L, with a
+  small popover. **Copy for help** puts the script, the last run's steps with
+  a Line column, its log and its error into Markdown for an issue or a forum
+  post (`RunReport.scriptHelp`).
+- **Breakpoints** (`d21efdc`, item 3.1): click a line number to set one; a run
+  with breakpoints pauses before that line's step with **Continue**, **Run
+  step**, **Skip** and **Stop**, and the paused line shows ▶ and a
+  highlight. Breakpoints follow edits and drop off lines that no longer exist.
+- **Preview a saved version** (`2892ccf`, item 3.5): History's **Preview**
+  shows a −/+ diff of a version against now before Restore, for scripts by
+  line and for step commands one line per step (`VersionDiff`).
+- **Option names and hover help** (`90fc518`, item 3.3): inside a call's
+  `{ }` the editor offers that call's option names (it opens after `{ ` and
+  `, `), and hovering a function name shows its signature and help.
+  One-line interfaces in the API declarations are now read too.
+- **Design canvas:** the Script editor board shows a breakpoint, a paused run
+  and console line links (version `1797385819-256d`).
+- **Site** (`95dc360`): the script card and the comparison row name
+  breakpoints, hover help, option names, linked console lines, find, Go to
+  line, Copy for help and version compare; SoundFlow's cell now credits its
+  search in code and its version history with preview.
+- Checks: 419 Swift tests, the Node tests (prelude, soundflow, templates,
+  PTSL), both surface e2e tests, lint of 642 pack files, the docs diffs, and
+  the site build and tests: all pass. App, Actions/Mac and Triggers/Mac
+  parse-checked.
+- **Research** (`docs/research/round28-forum-requests.md`): what SoundFlow
+  users asked for in 2026, from the forum's public topic lists (1,025 topics,
+  41 ideas) and the issue counts its tracker bot posts. Already in SonicFlow:
+  working offline with no login, an icon library, phones with nothing to
+  install, Back keys on new decks, and console lines that name the line.
+
+### Next round: prioritized build list
+Everything below goes in the one free version; nothing is a paid tier.
+
+1. **Merge `mac-testing`** and act on its handoff. New things for the Mac
+   agent to try: script lines through JavaScriptCore (the gutter, console
+   **line N** and "(line N)" on errors), breakpoints and Continue, hover help
+   and option names, the find bar, Go to line, Copy for help, History
+   Preview; and from round 27, Fix this step, phone tabs, on/off keys, deck
+   copy/paste/undo, Make a deck, the Packs screen, RX 8's bundle ID.
+2. **Pro Tools SDK in a real Pro Tools** (Mac), as before.
+3. **Ignore single-key shortcuts while typing** (M): before an unmodified
+   keyboard trigger fires, check whether the focused element is a text
+   field, text area, search field or combo box, and let the key through.
+   SoundFlow's own option is called "legacy" by its staff and fails in Pro
+   Tools' fields (7 tracked reports). Whether Pro Tools' fields report
+   standard roles needs checking on the Mac.
+4. **Pin tracks, starter commands** (S): pin or unpin the selected track, pin
+   a track by name from a list, for Pro Tools 2025.10 and later. Menu labels
+   need checking on the Mac.
+5. **Print mix on the SDK's ExportMix** (M): format, the session's rate and a
+   file name with Next number. Its request body and first Pro Tools version
+   need checking.
+6. **A library ready for AI agents** (S, then M): watch the personal folder
+   and reload on change, then `sonicflow-cli mcp` (list, read, write, lint,
+   dry run over stdio).
+7. **Stream Deck + XL, then Neo** (M, needs the hardware): SoundFlow's most
+   requested device (20 tracked requests), still not shipped there. The + XL's
+   product ID (0x00C6) is from a forum log; its report layout is unconfirmed.
+8. **Stream Deck +: hold, swipe and dial pages** (M).
+
+### What going live needs
+- **Publish the site: done.** Latest push `f0019091` at about 01:51 UTC,
+  verified live at about 01:53 UTC (production `dpl_7SyoxJ75cG7JttrbrS4YTShsRUML`
+  READY): on the subdomain `/`, `/docs/`, the user guide and
+  `/packs/index.json` return 200, a missing page 404, and the page shows the
+  breakpoint copy; `nathanfennel.com/sonicflow/`, `nathanfennel.com/`,
+  `/super-kid-maker`, `superkidmaker.` and `weather.` end at 200. Round 27's
+  verification is now in the release record; this one goes in with the next
+  push.
+- **Repository: done.** **License: done** (GPL-3.0).
+- **Signing and notarizing:** `scripts/release-app.sh` on a Mac, after the
+  one-time setup in `docs/building.md`; then set `downloadURL` and `notarized`.
+- **Real-Mac testing:** the Mac agent's job, as above.
+
 ## Round 27 — Tuesday 15 and Wednesday 16 December 2026
 
 The 23:41 UTC firing, run from about 23:10 to 01:20 UTC. One push to the website, at about 01:15 UTC.
