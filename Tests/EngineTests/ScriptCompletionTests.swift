@@ -49,3 +49,30 @@ final class ScriptCompletionTests: XCTestCase {
         XCTAssertEqual(ScriptCompletionIndex.parseChain("keys.").chain, ["keys"])
     }
 }
+
+final class ScriptOptionCompletionTests: XCTestCase {
+    let index = ScriptCompletionIndex(definitions: ScriptCompletionTests.definitions)
+
+    func keys(_ text: String) -> [String]? { index.optionKeys(text)?.map(\.name) }
+
+    func testOptionNamesInsideBraces() {
+        XCTAssertEqual(keys(#"await app("x").button("OK").click({ "#), ["timeoutMs", "retries", "optional"])
+        XCTAssertEqual(keys(#"await app("x").button("OK").click({ ti"#), ["timeoutMs"])
+        // Ones already given are left out, and a value after ":" isn't a name.
+        XCTAssertEqual(keys(#"await app("x").button("OK").click({ timeoutMs: 3000, "#), ["retries", "optional"])
+        XCTAssertNil(keys(#"await app("x").button("OK").click({ timeoutMs: 30"#))
+        // Inline object types and intersections: StepOptions plus find's own options.
+        let find = keys(#"await app("x").popUp("Insert").find("EQ3", { "#) ?? []
+        XCTAssertTrue(find.contains("timeoutMs") && find.contains("width") && find.contains("prefer"), "\(find)")
+        // The second argument when the first isn't an object.
+        XCTAssertEqual(keys(#"await mouse.click(10, 20, { re"#), ["relativeTo"])
+        XCTAssertNil(keys("const o = { "))
+        XCTAssertNil(keys(#"await app("x").button("{ "#))
+    }
+
+    func testHoverShowsSignatureAndDoc() {
+        let h = index.hover("await keys.press")
+        XCTAssertTrue(h?.hasPrefix("press(") == true, h ?? "nil")
+        XCTAssertNil(index.hover("await nothingHere"))
+    }
+}

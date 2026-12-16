@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import Engine
+import ScriptAPI
 
 /// Colours for the script editor's tokens and gutter, from the palette.
 struct CodeColors: Equatable {
@@ -35,6 +36,8 @@ struct CodeEditor: NSViewRepresentable {
     var complete: (String) -> [ScriptCompletion]
     /// Called with the best match for the word being typed, or nil.
     var onHint: (ScriptCompletion?) -> Void = { _ in }
+    /// What hovering a name shows, given the text up to the end of that name.
+    var hover: (String) -> String? = { ScriptTypes.completions.hover($0) }
     /// Colours tokens when set; nil leaves the text plain.
     var colors: CodeColors? = nil
     /// Names coloured as the script API's roots.
@@ -63,6 +66,7 @@ struct CodeEditor: NSViewRepresentable {
         scroll.hasVerticalScroller = true
         scroll.drawsBackground = false
         let tv = CompletingTextView()
+        tv.hoverText = { [weak coordinator = context.coordinator] text in coordinator?.parent.hover(text) }
         tv.isRichText = false
         tv.allowsUndo = true
         tv.isAutomaticQuoteSubstitutionEnabled = false
@@ -222,6 +226,10 @@ struct CodeEditor: NSViewRepresentable {
             // A dot after a name opens the list of what can follow.
             if before.hasSuffix("."), let prev = before.dropLast().last, prev.isLetter || prev.isNumber || prev == ")" || prev == "_" {
                 DispatchQueue.main.async { tv.complete(nil) }
+            } else if before.hasSuffix("{ ") || before.hasSuffix(", "),
+                      let keys = ScriptTypes.completions.optionKeys(before), !keys.isEmpty {
+                // In a call's options object, the names it takes.
+                DispatchQueue.main.async { tv.complete(nil) }
             }
         }
 
@@ -240,8 +248,34 @@ struct CodeEditor: NSViewRepresentable {
     }
 }
 
-/// Completes the identifier before the cursor, even when it's empty right after a dot.
+/// Completes the identifier before the cursor, even when it's empty right after a dot. Hovering a script API name
+/// shows its signature and doc as a tooltip.
 final class CompletingTextView: NSTextView {
+    var hoverText: ((String) -> String?)?
+    private var hoverArea: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        hoverArea = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        let s = string as NSString
+        let i = characterIndexForInsertion(at: convert(event.locationInWindow, from: nil))
+        guard i < s.length, let scalar = Unicode.Scalar(s.character(at: i)), CharacterSet.alphanumerics.contains(scalar) || scalar == "_" else {
+            if toolTip != nil { toolTip = nil }
+            return
+        }
+        var end = i
+        while end < s.length, let c = Unicode.Scalar(s.character(at: end)), CharacterSet.alphanumerics.contains(c) || c == "_" { end += 1 }
+        let text = hoverText?(s.substring(to: end))
+        if toolTip != text { toolTip = text }
+    }
+
     override var rangeForUserCompletion: NSRange {
         let s = string as NSString
         let end = selectedRange().location

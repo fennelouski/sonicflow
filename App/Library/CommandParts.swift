@@ -51,7 +51,7 @@ struct ScriptEditor: View {
         VSplitView {
             VStack(alignment: .leading, spacing: 10) {
                 CodeEditor(text: $source, font: p.nsMono(13), textColor: NSColor(p.text), editable: !locked,
-                           complete: { ScriptTypes.completions.complete($0, inputs: inputKeys) },
+                           complete: { ScriptTypes.completions.optionKeys($0) ?? ScriptTypes.completions.complete($0, inputs: inputKeys) },
                            onHint: { hint = $0 },
                            colors: CodeColors(p), api: ScriptTypes.completions.globalNames, marks: marks,
                            onMarkClick: { shownMark = $0 }, reveal: reveal,

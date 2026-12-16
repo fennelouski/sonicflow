@@ -62,11 +62,22 @@ public struct ScriptCompletionIndex: Sendable {
 
             if line.hasPrefix("interface ") {
                 finish()
-                let head = line.dropFirst("interface ".count).replacingOccurrences(of: "{", with: "")
+                var decl = String(line.dropFirst("interface ".count))
+                // A one-line interface, `interface PointOptions { a?: X; b?: Y }`: its members are on this line.
+                var inline: String?
+                if let open = decl.firstIndex(of: "{"), let close = decl.lastIndex(of: "}"), open < close {
+                    inline = String(decl[decl.index(after: open)..<close])
+                    decl = String(decl[..<open])
+                }
+                let head = decl.replacingOccurrences(of: "{", with: "")
                 let parts = head.components(separatedBy: " extends ")
                 current = parts[0].trimmingCharacters(in: .whitespaces)
                 currentExtends = parts.count > 1 ? parts[1].split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } : []
                 doc = nil
+                if let inline {
+                    currentMembers = Self.splitMembers(inline).compactMap { Self.member($0, doc: nil) }
+                    finish()
+                }
                 continue
             }
             if current != nil {
