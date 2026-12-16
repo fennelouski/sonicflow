@@ -21,6 +21,7 @@ enum Docs {
         Article(file: "migration", title: "Migration guide", summary: "Bring over AppleScripts and rebuild your decks."),
         Article(file: "script-api", title: "Script API reference", summary: "Every action, with examples."),
         Article(file: "soundflow-scripts", title: "SoundFlow scripts", summary: "Run your SoundFlow scripts, and what isn't supported yet."),
+        Article(file: "ai-agents", title: "Write commands with an AI agent", summary: "Let Claude Code or Cursor read, write and dry-run your commands."),
         Article(file: "packs", title: "Making packs", summary: "Bundle commands, decks and icons to share."),
         Article(file: "themes", title: "Themes and brand kits", summary: "Restyle the app for yourself or your studio."),
         Article(file: "shortcuts", title: "Keyboard shortcuts", summary: "Palette, panic key and editor shortcuts."),
