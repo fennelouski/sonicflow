@@ -299,16 +299,41 @@ struct PrivacySettings: View {
     @Environment(\.palette) var p
 
     var body: some View {
-        Card {
-            SectionTitle("Nothing leaves this Mac")
-            Muted("No account, no analytics and no crash reporting. Commands, run logs and screenshots stay in your library folder. Team libraries sync only through the folder or repository you chose.", size: 14)
-            HStack {
-                Button("Show library folder") { NSWorkspace.shared.activateFileViewerSelecting([model.library.root]) }.buttonStyle(.pb)
-                Button("Show run logs") { NSWorkspace.shared.open(model.library.logsURL) }.buttonStyle(.pb)
-                Button("Clear run log") { clearLog() }.buttonStyle(.pb)
+        VStack(spacing: 16) {
+            Card {
+                SectionTitle("Nothing leaves this Mac")
+                Muted("No account, no analytics and no crash reporting. Commands, run logs and screenshots stay in your library folder. Team libraries sync only through the folder or repository you chose.", size: 14)
+                HStack {
+                    Button("Show library folder") { NSWorkspace.shared.activateFileViewerSelecting([model.library.root]) }.buttonStyle(.pb)
+                    Button("Show run logs") { NSWorkspace.shared.open(model.library.logsURL) }.buttonStyle(.pb)
+                    Button("Clear run log") { clearLog() }.buttonStyle(.pb)
+                }
+                Muted("Failure screenshots are only taken when Screen Recording is allowed, and are kept with the run log.", size: 13)
             }
-            Muted("Failure screenshots are only taken when Screen Recording is allowed, and are kept with the run log.", size: 13)
+            Card {
+                SectionTitle("AI coding agents")
+                Muted("An agent such as Claude Code or Cursor can list, read, write, check and dry-run your commands through SonicFlow's MCP server. It can't press keys or click in your apps, and each save keeps the version before it in History. What the agent reads goes wherever that agent sends it, usually its own company's servers. Add it in Claude Code with:", size: 13)
+                Text(Self.agentSetupLine).font(p.mono(12)).foregroundStyle(p.text).textSelection(.enabled)
+                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
+                HStack {
+                    Button("Copy") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(Self.agentSetupLine, forType: .string)
+                        model.toast = "Copied. Paste it in Terminal."
+                    }.buttonStyle(.pb)
+                    Muted("Other agents take the same command in their MCP settings. Add --read-only to leave out writing.", size: 12)
+                }
+            }
         }
+    }
+
+    /// The tool sits beside the app's own executable, wherever the app is.
+    static var agentSetupLine: String {
+        let cli = (Bundle.main.executableURL?.deletingLastPathComponent() ?? URL(fileURLWithPath: "/Applications/SonicFlow.app/Contents/MacOS"))
+            .appendingPathComponent("sonicflow-cli").path
+        let quoted = cli.contains(" ") ? "'\(cli)'" : cli
+        return "claude mcp add sonicflow -- \(quoted) mcp"
     }
 
     func clearLog() {

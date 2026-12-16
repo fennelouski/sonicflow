@@ -107,8 +107,9 @@ Everything below goes in the one free version; nothing is a paid tier.
    device (20 tracked requests). Its product ID (0x00C6) is from a forum log;
    key image size and report layout are unconfirmed, so wait for a device or
    a published layout. Then the Neo's touch keys and info bar.
-6. **An in-app line for agents** (S): Settings could show the
-   `claude mcp add` line with a Copy button, so nobody has to find the path.
+6. **Done:** Settings > Privacy shows the `claude mcp add` line for this
+   copy of the app, with Copy, and says that an agent sends what it reads to
+   its own service.
 
 ### What going live needs
 - **Publish the site: done.** Latest push `f0019091` at about 01:51 UTC,
