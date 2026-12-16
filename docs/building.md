@@ -9,7 +9,7 @@ scripts/build-app.sh
 open build/SonicFlow.app
 ```
 
-The app hasn't been built on a Mac yet, so expect to fix a few compile errors in `App/` the first time; please open an issue or a pull request with what you find.
+The app has been built on a Mac (Apple silicon, macOS 26) and its 384 engine tests pass there, but newer changes to `App/` haven't all been compiled on a Mac yet, so a build from the latest `main` may need a small fix; please open an issue or a pull request with what you find.
 
 The build script builds the phone and tablet app, builds the Mac app in release mode, copies in the starter packs and help, and signs it for this Mac. To sign for distribution, set `SIGN_ID` to your Developer ID, or use `scripts/release-app.sh` below.
 

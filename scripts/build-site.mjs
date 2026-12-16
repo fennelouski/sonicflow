@@ -438,7 +438,7 @@ export function build() {
     FREE_SHORT: openSource ? 'Free and open source.' : 'Free.',
     EYEBROW: openSource ? 'Free and open source for macOS' : (stage === 'released' ? 'Free for macOS' : 'Free for macOS · pre-release'),
     STATUS: stage === 'released' ? ''
-      : `<p class="s" style="font-size:14px;max-width:500px;border-left:3px solid #F2A93B;padding-left:12px">Pre-release: the app hasn't been tested on a Mac or with a real DAW yet. <a href="${'changelog.html'}">See what's built</a>${siteURL ? ', or <a href="changelog.xml">follow the changelog feed</a> to hear when it\'s out' : ''}${config.projectURL ? `, or <a href="${esc(config.projectURL)}/releases">watch releases on GitHub</a>` : ''}.</p>`,
+      : `<p class="s" style="font-size:14px;max-width:500px;border-left:3px solid #F2A93B;padding-left:12px">Pre-release: the app builds and passes its tests on a Mac, but hasn't been tried with a real DAW or Stream Deck yet. <a href="${'changelog.html'}">See what's built</a>${siteURL ? ', or <a href="changelog.xml">follow the changelog feed</a> to hear when it\'s out' : ''}${config.projectURL ? `, or <a href="${esc(config.projectURL)}/releases">watch releases on GitHub</a>` : ''}.</p>`,
     FREE_ANSWER: openSource ? 'The source is open, so you can read it and build it yourself.'
       : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),

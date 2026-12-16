@@ -1,6 +1,6 @@
 # Requirements and known issues
 
-SonicFlow is pre-release. It hasn't been run on a Mac with a real DAW yet, so this page lists what it needs and the problems we expect. It will grow once people try it.
+SonicFlow is pre-release. It builds and passes its tests on a Mac, but hasn't been run with a real DAW yet, so this page lists what it needs and the problems we expect. It will grow once people try it.
 
 ## What it needs
 

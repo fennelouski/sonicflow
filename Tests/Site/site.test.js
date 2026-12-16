@@ -102,8 +102,8 @@ try {
   const [shortTable, rest] = site.pages['index.html'].split('<details class="more-compare">');
   assert(rest, 'the full comparison is in a disclosure');
   const visible = (shortTable.split('<section id="switch"')[1].match(/<th scope="row">/g) || []).length;
-  assert(visible === 8, `8 comparison rows show at first, not ${visible}`);
-  assert(/<th scope="row">Price<\/th>/.test(shortTable) && /<th scope="row">AI assistant<\/th>/.test(rest), 'price up top, the rest folded');
+  assert(visible === 7, `7 comparison rows show at first, not ${visible}`);
+  assert(/<th scope="row">Price<\/th>/.test(shortTable) && /<th scope="row">Runs inside Pro Tools<\/th>/.test(shortTable) && /Stay with SoundFlow if/.test(shortTable) && /<th scope="row">AI assistant<\/th>/.test(rest), 'price up top, the rest folded');
   // Before release the header's main button says Changelog, so it must go there, not to the hero.
   assert(/<a class="b p" href="changelog.html">Changelog<\/a>/.test(site.pages['index.html']), 'header Changelog button links the changelog');
   assert(site.pages['index.html'].includes('comp with Quick Swipe') && site.pages['index.html'].includes('load any device or plug-in by name'), 'Logic and Live cards list jobs');
