@@ -10,7 +10,7 @@ const wrap = (source) => wrapLiteral.split('\\(source)').map((part) =>
   part.replace(/\\n/g, '\n').replace(/\\"/g, '"')).join(source);
 
 async function runScript(source, results = {}) {
-  const calls = [], logs = [], vars = {}, lines = [];
+  const calls = [], logs = [], vars = {}, lines = [], logLines = [];
   const sandbox = {
     __native: (action, params, line) => {
       calls.push({ action, ...JSON.parse(params) });
@@ -26,7 +26,7 @@ async function runScript(source, results = {}) {
       if (r instanceof Error) return JSON.stringify({ ok: false, error: r.message });
       return JSON.stringify({ ok: true, value: r ?? true });
     },
-    __log: (level, m) => logs.push(`${level}: ${m}`),
+    __log: (level, m, line) => { logs.push(`${level}: ${m}`); logLines.push(line); },
     __getVar: (k) => (k in vars ? JSON.stringify(vars[k]) : ''),
     __setVar: (k, v) => { vars[k] = JSON.parse(v); },
   };
@@ -35,7 +35,7 @@ async function runScript(source, results = {}) {
   vm.runInContext('var input = {"trackName":"Lead Vox"};', sandbox);
   sandbox.__src = wrap(source);
   await vm.runInContext('(new Function(__src))()', sandbox);
-  return { calls, logs, vars, lines };
+  return { calls, logs, vars, lines, logLines };
 }
 
 (async () => {
@@ -50,6 +50,8 @@ async function runScript(source, results = {}) {
       'await save();\n' +
       'for (const n of [1, 2]) await keys.type("x" + n);');
     assert.deepStrictEqual(lines, [1, 4, 7, 7]);
+    const logged = await runScript('log("a");\n\nlog.warn("b");');
+    assert.deepStrictEqual(logged.logLines, [1, 3]);
   }
 
   // The PRD's example script.

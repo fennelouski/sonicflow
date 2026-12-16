@@ -417,7 +417,8 @@ struct CommandEditor: View {
                         EditorTourOffer(kind: .script).padding(.horizontal, 24).padding(.top, 12)
                     }
                     ScriptEditor(source: Binding(get: { if case .script(let s) = command.kind { return s }; return "" },
-                                                 set: { command.kind = .script(source: $0) }), locked: locked, app: command.app, run: liveRun, inputKeys: command.inputs.map(\.key))
+                                                 set: { command.kind = .script(source: $0) }), locked: locked, app: command.app, run: liveRun, inputKeys: command.inputs.map(\.key),
+                                 commandName: command.name)
                 } else {
                     // {{names}} that nothing sets, such as a typo of an input: shown above the steps.
                     let unknown = VariableScope.unknown(in: command, extra: Set(model.host.machineVariables().keys))

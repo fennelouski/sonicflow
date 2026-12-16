@@ -74,4 +74,40 @@ final class ScriptHighlightTests: XCTestCase {
         let index = ScriptCompletionIndex(definitions: (try? String(contentsOf: url, encoding: .utf8)) ?? "")
         XCTAssertTrue(index.globalNames.isSuperset(of: ["keys", "proTools", "app", "log"]))
     }
+
+    func testScriptLineFromAStack() {
+        // JavaScriptCore's frames read name@url:line:column; V8's read "at name (url:line:column)".
+        XCTAssertEqual(ScriptHighlight.scriptLine(stack: "inner@command.js:9:14\nanonymous@command.js:5:3", base: 2), 7)
+        XCTAssertEqual(ScriptHighlight.scriptLine(stack: "at save (command.js:4:11)", base: 1), 3)
+        XCTAssertNil(ScriptHighlight.scriptLine(stack: "__sync@:12:9", base: 1))
+        XCTAssertNil(ScriptHighlight.scriptLine(stack: "x@command.js:1:1", base: 1))
+    }
+
+    func testRunErrorMarksItsLine() {
+        let marks = ScriptHighlight.marks(problems: [], syntaxError: nil, steps: [step("1", .passed, line: 1)],
+                                          runError: "Script error: total is not defined (line 3)")
+        XCTAssertEqual(marks[3], .failed("Script error: total is not defined (line 3)"))
+        XCTAssertEqual(marks[1], .passed)
+    }
+
+    func testLogMessagesKeepTheirLines() async {
+        let c = Command(id: "C", name: "Logs", steps: [Step(action: "test.log")])
+        let (engine, _, _) = makeEngine([c]) { registry, _ in
+            registry.register("test.log") { _, ctx in
+                ctx.log("plain")
+                ctx.log("from line 4", line: 4)
+                ctx.log("after")
+                return .null
+            }
+        }
+        let r = await engine.run(commandID: "C")
+        XCTAssertEqual(r.messages, ["plain", "from line 4", "after"])
+        XCTAssertNil(r.messageLine(0))
+        XCTAssertEqual(r.messageLine(1), 4)
+        XCTAssertNil(r.messageLine(2))
+        // A macro's messages have no lines at all.
+        let (e2, _, _) = makeEngine([c]) { registry, _ in registry.register("test.log") { _, ctx in ctx.log("x"); return .null } }
+        let r2 = await e2.run(commandID: "C")
+        XCTAssertNil(r2.messageLines)
+    }
 }

@@ -19,6 +19,8 @@ struct ScriptEditor: View {
     var run: RunRecord? = nil
     /// The command's input keys, offered after `input.`.
     var inputKeys: [String] = []
+    /// The command's name, for Copy for help.
+    var commandName = "Script"
     @State private var hint: ScriptCompletion?
     @State private var problem: String?
     @State private var checked = false
@@ -30,11 +32,17 @@ struct ScriptEditor: View {
     @State private var markedRun: String?
     /// The gutter mark last clicked, shown under the editor.
     @State private var shownMark: Int?
+    /// A line to put the cursor on, from the console or Go to line.
+    @State private var reveal: CodeEditor.LineRequest?
+    @State private var goingTo = false
+    @State private var goToText = ""
 
     /// Gutter marks: Check's problems until the next edit, and the last run's lines until the script changes.
     private var marks: [Int: ScriptHighlight.Mark] {
-        ScriptHighlight.marks(problems: checked ? problems : [], syntaxError: checked ? syntaxError : nil,
-                              steps: run.flatMap { $0.id == markedRun ? $0.steps : nil } ?? [])
+        let shown = run.flatMap { $0.id == markedRun ? $0 : nil }
+        return ScriptHighlight.marks(problems: checked ? problems : [], syntaxError: checked ? syntaxError : nil,
+                                     steps: shown?.steps ?? [],
+                                     runError: shown.flatMap { r in r.steps.contains { $0.status == .failed } ? nil : r.failure?.message })
     }
 
     var body: some View {
@@ -44,13 +52,27 @@ struct ScriptEditor: View {
                            complete: { ScriptTypes.completions.complete($0, inputs: inputKeys) },
                            onHint: { hint = $0 },
                            colors: CodeColors(p), api: ScriptTypes.completions.globalNames, marks: marks,
-                           onMarkClick: { shownMark = $0 })
+                           onMarkClick: { shownMark = $0 }, reveal: reveal)
                     .padding(8)
                     .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(problem == nil ? p.border : p.error))
                     .onChange(of: source) { _, _ in checked = false; markedRun = nil; shownMark = nil; model.tour(.codeChanged) }
                     .onChange(of: run?.id, initial: true) { _, id in markedRun = id }
                     .tourSpot(.code)
+                    .popover(isPresented: $goingTo, arrowEdge: .top) {
+                        HStack(spacing: 8) {
+                            TextField("Line", text: $goToText).frame(width: 80)
+                                .onSubmit { goTo() }
+                                .accessibilityLabel("Line number")
+                            Button("Go") { goTo() }.buttonStyle(.pbPrimary)
+                        }.padding(12)
+                    }
+                    .background {
+                        // Command-L: Go to line. Hidden, as the shortcut is the way in; the help line below names it.
+                        Button("Go to line") { goToText = ""; goingTo = true }
+                            .keyboardShortcut("l", modifiers: .command)
+                            .opacity(0).accessibilityHidden(true)
+                    }
                 if let line = shownMark, let mark = marks[line] {
                     HStack(spacing: 10) {
                         Text("Line \(line): \(mark.help)").font(p.ui(13))
@@ -95,16 +117,37 @@ struct ScriptEditor: View {
                     }
                     if checked { problem == nil ? AnyView(Tag("No errors", .ok)) : AnyView(Text(problem!).font(p.ui(13)).foregroundStyle(p.error)) }
                     Spacer()
+                    Button("Copy for help") { copyForHelp() }
+                        .buttonStyle(.pb)
+                        .help("Copies the script and its last run, with each step's line, as Markdown for an issue or a forum post.")
                     LinkButton("Script API reference") { model.openHelp("script-api") }.tourSpot(.reference)
                 }
-                Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName. Type a dot or press Esc for suggestions. After a run, the line numbers show ✓ for lines that passed and ✕ where one failed; hover a mark to read it.", size: 12)
+                Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName. Type a dot or press Esc for suggestions. After a run, the line numbers show ✓ for lines that passed and ✕ where one failed; click a mark to read it. Command-F finds, Command-L goes to a line.", size: 12)
             }
             .padding(20)
             .frame(minHeight: 240)
-            ScriptConsole(run: run)
+            // Rows jump to their line while the script is as the run left it.
+            ScriptConsole(run: run, onLine: run != nil && run?.id == markedRun ? { reveal = .init(line: $0) } : nil)
                 .frame(minHeight: 120, idealHeight: 180)
                 .tourSpot(.console)
         }
+    }
+
+    /// The script, and its last run while the script is unchanged since, on the clipboard as Markdown.
+    func copyForHelp() {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        let command = Command(id: run?.commandID ?? "script", name: commandName, app: app, kind: .script(source: source))
+        let shown = run.flatMap { $0.id == markedRun ? $0 : nil }
+        let text = RunReport.scriptHelp(command, run: shown, appVersion: app.flatMap { model.host.appVersion($0) },
+                                        macOS: "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)")
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        model.toast = shown == nil ? "Script copied." : "Script and its last run copied."
+    }
+
+    func goTo() {
+        if let n = Int(goToText.trimmingCharacters(in: .whitespaces)), n >= 1 { reveal = .init(line: n) }
+        goingTo = false
     }
 
     /// Gives three seconds to move the pointer over a control, then adds a line that clicks it.
@@ -129,6 +172,17 @@ struct ScriptConsole: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     var run: RunRecord?
+    /// Called with a script line when a row that has one is clicked; nil makes rows plain.
+    var onLine: ((Int) -> Void)? = nil
+
+    /// A row's line, as a button that selects it in the editor, or nothing.
+    @ViewBuilder func lineButton(_ line: Int?) -> some View {
+        if let line, let onLine {
+            Button("line \(line)") { onLine(line) }
+                .buttonStyle(.plain).font(p.mono(11)).foregroundStyle(p.accent)
+                .accessibilityLabel("Go to line \(line)")
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -150,16 +204,23 @@ struct ScriptConsole: View {
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text(s.index).font(p.mono(11)).foregroundStyle(p.muted).frame(width: 34, alignment: .trailing)
                                     Text(s.summary).font(p.mono(12)).foregroundStyle(s.status == .failed ? p.error : p.text)
+                                    lineButton(s.line)
                                     Spacer()
                                     Text(s.status == .running ? "…" : "\(s.durationMs) ms").font(p.mono(11)).foregroundStyle(p.muted)
                                 }
                                 if let m = s.message, s.status == .failed { Text(m).font(p.ui(12)).foregroundStyle(p.error).padding(.leading, 42) }
                             }
-                            ForEach(Array(run.messages.enumerated()), id: \.offset) { _, m in
-                                Text(m).font(p.mono(12)).foregroundStyle(p.muted)
+                            ForEach(Array(run.messages.enumerated()), id: \.offset) { i, m in
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(m).font(p.mono(12)).foregroundStyle(p.muted)
+                                    lineButton(run.messageLine(i))
+                                }
                             }
                             if let f = run.failure, !run.steps.contains(where: { $0.status == .failed }) {
-                                Text(f.message).font(p.ui(12)).foregroundStyle(p.error)
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(f.message).font(p.ui(12)).foregroundStyle(p.error)
+                                    lineButton(ScriptHighlight.syntaxErrorLine(f.message))
+                                }
                             }
                             Color.clear.frame(height: 1).id("end")
                         } else {

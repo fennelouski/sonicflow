@@ -25,6 +25,12 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
         "return (async () => { if (typeof __frameLine === \"function\") __base = __frameLine(new Error().stack);\n\(source)\n})();\n//# sourceURL=command.js"
     }
 
+    /// The script's own line in an error's stack: the first command.js frame, counted from the wrapper's first line.
+    static func scriptLine(stack: String?, base: JSValue?) -> Int? {
+        guard let base, base.isNumber, let stack else { return nil }
+        return ScriptHighlight.scriptLine(stack: stack, base: Int(base.toInt32()))
+    }
+
     /// A script line number passed from the prelude, or nil when it's missing or 0.
     static func line(_ v: JSValue?) -> Int? {
         guard let v, v.isNumber else { return nil }
@@ -106,9 +112,15 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
             let onFail: @convention(block) (JSValue?) -> Void = { [self] reason in
                 // SoundFlow scripts stop quietly with `throw 0`.
                 if let r = reason, r.isNumber, r.toInt32() == 0 { ctx.log("The script stopped itself."); finish(.success(())); return }
-                let message = JSRunner.describe(reason)
+                var message = JSRunner.describe(reason)
                 // An action failure keeps its step number and plain message.
                 if let e = lastError, message.hasPrefix(lastErrorMessage ?? "\u{0}") { finish(.failure(e)); return }
+                // Other errors name the script's own line, read from the stack as the prelude's __line() does.
+                if ScriptHighlight.syntaxErrorLine(message) == nil,
+                   let line = JSRunner.scriptLine(stack: reason?.objectForKeyedSubscript("stack")?.toString(),
+                                                  base: js.objectForKeyedSubscript("__base")) {
+                    message += " (line \(line))"
+                }
                 finish(.failure(AutomationError.actionFailed("Script error: \(message)")))
             }
             promise.invokeMethod("then", withArguments: [unsafeBitCast(onDone, to: AnyObject.self), unsafeBitCast(onFail, to: AnyObject.self)])
@@ -180,8 +192,8 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
             js.setObject(nativeSync, forKeyedSubscript: "__nativeSync" as NSString)
             js.setObject(getState, forKeyedSubscript: "__getState" as NSString)
             js.setObject(setState, forKeyedSubscript: "__setState" as NSString)
-            let log: @convention(block) (String, String) -> Void = { level, message in
-                ctx.log(level == "info" ? message : "\(level): \(message)")
+            let log: @convention(block) (String, String, JSValue?) -> Void = { level, message, lineValue in
+                ctx.log(level == "info" ? message : "\(level): \(message)", line: JSRunner.line(lineValue))
             }
             let getVar: @convention(block) (String) -> String = { key in
                 guard let v = ctx.variables[key], let d = try? JSONValue.encode(v, pretty: false) else { return "" }

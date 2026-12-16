@@ -22,27 +22,50 @@ public enum RunReport {
             if let near = f.nearby, !near.isEmpty { lines.append(""); lines.append("In the window instead: " + StepRepair.sentence(near)) }
         }
         if !run.steps.isEmpty {
+            // Scripts say which of their lines ran each step.
+            let withLines = run.steps.contains { $0.line != nil }
             lines.append("")
-            lines.append("| Step | What | Result | Time |")
-            lines.append("| --- | --- | --- | --- |")
+            lines.append(withLines ? "| Step | Line | What | Result | Time |" : "| Step | What | Result | Time |")
+            lines.append(withLines ? "| --- | --- | --- | --- | --- |" : "| --- | --- | --- | --- |")
             for s in run.steps {
                 var result = s.status.rawValue
                 if s.attempts > 1 { result += " after \(s.attempts) tries" }
                 if let m = s.message, !m.isEmpty { result += ": " + m }
                 if let found = s.matchedTarget { result += " (found \(found))" }
-                lines.append("| \(s.index) | \(cell(s.summary)) | \(cell(result)) | \(s.durationMs) ms |")
+                let line = withLines ? " \(s.line.map(String.init) ?? "") |" : ""
+                lines.append("| \(s.index) |\(line) \(cell(s.summary)) | \(cell(result)) | \(s.durationMs) ms |")
             }
         }
         if !run.messages.isEmpty {
             lines.append("")
             lines.append("Notes:")
-            lines += run.messages.map { "- " + $0 }
+            lines += run.messages.enumerated().map { i, m in "- " + m + (run.messageLine(i).map { " (line \($0))" } ?? "") }
         }
-        if includeCommand, let command, let json = try? JSONValue.encodeString(command.toJSON(), pretty: true) {
+        if includeCommand, let command, case .script(let source) = command.kind {
+            lines.append("")
+            lines.append("```js")
+            lines.append(source.trimmingCharacters(in: .newlines))
+            lines.append("```")
+        } else if includeCommand, let command, let json = try? JSONValue.encodeString(command.toJSON(), pretty: true) {
             lines.append("")
             lines.append("```json")
             lines.append(json)
             lines.append("```")
+        }
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// The script editor's "Copy for help": the script itself, and its last run with each step's line when there
+    /// is one, for a GitHub issue or a forum post. Nothing is sent anywhere; it goes on the clipboard.
+    public static func scriptHelp(_ command: Command, run: RunRecord?, appVersion: String?, macOS: String?) -> String {
+        if let run { return markdown(run, appVersion: appVersion, macOS: macOS, command: command, includeCommand: true) }
+        var lines = ["## \(command.name): not run yet", ""]
+        var facts = ["\(AppInfo.displayName) \(AppInfo.version)"]
+        if let macOS { facts.append("macOS \(macOS)") }
+        if let app = command.app { facts.append(AppNames.display(app) + (appVersion.map { " " + $0 } ?? "")) }
+        lines.append(facts.joined(separator: " · "))
+        if case .script(let source) = command.kind {
+            lines += ["", "```js", source.trimmingCharacters(in: .newlines), "```"]
         }
         return lines.joined(separator: "\n") + "\n"
     }

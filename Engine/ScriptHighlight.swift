@@ -130,6 +130,15 @@ public enum ScriptHighlight {
         }
     }
 
+    /// The script's line in a JavaScript stack: the first `command.js:LINE:COL` frame, less `base`, the line the
+    /// wrapper starts on. The same sum as the prelude's `__line()`.
+    public static func scriptLine(stack: String, base: Int) -> Int? {
+        guard let r = stack.range(of: #"command\.js:(\d+):\d+"#, options: .regularExpression) else { return nil }
+        let frame = stack[r].dropFirst("command.js:".count)
+        guard let n = Int(frame.prefix(while: \.isNumber)), n > base else { return nil }
+        return n - base
+    }
+
     /// The line a syntax error names, from JSRunner.check's "… (line N)".
     public static func syntaxErrorLine(_ message: String) -> Int? {
         guard let r = message.range(of: #"\(line (\d+)\)\s*$"#, options: .regularExpression) else { return nil }
@@ -139,7 +148,9 @@ public enum ScriptHighlight {
 
     /// Gutter marks by line number (from 1): Check's problems first, then the last run's steps that know their line.
     /// When a line ran more than once, a failure shows over a pass.
-    public static func marks(problems: [ScriptCheck.Problem], syntaxError: String?, steps: [StepRecord]) -> [Int: Mark] {
+    /// `runError` is a run's failure that no step owns, such as "Script error: x is not defined (line 4)".
+    public static func marks(problems: [ScriptCheck.Problem], syntaxError: String?, steps: [StepRecord],
+                             runError: String? = nil) -> [Int: Mark] {
         var out: [Int: Mark] = [:]
         func put(_ line: Int, _ mark: Mark) {
             guard line >= 1 else { return }
@@ -147,6 +158,7 @@ public enum ScriptHighlight {
             out[line] = mark
         }
         if let syntaxError, let line = syntaxErrorLine(syntaxError) { put(line, .problem(syntaxError)) }
+        if let runError, let line = syntaxErrorLine(runError) { put(line, .failed(runError)) }
         for p in problems { put(p.line, .problem(p.message)) }
         for s in steps {
             guard let line = s.line else { continue }

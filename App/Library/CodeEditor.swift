@@ -43,6 +43,13 @@ struct CodeEditor: NSViewRepresentable {
     var marks: [Int: ScriptHighlight.Mark] = [:]
     /// Called with the line number when a mark in the gutter is clicked.
     var onMarkClick: (Int) -> Void = { _ in }
+    /// Puts the cursor at the start of a line and scrolls to it, once per request.
+    var reveal: LineRequest? = nil
+
+    struct LineRequest: Equatable {
+        var line: Int
+        var id = UUID()
+    }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -108,6 +115,18 @@ struct CodeEditor: NSViewRepresentable {
             if ruler.font != font { ruler.font = font }
         }
         if styleChanged || context.coordinator.styledText != tv.string { context.coordinator.restyle(tv) }
+        if let reveal, reveal.id != c.revealed {
+            c.revealed = reveal.id
+            let starts = LineNumberRuler.lineStarts(tv.string as NSString)
+            let r = NSRange(location: starts[min(reveal.line, starts.count) - 1], length: 0)
+            DispatchQueue.main.async {
+                tv.setSelectedRange(r)
+                tv.scrollRangeToVisible(r)
+                let lineEnd = (tv.string as NSString).lineRange(for: r)
+                if lineEnd.length > 0 { tv.showFindIndicator(for: lineEnd) }
+                tv.window?.makeFirstResponder(tv)
+            }
+        }
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
@@ -118,6 +137,7 @@ struct CodeEditor: NSViewRepresentable {
         var styledText = ""
         var colors: CodeColors?
         var textColor: NSColor?
+        var revealed: UUID?
         init(_ parent: CodeEditor) { self.parent = parent }
 
         /// Lays colours and problem underlines on the text. Attribute changes don't touch undo or the binding.

@@ -126,8 +126,8 @@ const choose = (question, options, o) => __call("input.choose", __clean(Object.a
 const confirm = (question) => { try { __sync("input.confirm", { prompt: String(question) }); return true; } catch (e) { return false; } };
 const run = (command, inputs) => __call("flow.runCommand", __clean({ command, inputs }));
 const action = (name, params) => __call(name, params);
-const log = Object.assign((...m) => __log("info", m.map(String).join(" ")),
-  { info: (m) => __log("info", String(m)), warn: (m) => __log("warn", String(m)), error: (m) => __log("error", String(m)) });
+const log = Object.assign((...m) => __log("info", m.map(String).join(" "), __line()),
+  { info: (m) => __log("info", String(m), __line()), warn: (m) => __log("warn", String(m), __line()), error: (m) => __log("error", String(m), __line()) });
 const state = { set: (key, value) => __call("state.set", { key: String(key), value: value === undefined ? true : value }) };
 const vars = { get: (k) => { const v = __getVar(String(k)); return v === "" ? undefined : JSON.parse(v); }, set: (k, v) => __setVar(String(k), JSON.stringify(v === undefined ? null : v)) };
 

@@ -104,6 +104,14 @@ public struct RunRecord: Codable, Hashable, Sendable, Identifiable {
     /// The command's variables when it finished, only when asked for with `RunOptions.returnVariables`. Never kept
     /// in the run log, since they can hold anything a command read.
     public var variables: [String: JSONValue]? = nil
+    /// The script line that wrote each of `messages`, 0 where none did; nil when no message has one.
+    public var messageLines: [Int]? = nil
+
+    /// The script line that wrote message `i`, if a script's log() did.
+    public func messageLine(_ i: Int) -> Int? {
+        guard let lines = messageLines, i < lines.count, lines[i] > 0 else { return nil }
+        return lines[i]
+    }
 
     public struct Failure: Codable, Hashable, Sendable {
         public var stepIndex: String
@@ -221,7 +229,7 @@ public final class RunContext: @unchecked Sendable {
     private var scriptSteps = 0
     func nextScriptStep() -> Int { lock.lock(); defer { lock.unlock() }; scriptSteps += 1; return scriptSteps }
 
-    public func log(_ message: String) { engine.appendMessage(runID: runID, message) }
+    public func log(_ message: String, line: Int? = nil) { engine.appendMessage(runID: runID, message, line: line) }
 
     public func checkCancelled() throws {
         if Task.isCancelled { throw AutomationError.stoppedByPanic }
@@ -386,8 +394,18 @@ public final class Engine: @unchecked Sendable {
         return r
     }
 
-    func appendMessage(runID: String, _ m: String) {
-        lock.lock(); records[runID]?.messages.append(m); lock.unlock()
+    func appendMessage(runID: String, _ m: String, line: Int? = nil) {
+        lock.lock(); defer { lock.unlock() }
+        guard var r = records[runID] else { return }
+        r.messages.append(m)
+        if let line, line > 0 || r.messageLines != nil {
+            var lines = r.messageLines ?? Array(repeating: 0, count: r.messages.count - 1)
+            lines.append(max(0, line))
+            r.messageLines = lines
+        } else if r.messageLines != nil {
+            r.messageLines?.append(0)
+        }
+        records[runID] = r
     }
 
     private func update(_ runID: String, _ body: (inout RunRecord) -> Void) -> RunRecord? {
