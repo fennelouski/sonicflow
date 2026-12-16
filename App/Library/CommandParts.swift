@@ -505,6 +505,39 @@ struct CommandHistory: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     let command: Command
+    /// The saved version shown against the current one.
+    @State private var previewing: URL?
+
+    /// The saved version's lines against the command as it is now.
+    func diff(_ url: URL) -> [VersionDiff.Line]? {
+        guard let old = try? CommandFile.load(url) else { return nil }
+        return VersionDiff.diff(old: VersionDiff.lines(old), new: VersionDiff.lines(command))
+    }
+
+    @ViewBuilder func preview(_ url: URL) -> some View {
+        if let lines = diff(url) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(VersionDiff.summary(lines)).font(p.ui(12)).foregroundStyle(p.muted)
+                Muted("− lines are in this version and not now; + lines are new since. Restore brings this version back.", size: 12)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 1) {
+                        ForEach(Array(lines.prefix(400).enumerated()), id: \.offset) { _, l in
+                            Text((l.kind == .added ? "+ " : l.kind == .removed ? "− " : "  ") + l.text)
+                                .font(p.mono(12))
+                                .foregroundStyle(l.kind == .added ? p.ok : l.kind == .removed ? p.error : p.muted)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityLabel((l.kind == .added ? "Added: " : l.kind == .removed ? "Removed: " : "") + l.text)
+                        }
+                    }.padding(8)
+                }
+                .frame(maxHeight: 260)
+                .background(p.background, in: RoundedRectangle(cornerRadius: 6))
+            }
+            .padding(.vertical, 6)
+        } else {
+            Muted("This version couldn't be read.", size: 12).padding(.vertical, 6)
+        }
+    }
 
     var body: some View {
         let versions = model.library.history(forCommand: command.id)
@@ -518,11 +551,14 @@ struct CommandHistory: View {
                             Row {
                                 Text(url.deletingPathExtension().lastPathComponent).font(p.mono(13)).foregroundStyle(p.text)
                                 Spacer()
+                                Button(previewing == url ? "Hide" : "Preview") { previewing = previewing == url ? nil : url }
+                                    .buttonStyle(.pbSmall)
                                 Button("Restore") {
                                     do { try model.library.restore(commandID: command.id, from: url); model.reload() }
                                     catch { model.toast = "Couldn't restore: \(error.localizedDescription)" }
                                 }.buttonStyle(.pbSmall)
                             }
+                            if previewing == url { preview(url) }
                         }
                         if versions.isEmpty { Row { Muted("No earlier versions yet.", size: 13) } }
                     }.padding(.horizontal, 10)

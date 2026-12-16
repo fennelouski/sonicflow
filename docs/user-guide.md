@@ -20,6 +20,8 @@ Search finds commands by name, tag and app. Tick **In steps and code** to look i
 
 Every file is plain JSON (or JavaScript for scripts), so you can read, diff and keep it in version control. See the command format.
 
+Each save keeps the version before it. A command's **History** tab lists the saved versions: **Preview** shows one against the command as it is now, with − before lines only that version has and + before lines added since (a macro is compared step by step), and **Restore** brings it back. The version you replace is kept too, so a restore can be undone.
+
 ## Getting started
 
 Setup pairs a phone without leaving it: **Pair one** shows the QR code right there, and the phone's name appears once it joins. Its last screen offers to **Show** your DAW's main deck on the Stream Deck or phone you connected, picking one the Stream Deck's size if there is one. Afterwards, **Get started** on the Help screen lists six first steps (run a command, check your DAW, connect a device, make a command, give it a shortcut, design a surface) and ticks each as you do it. **Hide** puts it away. **Run setup again**, under Something not working? on the Help screen, goes back through setup; nothing you made is removed. Setup checks each DAW you picked, and links its getting-started page, which opens over setup; afterwards, **Check my DAW** is on the Troubleshooting screen, where Get started's **Open** takes you. Move SonicFlow to Applications before you open it: setup says so if it's running from anywhere else, since permissions given to a copy in Downloads don't follow it when it's moved. **Open SonicFlow when I log in**, in setup and Settings > Shortcuts, keeps your shortcuts, Stream Decks and phones working after a restart.
