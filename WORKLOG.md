@@ -1,8 +1,8 @@
 # SonicFlow work log
 
 Running log of scheduled work rounds, newest first. Each round picks up the
-"Next round" list from the one before. Rounds run every 2 hours (every 5 hours until 13 December, 09:12 UTC) until
-Wednesday 16 December 2026, 10:00 UTC (11:00 Amsterdam).
+"Next round" list from the one before. Rounds ran every 2 hours (every 5 hours until 13 December, 09:12 UTC) until
+Wednesday 16 December 2026, 10:00 UTC (11:00 Amsterdam). Round 32 was the last; the schedule has ended.
 
 The repository is public at https://github.com/fennelouski/sonicflow (since 15 December 2026). Each round merges the Mac agent's `mac-testing` branch, if there is one, and pushes `main` at the end.
 
@@ -11,6 +11,75 @@ for everyone, forever. There are no paid tiers, plans, trials, add-ons or
 paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
+
+## Round 32, the last scheduled round — Wednesday 16 December 2026
+
+Started at 09:41 UTC, the last round before the 10:00 UTC end of the
+schedule. `mac-testing` is still at `9f85aff`; nothing to merge. The
+schedule ("SonicFlow work round") was turned off at the end of this round,
+so no more rounds run on their own. It was turned off rather than deleted
+because it fires into this session, and deleting a schedule can delete the
+sessions tied to it; it can be deleted from the scheduled tasks list.
+
+### Done
+- **Phone certificate warning** (`740ea9f`): the pairing card on Devices and
+  the user guide say which taps go on past the browser's warning (Safari on
+  iPhone and iPad: Show Details, then visit this website; Chrome on Android:
+  Advanced, then Proceed), after checking the fingerprint. Not checked on a
+  real phone. Research item 4 from round 31.
+- **Site published** with round 31's migration table, Reset and ask again
+  docs and this round's phone steps; round 31's verification is in the
+  release record.
+
+### Checks
+- `swift build` ok; `swift test` 437 tests, 0 failures.
+- 646 pack files lint clean; `docs/actions.md` and `docs/compatibility.md`
+  match.
+- Surfaces build and check; surface and OSC e2e; script API, SoundFlow,
+  templates and PTSL Node tests; site build and both site tests: all pass.
+- Every file under App, Actions/Mac and Triggers/Mac passes `swiftc -parse`.
+
+### Where SonicFlow stands
+- A free, GPL-3.0 Mac app with the PRD's V1 feature set: library, macro and
+  script editors, dry runs and the run log, triggers, Stream Deck (MK.2, XL,
+  Mini, +, Neo, Pedal, Modules), phone surfaces and a surface designer, teams
+  and sync, themes, packs, SoundFlow script and AppleScript import, the Pro
+  Tools scripting SDK, and an MCP server for AI coding agents.
+- Eight packs: Pro Tools starter 1.24.0 plus Logic Pro, Ableton Live (and
+  AbletonOSC), Cubase, Nuendo, iZotope RX and studio utilities.
+- Built and 384 engine tests passed on a Mac at `866cfe6`. Later `App/`
+  changes haven't been compiled on a Mac. The app hasn't been launched there,
+  and nothing has run against a real DAW, Stream Deck or phone.
+- The site is live at https://sonicflow.nathanfennel.com/ (last push
+  `49706cc8`, production `dpl_9YhxrVrwMFivWifDqpX5XFuXLL67` READY, verified
+  at about 09:46 UTC: `/`, `/docs/`, the migration guide and
+  `/packs/index.json` 200, a missing page 404, `nathanfennel.com/sonicflow/`,
+  `nathanfennel.com/`, `/super-kid-maker`, `superkidmaker.` and `weather.`
+  200). That verification is recorded here, not yet in the website repo's
+  release record.
+
+### Next, for whoever picks it up
+1. **On the Mac:** build the latest `main` and fix any compile errors, launch
+   it, and walk through setup, the editors, decks, triggers and settings.
+   Then run `sonicflow-cli probe all` in throwaway Logic and RX sessions, and
+   Pro Tools when it's installed; try the Stream Deck XL; try Reset and ask
+   again on a rebuilt copy.
+2. **Pro Tools SDK in a real Pro Tools:** the SDK deck, Print mix (SDK),
+   Track Pin labels in 2026.4, Check my DAW.
+3. **Sign and notarize** with `scripts/release-app.sh`, then set
+   `downloadURL` and `notarized` in `Site/site.json` and republish the site.
+4. **Pro Tools answers first in setup (M)**, the **track bank deck (M)** and
+   **one status box on the site (S)**, from round 31's list.
+5. **Stop Elgato's app reopening at login (S, needs Mac)** and **Stream
+   Deck + XL** (needs the hardware).
+
+### What going live needs
+- **Site: done** and live, as above. **Repository: done.** **License: done**
+  (GPL-3.0).
+- **Signing and notarizing:** `scripts/release-app.sh` on a Mac with the
+  owner's Developer ID, after the one-time setup in `docs/building.md`.
+- **Real-Mac testing:** launch, DAWs, Stream Deck and phones, as above.
+- **Then:** a download link on the site and a first release on GitHub.
 
 ## Round 31 — Wednesday 16 December 2026
 
