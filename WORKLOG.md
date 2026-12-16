@@ -98,7 +98,7 @@ Everything below goes in the one free version; nothing is a paid tier.
      copy/paste/undo, Make a deck, the Packs screen, RX 8's bundle ID.
 2. **Pro Tools SDK in a real Pro Tools** (Mac), as before.
 3. **Pin tracks, starter commands** (S): pin or unpin the selected track, pin
-   a track by name from a list, for Pro Tools 2025.10 and later. Menu labels
+   a track by name from a list, for Pro Tools 2026.4 and later (round 29: not 2025.10). Menu labels
    need checking on the Mac first.
 4. **Print mix on the SDK's ExportMix** (M): format, the session's rate and a
    file name with Next number. Its request body and first Pro Tools version

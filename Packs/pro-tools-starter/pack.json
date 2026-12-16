@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -36,6 +36,15 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.24.0",
+      "date": "2026-12-16",
+      "notes": [
+        "Print mix (SDK) bounces the mix through Pro Tools' scripting interface, with no Bounce Mix window: interleaved 24-bit WAV or AIFF at the session's sample rate, named after the session, offline if you like. It takes the Select tracks key's place on the Pro Tools SDK deck. Not yet tried in Pro Tools.",
+        "The Pro Tools SDK deck's keys now run their commands: in 1.21.0 to 1.23.0 they had labels and icons but no command.",
+        "Pin or unpin selected track, Pin track by name and Pin and replace, for Pro Tools 2026.4 and later, from the track name's right-click menu. Not yet tried in Pro Tools."
+      ]
+    },
     {
       "version": "1.23.0",
       "date": "2026-12-15",

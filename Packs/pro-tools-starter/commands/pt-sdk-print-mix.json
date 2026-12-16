@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-sdk-print-mix",
+  "name": "Print mix (SDK)",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "mixing",
+    "delivery",
+    "sdk"
+  ],
+  "steps": [
+    {
+      "action": "ptsl.session",
+      "saveAs": "session"
+    },
+    {
+      "action": "flow.if",
+      "condition": {
+        "var": "session.sampleRate",
+        "exists": false
+      },
+      "then": [
+        {
+          "action": "flow.stop",
+          "message": "Pro Tools didn't give the session's sample rate. Open a session and try again."
+        }
+      ]
+    },
+    {
+      "action": "ptsl.send",
+      "command": "ExportMix",
+      "timeoutMs": 3600000,
+      "body": {
+        "file_name": "{{session.name}} {{fileName}}",
+        "file_type": "EM_{{fileType}}",
+        "mix_source_list": [
+          {
+            "source_type": "Output",
+            "name": "{{output}}"
+          }
+        ],
+        "audio_info": {
+          "compression_type": "CT_PCM",
+          "export_format": "EF_Interleaved",
+          "bit_depth": "Bit24",
+          "sample_rate": "SR_{{session.sampleRate}}",
+          "delivery_format": "EM_DF_FilePerMixSource"
+        },
+        "location_info": {
+          "file_destination": "EM_FD_SessionFolder",
+          "import_after_bounce": "TB_False"
+        },
+        "offline_bounce": "TB_{{offline}}"
+      }
+    },
+    {
+      "action": "system.notify",
+      "title": "Mix printed",
+      "message": "{{session.name}} {{fileName}}, in the session folder"
+    }
+  ],
+  "onError": "stop",
+  "description": "Bounces the mix through Pro Tools' scripting interface, with no Bounce Mix window: an interleaved 24-bit file at the session's sample rate, named after the session, into the session's folder (Bounced Files, we expect). Faster than real time when offline is on. The output must be named as Pro Tools names it, such as Out 1-2. Not yet tried in Pro Tools.",
+  "inputs": [
+    {
+      "key": "fileType",
+      "type": "choice",
+      "prompt": "File type",
+      "default": "WAV",
+      "options": [
+        "WAV",
+        "AIFF"
+      ]
+    },
+    {
+      "key": "fileName",
+      "type": "text",
+      "prompt": "Add to the session's name",
+      "default": "Mix"
+    },
+    {
+      "key": "output",
+      "type": "text",
+      "prompt": "Output to print, as Pro Tools names it",
+      "default": "Out 1-2"
+    },
+    {
+      "key": "offline",
+      "type": "choice",
+      "prompt": "Offline (faster than real time)",
+      "default": "True",
+      "options": [
+        "True",
+        "False"
+      ]
+    }
+  ],
+  "requires": {
+    "appVersion": ">=2023.3"
+  }
+}

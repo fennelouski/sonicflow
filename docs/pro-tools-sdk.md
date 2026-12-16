@@ -45,6 +45,7 @@ The **Pro Tools SDK** deck, on Stream Decks and phones, has these, each working 
 | Rename selected track | No Rename window | 2023.3 |
 | Session info | Shows and copies the sample rate, bit depth and timecode rate | 2023.3 |
 | Export selected clips to the session | WAV or AIFF, interleaved 24-bit, into the session's Bounced Files folder | 2023.3 |
+| Print mix (SDK) | The mix from one output (Out 1-2 to start), WAV or AIFF, 24-bit at the session's sample rate, online or offline, into the session folder, with no Bounce window. It waits until the print is done, up to an hour. Pro Tools 2025.6 renamed some of the export's settings; if yours refuses them, the step shows Pro Tools' own message | 2023.3 |
 
 None has been tried in a real Pro Tools yet.
 

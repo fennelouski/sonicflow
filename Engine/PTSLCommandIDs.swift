@@ -36,7 +36,7 @@ extension PTSL {
         "UndoAll": 106, "RedoAll": 107, "ClearUndoQueue": 108, "SetTrackDSPModeSafeState": 109,
         "GetSessionSystemDelayInfo": 110, "GroupClips": 111, "UngroupClips": 112, "UngroupAllClips": 113,
         "RegroupClips": 114, "RepeatSelection": 115, "DuplicateSelection": 116, "ClearAllMemoryLocations": 117,
-        "GetMonitorOutputPath": 130, "GetEditSelection": 131, "SubscribeToEvents": 132, "PollEvents": 135,
+        "GetExportMixSourceList": 128, "GetMonitorOutputPath": 130, "GetEditSelection": 131, "SubscribeToEvents": 132, "PollEvents": 135,
         "UnsubscribeFromEvents": 136, "CreateSignalPath": 146, "SetTrackMainOutputAssignments": 147, "GetTrackControlInfo": 148,
         "GetTrackControlBreakpoints": 149, "SetTrackControlBreakpoints": 150, "SetTrackColor": 153, "DeleteTracks": 157,
         "WriteSelectedTranscriptionToJSONFile": 159,

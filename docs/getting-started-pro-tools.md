@@ -23,7 +23,8 @@ Pro Tools 2024.10 spells its plug-in menus "plugin"; earlier versions spell them
 Pro Tools 2023.3 and later answer scripts on this Mac through Avid's Pro Tools Scripting SDK. SonicFlow uses it with nothing to download or set up: it only needs Pro Tools open with a session. It doesn't need Accessibility, it doesn't care which window is in front or where a track is scrolled to, and it doesn't move the mouse.
 
 - **Check my DAW** asks it for the open session and shows its sample rate, bit depth, timecode rate and track count, or says that Pro Tools isn't answering.
-- The **Pro Tools SDK** deck has Solo track… (pick from the session's tracks), Unsolo all, Unmute all, Show all tracks, Loop on or off (its key lights at once), Add marker, Go to marker, Rename track, Session info, Export clips and Refresh markers.
+- The **Pro Tools SDK** deck has Solo track… (pick from the session's tracks), Unsolo all, Unmute all, Show all tracks, Loop on or off (its key lights at once), Add marker, Go to marker, Rename track, Session info, Export clips, Print mix and Refresh markers.
+- **Print mix (SDK)** prints the mix through Pro Tools' own export, with no Bounce window: it asks for WAV or AIFF, a name, the output (Out 1-2 to start with) and whether to print offline, then writes a 24-bit file at the session's sample rate into the session folder. It needs Pro Tools 2023.3 or later, waits until the print is done, and SonicFlow tells you when it is.
 - **Toggle solo by name** and **Toggle mute by name** work on VCA masters too.
 - In your own commands, the **Pro Tools SDK** steps select tracks by name, set mute, solo, record arm, hidden or inactive, read the track list or the session's details, and send any of the SDK's commands. Scripts get `proTools.tracks()`, `proTools.solo()`, `proTools.session()` and `proTools.sdk()`, and SoundFlow scripts' `sf.app.proTools` calls run as they are.
 
@@ -32,7 +33,8 @@ Some commands need a newer Pro Tools than 2023.3, and a step says which when you
 ## Commands to try
 
 - **New vocal track** asks for a name and makes a mono audio track with it.
-- **Print mix** opens Bounce Mix and fills it in.
+- **Print mix** opens Bounce Mix and fills it in. **Print mix (SDK)** does it without the window.
+- **Pin or unpin selected track**, **Pin track by name** and **Pin and replace** use Track Pin, new in Pro Tools 2026.4, from the track name's right-click menu, to keep a track at the top of the Edit window.
 - **Loop on** shows on its key whether Loop Playback is on.
 - **Insert EQ3** puts EQ3 7-Band on the first free insert, A to E, of the selected track.
 - **Go to memory location** has presets for locations 1 to 9.

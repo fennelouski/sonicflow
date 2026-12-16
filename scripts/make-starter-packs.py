@@ -716,18 +716,6 @@ decks = [
         list={"stateKey": "protools.markers", "commandID": "pt-memory-location", "icon": "sf:flag",
               "inputs": {"location": "{{number}}"}, "emptyLabel": "No markers yet: press Refresh",
               "selectedKey": "protools.selectedMarker", "selectedValue": "{{number}}"})),
-    # Pro Tools' scripting interface: nothing clicked, whatever window is in front.
-    ("9e-sdk", relabel(deck("pt-sdk", "Pro Tools SDK", ["Unsolo all", "Unmute all (SDK)", "Show all tracks (SDK)", "Loop playback on or off (SDK)",
-                                                         "Add marker named (SDK)", "Go to marker by name (SDK)", "Rename selected track", "Session info",
-                                                         "Export selected clips to the session", "Select tracks by name", "Refresh markers (SDK)", "Solo a track from a list"]),
-                       {"Unmute all (SDK)": "Unmute all", "Show all tracks (SDK)": "Show all", "Loop playback on or off (SDK)": "Loop",
-                        "Add marker named (SDK)": "Add marker", "Go to marker by name (SDK)": "Go to marker", "Rename selected track": "Rename track",
-                        "Export selected clips to the session": "Export clips", "Select tracks by name": "Select tracks", "Refresh markers (SDK)": "Refresh markers",
-                        "Solo a track from a list": "Solo track…"},
-                       {"Solo a track from a list": "list.bullet", "Unsolo all": "s.circle", "Unmute all (SDK)": "speaker.wave.2", "Show all tracks (SDK)": "eye", "Loop playback on or off (SDK)": "repeat",
-                        "Add marker named (SDK)": "flag", "Go to marker by name (SDK)": "arrow.right.to.line", "Rename selected track": "pencil",
-                        "Session info": "info.circle", "Export selected clips to the session": "square.and.arrow.up", "Select tracks by name": "list.bullet",
-                        "Refresh markers (SDK)": "arrow.clockwise"})),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
                                                      "Save as next version", None, None, "Play or stop"])),
@@ -1429,15 +1417,79 @@ pro_tools += [
         {"action": "flow.forEach", "items": "{{hidden}}", "as": "t", "steps": [
             {"action": "ptsl.trackState", "tracks": "{{t.name}}", "state": "Hidden", "value": "Off"}]}],
         tags=["editing", "mixing", "sdk"], desc="Shows every hidden track through Pro Tools' scripting interface.", requires={"appVersion": ">=2023.12"}),
+    cmd("pt-sdk-print-mix", "Print mix (SDK)", [
+        {"action": "ptsl.session", "saveAs": "session"},
+        {"action": "flow.if", "condition": {"var": "session.sampleRate", "exists": False},
+         "then": [{"action": "flow.stop", "message": "Pro Tools didn't give the session's sample rate. Open a session and try again."}]},
+        {"action": "ptsl.send", "command": "ExportMix", "timeoutMs": 3600000, "body": {
+            "file_name": "{{session.name}} {{fileName}}", "file_type": "EM_{{fileType}}",
+            "mix_source_list": [{"source_type": "Output", "name": "{{output}}"}],
+            "audio_info": {"compression_type": "CT_PCM", "export_format": "EF_Interleaved", "bit_depth": "Bit24",
+                           "sample_rate": "SR_{{session.sampleRate}}", "delivery_format": "EM_DF_FilePerMixSource"},
+            "location_info": {"file_destination": "EM_FD_SessionFolder", "import_after_bounce": "TB_False"},
+            "offline_bounce": "TB_{{offline}}"}},
+        {"action": "system.notify", "title": "Mix printed", "message": "{{session.name}} {{fileName}}, in the session folder"}],
+        tags=["mixing", "delivery", "sdk"],
+        desc="Bounces the mix through Pro Tools' scripting interface, with no Bounce Mix window: an interleaved 24-bit file at the session's sample rate, named after the session, into the session's folder (Bounced Files, we expect). Faster than real time when offline is on. The output must be named as Pro Tools names it, such as Out 1-2. Not yet tried in Pro Tools.",
+        inputs=[{"key": "fileType", "type": "choice", "prompt": "File type", "default": "WAV", "options": ["WAV", "AIFF"]},
+                {"key": "fileName", "type": "text", "prompt": "Add to the session's name", "default": "Mix"},
+                {"key": "output", "type": "text", "prompt": "Output to print, as Pro Tools names it", "default": "Out 1-2"},
+                {"key": "offline", "type": "choice", "prompt": "Offline (faster than real time)", "default": "True", "options": ["True", "False"]}],
+        requires={"appVersion": ">=2023.3"}),
 ]
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.23.0",
+# Track pinning (Pro Tools 2026.4 and later): Pin, Pin and Replace and Unpin are on a track name's right-click menu.
+PIN_SRC = "From Avid's Pro Tools 2026.4 What's New guide; not yet tried in Pro Tools."
+def pin_script(source, items, done):
+    return """
+%s
+if (!track) throw new Error(%s);
+const tried = [];
+for (const item of %s) {
+  try {
+    track.titleButton.popupMenuSelect({ isRightClick: true, menuPath: [item] });
+    log(item + ": " + track.name + "%s");
+    return;
+  } catch (e) { tried.push(item); }
+}
+throw new Error("The track name's right-click menu has no " + tried.join(" or ") + ". Pinning needs Pro Tools 2026.4 or later, with the track on screen in the Edit window.");
+""" % (source[0], json.dumps(source[1]), json.dumps(items), done)
+SELECTED = ('const track = sf.ui.proTools.selectedTrack;', "Select a track first.")
+BY_NAME = ('const name = String(input.track || "").trim();\nconst track = name ? sf.ui.proTools.trackGetByName({ name }).track : null;',
+           "No track by that name is on screen in the Edit window.")
+pro_tools += [
+    cmd("pt-pin-toggle", "Pin or unpin selected track", [], tags=["mixing", "editing"],
+        desc="Pins the selected track at the top of the Edit window, or unpins it if it's pinned, from the track name's right-click menu. " + PIN_SRC,
+        script=pin_script(SELECTED, ["Pin", "Unpin"], ""), requires={"appVersion": ">=2026.4"}),
+    cmd("pt-pin-track", "Pin track by name", [], tags=["mixing", "editing"],
+        desc="Pins a track by name, from its name's right-click menu, so it stays in view while you scroll. The track must be on screen. " + PIN_SRC,
+        inputs=[{"key": "track", "type": "text", "prompt": "Track name", "default": "Lead Vox"}],
+        script=pin_script(BY_NAME, ["Pin"], ""), requires={"appVersion": ">=2026.4"}),
+    cmd("pt-pin-replace", "Pin and replace", [], tags=["mixing", "editing"],
+        desc="Pins the selected track in place of the tracks pinned now, with Pin and Replace on the track name's right-click menu. " + PIN_SRC,
+        script=pin_script(SELECTED, ["Pin and Replace"], ""), requires={"appVersion": ">=2026.4"}),
+]
+
+decks.append(("9e-sdk", relabel(deck("pt-sdk", "Pro Tools SDK", ["Unsolo all", "Unmute all (SDK)", "Show all tracks (SDK)", "Loop playback on or off (SDK)",
+                                                         "Add marker named (SDK)", "Go to marker by name (SDK)", "Rename selected track", "Session info",
+                                                         "Export selected clips to the session", "Print mix (SDK)", "Refresh markers (SDK)", "Solo a track from a list"]),
+                       {"Unmute all (SDK)": "Unmute all", "Show all tracks (SDK)": "Show all", "Loop playback on or off (SDK)": "Loop",
+                        "Add marker named (SDK)": "Add marker", "Go to marker by name (SDK)": "Go to marker", "Rename selected track": "Rename track",
+                        "Export selected clips to the session": "Export clips", "Print mix (SDK)": "Print mix", "Refresh markers (SDK)": "Refresh markers",
+                        "Solo a track from a list": "Solo track…"},
+                       {"Solo a track from a list": "list.bullet", "Unsolo all": "s.circle", "Unmute all (SDK)": "speaker.wave.2", "Show all tracks (SDK)": "eye", "Loop playback on or off (SDK)": "repeat",
+                        "Add marker named (SDK)": "flag", "Go to marker by name (SDK)": "arrow.right.to.line", "Rename selected track": "pencil",
+                        "Session info": "info.circle", "Export selected clips to the session": "square.and.arrow.up", "Print mix (SDK)": "waveform",
+                        "Refresh markers (SDK)": "arrow.clockwise"})))
+
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.24.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
         {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.24.0", "date": "2026-12-16", "notes": ["Print mix (SDK) bounces the mix through Pro Tools' scripting interface, with no Bounce Mix window: interleaved 24-bit WAV or AIFF at the session's sample rate, named after the session, offline if you like. It takes the Select tracks key's place on the Pro Tools SDK deck. Not yet tried in Pro Tools.", "The Pro Tools SDK deck's keys now run their commands: in 1.21.0 to 1.23.0 they had labels and icons but no command.", "Pin or unpin selected track, Pin track by name and Pin and replace, for Pro Tools 2026.4 and later, from the track name's right-click menu. Not yet tried in Pro Tools."]},
         {"version": "1.23.0", "date": "2026-12-15", "notes": ["Solo a track from a list: pick from the session's tracks, read through Pro Tools' scripting interface, on the Pro Tools SDK deck. Not yet tried in Pro Tools."]},
         {"version": "1.22.0", "date": "2026-12-15", "notes": ["Through Pro Tools' scripting interface: Export selected clips to the session (WAV or AIFF into Bounced Files), Rename selected track, Add marker named, Go to marker by name, Refresh markers without opening Memory Locations, Session info (copied and shown on a key), Loop playback on or off with its key lit at once, Unmute all and Show all tracks. Not yet tried in Pro Tools."]},
         {"version": "1.21.0", "date": "2026-12-15", "notes": ["Toggle solo by name, Toggle mute by name, Unsolo all and Select tracks by name work through Pro Tools' scripting interface (Pro Tools 2023.9 or 2023.12 and later): by track name, VCA masters included, with nothing on screen. Not yet tried in Pro Tools."]},
