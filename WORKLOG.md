@@ -14,7 +14,7 @@ as facts in the comparison.
 
 ## Round 28 — Wednesday 16 December 2026
 
-The 01:41 UTC firing, run from about 01:20 to 02:05 UTC. One push to the website, at about 01:51 UTC.
+The 01:41 UTC firing, run from about 01:20 to 02:20 UTC. One push to the website, at about 01:51 UTC.
 
 ### Done
 - **No new Mac handoff:** `origin/mac-testing` is still `9f85aff` (checked at
@@ -53,35 +53,62 @@ The 01:41 UTC firing, run from about 01:20 to 02:05 UTC. One push to the website
   working offline with no login, an icon library, phones with nothing to
   install, Back keys on new decks, and console lines that name the line.
 
+Also done after the entry above (02:05 to 02:20 UTC):
+- **Single-key shortcuts type in text fields** (`a55db34`, item 3 above): a
+  keyboard trigger on a key that types or moves the cursor, with no Command,
+  Control or Fn, lets the key through when a text field, search field, combo
+  box or editable web text has focus (`TypingGuard`, checked only for those
+  keys, with a 0.1 s Accessibility timeout). **Fire while typing in a text
+  field** on the trigger turns it off for that key.
+- **Edits from outside show up** (`c517a1f`): the personal folder is watched
+  and reloads on a change to a library file, with a note naming it; the
+  app's own saves don't count (`FolderWatcher.resync`).
+- **`sonicflow-cli mcp`** (`d993b0a`): an MCP server over stdio with
+  list_commands, read_command, search_code, write_command, lint_command,
+  dry_run, describe_actions and script_api. Writes go to the personal layer
+  and keep History; `--read-only` leaves them out. `build-app.sh` now puts
+  `sonicflow-cli` in `Contents/MacOS`, signed before the app.
+- **Stream Deck +: hold and pages** (`05889ce`): a dial's **Press and hold**
+  runs after half a second on the dial or the strip above (Press then runs on
+  release); dials past the fourth make pages, turned by swiping the strip,
+  with page dots. Long touch and swipe bytes follow python-elgato-streamdeck.
+- **Stream Deck Neo keys** (`2726fa5`, 0x009A, driven like the XL). Site copy
+  for all of this is committed; it goes live with the next round's push (one
+  website push per round, and this round's was at 01:51).
+- **Design canvas:** a new **Stream Deck + dials: hold and pages** board
+  (version `1797387287-42f4`) at the end of the Settings and support row.
+- Checks: 433 Swift tests, lint of 642 pack files, the docs diffs, the site
+  build and tests, and the App/Mac parse checks: all pass.
+
 ### Next round: prioritized build list
 Everything below goes in the one free version; nothing is a paid tier.
 
 1. **Merge `mac-testing`** and act on its handoff. New things for the Mac
-   agent to try: script lines through JavaScriptCore (the gutter, console
-   **line N** and "(line N)" on errors), breakpoints and Continue, hover help
-   and option names, the find bar, Go to line, Copy for help, History
-   Preview; and from round 27, Fix this step, phone tabs, on/off keys, deck
-   copy/paste/undo, Make a deck, the Packs screen, RX 8's bundle ID.
+   agent to try:
+   - script lines through JavaScriptCore (the gutter, console **line N**,
+     "(line N)" on errors), breakpoints and Continue, hover help and option
+     names, the find bar, Go to line, Copy for help, History Preview;
+   - single-key shortcuts in text fields: do Pro Tools' clip, track and
+     marker name fields, and its Clips List search, report a text role?
+   - `Contents/MacOS/sonicflow-cli mcp` from a built app: does it start and
+     find the resource bundles? Add it to Claude Code and write a command;
+   - the personal folder reload (edit a command file in another editor);
+   - Stream Deck + hold, long touch, swipe and page dots; the Neo's keys;
+   - from round 27: Fix this step, phone tabs, on/off keys, deck
+     copy/paste/undo, Make a deck, the Packs screen, RX 8's bundle ID.
 2. **Pro Tools SDK in a real Pro Tools** (Mac), as before.
-3. **Ignore single-key shortcuts while typing** (M): before an unmodified
-   keyboard trigger fires, check whether the focused element is a text
-   field, text area, search field or combo box, and let the key through.
-   SoundFlow's own option is called "legacy" by its staff and fails in Pro
-   Tools' fields (7 tracked reports). Whether Pro Tools' fields report
-   standard roles needs checking on the Mac.
-4. **Pin tracks, starter commands** (S): pin or unpin the selected track, pin
+3. **Pin tracks, starter commands** (S): pin or unpin the selected track, pin
    a track by name from a list, for Pro Tools 2025.10 and later. Menu labels
-   need checking on the Mac.
-5. **Print mix on the SDK's ExportMix** (M): format, the session's rate and a
+   need checking on the Mac first.
+4. **Print mix on the SDK's ExportMix** (M): format, the session's rate and a
    file name with Next number. Its request body and first Pro Tools version
    need checking.
-6. **A library ready for AI agents** (S, then M): watch the personal folder
-   and reload on change, then `sonicflow-cli mcp` (list, read, write, lint,
-   dry run over stdio).
-7. **Stream Deck + XL, then Neo** (M, needs the hardware): SoundFlow's most
-   requested device (20 tracked requests), still not shipped there. The + XL's
-   product ID (0x00C6) is from a forum log; its report layout is unconfirmed.
-8. **Stream Deck +: hold, swipe and dial pages** (M).
+5. **Stream Deck + XL** (M, needs the hardware): SoundFlow's most requested
+   device (20 tracked requests). Its product ID (0x00C6) is from a forum log;
+   key image size and report layout are unconfirmed, so wait for a device or
+   a published layout. Then the Neo's touch keys and info bar.
+6. **An in-app line for agents** (S): Settings could show the
+   `claude mcp add` line with a Copy button, so nobody has to find the path.
 
 ### What going live needs
 - **Publish the site: done.** Latest push `f0019091` at about 01:51 UTC,
