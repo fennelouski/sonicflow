@@ -2,6 +2,25 @@
 
 Moving from another automation tool takes three steps: bring over your scripts, rebuild your decks, and set up your triggers.
 
+## Where did it go?
+
+The SoundFlow features a Pro Tools engineer uses every day, and where to find the same job in SonicFlow. None of it has been tried in a real Pro Tools yet.
+
+| In SoundFlow | In SonicFlow |
+|---|---|
+| Command search | The command palette: Control-Option-Space in any app (change it in Settings > Shortcuts), or the menu bar icon |
+| Bouncing commands | **Print mix** and **Print stems** fill in Bounce Mix; **Print mix (SDK)** prints through Pro Tools' scripting interface with no window |
+| The macro editor | The macro editor, with Dry run to check every step first |
+| Scripts | Scripts, pasted as they are; the import lists any line that won't run |
+| My Presets | Presets on a command's **Inputs** tab; each can have its own key or trigger |
+| Learning panels | **Get started** on the Help screen, and **Help > Editor Tour** |
+| Stream Deck setup | **Devices**, after quitting Elgato's Stream Deck app |
+| Surfaces on a phone or tablet | **Surfaces**, opened in the phone's browser with nothing to install |
+| Triggers | **Triggers**; **Learn** picks up the key or pad you press |
+| Store packages | **Packs**, and the pack index; store packages don't come across |
+| Need help | **Copy for help** in the script editor, and **Copy report** on a failed run |
+| Session Assistant | Not built in. An AI coding agent you already use can write commands through `sonicflow-cli mcp` ([Write commands with an AI coding agent](ai-agents.md)) |
+
 ## SoundFlow scripts
 
 If SoundFlow is installed, or you chose **Bring my SoundFlow scripts** in setup, **Get started** on the Help screen begins with three steps for switching, each ticked as you do it: **Bring your SoundFlow scripts** (Paste scripts opens the import), **Give them your old shortcuts** (it counts the imported commands still without one), and **Hand over the Stream Deck** (done once SoundFlow is closed).

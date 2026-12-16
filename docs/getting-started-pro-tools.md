@@ -40,6 +40,8 @@ Some commands need a newer Pro Tools than 2023.3, and a step says which when you
 - **Go to memory location** has presets for locations 1 to 9.
 - The **Session** deck hides floating windows, moves tracks to a new folder and recalls window layouts 1 to 4. Save a layout first in Window > Configurations.
 
+Coming from SoundFlow? [Where did it go?](migration.md#where-did-it-go) lists where each everyday job is.
+
 ## What isn't checked yet
 
 - Nothing in the pack has been run against a real Pro Tools.
