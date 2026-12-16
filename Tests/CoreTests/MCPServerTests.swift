@@ -32,7 +32,7 @@ final class MCPServerTests: XCTestCase {
         let list = try call(s, #"{"jsonrpc":"2.0","id":"a","method":"tools/list"}"#)
         XCTAssertEqual(list["id"], .string("a"))
         let names = list["result"]?.objectValue?["tools"]?.arrayValue?.compactMap { $0.objectValue?["name"]?.stringValue } ?? []
-        XCTAssertEqual(names, ["list_commands", "read_command", "search_code", "write_command", "lint_command", "dry_run", "describe_actions", "script_api"])
+        XCTAssertEqual(names, ["list_commands", "read_command", "search_code", "write_command", "lint_command", "dry_run", "list_decks", "read_deck", "write_deck", "describe_actions", "script_api"])
         XCTAssertEqual(try call(s, #"{"jsonrpc":"2.0","id":2,"method":"nope"}"#)["error"]?.objectValue?["code"], .number(-32601))
         XCTAssertEqual(try call(s, "not json")["error"]?.objectValue?["code"], .number(-32700))
     }
@@ -72,5 +72,20 @@ final class MCPServerTests: XCTestCase {
         XCTAssertFalse(s.tools.contains { $0.name == "write_command" })
         let r = try call(s, #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"write_command","arguments":{"format":"json","file":"{}"}}}"#)
         XCTAssertEqual(r["error"]?.objectValue?["message"], .string("This server was started with --read-only."))
+    }
+
+    func testWriteAndReadADeck() throws {
+        let (s, lib) = try make()
+        let file = #"{\"id\":\"mix\",\"name\":\"Mix\",\"rows\":2,\"columns\":4,\"buttons\":[{\"position\":0,\"label\":\"Save\",\"commandID\":\"nope\"}]}"#
+        let wrote = text(try call(s, #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"write_deck","arguments":{"file":""# + file + #""}}}"#)) ?? ""
+        XCTAssertTrue(wrote.hasPrefix("Created the deck Mix (mix). These keys' commands aren't in the library: nope."), wrote)
+        XCTAssertTrue(wrote.hasSuffix("linted mix.json"))
+        XCTAssertEqual(lib.decks["mix"]?.value.buttons.first?.label, "Save")
+        let listed = text(try call(s, #"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_decks","arguments":{}}}"#)) ?? ""
+        XCTAssertTrue(listed.contains("mix\tMix\t2x4\tany app\tPersonal"), listed)
+        let read = text(try call(s, #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_deck","arguments":{"id":"mix"}}}"#)) ?? ""
+        XCTAssertTrue(read.hasPrefix("Layer: Personal\nFile: mix.json"), read)
+        let bad = try call(s, #"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"write_deck","arguments":{"file":"{\"id\":\"x\"}"}}}"#)
+        XCTAssertEqual(bad["result"]?.objectValue?["isError"], .bool(true))
     }
 }

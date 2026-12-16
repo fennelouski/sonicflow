@@ -1,6 +1,6 @@
 # Write commands with an AI coding agent
 
-SonicFlow's commands are plain files, and `sonicflow-cli mcp` lets an AI coding agent you already use, such as Claude Code or Cursor, work on them through the Model Context Protocol (MCP). The agent can read your commands, write new ones into your personal library, check them and dry-run them. It can't press a key, click a control or run anything for real: that stays with you.
+SonicFlow's commands are plain files, and `sonicflow-cli mcp` lets an AI coding agent you already use, such as Claude Code or Cursor, work on them through the Model Context Protocol (MCP). The agent can read your commands and decks, write new ones into your personal library, check them and dry-run commands. It can't press a key, click a control or run anything for real: that stays with you.
 
 The tool comes inside the app and runs on your Mac. SonicFlow itself sends nothing anywhere, but the agent sends what it reads, such as your commands, to wherever it sends your other work, usually its own company's servers.
 
@@ -39,6 +39,8 @@ Add `"--read-only"` after `"mcp"` (or `--read-only` at the end of the Claude Cod
 | `write_command` | Saves a whole command file to your personal library, then checks it |
 | `lint_command` | Checks a command for unknown actions, missing settings, keys SonicFlow can't press, unknown variables and script errors |
 | `dry_run` | Runs a command without touching any app and returns each step, with script lines |
+| `list_decks`, `read_deck` | Lists decks and reads one: its size and each key's position, label and command |
+| `write_deck` | Saves a whole deck to your personal library, then checks it, and says which keys point at commands that don't exist |
 | `describe_actions` | The [action reference](actions.md), so macro steps use real actions |
 | `script_api` | The script API's TypeScript declarations, so scripts use real calls |
 
@@ -49,6 +51,7 @@ Agents do best when they start from something that works. For example:
 - "Read the Pro Tools starter's Bounce mix command, then write me one that bounces to MP3 and names the file after the session."
 - "Find every command that clicks Track > New… and list which ones make stereo tracks."
 - "Write a script command that solos the selected track and opens its first insert. Lint it and dry-run it."
+- "Make a 3 by 5 deck of my mixing commands, with the ones I'd reach for most on the top row."
 
 The agent writes the file; SonicFlow picks it up within a couple of seconds and shows a note naming it. Open it in the editor, read the steps, and run it yourself, at first with **Step through**.
 

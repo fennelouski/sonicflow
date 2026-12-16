@@ -71,6 +71,15 @@ public final class MCPServer {
                               "inputs": .object(["type": .string("object"), "description": .string("Input values by key."),
                                                  "additionalProperties": .object(["type": .string("string")])])],
                  required: ["id"]),
+            Tool(name: "list_decks",
+                 description: "List the library's decks: ID, name, size in rows by columns, app, and layer.",
+                 properties: [:], required: []),
+            Tool(name: "read_deck",
+                 description: "Read a deck's JSON file: its size and keys. Each key has a position counted from 0, left to right then top to bottom, a label, and a commandID, a subDeckID to open another deck, or both empty for a blank key.",
+                 properties: ["id": Self.text("The deck's ID, from list_decks.")], required: ["id"]),
+            Tool(name: "write_deck",
+                 description: "Save a deck to the personal library, creating it or replacing the personal copy. Give the whole JSON file, shaped like read_deck's: id, name, rows, columns and buttons. Returns the lint result, which says if a key is outside the grid or two share a position.",
+                 properties: ["file": Self.text("The whole deck file, as JSON.")], required: ["file"], writes: true),
             Tool(name: "describe_actions",
                  description: "The reference for every built-in action a macro step can use, with its settings, as Markdown.",
                  properties: [:], required: []),
@@ -196,6 +205,46 @@ public final class MCPServer {
             var inputs: [String: String] = [:]
             for (k, v) in args["inputs"]?.objectValue ?? [:] { inputs[k] = v.stringValue ?? v.description }
             return (dryRun(id, inputs), false)
+
+        case "list_decks":
+            let rows = library.decks.values.sorted { $0.value.name.localizedCaseInsensitiveCompare($1.value.name) == .orderedAscending }
+                .map { item -> String in
+                    let d = item.value
+                    return "\(d.id)\t\(d.name)\t\(d.rows)x\(d.columns)\t\(d.app.map(AppNames.display) ?? "any app")\t\(item.layer)"
+                }
+            if rows.isEmpty { return ("The library has no decks.", false) }
+            return ((["id\tname\tsize\tapp\tlayer"] + rows).joined(separator: "\n"), false)
+
+        case "read_deck":
+            guard let id = args["id"]?.stringValue, let item = library.decks[id] else {
+                return ("There's no deck with that ID. list_decks shows them.", true)
+            }
+            let text = (try? String(contentsOf: item.url, encoding: .utf8)) ?? ""
+            return ("Layer: \(item.layer)\(item.layer == .personal ? "" : " (read-only)")\nFile: \(item.url.lastPathComponent)\n\n\(text)", false)
+
+        case "write_deck":
+            guard let file = args["file"]?.stringValue else { return ("Give the whole deck file as JSON.", true) }
+            let deck: Deck
+            do {
+                // Hand-written decks may leave out the schema version and an empty key list.
+                var json = try JSONValue.decode(file).objectValue ?? [:]
+                if json["schemaVersion"] == nil { json["schemaVersion"] = .number(1) }
+                if json["buttons"] == nil { json["buttons"] = .array([]) }
+                deck = try JSONDecoder().decode(Deck.self, from: JSONValue.encode(.object(json)))
+            } catch {
+                return ("The file can't be read as a deck: \(error)", true)
+            }
+            guard !deck.id.isEmpty, !deck.id.contains("/"), !deck.id.hasPrefix("."), deck.rows > 0, deck.columns > 0 else {
+                return ("The deck needs an ID made of letters, digits, dots and dashes, and at least one row and column.", true)
+            }
+            let before = library.decks[deck.id]
+            let url: URL
+            do { url = try library.save(deck, to: .personal) } catch { return ("Couldn't save it: \(error.localizedDescription)", true) }
+            var note = before == nil ? "Created the deck \(deck.name) (\(deck.id))." : "Saved the deck \(deck.name) (\(deck.id))."
+            if let b = before, b.layer != .personal { note += " It overrides the \(b.layer) copy on this Mac." }
+            let missing = deck.buttons.compactMap(\.commandID).filter { library.command(String($0.split(separator: "#").first ?? "")) == nil }
+            if !missing.isEmpty { note += " These keys' commands aren't in the library: \(missing.joined(separator: ", "))." }
+            return ("\(note)\n\n\(lint(url))", false)
 
         case "describe_actions":
             return (actionsReference(), false)
