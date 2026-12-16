@@ -12,6 +12,75 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 31 — Wednesday 16 December 2026
+
+`mac-testing` is still at `9f85aff`; nothing to merge. Its handoff says the
+app built and 384 engine tests passed on a Mac at `866cfe6`, so this round
+made the site and docs say exactly that.
+
+### Done
+- **Accurate Mac status** (`90ef907`, `94f66b7` README): the site's status
+  line, comparison and FAQ, `docs/building.md`, `docs/known-issues.md` and the
+  README now say the app builds and passes its tests on a Mac but hasn't been
+  launched there or tried with a DAW or Stream Deck. `docs/building.md` warns
+  that later `App/` changes haven't all been compiled on a Mac.
+- **Site** (`90ef907`): a **Help test it** section (build, probe a throwaway
+  session, dry-run the starter pack, report in a GitHub issue without
+  sessions or audio). The first comparison table now leads with the deciding
+  rows, adds **Runs inside Pro Tools**, and ends with a "Stay with SoundFlow
+  if…" line; Macs per account and Team sharing move into the full comparison
+  (15 rows). The site test expects 7 rows up top.
+- **Where did it go?** (`c1e351e`): a table in the migration guide, linked
+  from the Pro Tools guide, mapping SoundFlow's everyday features (command
+  search, bouncing, presets, Stream Deck setup, store, Need help, Session
+  Assistant) to SonicFlow's.
+- **Reset and ask again** (`a2db04d`): if Accessibility still says Needed ten
+  seconds after setup opened System Settings, setup offers a reset that runs
+  `tccutil reset Accessibility` for SonicFlow's bundle ID only, then asks
+  again. Rules and tests in `Engine/PermissionReset.swift`.
+- **Comparison (task 5):** a subagent compared onboarding and daily use with
+  SoundFlow's (`docs/research/round31-onboarding-utility.md`). Its items 2
+  and 5 are done; the rest is below.
+- **Design canvas:** no change this round.
+
+### Checks
+- `swift build` ok; `swift test` 437 tests, 0 failures.
+- Changed App and Actions/Mac files pass `swiftc -parse`.
+- Site build and both site tests pass; the new sections checked at 390 and
+  1280 px with no sideways scrolling.
+- Pack lint, Surfaces, e2e and the other Node tests ran clean earlier today
+  (rounds 29 and 30), and nothing they cover changed.
+
+### Next round
+1. **Merge `mac-testing`** and act on its handoff. For the Mac agent: build
+   the latest `main` (App changes since `866cfe6` haven't been compiled on a
+   Mac), launch it, try Reset and ask again on a rebuilt copy, and the list
+   from rounds 28 to 30.
+2. **Pro Tools answers first in setup (M).** When Pro Tools is picked and the
+   SDK answers, the first command solos a track picked from the session, then
+   unsolos, instead of opening a Finder folder. Research item 1.
+3. **Track bank deck with per-key mute, solo and arm (M).** Which track-list
+   fields carry that state is unconfirmed. Research item 3.
+4. **Phone certificate warning steps (S)** for iPhone Safari and Android
+   Chrome; button names need checking on real phones. Research item 4.
+5. **Site: one status box instead of the scattered "not yet" phrases (S).**
+6. **Stop Elgato's app reopening at login (S, needs Mac).** Research item 6.
+7. **Stream Deck + XL** (M, needs the hardware), as before.
+
+### What going live needs
+- **Publish the site: done.** Push `0bede84e`, verified live (production
+  `dpl_FgLvkpVpFG3nVR31uNi7aPNHMEat` READY): on the subdomain `/`, `/docs/`,
+  the building guide and `/packs/index.json` return 200, a missing page 404,
+  and the page shows the Help test it section and the Stay with SoundFlow
+  line; `nathanfennel.com/sonicflow/`, `nathanfennel.com/`,
+  `/super-kid-maker`, `superkidmaker.` and `weather.` return 200. This
+  verification goes into the release record with the next push. The
+  migration table and Reset and ask again docs go out with that push too.
+- **Repository: done.** **License: done** (GPL-3.0).
+- **Signing and notarizing:** `scripts/release-app.sh` on a Mac, after the
+  one-time setup in `docs/building.md`; then set `downloadURL` and `notarized`.
+- **Real-Mac testing:** the Mac agent's job, as above.
+
 ## Rounds 29 and 30 — Wednesday 16 December 2026
 
 Round 29 started at 03:41 UTC and stopped at the owner's usage limit before
