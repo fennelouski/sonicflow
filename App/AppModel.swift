@@ -85,6 +85,8 @@ struct Preferences: Codable, Equatable {
 /// Used from the main thread. Callbacks from engine, MIDI and network threads hop to main first.
 @Observable
 final class AppModel {
+    /// When setup last asked for each permission, by its raw value; not saved. Setup offers a reset when one stays off.
+    var permissionAskedAt: [String: Date] = [:]
     let workspace: Workspace
     let host = MacHost()
     var prefs = Preferences.load() { didSet { if prefs != oldValue { prefs.save(); applyPreferences(old: oldValue) } } }

@@ -167,6 +167,22 @@ public enum Permission: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Clears this app's entry for the permission with `tccutil`, then asks again. Fixes a permission that
+    /// System Settings shows on but macOS no longer honours after an update or a rebuild. Returns false
+    /// when there's nothing to reset or the tool failed.
+    @discardableResult
+    public func resetAndAskAgain() -> Bool {
+        guard let id = Bundle.main.bundleIdentifier,
+              let args = PermissionReset.arguments(permission: rawValue, bundleID: id) else { return false }
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: PermissionReset.tool)
+        task.arguments = args
+        do { try task.run(); task.waitUntilExit() } catch { return false }
+        guard task.terminationStatus == 0 else { return false }
+        request()
+        return true
+    }
+
     public func openSettings() {
         let anchor: String
         switch self {

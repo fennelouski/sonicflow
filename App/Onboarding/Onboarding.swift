@@ -219,9 +219,25 @@ struct PermissionRow: View {
         switch permission {
         case .accessibility?:
             if Permission.accessibility.isGranted { Tag("Granted", .ok) }
-            else {
+            else if PermissionReset.looksStale(askedAt: model.permissionAskedAt["accessibility"], now: Date(), granted: false) {
+                // Asked a while ago and still off: often a stale entry from an older or rebuilt copy.
+                VStack(alignment: .trailing, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Tag("Needed", .accent)
+                        Button("Reset and ask again") {
+                            if !Permission.accessibility.resetAndAskAgain() { Permission.accessibility.openSettings() }
+                            model.permissionAskedAt["accessibility"] = Date()
+                        }.buttonStyle(.pbPrimary)
+                    }
+                    Muted("Already on in System Settings? macOS may be holding on to an older copy of SonicFlow. Resetting asks again for this copy.", size: 12)
+                        .multilineTextAlignment(.trailing).frame(maxWidth: 300, alignment: .trailing)
+                }
+            } else {
                 Tag("Needed", .accent)
-                Button("Open System Settings") { Permission.accessibility.request() }.buttonStyle(.pbPrimary)
+                Button("Open System Settings") {
+                    Permission.accessibility.request()
+                    model.permissionAskedAt["accessibility"] = Date()
+                }.buttonStyle(.pbPrimary)
             }
         case .automation?:
             Tag("Asked when needed")

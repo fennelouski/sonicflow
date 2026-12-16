@@ -30,6 +30,8 @@ Setup asks for each one and opens the right page in System Settings. **Troublesh
 
 macOS ties the Accessibility permission to the app's signature. A new build signed only for your Mac, as `scripts/build-app.sh` does, can look like a different app, so the old permission stops working while System Settings still shows it switched on.
 
+In setup, if Accessibility still says Needed ten seconds after you open System Settings, a **Reset and ask again** button clears SonicFlow's entry and asks again for this copy. Not yet tried on a Mac.
+
 To fix it in System Settings, go to Privacy & Security > Accessibility, remove SonicFlow with the minus button, then add it again.
 
 Or run this in Terminal, then open SonicFlow and allow it again:
