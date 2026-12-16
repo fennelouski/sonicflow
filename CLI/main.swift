@@ -198,6 +198,7 @@ case "run":
                 var o: [String: JSONValue] = ["index": .string(s.index), "action": .string(s.action), "summary": .string(s.summary),
                                               "status": .string(s.status.rawValue), "durationMs": .number(Double(s.durationMs))]
                 if let m = s.message { o["message"] = .string(m) }
+                if let l = s.line { o["line"] = .number(Double(l)) }
                 return .object(o)
             }),
             "variables": .object(r.variables ?? [:]),

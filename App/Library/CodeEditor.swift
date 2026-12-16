@@ -2,8 +2,30 @@ import SwiftUI
 import AppKit
 import Engine
 
+/// Colours for the script editor's tokens and gutter, from the palette.
+struct CodeColors: Equatable {
+    var keyword: NSColor, api: NSColor, string: NSColor, number: NSColor, comment: NSColor
+    var lineNumber: NSColor, ok: NSColor, error: NSColor, running: NSColor
+
+    init(_ p: Palette) {
+        keyword = NSColor(p.accent); api = NSColor(p.info); string = NSColor(p.ok); number = NSColor(p.accentHover)
+        comment = NSColor(p.muted); lineNumber = NSColor(p.muted); ok = NSColor(p.ok); error = NSColor(p.error); running = NSColor(p.accent)
+    }
+
+    func color(_ kind: ScriptHighlight.Kind) -> NSColor {
+        switch kind {
+        case .keyword: return keyword
+        case .api: return api
+        case .string: return string
+        case .number: return number
+        case .comment: return comment
+        }
+    }
+}
+
 /// A plain-text code editor with the script API's completions: they open after a dot, or with Esc,
-/// and the line under it shows the signature of what's being typed.
+/// and the line under it shows the signature of what's being typed. Scripts get token colours, line numbers,
+/// and a gutter that marks Check's problems and the last run's passed and failed lines.
 struct CodeEditor: NSViewRepresentable {
     @Binding var text: String
     var font: NSFont
@@ -13,6 +35,12 @@ struct CodeEditor: NSViewRepresentable {
     var complete: (String) -> [ScriptCompletion]
     /// Called with the best match for the word being typed, or nil.
     var onHint: (ScriptCompletion?) -> Void = { _ in }
+    /// Colours tokens when set; nil leaves the text plain.
+    var colors: CodeColors? = nil
+    /// Names coloured as the script API's roots.
+    var api: Set<String> = []
+    /// Gutter marks by line number, from 1.
+    var marks: [Int: ScriptHighlight.Mark] = [:]
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -40,6 +68,15 @@ struct CodeEditor: NSViewRepresentable {
         tv.textContainer?.widthTracksTextView = true
         tv.textContainerInset = NSSize(width: 4, height: 6)
         scroll.documentView = tv
+        if let colors {
+            let ruler = LineNumberRuler(textView: tv, colors: colors)
+            ruler.font = font
+            scroll.verticalRulerView = ruler
+            scroll.hasVerticalRuler = true
+            scroll.rulersVisible = true
+            context.coordinator.ruler = ruler
+        }
+        context.coordinator.restyle(tv)
         return scroll
     }
 
@@ -52,13 +89,72 @@ struct CodeEditor: NSViewRepresentable {
             tv.setSelectedRange(NSRange(location: min(sel.location, (text as NSString).length), length: 0))
         }
         tv.isEditable = editable
-        tv.font = font
-        tv.textColor = textColor
+        let c = context.coordinator
+        // Setting textColor recolours every character, so it's only set when it changes, and colours go back on after.
+        let styleChanged = tv.font != font || c.textColor != textColor || c.marks != marks || c.colors != colors
+        if tv.font != font { tv.font = font }
+        if c.textColor != textColor {
+            tv.textColor = textColor
+            tv.insertionPointColor = textColor
+        }
+        if let ruler = c.ruler {
+            if let colors, ruler.colors != colors { ruler.colors = colors }
+            if ruler.font != font { ruler.font = font }
+        }
+        if styleChanged || context.coordinator.styledText != tv.string { context.coordinator.restyle(tv) }
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: CodeEditor
+        weak var ruler: LineNumberRuler?
+        /// The marks and text the colours were last laid on.
+        var marks: [Int: ScriptHighlight.Mark] = [:]
+        var styledText = ""
+        var colors: CodeColors?
+        var textColor: NSColor?
         init(_ parent: CodeEditor) { self.parent = parent }
+
+        /// Lays colours and problem underlines on the text. Attribute changes don't touch undo or the binding.
+        func restyle(_ tv: NSTextView) {
+            marks = parent.marks
+            colors = parent.colors
+            textColor = parent.textColor
+            styledText = tv.string
+            ruler?.marks = parent.marks
+            ruler?.needsDisplay = true
+            guard let storage = tv.textStorage, let colors = parent.colors else { return }
+            let ns = tv.string as NSString
+            let all = NSRange(location: 0, length: ns.length)
+            storage.beginEditing()
+            storage.removeAttribute(.underlineStyle, range: all)
+            storage.removeAttribute(.underlineColor, range: all)
+            storage.addAttribute(.foregroundColor, value: parent.textColor, range: all)
+            for t in ScriptHighlight.tokens(tv.string, api: parent.api) where NSMaxRange(NSRange(location: t.location, length: t.length)) <= ns.length {
+                storage.addAttribute(.foregroundColor, value: colors.color(t.kind), range: NSRange(location: t.location, length: t.length))
+            }
+            // A dotted underline under the text of each line with a problem or a failed step.
+            let starts = LineNumberRuler.lineStarts(ns)
+            for (line, mark) in parent.marks where line >= 1 && line <= starts.count {
+                switch mark {
+                case .problem, .failed: break
+                default: continue
+                }
+                let start = starts[line - 1]
+                let end = line < starts.count ? starts[line] : ns.length
+                var r = NSRange(location: start, length: end - start)
+                let text = ns.substring(with: r)
+                let lead = text.prefix(while: { $0 == " " || $0 == "\t" }).utf16.count
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count
+                guard trimmed > 0 else { continue }
+                r = NSRange(location: start + lead, length: trimmed)
+                storage.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue | NSUnderlineStyle.patternDot.rawValue, range: r)
+                storage.addAttribute(.underlineColor, value: colors.error, range: r)
+            }
+            storage.endEditing()
+            tv.typingAttributes[.foregroundColor] = parent.textColor
+            let notes = parent.marks.sorted { $0.key < $1.key }.prefix(5).map { "Line \($0.key): \($0.value.help)" }
+            tv.setAccessibilityHelp(notes.isEmpty ? nil : notes.joined(separator: ". "))
+        }
 
         func textBeforeCursor(_ tv: NSTextView) -> String {
             let loc = min(tv.selectedRange().location, (tv.string as NSString).length)
@@ -68,6 +164,7 @@ struct CodeEditor: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard let tv = notification.object as? NSTextView else { return }
             parent.text = tv.string
+            restyle(tv)
             let before = textBeforeCursor(tv)
             parent.onHint(parent.complete(before).first)
             // A dot after a name opens the list of what can follow.
@@ -103,5 +200,111 @@ final class CompletingTextView: NSTextView {
             start -= 1
         }
         return NSRange(location: start, length: end - start)
+    }
+}
+
+/// Line numbers down the left of the script, with a mark for lines that Check flagged or the last run reached:
+/// ✓ passed, ✕ failed, ! a problem, ▸ running, – skipped. Hovering a mark shows what it means.
+final class LineNumberRuler: NSRulerView {
+    var colors: CodeColors { didSet { needsDisplay = true } }
+    var font: NSFont = .monospacedSystemFont(ofSize: 11, weight: .regular) { didSet { if oldValue != font { fitThickness(); needsDisplay = true } } }
+    var marks: [Int: ScriptHighlight.Mark] = [:] { didSet { if oldValue != marks { needsDisplay = true } } }
+    private weak var textView: NSTextView?
+    private var hoverArea: NSTrackingArea?
+
+    init(textView: NSTextView, colors: CodeColors) {
+        self.colors = colors
+        self.textView = textView
+        super.init(scrollView: textView.enclosingScrollView, orientation: .verticalRuler)
+        clientView = textView
+        ruleThickness = 44
+        fitThickness()
+        NotificationCenter.default.addObserver(self, selector: #selector(textChanged), name: NSText.didChangeNotification, object: textView)
+    }
+
+    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    deinit { NotificationCenter.default.removeObserver(self) }
+
+    @objc private func textChanged() { fitThickness(); needsDisplay = true }
+
+    /// Wide enough for the last line's number and a mark.
+    func fitThickness() {
+        let count = Self.lineStarts((textView?.string ?? "") as NSString).count
+        let digits = String(max(count, 99)).count
+        let wanted = (CGFloat(digits) * numberFont.maximumAdvancement.width + 26).rounded(.up)
+        if abs(wanted - ruleThickness) > 1 { ruleThickness = wanted }
+    }
+
+    /// Where each line starts, in UTF-16 offsets.
+    static func lineStarts(_ s: NSString) -> [Int] {
+        var starts = [0]
+        for i in 0..<s.length where s.character(at: i) == 10 { starts.append(i + 1) }
+        return starts
+    }
+
+    private var numberFont: NSFont { NSFont.monospacedDigitSystemFont(ofSize: max(9, font.pointSize - 2), weight: .regular) }
+
+    /// Each visible line's number and its rect in this ruler's coordinates.
+    private func visibleLines() -> [(line: Int, rect: NSRect)] {
+        guard let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer else { return [] }
+        let ns = tv.string as NSString
+        let starts = Self.lineStarts(ns)
+        let visible = tv.visibleRect
+        let glyphs = lm.glyphRange(forBoundingRect: visible, in: tc)
+        let chars = lm.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        var out: [(Int, NSRect)] = []
+        // The first line that starts in or before the visible text.
+        var line = max(0, (starts.lastIndex(where: { $0 <= chars.location }) ?? 0))
+        while line < starts.count {
+            let start = starts[line]
+            if start > NSMaxRange(chars) { break }
+            let rect: NSRect
+            if start >= ns.length {
+                rect = lm.extraLineFragmentRect.isEmpty ? .zero : lm.extraLineFragmentRect
+                if rect == .zero { break }
+            } else {
+                let g = lm.glyphIndexForCharacter(at: start)
+                rect = lm.lineFragmentRect(forGlyphAt: g, effectiveRange: nil)
+            }
+            let y = convert(NSPoint(x: 0, y: rect.minY + tv.textContainerOrigin.y), from: tv).y
+            out.append((line + 1, NSRect(x: 0, y: y, width: ruleThickness, height: rect.height)))
+            line += 1
+        }
+        return out
+    }
+
+    override func drawHashMarksAndLabels(in rect: NSRect) {
+        for (line, r) in visibleLines() where r.intersects(rect) {
+            let number = NSAttributedString(string: "\(line)", attributes: [.font: numberFont, .foregroundColor: colors.lineNumber])
+            let size = number.size()
+            number.draw(at: NSPoint(x: ruleThickness - size.width - 6, y: r.minY + (r.height - size.height) / 2))
+            guard let mark = marks[line] else { continue }
+            let (glyph, color): (String, NSColor) = {
+                switch mark {
+                case .passed: return ("✓", colors.ok)
+                case .failed: return ("✕", colors.error)
+                case .problem: return ("!", colors.error)
+                case .running: return ("▸", colors.running)
+                case .skipped: return ("–", colors.lineNumber)
+                }
+            }()
+            let g = NSAttributedString(string: glyph, attributes: [.font: NSFont.systemFont(ofSize: numberFont.pointSize, weight: .bold), .foregroundColor: color])
+            g.draw(at: NSPoint(x: 4, y: r.minY + (r.height - g.size().height) / 2))
+        }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        hoverArea = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        let hit = visibleLines().first { $0.rect.minY <= p.y && p.y < $0.rect.maxY }
+        toolTip = hit.flatMap { marks[$0.line]?.help }
     }
 }

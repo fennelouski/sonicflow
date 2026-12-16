@@ -19,8 +19,17 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
         return problem
     }
 
+    /// The script inside an async function. Its first line notes where it starts, so `__line()` in the prelude can
+    /// turn a stack frame into the script's own line number; the sourceURL names its frames command.js.
     static func wrap(_ source: String) -> String {
-        "return (async () => {\n\(source)\n})();"
+        "return (async () => { if (typeof __frameLine === \"function\") __base = __frameLine(new Error().stack);\n\(source)\n})();\n//# sourceURL=command.js"
+    }
+
+    /// A script line number passed from the prelude, or nil when it's missing or 0.
+    static func line(_ v: JSValue?) -> Int? {
+        guard let v, v.isNumber else { return nil }
+        let n = Int(v.toInt32())
+        return n > 0 ? n : nil
     }
 
     static func describe(_ e: JSValue?) -> String {
@@ -107,17 +116,18 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
 
         private func install(_ js: JSContext) {
             let ctx = self.ctx
-            let native: @convention(block) (String, String) -> JSValue = { [weak self] action, paramsJSON in
+            let native: @convention(block) (String, String, JSValue?) -> JSValue = { [weak self] action, paramsJSON, lineValue in
                 guard let self, let js = JSContext.current() else { return JSValue(undefinedIn: JSContext.current()) }
                 return JSValue(newPromiseIn: js) { resolve, reject in
                     let params = (try? JSONValue.decode(paramsJSON))?.objectValue ?? [:]
                     var json = params
                     json["action"] = .string(action)
                     let step = Step(json: .object(json))
+                    let line = JSRunner.line(lineValue)
                     let queue = self.queue
                     let task = Task {
                         do {
-                            let result = try await ctx.engine.runScriptStep(step, ctx: ctx)
+                            let result = try await ctx.engine.runScriptStep(step, line: line, ctx: ctx)
                             let text = (try? JSONValue.encode(result, pretty: false)).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
                             queue.async { resolve?.call(withArguments: [text]) }
                         } catch {
@@ -132,16 +142,17 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
                     self.tasks.append(task)
                 }
             }
-            let nativeSync: @convention(block) (String, String) -> String = { [weak self] action, paramsJSON in
+            let nativeSync: @convention(block) (String, String, JSValue?) -> String = { [weak self] action, paramsJSON, lineValue in
                 guard let self else { return #"{"ok":false,"error":"The script stopped."}"# }
                 var json = (try? JSONValue.decode(paramsJSON))?.objectValue ?? [:]
                 json["action"] = .string(action)
                 let step = Step(json: .object(json))
+                let line = JSRunner.line(lineValue)
                 let done = DispatchSemaphore(value: 0)
                 let box = SyncResult()
                 // Scripts run on their own queue, so waiting here doesn't hold up the engine.
                 let task = Task {
-                    do { box.set(.success(try await ctx.engine.runScriptStep(step, ctx: ctx))) } catch { box.set(.failure(error)) }
+                    do { box.set(.success(try await ctx.engine.runScriptStep(step, line: line, ctx: ctx))) } catch { box.set(.failure(error)) }
                     done.signal()
                 }
                 self.syncTask.set(task)

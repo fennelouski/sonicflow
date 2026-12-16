@@ -3,18 +3,25 @@
 const fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
 const swift = fs.readFileSync(path.join(__dirname, '../../ScriptAPI/Prelude.swift'), 'utf8');
 const prelude = /#"""\n([\s\S]*?)\n"""#/.exec(swift)[1];
+// The wrapper JSRunner puts around a script, read from its Swift source so the two can't drift.
+const runnerSwift = fs.readFileSync(path.join(__dirname, '../../ScriptAPI/JSRunner.swift'), 'utf8');
+const wrapLiteral = /static func wrap\(_ source: String\) -> String \{\s*"((?:[^"\\]|\\.)*)"/.exec(runnerSwift)[1];
+const wrap = (source) => wrapLiteral.split('\\(source)').map((part) =>
+  part.replace(/\\n/g, '\n').replace(/\\"/g, '"')).join(source);
 
 async function runScript(source, results = {}) {
-  const calls = [], logs = [], vars = {};
+  const calls = [], logs = [], vars = {}, lines = [];
   const sandbox = {
-    __native: (action, params) => {
+    __native: (action, params, line) => {
       calls.push({ action, ...JSON.parse(params) });
+      lines.push(line);
       if (results[action] instanceof Error) return Promise.reject(results[action]);
       return Promise.resolve(JSON.stringify(results[action] ?? true));
     },
-    __nativeSync: (action, params) => {
+    __nativeSync: (action, params, line) => {
       const p = JSON.parse(params);
       calls.push({ action, ...p });
+      lines.push(line);
       const r = typeof results[action] === 'function' ? results[action](p) : results[action];
       if (r instanceof Error) return JSON.stringify({ ok: false, error: r.message });
       return JSON.stringify({ ok: true, value: r ?? true });
@@ -26,12 +33,25 @@ async function runScript(source, results = {}) {
   vm.createContext(sandbox);
   vm.runInContext(prelude, sandbox);
   vm.runInContext('var input = {"trackName":"Lead Vox"};', sandbox);
-  sandbox.__src = `return (async () => {\n${source}\n})();`;
+  sandbox.__src = wrap(source);
   await vm.runInContext('(new Function(__src))()', sandbox);
-  return { calls, logs, vars };
+  return { calls, logs, vars, lines };
 }
 
 (async () => {
+  // Each call carries the script line that made it, through awaits and helper functions, for the editor's gutter.
+  {
+    const { lines } = await runScript(
+      'await keys.press("cmd+s");\n' +
+      '\n' +
+      'const save = async () => {\n' +
+      '  await keys.press("cmd+shift+s");\n' +
+      '};\n' +
+      'await save();\n' +
+      'for (const n of [1, 2]) await keys.type("x" + n);');
+    assert.deepStrictEqual(lines, [1, 4, 7, 7]);
+  }
+
   // The PRD's example script.
   const { calls, logs } = await runScript(`
     const pt = app("com.avid.ProTools");

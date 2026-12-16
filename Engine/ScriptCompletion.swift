@@ -20,6 +20,8 @@ public struct ScriptCompletionIndex: Sendable {
     var globals: [String: ScriptCompletion] = [:]
     /// Interface or declared-object name → its members.
     var members: [String: [ScriptCompletion]] = [:]
+    /// Top-level names of the script API, such as `ui` and `proTools`, for the editor's colours.
+    public var globalNames: Set<String> { Set(globals.keys) }
 
     public init(definitions: String) {
         var interfaces: [String: (extends: [String], members: [ScriptCompletion])] = [:]

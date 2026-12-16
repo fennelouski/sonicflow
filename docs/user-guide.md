@@ -81,6 +81,8 @@ When a macro isn't enough, make a script: **New script**, or Cmd-Shift-N. Script
 
 To start from something that already runs, choose **New > Start from > Scripts**: a first script that chooses a menu item, ask then type the answer, choose then run a command, open a window and press its button, keep a list for a deck's keys, count up and show it on a key, or rename every file in a folder. Each is short, says in comments what to change, and is set for your first DAW.
 
+The script editor colours keywords, text in quotes, numbers, comments and the script API's own names (`ui`, `keys`, `proTools` and the rest), and numbers each line. **Check** marks a line with a problem with **!** beside its number and a dotted underline. After a run, each line that ran a step shows **✓** if it passed or **✕** if it failed (**▸** while it runs); hover a mark to read the step's message. Marks from a run go when you change the script, since its lines may have moved.
+
 ## Decks
 
 **Packs**, under Library in the sidebar, lists the packs you have, each with its version, its commands and what changed in each version, and marks those with a newer version in the pack index, with **Update**. Below them, **Get packs** browses the index in place. On your own, the sidebar shows one **Studio** item for Team, Branding and Sync until you join or create a team.

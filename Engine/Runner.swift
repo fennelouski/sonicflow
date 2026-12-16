@@ -82,6 +82,8 @@ public struct StepRecord: Codable, Hashable, Sendable, Identifiable {
     public var message: String?
     public var suggestion: String?
     public var screenshot: String?
+    /// The script line that made this step, for script commands.
+    public var line: Int? = nil
 }
 
 public struct RunRecord: Codable, Hashable, Sendable, Identifiable {
@@ -516,10 +518,10 @@ public final class Engine: @unchecked Sendable {
 
     /// Scripts call actions through this, so each call shows in the run log as a numbered step.
     /// Throws an error that the engine reports with the step's number if the script doesn't catch it.
-    public func runScriptStep(_ step: Step, ctx: RunContext) async throws -> JSONValue {
+    public func runScriptStep(_ step: Step, line: Int? = nil, ctx: RunContext) async throws -> JSONValue {
         let n = ctx.nextScriptStep()
         ctx.set("result", .null)
-        try await runStep(step, index: String(n), ctx: ctx, options: ctx.options, onError: .stop)
+        try await runStep(step, index: String(n), ctx: ctx, options: ctx.options, onError: .stop, scriptLine: line)
         return ctx.variables["result"] ?? .null
     }
 
@@ -582,7 +584,7 @@ public final class Engine: @unchecked Sendable {
         }
     }
 
-    func runStep(_ step: Step, index: String, ctx: RunContext, options: RunOptions, onError: OnError) async throws {
+    func runStep(_ step: Step, index: String, ctx: RunContext, options: RunOptions, onError: OnError, scriptLine: Int? = nil) async throws {
         if Task.isCancelled { throw StepFailed(error: AutomationError.stoppedByPanic, index: index) }
         let vars = ctx.variables
         let rendered: Step = {
@@ -596,7 +598,8 @@ public final class Engine: @unchecked Sendable {
         }()
         let spec = ActionCatalog.spec(step.action)
         var rec = StepRecord(index: index, action: step.action, summary: StepDescriber.describe(rendered), status: .running,
-                             durationMs: 0, attempts: 0, matchedTarget: nil, message: nil, suggestion: nil, screenshot: nil)
+                             durationMs: 0, attempts: 0, matchedTarget: nil, message: nil, suggestion: nil, screenshot: nil,
+                             line: scriptLine)
 
         if let gate = options.stepGate {
             switch await gate(rec) {

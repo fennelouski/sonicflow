@@ -23,17 +23,30 @@ struct ScriptEditor: View {
     @State private var problem: String?
     @State private var checked = false
     @State private var countdown = 0
+    /// Check's findings, with their lines, for the gutter.
+    @State private var syntaxError: String?
+    @State private var problems: [ScriptCheck.Problem] = []
+    /// The run whose lines the gutter shows; cleared by an edit, since its line numbers may no longer match.
+    @State private var markedRun: String?
+
+    /// Gutter marks: Check's problems until the next edit, and the last run's lines until the script changes.
+    private var marks: [Int: ScriptHighlight.Mark] {
+        ScriptHighlight.marks(problems: checked ? problems : [], syntaxError: checked ? syntaxError : nil,
+                              steps: run.flatMap { $0.id == markedRun ? $0.steps : nil } ?? [])
+    }
 
     var body: some View {
         VSplitView {
             VStack(alignment: .leading, spacing: 10) {
                 CodeEditor(text: $source, font: p.nsMono(13), textColor: NSColor(p.text), editable: !locked,
                            complete: { ScriptTypes.completions.complete($0, inputs: inputKeys) },
-                           onHint: { hint = $0 })
+                           onHint: { hint = $0 },
+                           colors: CodeColors(p), api: ScriptTypes.completions.globalNames, marks: marks)
                     .padding(8)
                     .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(problem == nil ? p.border : p.error))
-                    .onChange(of: source) { _, _ in checked = false; model.tour(.codeChanged) }
+                    .onChange(of: source) { _, _ in checked = false; markedRun = nil; model.tour(.codeChanged) }
+                    .onChange(of: run?.id, initial: true) { _, id in markedRun = id }
                     .tourSpot(.code)
                 if let hint {
                     VStack(alignment: .leading, spacing: 2) {
@@ -44,11 +57,12 @@ struct ScriptEditor: View {
                 HStack {
                     Button("Check") {
                         // Syntax first; if it parses, the calls are checked against the script API.
-                        problem = JSRunner.check(source) ?? {
-                            let found = ScriptCheck.check(source, index: ScriptTypes.completions,
-                                                          actions: Set(ActionCatalog.all.map(\.name)), inputs: inputKeys)
-                            return found.isEmpty ? nil : found.prefix(3).map(\.description).joined(separator: "\n")
-                        }()
+                        syntaxError = JSRunner.check(source)
+                        problems = syntaxError == nil
+                            ? ScriptCheck.check(source, index: ScriptTypes.completions,
+                                                actions: Set(ActionCatalog.all.map(\.name)), inputs: inputKeys)
+                            : []
+                        problem = syntaxError ?? (problems.isEmpty ? nil : problems.prefix(3).map(\.description).joined(separator: "\n"))
                         checked = true
                         model.tour(.checked)
                     }.buttonStyle(.pb).tourSpot(.check)
@@ -67,7 +81,7 @@ struct ScriptEditor: View {
                     Spacer()
                     LinkButton("Script API reference") { model.openHelp("script-api") }.tourSpot(.reference)
                 }
-                Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName. Type a dot or press Esc for suggestions.", size: 12)
+                Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName. Type a dot or press Esc for suggestions. After a run, the line numbers show ✓ for lines that passed and ✕ where one failed; hover a mark to read it.", size: 12)
             }
             .padding(20)
             .frame(minHeight: 240)

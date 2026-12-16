@@ -5,11 +5,20 @@ import Foundation
 public enum ScriptPrelude {
     public static let source = #"""
 "use strict";
+// The script's own line that made a call, so the editor can mark it passed or failed. The script is
+// named command.js, and __base is the line its wrapper starts on; 0 when the stack doesn't say.
+let __base = null;
+const __frameLine = (stack) => { const m = /command\.js:(\d+):\d+/.exec(String(stack || "")); return m ? Number(m[1]) : null; };
+const __line = () => {
+  if (__base === null) return 0;
+  const l = __frameLine(new Error().stack);
+  return l === null || l <= __base ? 0 : l - __base;
+};
 const __call = (action, params) =>
-  __native(action, JSON.stringify(params || {})).then((r) => (r === "" || r === undefined ? undefined : JSON.parse(r)));
+  __native(action, JSON.stringify(params || {}), __line()).then((r) => (r === "" || r === undefined ? undefined : JSON.parse(r)));
 // Runs one step and waits for it. Used by confirm() and by the SoundFlow layer, whose calls return values directly.
 const __sync = (action, params) => {
-  const r = JSON.parse(__nativeSync(action, JSON.stringify(params || {})));
+  const r = JSON.parse(__nativeSync(action, JSON.stringify(params || {}), __line()));
   if (!r.ok) throw new Error(r.error);
   return r.value;
 };
