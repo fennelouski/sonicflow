@@ -21,6 +21,8 @@ struct ScriptEditor: View {
     var inputKeys: [String] = []
     /// The command's name, for Copy for help.
     var commandName = "Script"
+    /// The editor's step-through, which holds the breakpoints and the step a run is paused before.
+    var stepper: StepThrough? = nil
     @State private var hint: ScriptCompletion?
     @State private var problem: String?
     @State private var checked = false
@@ -52,11 +54,20 @@ struct ScriptEditor: View {
                            complete: { ScriptTypes.completions.complete($0, inputs: inputKeys) },
                            onHint: { hint = $0 },
                            colors: CodeColors(p), api: ScriptTypes.completions.globalNames, marks: marks,
-                           onMarkClick: { shownMark = $0 }, reveal: reveal)
+                           onMarkClick: { shownMark = $0 }, reveal: reveal,
+                           breakpoints: stepper?.breakpoints ?? [],
+                           onToggleBreakpoint: { line in
+                               guard let stepper else { return }
+                               stepper.breakpoints = ScriptBreakpoints.toggled(stepper.breakpoints, line)
+                           },
+                           currentLine: stepper?.pending?.line)
                     .padding(8)
                     .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(problem == nil ? p.border : p.error))
-                    .onChange(of: source) { _, _ in checked = false; markedRun = nil; shownMark = nil; model.tour(.codeChanged) }
+                    .onChange(of: source) { _, new in
+                        checked = false; markedRun = nil; shownMark = nil; model.tour(.codeChanged)
+                        if let stepper { stepper.breakpoints = ScriptBreakpoints.pruned(stepper.breakpoints, lineCount: new.components(separatedBy: "\n").count) }
+                    }
                     .onChange(of: run?.id, initial: true) { _, id in markedRun = id }
                     .tourSpot(.code)
                     .popover(isPresented: $goingTo, arrowEdge: .top) {
@@ -122,7 +133,7 @@ struct ScriptEditor: View {
                         .help("Copies the script and its last run, with each step's line, as Markdown for an issue or a forum post.")
                     LinkButton("Script API reference") { model.openHelp("script-api") }.tourSpot(.reference)
                 }
-                Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName. Type a dot or press Esc for suggestions. After a run, the line numbers show ✓ for lines that passed and ✕ where one failed; click a mark to read it. Command-F finds, Command-L goes to a line.", size: 12)
+                Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName. Type a dot or press Esc for suggestions. After a run, the line numbers show ✓ for lines that passed and ✕ where one failed; click a mark to read it. Click a line number for a breakpoint: a run pauses before that line's step. Command-F finds, Command-L goes to a line.", size: 12)
             }
             .padding(20)
             .frame(minHeight: 240)

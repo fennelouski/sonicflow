@@ -110,4 +110,14 @@ final class ScriptHighlightTests: XCTestCase {
         let r2 = await e2.run(commandID: "C")
         XCTAssertNil(r2.messageLines)
     }
+
+    func testBreakpoints() {
+        XCTAssertTrue(ScriptBreakpoints.shouldPause(line: 3, stepping: false, breakpoints: [3]))
+        XCTAssertFalse(ScriptBreakpoints.shouldPause(line: 4, stepping: false, breakpoints: [3]))
+        XCTAssertFalse(ScriptBreakpoints.shouldPause(line: nil, stepping: false, breakpoints: [3]))
+        XCTAssertTrue(ScriptBreakpoints.shouldPause(line: nil, stepping: true, breakpoints: []))
+        XCTAssertEqual(ScriptBreakpoints.pruned([1, 5, 9], lineCount: 6), [1, 5])
+        XCTAssertEqual(ScriptBreakpoints.toggled([2], 2), [])
+        XCTAssertEqual(ScriptBreakpoints.toggled([2], 4), [2, 4])
+    }
 }

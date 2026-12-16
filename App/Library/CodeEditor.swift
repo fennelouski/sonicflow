@@ -5,11 +5,11 @@ import Engine
 /// Colours for the script editor's tokens and gutter, from the palette.
 struct CodeColors: Equatable {
     var keyword: NSColor, api: NSColor, string: NSColor, number: NSColor, comment: NSColor
-    var lineNumber: NSColor, ok: NSColor, error: NSColor, running: NSColor
+    var lineNumber: NSColor, ok: NSColor, error: NSColor, running: NSColor, onRunning: NSColor
 
     init(_ p: Palette) {
         keyword = NSColor(p.accent); api = NSColor(p.info); string = NSColor(p.ok); number = NSColor(p.accentHover)
-        comment = NSColor(p.muted); lineNumber = NSColor(p.muted); ok = NSColor(p.ok); error = NSColor(p.error); running = NSColor(p.accent)
+        comment = NSColor(p.muted); lineNumber = NSColor(p.muted); ok = NSColor(p.ok); error = NSColor(p.error); running = NSColor(p.accent); onRunning = NSColor(p.onAccent)
     }
 
     func color(_ kind: ScriptHighlight.Kind) -> NSColor {
@@ -45,6 +45,11 @@ struct CodeEditor: NSViewRepresentable {
     var onMarkClick: (Int) -> Void = { _ in }
     /// Puts the cursor at the start of a line and scrolls to it, once per request.
     var reveal: LineRequest? = nil
+    /// Lines with a breakpoint, drawn on their numbers; clicking a number toggles one.
+    var breakpoints: Set<Int> = []
+    var onToggleBreakpoint: ((Int) -> Void)? = nil
+    /// The line whose step a paused run waits before, highlighted.
+    var currentLine: Int? = nil
 
     struct LineRequest: Equatable {
         var line: Int
@@ -84,6 +89,7 @@ struct CodeEditor: NSViewRepresentable {
             let ruler = LineNumberRuler(textView: tv, colors: colors)
             ruler.font = font
             ruler.onMarkClick = { [weak coordinator = context.coordinator] line in coordinator?.parent.onMarkClick(line) }
+            ruler.onNumberClick = { [weak coordinator = context.coordinator] line in coordinator?.parent.onToggleBreakpoint?(line) }
             scroll.verticalRulerView = ruler
             scroll.hasVerticalRuler = true
             scroll.rulersVisible = true
@@ -113,6 +119,12 @@ struct CodeEditor: NSViewRepresentable {
         if let ruler = c.ruler {
             if let colors, ruler.colors != colors { ruler.colors = colors }
             if ruler.font != font { ruler.font = font }
+            if ruler.breakpoints != breakpoints { ruler.breakpoints = breakpoints }
+            if ruler.currentLine != currentLine { ruler.currentLine = currentLine }
+        }
+        if c.currentLine != currentLine || styleChanged {
+            c.currentLine = currentLine
+            c.highlightCurrentLine(tv)
         }
         if styleChanged || context.coordinator.styledText != tv.string { context.coordinator.restyle(tv) }
         if let reveal, reveal.id != c.revealed {
@@ -138,6 +150,20 @@ struct CodeEditor: NSViewRepresentable {
         var colors: CodeColors?
         var textColor: NSColor?
         var revealed: UUID?
+        var currentLine: Int?
+
+        /// A paused run's line gets a tinted background, which isn't part of the text.
+        func highlightCurrentLine(_ tv: NSTextView) {
+            guard let lm = tv.layoutManager else { return }
+            let ns = tv.string as NSString
+            lm.removeTemporaryAttribute(.backgroundColor, forCharacterRange: NSRange(location: 0, length: ns.length))
+            guard let line = currentLine, let colors = parent.colors else { return }
+            let starts = LineNumberRuler.lineStarts(ns)
+            guard line >= 1, line <= starts.count else { return }
+            let range = ns.lineRange(for: NSRange(location: starts[line - 1], length: 0))
+            lm.addTemporaryAttribute(.backgroundColor, value: colors.running.withAlphaComponent(0.22), forCharacterRange: range)
+            tv.scrollRangeToVisible(range)
+        }
         init(_ parent: CodeEditor) { self.parent = parent }
 
         /// Lays colours and problem underlines on the text. Attribute changes don't touch undo or the binding.
@@ -238,6 +264,9 @@ final class LineNumberRuler: NSRulerView {
     private weak var textView: NSTextView?
     private var hoverArea: NSTrackingArea?
     var onMarkClick: ((Int) -> Void)?
+    var onNumberClick: ((Int) -> Void)?
+    var breakpoints: Set<Int> = [] { didSet { needsDisplay = true } }
+    var currentLine: Int? { didSet { needsDisplay = true } }
 
     init(textView: NSTextView, colors: CodeColors) {
         self.colors = colors
@@ -303,9 +332,23 @@ final class LineNumberRuler: NSRulerView {
 
     override func drawHashMarksAndLabels(in rect: NSRect) {
         for (line, r) in visibleLines() where r.intersects(rect) {
-            let number = NSAttributedString(string: "\(line)", attributes: [.font: numberFont, .foregroundColor: colors.lineNumber])
+            let isBreak = breakpoints.contains(line)
+            let number = NSAttributedString(string: "\(line)", attributes: [
+                .font: isBreak ? NSFont.monospacedDigitSystemFont(ofSize: numberFont.pointSize, weight: .bold) : numberFont,
+                .foregroundColor: isBreak ? colors.onRunning : colors.lineNumber])
             let size = number.size()
+            if isBreak {
+                // A breakpoint: a tab of the running colour behind the number, like a flag on the line.
+                let tab = NSRect(x: Self.markColumn, y: r.minY + 2, width: ruleThickness - Self.markColumn - 2, height: max(4, r.height - 4))
+                colors.running.setFill()
+                NSBezierPath(roundedRect: tab, xRadius: 4, yRadius: 4).fill()
+            }
             number.draw(at: NSPoint(x: ruleThickness - size.width - 6, y: r.minY + (r.height - size.height) / 2))
+            if line == currentLine {
+                let g = NSAttributedString(string: "▶", attributes: [.font: NSFont.systemFont(ofSize: numberFont.pointSize), .foregroundColor: colors.running])
+                g.draw(at: NSPoint(x: 3, y: r.minY + (r.height - g.size().height) / 2))
+                continue
+            }
             guard let mark = marks[line] else { continue }
             let (glyph, color): (String, NSColor) = {
                 switch mark {
@@ -329,23 +372,26 @@ final class LineNumberRuler: NSRulerView {
         hoverArea = area
     }
 
-    /// Clicking a line's number puts the cursor at the start of that line; clicking a mark also says what it means.
+    /// Clicking a mark says what it means; clicking a line's number sets or clears a breakpoint there.
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
-        guard let hit = visibleLines().first(where: { $0.rect.minY <= p.y && p.y < $0.rect.maxY }), let tv = textView else { return }
-        let starts = Self.lineStarts(tv.string as NSString)
-        if hit.line - 1 < starts.count {
-            let r = NSRange(location: starts[hit.line - 1], length: 0)
-            tv.setSelectedRange(r)
-            tv.scrollRangeToVisible(r)
-            tv.window?.makeFirstResponder(tv)
+        guard let hit = visibleLines().first(where: { $0.rect.minY <= p.y && p.y < $0.rect.maxY }) else { return }
+        if p.x < Self.markColumn, marks[hit.line] != nil {
+            onMarkClick?(hit.line)
+        } else {
+            onNumberClick?(hit.line)
         }
-        if marks[hit.line] != nil { onMarkClick?(hit.line) }
     }
+
+    /// The marks' column at the ruler's left edge.
+    static let markColumn: CGFloat = 18
 
     override func mouseMoved(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
         let hit = visibleLines().first { $0.rect.minY <= p.y && p.y < $0.rect.maxY }
-        toolTip = hit.flatMap { marks[$0.line]?.help }
+        toolTip = hit.map { h in
+            if p.x < Self.markColumn, let m = marks[h.line] { return m.help }
+            return breakpoints.contains(h.line) ? "Breakpoint: a run pauses before line \(h.line). Click to clear it." : "Click for a breakpoint on line \(h.line)"
+        }
     }
 }

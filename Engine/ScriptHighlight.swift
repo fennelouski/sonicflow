@@ -173,3 +173,25 @@ public enum ScriptHighlight {
         return out
     }
 }
+
+/// Breakpoints in a script: line numbers where a run pauses before the step that line makes.
+public enum ScriptBreakpoints {
+    /// Whether a run pauses before this step: always while stepping through, otherwise on a breakpoint's line.
+    public static func shouldPause(line: Int?, stepping: Bool, breakpoints: Set<Int>) -> Bool {
+        if stepping { return true }
+        guard let line else { return false }
+        return breakpoints.contains(line)
+    }
+
+    /// Breakpoints still inside a script of `lineCount` lines, after an edit shortened it.
+    public static func pruned(_ breakpoints: Set<Int>, lineCount: Int) -> Set<Int> {
+        breakpoints.filter { $0 >= 1 && $0 <= lineCount }
+    }
+
+    /// Adds the line, or takes it away if it's there.
+    public static func toggled(_ breakpoints: Set<Int>, _ line: Int) -> Set<Int> {
+        var b = breakpoints
+        if b.contains(line) { b.remove(line) } else { b.insert(line) }
+        return b
+    }
+}

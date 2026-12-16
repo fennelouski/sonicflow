@@ -418,7 +418,7 @@ struct CommandEditor: View {
                     }
                     ScriptEditor(source: Binding(get: { if case .script(let s) = command.kind { return s }; return "" },
                                                  set: { command.kind = .script(source: $0) }), locked: locked, app: command.app, run: liveRun, inputKeys: command.inputs.map(\.key),
-                                 commandName: command.name)
+                                 commandName: command.name, stepper: stepper)
                 } else {
                     // {{names}} that nothing sets, such as a typo of an input: shown above the steps.
                     let unknown = VariableScope.unknown(in: command, extra: Set(model.host.machineVariables().keys))
@@ -588,11 +588,16 @@ struct CommandEditor: View {
         Card(highlight: p.accent) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    MonoLabel("Stepping through")
-                    Text("Next: \(stepper.pending?.index ?? ""). \(stepper.pending?.summary ?? "")").font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                    MonoLabel(stepper.stepping ? "Stepping through" : "Paused at a breakpoint")
+                    Text("Next: \(stepper.pending?.index ?? ""). \(stepper.pending?.summary ?? "")" + (stepper.pending?.line.map { " (line \($0))" } ?? ""))
+                        .font(p.ui(14, .semibold)).foregroundStyle(p.text)
                 }
                 Spacer()
-                Button("Run step") { stepper.answer(.run) }.buttonStyle(.pbPrimary)
+                if !stepper.breakpoints.isEmpty || !stepper.stepping {
+                    Button("Continue") { stepper.proceed() }.buttonStyle(.pbPrimary)
+                        .help("Runs on to the next breakpoint, or to the end.")
+                }
+                Button("Run step") { stepper.stepping = true; stepper.answer(.run) }.buttonStyle(.pb)
                 Button("Skip") { stepper.answer(.skip) }.buttonStyle(.pb)
                 Button("Stop") { stepper.answer(.stop) }.buttonStyle(.pb)
             }
@@ -633,9 +638,11 @@ struct CommandEditor: View {
     func runNow(dry: Bool = false, step: Bool = false, from: Int? = nil) {
         if dirty && !locked { save() }
         let gate: (@Sendable (StepRecord) async -> StepDecision)?
-        if step {
+        let isScript: Bool = { if case .script = command.kind { return true }; return false }()
+        if step || (isScript && !stepper.breakpoints.isEmpty) {
             let stepper = self.stepper
-            gate = { record in await stepper.wait(record) }
+            stepper.stepping = step
+            gate = { record in await stepper.gate(record) }
         } else {
             gate = nil
         }
@@ -652,11 +659,27 @@ struct CommandEditor: View {
     }
 }
 
-/// Lets the editor pause before each step until the person chooses.
+/// Lets the editor pause before each step until the person chooses, or, in a script, before a breakpoint's line.
 @Observable
 final class StepThrough: @unchecked Sendable {
     var pending: StepRecord?
+    /// Script lines to pause at. Kept while the editor is open, not saved with the command.
+    var breakpoints: Set<Int> = []
+    /// True while pausing before every step; Continue turns it off until the next breakpoint.
+    var stepping = false
     private var continuation: CheckedContinuation<StepDecision, Never>?
+
+    /// The step gate for a run: pauses where ScriptBreakpoints says to, and runs the rest.
+    func gate(_ rec: StepRecord) async -> StepDecision {
+        let pause = await MainActor.run { ScriptBreakpoints.shouldPause(line: rec.line, stepping: stepping, breakpoints: breakpoints) }
+        return pause ? await wait(rec) : .run
+    }
+
+    /// Runs on to the next breakpoint, or to the end.
+    func proceed() {
+        stepping = false
+        answer(.run)
+    }
 
     func wait(_ rec: StepRecord) async -> StepDecision {
         await withCheckedContinuation { c in
