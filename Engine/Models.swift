@@ -295,11 +295,14 @@ public struct Trigger: Codable, Identifiable, Hashable, Sendable {
     /// For an endless encoder: the command for turns to the left. Without one, every turn runs `commandID`
     /// and {{dialDelta}} says which way.
     public var leftCommandID: String?
+    /// For a single-key shortcut (a letter, a digit, Space, an arrow): true to fire even while a text
+    /// field has focus. Left out, the key types as usual there (see `TypingGuard`).
+    public var firesWhileTyping: Bool?
 
     public init(id: String = IDGenerator.make(), input: TriggerInput, commandID: String, scope: TriggerScope = .global, enabled: Bool = true,
-                leftCommandID: String? = nil) {
+                leftCommandID: String? = nil, firesWhileTyping: Bool? = nil) {
         self.id = id; self.input = input; self.commandID = commandID; self.scope = scope; self.enabled = enabled
-        self.leftCommandID = leftCommandID
+        self.leftCommandID = leftCommandID; self.firesWhileTyping = firesWhileTyping
     }
 }
 

@@ -22,6 +22,9 @@ public final class TriggerRouter: @unchecked Sendable {
     public var debounce: TimeInterval = 0.05
     /// Paused while the app's own windows are recording a shortcut, or from the menu bar.
     public var paused = false
+    /// Whether a text field has focus now. Asked only for single-key shortcuts, which then type as usual
+    /// instead of running (see `TypingGuard`). The Mac app reads the focused control's role.
+    public var isTyping: @Sendable () -> Bool = { false }
 
     public init(context: @escaping @Sendable () -> InputContext = { InputContext() }, fire: @escaping Fire) {
         self.context = context
@@ -69,6 +72,7 @@ public final class TriggerRouter: @unchecked Sendable {
         let list = _triggers
         lock.unlock()
         guard !paused, let trigger = TriggerResolver.resolve(event, context: context(), triggers: list) else { return false }
+        if TypingGuard.passesThrough(trigger, typing: isTyping) { return false }
         if case .midi(let m) = trigger.input, m.effectiveMode == .value || m.effectiveMode == .relative,
            case .midi(_, _, _, let value, _) = event {
             continuous(trigger, m, event: event, value: value, now: now)

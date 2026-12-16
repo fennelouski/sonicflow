@@ -240,6 +240,7 @@ final class AppModel {
             Task { @MainActor in guard let self else { return }; self.connectedSurfaces = self.workspace.server?.connectedDevices ?? [] }
         }
         workspace.router.context = { Frontmost.context() }
+        workspace.router.isTyping = { Frontmost.isTyping() }
         runs = workspace.runLog.recent(limit: 200)
         installStarterPacksIfNeeded()
     }

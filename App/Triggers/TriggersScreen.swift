@@ -259,6 +259,12 @@ struct TriggerEditor: View {
                 Button("Use") { trigger.input = .osc(address: oscAddress) }.buttonStyle(.pbSmall)
             }
             if let m = midiInput { midiOptions(m) }
+            if case .hotkey(let k) = trigger.input, TypingGuard.isTypingKey(k) {
+                Toggle("Fire while typing in a text field", isOn: Binding(get: { trigger.firesWhileTyping == true },
+                                                                          set: { trigger.firesWhileTyping = $0 ? true : nil }))
+                    .toggleStyle(.checkbox)
+                Muted("\(k.display) types or moves the cursor, so in a search box, a name field or any other text field it types as usual and the command doesn't run. Turn this on to run the command there too.", size: 12)
+            }
         }
     }
 

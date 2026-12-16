@@ -25,6 +25,27 @@ public enum Frontmost {
         }
         return InputContext(bundleID: AppFamily.canonical(optional: app.bundleIdentifier), windowTitle: title)
     }
+
+    /// Whether the focused control takes typing: a text field, text area, search field or combo box,
+    /// or editable web content. Asked only for single-key shortcuts, with a short timeout so a busy
+    /// app can't hold up the keyboard.
+    public static func isTyping() -> Bool {
+        guard AXIsProcessTrusted() else { return false }
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, 0.1)
+        var f: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &f) == .success, let f,
+              CFGetTypeID(f) == AXUIElementGetTypeID() else { return false }
+        let el = f as! AXUIElement
+        AXUIElementSetMessagingTimeout(el, 0.1)
+        func string(_ name: String) -> String? {
+            var v: CFTypeRef?
+            return AXUIElementCopyAttributeValue(el, name as CFString, &v) == .success ? v as? String : nil
+        }
+        var ancestor: CFTypeRef?
+        let editable = AXUIElementCopyAttributeValue(el, "AXEditableAncestor" as CFString, &ancestor) == .success && ancestor != nil
+        return TypingGuard.isTextInput(role: string(kAXRoleAttribute), subrole: string(kAXSubroleAttribute), editableAncestor: editable)
+    }
 }
 
 // MARK: Keyboard shortcuts
