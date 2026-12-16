@@ -41,6 +41,8 @@ struct CodeEditor: NSViewRepresentable {
     var api: Set<String> = []
     /// Gutter marks by line number, from 1.
     var marks: [Int: ScriptHighlight.Mark] = [:]
+    /// Called with the line number when a mark in the gutter is clicked.
+    var onMarkClick: (Int) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -71,6 +73,7 @@ struct CodeEditor: NSViewRepresentable {
         if let colors {
             let ruler = LineNumberRuler(textView: tv, colors: colors)
             ruler.font = font
+            ruler.onMarkClick = { [weak coordinator = context.coordinator] line in coordinator?.parent.onMarkClick(line) }
             scroll.verticalRulerView = ruler
             scroll.hasVerticalRuler = true
             scroll.rulersVisible = true
@@ -211,6 +214,7 @@ final class LineNumberRuler: NSRulerView {
     var marks: [Int: ScriptHighlight.Mark] = [:] { didSet { if oldValue != marks { needsDisplay = true } } }
     private weak var textView: NSTextView?
     private var hoverArea: NSTrackingArea?
+    var onMarkClick: ((Int) -> Void)?
 
     init(textView: NSTextView, colors: CodeColors) {
         self.colors = colors
@@ -300,6 +304,20 @@ final class LineNumberRuler: NSRulerView {
         let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self)
         addTrackingArea(area)
         hoverArea = area
+    }
+
+    /// Clicking a line's number puts the cursor at the start of that line; clicking a mark also says what it means.
+    override func mouseDown(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        guard let hit = visibleLines().first(where: { $0.rect.minY <= p.y && p.y < $0.rect.maxY }), let tv = textView else { return }
+        let starts = Self.lineStarts(tv.string as NSString)
+        if hit.line - 1 < starts.count {
+            let r = NSRange(location: starts[hit.line - 1], length: 0)
+            tv.setSelectedRange(r)
+            tv.scrollRangeToVisible(r)
+            tv.window?.makeFirstResponder(tv)
+        }
+        if marks[hit.line] != nil { onMarkClick?(hit.line) }
     }
 
     override func mouseMoved(with event: NSEvent) {

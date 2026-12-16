@@ -28,6 +28,8 @@ struct ScriptEditor: View {
     @State private var problems: [ScriptCheck.Problem] = []
     /// The run whose lines the gutter shows; cleared by an edit, since its line numbers may no longer match.
     @State private var markedRun: String?
+    /// The gutter mark last clicked, shown under the editor.
+    @State private var shownMark: Int?
 
     /// Gutter marks: Check's problems until the next edit, and the last run's lines until the script changes.
     private var marks: [Int: ScriptHighlight.Mark] {
@@ -41,13 +43,27 @@ struct ScriptEditor: View {
                 CodeEditor(text: $source, font: p.nsMono(13), textColor: NSColor(p.text), editable: !locked,
                            complete: { ScriptTypes.completions.complete($0, inputs: inputKeys) },
                            onHint: { hint = $0 },
-                           colors: CodeColors(p), api: ScriptTypes.completions.globalNames, marks: marks)
+                           colors: CodeColors(p), api: ScriptTypes.completions.globalNames, marks: marks,
+                           onMarkClick: { shownMark = $0 })
                     .padding(8)
                     .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(problem == nil ? p.border : p.error))
-                    .onChange(of: source) { _, _ in checked = false; markedRun = nil; model.tour(.codeChanged) }
+                    .onChange(of: source) { _, _ in checked = false; markedRun = nil; shownMark = nil; model.tour(.codeChanged) }
                     .onChange(of: run?.id, initial: true) { _, id in markedRun = id }
                     .tourSpot(.code)
+                if let line = shownMark, let mark = marks[line] {
+                    HStack(spacing: 10) {
+                        Text("Line \(line): \(mark.help)").font(p.ui(13))
+                            .foregroundStyle(mark.isTrouble ? p.error : p.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        if let run, run.id == markedRun, mark.fromRun, mark != .running {
+                            LinkButton("Show the run") { model.pendingRunID = run.id; model.screen = .troubleshooting }
+                        }
+                        Button("Close") { shownMark = nil }.buttonStyle(.pb)
+                    }
+                    .accessibilityElement(children: .contain)
+                }
                 if let hint {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(hint.signature).font(p.mono(12)).foregroundStyle(p.text).lineLimit(1).truncationMode(.tail)

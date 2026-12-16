@@ -55,6 +55,9 @@ final class ScriptHighlightTests: XCTestCase {
         XCTAssertEqual(marks[2], .problem("keys.pres isn't part of the script API."))
         XCTAssertEqual(marks[5], .failed("No Save button"))
         XCTAssertEqual(marks.count, 3)
+        XCTAssertTrue(marks[5]!.isTrouble && marks[5]!.fromRun)
+        XCTAssertTrue(marks[2]!.isTrouble && !marks[2]!.fromRun)
+        XCTAssertFalse(marks[1]!.isTrouble)
         XCTAssertEqual(ScriptHighlight.marks(problems: [], syntaxError: "Unexpected EOF (line 7)", steps: [])[7],
                        .problem("Unexpected EOF (line 7)"))
     }

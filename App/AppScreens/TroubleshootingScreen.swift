@@ -40,7 +40,14 @@ struct TroubleshootingScreen: View {
                 }.frame(maxWidth: .infinity)
             }
         }
-        .onAppear { if selectedRunID == nil { selectedRunID = (model.runs.first { $0.status == .failed } ?? model.runs.first)?.id } }
+        .onAppear {
+            if let id = model.pendingRunID {
+                selectedRunID = id
+                model.pendingRunID = nil
+            } else if selectedRunID == nil {
+                selectedRunID = (model.runs.first { $0.status == .failed } ?? model.runs.first)?.id
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .runUpdateCheck)) { _ in runUpdateCheck() }
     }
 

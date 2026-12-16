@@ -175,6 +175,8 @@ final class AppModel {
     var pendingStepThrough: String?
     /// Troubleshooting's "Open the step": the command to open and the zero-based step to select.
     var pendingStepFocus: (commandID: String, step: Int)?
+    /// Set by the script editor's gutter to show this run on Troubleshooting.
+    var pendingRunID: String?
     /// A help article to show, by file name in Docs.
     var helpTopic: String?
 

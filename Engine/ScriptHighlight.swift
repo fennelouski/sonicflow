@@ -107,6 +107,17 @@ public enum ScriptHighlight {
             }
         }
 
+        /// Whether the mark comes from a run, finished or not, rather than from Check.
+        public var fromRun: Bool { if case .problem = self { return false }; return true }
+
+        /// Whether the mark reports something wrong.
+        public var isTrouble: Bool {
+            switch self {
+            case .problem, .failed: return true
+            default: return false
+            }
+        }
+
         /// What a screen reader and the gutter's tooltip say.
         public var help: String {
             switch self {
