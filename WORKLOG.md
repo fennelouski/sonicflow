@@ -64,12 +64,25 @@ Everything below goes in the one free version; nothing is a paid tier.
    Fix this step on a real dialog, phone tabs with two apps, on/off keys,
    deck copy/paste/undo, Make a deck, the Packs screen, RX 8's bundle ID.
 2. **Pro Tools SDK in a real Pro Tools** (Mac), as before.
-3. **Share `DeckGenerator` with `scripts/make-starter-packs.py`** (S–M): the
-   pack script's All commands decks should come from the CLI's `make-deck`.
-4. **Script editor, next** (M): see `docs/research/round27-script-editor.md`
-   when it lands; at least run to a line / step through a script, and click a
-   failed mark to open the step's run detail.
-5. **Canvas sidebars** (S): Packs, Devices and Studio on the remaining boards.
+3. **Script editor, next** (`docs/research/round27-script-editor.md`; no
+   SoundFlow release since 6.2.4 in July was found, and its debugging is
+   `log()` plus a log file with "Line N"):
+   1. Breakpoints in the gutter, and the next step's line highlighted while
+      stepping (M); `StepRecord.line` and `stepGate` are in place.
+   2. Every console line knows its script line: `log()` and errors carry it,
+      and clicking a row selects the line (S).
+   3. Hover docs, and option names inside `{ }` (M).
+   4. Go to line, Command-L (S). Find and replace is done (`usesFindBar`).
+   5. Preview and diff a saved version before Restore (S–M).
+   6. "Copy for help": script, inputs, last run with line marks and log, as
+      Markdown for an issue or forum post (S).
+4. **Not doing:** sharing `DeckGenerator` with the pack script. The packs'
+   All commands pages each go Back to All commands, not to the page before,
+   on purpose, so the layouts differ; the Python stays.
+
+Also done after the entry above: the canvas sidebars (12 boards: Packs,
+Devices, Studio; Connections board titled Devices), clicking a gutter mark
+shows it with Show the run (`c5605a7`), and find and replace in scripts.
 
 ### What going live needs
 - **Publish the site: done.** Latest push `8a42c8d7` at about 01:15 UTC,

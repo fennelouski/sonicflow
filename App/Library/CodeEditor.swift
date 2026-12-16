@@ -69,6 +69,9 @@ struct CodeEditor: NSViewRepresentable {
         tv.autoresizingMask = [.width]
         tv.textContainer?.widthTracksTextView = true
         tv.textContainerInset = NSSize(width: 4, height: 6)
+        // Command-F finds and replaces, Command-G finds the next match.
+        tv.usesFindBar = true
+        tv.isIncrementalSearchingEnabled = true
         scroll.documentView = tv
         if let colors {
             let ruler = LineNumberRuler(textView: tv, colors: colors)
