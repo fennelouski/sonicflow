@@ -107,6 +107,15 @@ final class TriggersTests: XCTestCase {
         XCTAssertEqual(plus.parse([0x01, 0x03, 0x05, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00]), .dialPress([false, true, false, false]))
     }
 
+    func testNeoHasEightKeysWithImages() {
+        let neo = StreamDeckModel.model(productID: 0x009A)!
+        XCTAssertEqual(neo.name, "Stream Deck Neo")
+        XCTAssertEqual(neo.keyCount, 8)
+        XCTAssertTrue(neo.supportsImages)
+        // Keys 1 and 8 down; the two touch keys after them are left out.
+        XCTAssertEqual(neo.parse([0x01, 0x00, 0x0A, 0x00, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1]), .keys([true, false, false, false, false, false, false, true]))
+    }
+
     func testPedalHasThreeKeysAndNoScreens() {
         let pedal = StreamDeckModel.model(productID: 0x0086)!
         XCTAssertEqual(pedal.keyCount, 3)

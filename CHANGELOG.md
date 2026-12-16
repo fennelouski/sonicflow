@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Stream Deck Neo.** Its eight keys show images and run commands, driven like the XL as python-elgato-streamdeck does. The two touch keys and the info bar aren't used yet. Not yet tried on one.
 - **Stream Deck +: hold, and pages of dials.** A dial can have a **Press and hold** command, run after half a second on the dial or the strip above it. **Add a page** in the deck designer gives four more dials, reached by swiping the touch strip, with page dots on the strip. Long presses and swipes are read as python-elgato-streamdeck reads them; not yet tried on the hardware.
 - **`sonicflow-cli mcp`: the library for AI coding agents.** An MCP server over stdio with tools to list, read, search, write, lint and dry-run commands, plus the action reference and the script API's declarations. Writes go to the personal library and keep the version before in History; `--read-only` leaves writing out. Nothing it does presses a key or clicks in an app.
 - **Edits from outside show up at once.** SonicFlow watches the personal library folder and reloads when a command, deck, surface, theme, pack or the triggers file changes there, from another editor, a script or an AI agent, with a short note naming the file. Its own saves don't count.

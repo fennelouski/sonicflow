@@ -42,6 +42,9 @@ public struct StreamDeckModel: Hashable, Sendable {
         .init(name: "Stream Deck Module 6", productID: 0x00B8, rows: 2, columns: 3, imageSize: 80, generation: .v1, rotate180: false, dials: 0),
         .init(name: "Stream Deck Mini", productID: 0x00B3, rows: 2, columns: 3, imageSize: 80, generation: .v1, rotate180: false, dials: 0),
         .init(name: "Stream Deck +", productID: 0x0084, rows: 2, columns: 4, imageSize: 120, generation: .v2, rotate180: false, dials: 4),
+        // Neo: eight keys on the XL protocol, as python-elgato-streamdeck drives it. Its two touch keys and the
+        // info bar aren't used yet. Not yet tried on one.
+        .init(name: "Stream Deck Neo", productID: 0x009A, rows: 2, columns: 4, imageSize: 96, generation: .v2, rotate180: true, dials: 0),
         // Left, middle and right pedal. Key states start at byte 4, as on the v2 decks (from python-elgato-streamdeck).
         .init(name: "Stream Deck Pedal", productID: 0x0086, rows: 1, columns: 3, imageSize: 0, generation: .v2, rotate180: false, dials: 0, hasDisplay: false),
     ]

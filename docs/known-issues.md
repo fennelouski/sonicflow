@@ -10,7 +10,7 @@ SonicFlow is pre-release. It hasn't been run on a Mac with a real DAW yet, so th
   - They don't name a minimum version yet; none has been tried in the app itself. [Compatibility](compatibility.md) lists each pack and the renamed labels it knows.
   - Commands for other apps work the same way: pick the app when you make the command.
 - **Your DAW's menus in English.** The starter packs find menu items and buttons by their English names. On another language, setup's **Check my DAW** warns you, and the update check lists every command whose menu items it can't find.
-- **A Stream Deck (optional).** The original Stream Deck, MK.2, Mini, XL and Stream Deck + are supported, plus phones and tablets through a browser page on your Wi-Fi.
+- **A Stream Deck (optional).** The original Stream Deck, MK.2, Mini, XL, Stream Deck + and Neo (keys only) are supported, plus phones and tablets through a browser page on your Wi-Fi.
 
 ## Permissions
 
