@@ -71,6 +71,7 @@ struct Preferences: Codable, Equatable {
     static let key = "preferences.v1"
     /// Saved values laid over the defaults, so adding a setting never resets the others.
     static func load() -> Preferences {
+        if ScreenTour.isOn { return Preferences() }
         guard let d = UserDefaults.standard.data(forKey: key),
               let stored = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
               let defaultsData = try? JSONEncoder().encode(Preferences()),
@@ -79,7 +80,7 @@ struct Preferences: Codable, Equatable {
               let p = try? JSONDecoder().decode(Preferences.self, from: merged) else { return Preferences() }
         return p
     }
-    func save() { if let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: Self.key) } }
+    func save() { if !ScreenTour.isOn, let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: Self.key) } }
 }
 
 /// Used from the main thread. Callbacks from engine, MIDI and network threads hop to main first.
@@ -100,7 +101,7 @@ final class AppModel {
     }
     /// Commands open as tabs in the editor, kept between launches.
     var editorTabs: EditorTabs = (UserDefaults.standard.data(forKey: "sf.editorTabs")).flatMap { try? JSONDecoder().decode(EditorTabs.self, from: $0) } ?? EditorTabs() {
-        didSet { if editorTabs != oldValue, let data = try? JSONEncoder().encode(editorTabs) { UserDefaults.standard.set(data, forKey: "sf.editorTabs") } }
+        didSet { if !ScreenTour.isOn, editorTabs != oldValue, let data = try? JSONEncoder().encode(editorTabs) { UserDefaults.standard.set(data, forKey: "sf.editorTabs") } }
     }
     /// Unsaved edits in editor tabs, by command ID, so switching tabs keeps them. Not kept between launches.
     var drafts: [String: Command] = [:]
@@ -208,7 +209,7 @@ final class AppModel {
     var deckOnStreamDeck: [String: String] = [:]
 
     init() {
-        let root = Library.defaultRoot
+        let root = ScreenTour.folder?.appendingPathComponent("library", isDirectory: true) ?? Library.defaultRoot
         do {
             workspace = try Workspace(root: root, host: host, registerPlatformActions: { MacActions.register($0) })
         } catch {
@@ -929,6 +930,7 @@ final class AppModel {
     }
 
     func refreshStreamDecks() {
+        workspace.shownDeckIDs = Set(streamDecks.compactMap { deckOnStreamDeck[$0.id] ?? defaultDeck(for: $0)?.id })
         let state = engine.state
         for device in streamDecks where device.model.supportsImages {
             if let c = chooser, c.deviceID == device.id {

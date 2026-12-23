@@ -2,15 +2,145 @@
 
 Running log of scheduled work rounds, newest first. Each round picks up the
 "Next round" list from the one before. Rounds ran every 2 hours (every 5 hours until 13 December, 09:12 UTC) until
-Wednesday 16 December 2026, 10:00 UTC (11:00 Amsterdam). Round 32 was the last; the schedule has ended.
+Wednesday 16 December 2026, 10:00 UTC (11:00 Amsterdam). A second run of rounds, every 2 hours, started on
+23 December 2026 and ends on 24 December at 20:21 UTC. Its work is on the branch `claude/v1-rounds`.
 
 The repository is public at https://github.com/fennelouski/sonicflow (since 15 December 2026). Each round merges the Mac agent's `mac-testing` branch, if there is one, and pushes `main` at the end.
+
+**Standing decision (from the owner, 23 December 2026):** nothing that can
+cost money on GitHub. Don't add Actions workflows, Codespaces, Packages, Git
+LFS or paid runners. Checks run locally with `scripts/check.sh`.
 
 **Standing decision (from the owner, 14 December 2026):** SonicFlow is free
 for everyone, forever. There are no paid tiers, plans, trials, add-ons or
 paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
+
+## Round 36 — Wednesday 23 December 2026
+
+Started at 20:21 UTC. `main` and `mac-testing` are unchanged.
+
+### Found
+- SoundFlow scripts posted since 2024 mostly use `sf.app.proTools.tracks` and
+  `memoryLocations`, which stopped with advice here.
+
+### Done
+- **Those scripts run:** both lists, `renameTrack`, `importAudio`,
+  `clearSpecial`, `hasOpenSession`, `isPlaying`, `trackShowByName`, regular
+  expressions in filters, file reads and writes, pickers and `frontmostApp`.
+  Sources are in `docs/research/soundflow-script-api.md`.
+- **The import names every `sf.ui.proTools` call that won't run,** checked by a
+  test against the script layer itself.
+- **File steps:** Create folder, Read text, Write text, and List in
+  subfolders. Packs that write text files are reviewed (permission `files`).
+
+### Checks
+- 453 Swift tests pass, two after their expectations were updated or a
+  mistake in the new test was fixed. The other `scripts/check.sh` steps
+  and the phone surface's browser test pass. The website's script check follows
+  the same rules.
+- The scripts ran against a stand-in, not Pro Tools. The pickers and the Finder
+  calls use AppleScript and need a Mac to try.
+
+### Next round
+1. **When a Mac is available:** build the redesign's branch, run
+   `scripts/smoke-app.sh`, and fix what it shows.
+2. **SoundFlow scripts, continued (M):** `popupMenuSelect` with `menuSelector`
+   and held keys, an element's `frame`, `trackListMenu`.
+3. **Fixture Mac app for UI automation tests (M)**, which needs the Mac.
+
+## Round 35 — Wednesday 23 December 2026
+
+Started at 18:21 UTC. `mac-testing` is unchanged. Merged `main` (website only).
+
+### Done
+- **Track bank decks.** `Track bank` (4 tracks on 15 keys) and `Track bank XL`
+  (8 on 32) in Pro Tools starter 1.25.0: a column per track with its own solo,
+  mute and record arm. List decks gained `parts` (`Engine/DeckList.swift`).
+- **State watches can ask a read-only action** (`Engine/StateWatch.swift`), at
+  most every 2 seconds and only while a deck or phone could show the answer.
+- **Fixed:** track names with a comma were split in solo, mute and arm by name.
+
+### Checks
+- 451 Swift tests. One failed because it listed the pack's old state watches;
+  with its expectation updated it passes. The other steps of
+  `scripts/check.sh` and the phone surface's browser test pass on Linux.
+- `App/AppModel.swift` passes `swiftc -parse`. Not compiled on a Mac or tried
+  in Pro Tools, so how fast a large session answers is unknown.
+
+### Next round
+1. **When a Mac is available:** build the redesign's branch, run
+   `scripts/smoke-app.sh`, and fix what it shows.
+2. **SoundFlow import gaps (M):** go through what SoundFlow scripts call most
+   and fill in what the compatibility layer still refuses.
+3. **Fixture Mac app for UI automation tests (M)**, which needs the Mac.
+
+## Round 34 — Wednesday 23 December 2026
+
+Started at 16:21 UTC. `mac-testing` is unchanged. Merged `main` (the new
+website). The redesign is on its own branch, stacked on this one.
+
+### Done
+- **Pro Tools answers first in setup.** `Engine/ProToolsFirstRun.swift` picks
+  the tracks worth offering (audible, not muted, hidden, already soloed or
+  sharing a name), makes a one-step solo toggle and reads the result back.
+  `App/Onboarding/ProToolsFirstRunCard.swift` shows it on setup's last page.
+
+### Checks
+- 442 Swift tests, 0 failures (5 new). The Pro Tools stand-in test solos a
+  track with a comma in its name, undoes it, and checks another solo stays.
+- The other steps of `scripts/check.sh` pass on Linux. App files pass
+  `swiftc -parse`; not compiled on a Mac or tried in Pro Tools.
+
+### Next round
+1. **When a Mac is available:** build the redesign's branch, run
+   `scripts/smoke-app.sh`, and fix what it shows.
+2. **Track bank deck (M):** eight tracks at a time, each key showing its own
+   solo and mute.
+3. **Fixture Mac app for UI automation tests (M)**, which needs the Mac.
+
+## Round 33 — Wednesday 23 December 2026
+
+Started at 14:21 UTC. `mac-testing` is still at `9f85aff`, already merged.
+
+### Found
+- **GitHub has never built the app:** Actions isn't running for this
+  repository, and the owner decided on 23 December to do without it. Compiling
+  and opening the app needs a Mac.
+- **The Mac job would have failed anyway:** it asked for `macos-14`, which
+  GitHub retired on 2 November 2026.
+
+### Done
+- **CI on `macos-26`** with the runner's own Xcode, in place of `macos-14`
+  and Xcode 15.4.
+- **`scripts/smoke-app.sh`** opens the built app, goes through setup and all
+  12 screens in all 4 designs, and saves 49 pictures. A crash names its screen
+  and prints the crash report. The app side is `App/ScreenTour.swift`, on only
+  when `SONICFLOW_SCREENS` is set; it uses its own library and saves no
+  settings. CI runs it and keeps the pictures.
+- **Read through the App and Mac changes since `9f85aff`** (about 1,200 added
+  lines that no Mac has compiled), looking for compile errors, and found none.
+  That is a reading, not a build.
+
+- **GitHub Actions removed.** The owner wants nothing on GitHub that can cost
+  money, now or later: no Actions, Codespaces, Packages or Git LFS. The
+  workflow file is gone (which also undoes the first item above), and
+  `scripts/check.sh` runs the same checks on your own machine.
+
+### Checks
+- `swift build` ok; `swift test` 437 tests, 0 failures. In the plain
+  `swift:6.0` image, 5 tests fail until `zip` is installed; CI installs it.
+- 646 pack files lint clean; Surfaces build. The changed App files pass
+  `swiftc -parse`. `smoke-app.sh` was tried with stand-in programs for a clean
+  finish and a crash, not with the real app.
+
+### Next round
+1. **Pro Tools answers first in setup (M)**, from round 32's list.
+2. When a Mac is available: `scripts/build-app.sh`, then
+   `scripts/smoke-app.sh`, and fix whatever they show.
+3. **Fixture Mac app for UI automation tests**, which the PRD asks for (M).
+4. **Track bank deck (M)** and **one status box on the site (S)**.
 
 ## Round 32, the last scheduled round — Wednesday 16 December 2026
 

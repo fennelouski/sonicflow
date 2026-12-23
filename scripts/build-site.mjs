@@ -376,8 +376,9 @@ export function soundflowRules() {
   missing.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   const extra = [...src.matchAll(/\(#"(.+?)"#,\s*"((?:[^"\\]|\\.)*)"\)/g)].map((m) => [m[1], str(m[2])]);
   const looks = (src.match(/func looksLikeSoundFlow[\s\S]*?range\(of: #"(.+?)"#/) || [])[1];
-  if (!missing.length || !extra.length || !looks || missing.some(([, why]) => !why)) throw new Error('Could not read the SoundFlow rules from Engine/SoundFlowScript.swift');
-  return { missing, extra, looks };
+  const names = (/proToolsNames: Set<String> = \[([\s\S]*?)\n    \]/.exec(src) || ['', ''])[1].match(/\w+/g) || [];
+  if (!missing.length || !extra.length || !names.length || !looks || missing.some(([, why]) => !why)) throw new Error('Could not read the SoundFlow rules from Engine/SoundFlowScript.swift');
+  return { missing, extra, looks, names };
 }
 
 // Runs in the browser. Mirrors SoundFlowScript.report line for line.
@@ -388,6 +389,10 @@ function checkScript(rules, source) {
     const notes = [];
     for (const [name, why] of rules.missing) if (new RegExp('\\.' + name + '\\b').test(code)) notes.push(name + ': ' + why);
     for (const [pattern, why] of rules.extra) if (new RegExp(pattern).test(code)) notes.push(why);
+    for (const m of code.matchAll(/sf\.ui\.proTools\.([A-Za-z_]\w*)/g)) {
+      const note = 'sf.ui.proTools.' + m[1] + " isn't supported yet. Use menuClick, a window lookup or a keyboard step instead.";
+      if (!rules.names.includes(m[1]) && !rules.missing.some(([n]) => n === m[1]) && !notes.includes(note)) notes.push(note);
+    }
     for (const n of notes) out.push({ line: i + 1, note: n });
   });
   return out;

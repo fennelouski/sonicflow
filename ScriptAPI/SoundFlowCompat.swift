@@ -23,10 +23,16 @@ const __act = (opts, second, body) => {
     return Object.assign({ success: true, error: null, userCancelled: false }, body(opts) || {});
   } catch (e) {
     if (typeof second === "function") { second(e); return { success: false, error: e.message, userCancelled: false }; }
-    if (opts.onError === "Continue") return { success: false, error: e.message, userCancelled: false };
+    if (opts.onError === "Continue" || opts.failIfNotFound === false) return { success: false, error: e.message, userCancelled: false };
     if (typeof second === "string") throw new Error(second);
     throw e;
   }
+};
+// SoundFlow's timeout: -1 waits for as long as it takes; here, up to a day.
+const __ms = (t, usual) => (t === undefined || t === null ? usual : t < 0 ? 86400000 : t);
+const __warnHeld = (opts) => {
+  const held = [opts.isShift && "Shift", opts.isCommand && "Command", opts.isOption && "Option", opts.isControl && "Control"].filter((x) => x);
+  if (held.length) log.warn(`popupMenuSelect can't hold ${held.join(" and ")} yet, so only this one control changes.`);
 };
 const __pattern = (kind, s) => ({ is: s, startsWith: s + "*", endsWith: "*" + s, contains: "*" + s + "*" })[kind];
 const __wild = (p, s) => new RegExp("^" + p.split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$", "i").test(s || "");
@@ -52,23 +58,36 @@ class SfQuery {
   startsWith(s) { return this._f("startsWith", s); }
   endsWith(s) { return this._f("endsWith", s); }
   contains(s) { return this._f("contains", s); }
-  matches() { __sfFail("Regular-expression filters (matches)", "Use is, startsWith, endsWith or contains."); }
+  matches(re) {
+    const r = re instanceof RegExp ? new RegExp(re.source, re.flags.replace(/[gy]/g, "")) : new RegExp(String(re));
+    return this.collection._test(this.field, (s) => r.test(s), String(r));
+  }
   get isNull() { __sfFail("isNull filters"); }
   get isNullOrEmpty() { __sfFail("isNullOrEmpty filters"); }
 }
 
 class SfCollection {
-  constructor(owner, role, label, windows, value) { this.owner = owner; this.role = role; this.label = label; this.windows = windows; this.value = value; }
+  constructor(owner, role, label, windows, value, tests) { this.owner = owner; this.role = role; this.label = label; this.windows = windows; this.value = value; this.tests = tests || []; }
+  // Filters a target can't hold, such as a regular expression or a second text filter: list the controls, then check each.
+  _test(field, ok, text) {
+    if (field === "role") __sfFail("Regular-expression filters on whoseRole", "Use whoseRole.is.");
+    return new SfCollection(this.owner, this.role, this.label, this.windows, this.value, this.tests.concat({ field, ok, text }));
+  }
+  _passes(info) {
+    const text = { title: info.title || info.label, description: info.label || info.title, label: info.label || info.title, value: info.value };
+    return this.tests.every((t) => t.ok(String(text[t.field] === undefined || text[t.field] === null ? "" : text[t.field])));
+  }
+  get _wanted() { return this.tests.map((t) => `${t.field} ${t.text}`).join(" and "); }
   _filter(field, pattern) {
-    if (field === "role") return new SfCollection(this.owner, pattern.replace(/^AX/, ""), this.label, this.windows, this.value);
+    if (field === "role") return new SfCollection(this.owner, pattern.replace(/^AX/, ""), this.label, this.windows, this.value, this.tests);
     // A value filter goes in the target's value, so it combines with one title filter.
     if (field === "value") {
       if (this.windows) __sfFail("whoseValue on windows", "Filter windows by title.");
       if (this.value !== undefined) __sfFail("Two value filters on one collection");
-      return new SfCollection(this.owner, this.role, this.label, this.windows, pattern);
+      return new SfCollection(this.owner, this.role, this.label, this.windows, pattern, this.tests);
     }
-    if (this.label !== undefined) __sfFail("Two text filters on one collection", "Use one whoseTitle or whoseDescription filter.");
-    return new SfCollection(this.owner, this.role, pattern, this.windows, this.value);
+    if (this.label !== undefined) return this._test(field, (s) => __wild(pattern, s), pattern);
+    return new SfCollection(this.owner, this.role, pattern, this.windows, this.value, this.tests);
   }
   get whoseTitle() { return new SfQuery(this, "title"); }
   get whoseDescription() { return new SfQuery(this, "description"); }
@@ -76,7 +95,8 @@ class SfCollection {
   get whoseRole() { return new SfQuery(this, "role"); }
   get whoseFullRole() { return new SfQuery(this, "role"); }
   get whoseValue() { return new SfQuery(this, "value"); }
-  get first() {
+  get first() { return !this.tests.length ? this._first : this.windows ? new SfMatchedWindow(this) : new SfMatched(this); }
+  get _first() {
     if (this.windows) return new SfWindow(this.owner.app, this.label);
     const t = {};
     if (this.role) t.role = this.role;
@@ -97,12 +117,12 @@ class SfCollection {
   get exists() { return this.first.exists; }
   get allItems() {
     if (!this.windows) {
-      const base = this.first.target;
+      const base = this._first.target;
       const found = __sync("ui.list", { app: this.owner.app, target: base }) || [];
-      return found.map((info, i) => new SfElement(this.owner.app, Object.assign({}, base, { index: i }), info));
+      return found.map((info, i) => new SfElement(this.owner.app, Object.assign({}, base, { index: i }), info)).filter((e) => this._passes(e.info));
     }
     const titles = __sync("window.list", { app: this.owner.app }) || [];
-    return titles.filter((t) => this.label === undefined || __wild(this.label, t)).map((t) => new SfWindow(this.owner.app, t));
+    return titles.filter((t) => (this.label === undefined || __wild(this.label, t)) && this._passes({ title: t })).map((t) => new SfWindow(this.owner.app, t));
   }
   get count() { return this.allItems.length; }
   invalidate() { return this; }
@@ -141,7 +161,7 @@ class SfElement extends SfNode {
   elementWaitFor(o, second) {
     return __act(o, second, (opts) => {
       const gone = opts.waitType === "Disappear" || opts.waitForNoElement;
-      const p = this._p(opts.timeout ? { timeoutMs: opts.timeout } : {});
+      const p = this._p(opts.timeout ? { timeoutMs: __ms(opts.timeout) } : {});
       if (gone) { __sync("wait.elementGone", p); return { element: null }; }
       __sync("wait.element", p);
       return { element: this };
@@ -156,6 +176,7 @@ class SfElement extends SfNode {
   popupMenuSelect(o, second) {
     return __act(o, second, (opts) => {
       if (opts.menuSelector) __sfFail("popupMenuSelect with menuSelector", "Pass a menuPath.");
+      __warnHeld(opts);
       const path = (opts.menuPath || []).map(String);
       if (!path.length) throw new Error("popupMenuSelect needs a menuPath.");
       // A right-click menu: open it on this control and choose the item.
@@ -186,7 +207,7 @@ class SfWindow extends SfNode {
   get title() { const t = this.titlePattern; return { value: t, invalidate() { return this; } }; }
   elementWaitFor(o, second) {
     return __act(o, second, (opts) => {
-      const timeout = opts.timeout || 5000;
+      const timeout = __ms(opts.timeout || undefined, 5000);
       if (opts.waitType === "Disappear" || opts.waitForNoElement) {
         const end = Date.now() + timeout;
         while (this.exists) {
@@ -206,6 +227,54 @@ class SfWindow extends SfNode {
   elementClick() { __sfFail("Clicking a window", "Click a control inside it."); }
 }
 
+// The first control or window that passes a collection's tests, looked up again each time it's used.
+const __waitUntil = (timeout, what, check) => {
+  const end = Date.now() + timeout;
+  while (!check()) {
+    if (Date.now() > end) throw new Error(`${what} after ${timeout / 1000} seconds.`);
+    __sync("wait.time", { ms: 100 });
+  }
+};
+class SfMatched extends SfElement {
+  constructor(collection) { super(collection.owner.app, { window: collection.owner.windowTitle }); this.collection = collection; }
+  _find() { return this.collection.allItems[0]; }
+  _now() { const e = this._find(); if (!e) throw new Error(`No control matches ${this.collection._wanted}.`); return e; }
+  get target() { return this._now().target; }
+  set target(t) {}
+  get info() { return this._now().info; }
+  set info(i) {}
+  get exists() { return this._find() !== undefined; }
+  elementWaitFor(o, second) {
+    return __act(o, second, (opts) => {
+      const gone = opts.waitType === "Disappear" || opts.waitForNoElement, wanted = this.collection._wanted;
+      __waitUntil(__ms(opts.timeout || undefined, 5000), gone ? `A control matching ${wanted} was still there` : `No control matched ${wanted}`, () => this.exists !== !!gone);
+      return { element: gone ? null : this };
+    });
+  }
+}
+class SfMatchedWindow extends SfWindow {
+  constructor(collection) { super(collection.owner.app, undefined); this.collection = collection; }
+  _find() { return this.collection.allItems[0]; }
+  get titlePattern() { const w = this._find(); if (!w) throw new Error(`No window matches ${this.collection._wanted}.`); return w.titlePattern; }
+  set titlePattern(t) {}
+  get windowTitle() { return this.titlePattern; }
+  set windowTitle(t) {}
+  get exists() { return this._find() !== undefined; }
+  elementWaitFor(o, second) {
+    return __act(o, second, (opts) => {
+      const gone = opts.waitType === "Disappear" || opts.waitForNoElement, wanted = this.collection._wanted;
+      __waitUntil(__ms(opts.timeout || undefined, 5000), gone ? `A window matching ${wanted} was still open` : `No window matched ${wanted}`, () => this.exists !== !!gone);
+      return { element: gone ? null : this };
+    });
+  }
+}
+// The front window: its title is read when asked for.
+class SfFrontWindow extends SfWindow {
+  constructor(app) { super(app, undefined); }
+  _name() { return this._titles()[0]; }
+  get title() { const w = this; return { get value() { return w._name() || ""; }, invalidate() { return this; } }; }
+}
+
 class SfAudioSuiteWindow extends SfWindow {
   // Render, then wait for the progress window to close before the script goes on.
   audioSuiteRender(o, second) {
@@ -213,7 +282,7 @@ class SfAudioSuiteWindow extends SfWindow {
       __sync("ui.click", { app: this.app, target: { role: "button", label: "Render", window: this.titlePattern } });
       if (opts.waitForRenderEnd === false) return;
       __sync("wait.time", { ms: 300 });
-      __sync("wait.noDialog", { app: this.app, timeoutMs: opts.timeout || 60000 });
+      __sync("wait.noDialog", { app: this.app, timeoutMs: __ms(opts.timeout || undefined, 60000) });
     });
   }
   audioSuiteSetOptions() { __sfFail("audioSuiteSetOptions", "Click the window's popup buttons, such as Selection or Clip By Clip, with popupMenuSelect."); }
@@ -238,7 +307,7 @@ class SfDialog extends SfWindow {
   get deleteButton() { return new SfElement(this.app, { role: "button", label: "Delete", window: "@dialog" }); }
   elementWaitFor(o, second) {
     return __act(o, second, (opts) => {
-      const timeout = opts.timeout || 5000;
+      const timeout = __ms(opts.timeout || undefined, 5000);
       if (opts.waitType === "Disappear" || opts.waitForNoElement) {
         __sync("wait.noDialog", { app: this.app, timeoutMs: timeout });
         return { element: null };
@@ -257,8 +326,11 @@ class SfApp extends SfNode {
   constructor(bundleID) { super(bundleID, undefined); this.bundleID = bundleID; }
   get windows() { return new SfCollection(this, "window", undefined, true); }
   get floatingWindows() { return this.windows; }
-  get mainWindow() { return new SfWindow(this.app, undefined); }
-  get focusedWindow() { return this.mainWindow; }
+  get mainWindow() { return new SfFrontWindow(this.app); }
+  get focusedWindow() { return new SfFrontWindow(this.app); }
+  // SoundFlow's faster lookups ("SFX") and its menu cache: SonicFlow has one way to look things up, always fresh.
+  get sfx() { return this; }
+  refreshMenuItems() { return this; }
   getWindowWithTitleStartingWith(t) { return new SfWindow(this.app, String(t) + "*"); }
   getFloatingWindowWithTitleStartingWith(t) { return this.getWindowWithTitleStartingWith(t); }
   getFloatingWindowWithTitle(t) { return new SfWindow(this.app, String(t)); }
@@ -294,6 +366,20 @@ class SfTrack extends SfElement {
   get titleButton() { return this._part({ role: "popUpButton" }); }
   get muteButton() { return this._part({ role: "button", label: "Mute" }); }
   get soloButton() { return this._part({ role: "button", label: "Solo" }); }
+  get isSelected() { return __ptTracks.selected().includes(this.name); }
+  // The Output pop-up on the track. A path is a list of menu names; one name is found wherever the menu keeps it.
+  trackOutputSelect(o, second) {
+    return __act(o, second, (opts) => {
+      const path = [].concat(opts.outputPath || []).map(String);
+      if (!path.length) throw new Error("trackOutputSelect needs an outputPath.");
+      const names = opts.selectForAllSelectedTracks ? __ptTracks.selected() : [];
+      for (const name of names.includes(this.name) ? names : [this.name].concat(names)) {
+        const output = new SfTrack(this.app, name)._part({ role: "popUpButton", label: "Audio Output Path selector" });
+        if (path.length > 1) __sync("ui.setValue", output._p({ value: path }));
+        else __sync("ui.popUpFind", output._p({ name: path[0] }));
+      }
+    });
+  }
   get isMuted() { return __ptOn(__sync("ui.getValue", this.muteButton._p())); }
   get isSoloed() { return __ptOn(__sync("ui.getValue", this.soloButton._p())); }
   // Pressing the name opens Rename, so select with a real click near its top-left corner.
@@ -358,7 +444,41 @@ class SfTrack extends SfElement {
   }
 }
 
+// Pro Tools' Edit or Mix window, whichever is in front, even with a plug-in or other floating window over it.
+class SfProToolsWindow extends SfFrontWindow {
+  _name() { return this._titles().find((t) => /^(Edit|Mix): /.test(t)); }
+  get sessionPath() { return String(__sdkProTools.getSessionPath().sessionPath); }
+}
+
 class SfProTools extends SfApp {
+  get mainWindow() { return new SfProToolsWindow(this.app); }
+  get isPlaying() { return /Transport(Playing|Recording)/.test(String(__sdkProTools.getTransportState().currentSetting)); }
+  _trackSet(names) {
+    const headers = names.map((n) => new SfTrack(this.app, n));
+    return { names, count: names.length, trackHeaders: headers, firstTrack: headers[0] || null };
+  }
+  trackGetSelectedTracks() { return this._trackSet(this.selectedTrackNames); }
+  trackGetVisibleTracks() { return this._trackSet(this.visibleTrackNames); }
+  // Showing and hiding go through Pro Tools' scripting interface, so the Track List needn't be open.
+  _hide(names, hidden) { if (names.length) __sdkProTools.setTrackHiddenState({ trackNames: names, enabled: hidden }); }
+  trackShowByName(o, second) {
+    return __act(o, second, (opts) => {
+      const names = (opts.names || (opts.name === undefined ? [] : [opts.name])).map(String);
+      if (!names.length) throw new Error("trackShowByName needs names.");
+      this._hide(names, false);
+    });
+  }
+  trackVisibilityHideSelected(o, second) {
+    return __act(o, second, () => { this._hide(__sdkProTools.tracks.allItems.filter((t) => t.isSelected).map((t) => t.name), true); });
+  }
+  dialogWaitForManual(o, second) {
+    return __act(o, second, (opts) => {
+      const dialog = opts.dialogTitle === undefined ? this.confirmationDialog : new SfWindow(this.app, String(opts.dialogTitle));
+      dialog.elementWaitFor({ timeout: opts.timeout });
+      return { dialog };
+    });
+  }
+  get newMemoryLocationDialog() { return new SfWindow(this.app, "New Memory Location"); }
   _headers() { return __sync("ui.list", { app: this.app, target: { role: "group", label: "* - * Track", window: __ptEdit } }) || []; }
   get visibleTrackNames() { return this._headers().map((h) => __ptName(h.title || h.label)); }
   get visibleTrackHeaders() { return this.visibleTrackNames.map((n) => new SfTrack(this.app, n)); }
@@ -369,6 +489,7 @@ class SfProTools extends SfApp {
   get selectedTrack() { const n = this.selectedTrackNames[0]; return n === undefined ? null : new SfTrack(this.app, n); }
   get selectedTrackCount() { return this.selectedTrackNames.length; }
   trackGetByName(o) {
+    if ((o || {}).makeVisible) this._hide([String(o.name)], false);
     const t = new SfTrack(this.app, (o || {}).name);
     return { track: t.exists ? t : null };
   }
@@ -441,11 +562,7 @@ class SfProTools extends SfApp {
   nudgeSet(o, second) { return __act(o, second, (opts) => ({ value: __ptNudge.set(opts.value) })); }
   gridSet(o, second) { return __act(o, second, (opts) => { __ptNudge.grid(opts.gridValueName); }); }
   // The selected tracks as one object, as SoundFlow's selectedTracks gives them.
-  get selectedTracks() {
-    const names = this.selectedTrackNames;
-    const headers = names.map((n) => new SfTrack(this.app, n));
-    return { names, count: names.length, trackHeaders: headers, firstTrack: headers[0] || null };
-  }
+  get selectedTracks() { return this.trackGetSelectedTracks(); }
   get memoryLocationsWindow() { return new SfWindow(this.app, "Memory Locations"); }
   get confirmationDialog() { return new SfDialog(this.app); }
   get confirmationButtonDialog() { return new SfDialog(this.app); }
@@ -565,14 +682,29 @@ class SfProTools extends SfApp {
     });
   }
   waitForNoModals(o, second) {
-    return __act(o, second, (opts) => { __sync("wait.noDialog", { app: this.app, timeoutMs: opts.timeout || 10000 }); });
+    return __act(o, second, (opts) => { __sync("wait.noDialog", { app: this.app, timeoutMs: __ms(opts.timeout || undefined, 10000) }); });
   }
   trackSetMuteByName(o, second) { return __act(o, second, (opts) => this._setByName("Mute", opts)); }
   trackSetSoloByName(o, second) { return __act(o, second, (opts) => this._setByName("Solo", opts)); }
 }
 
+class SfFinder extends SfApp {
+  get selectedPaths() {
+    const out = __osa('set out to ""\ntell application "Finder" to set picked to (selection as alias list)\nrepeat with f in picked\nset out to out & (POSIX path of f) & linefeed\nend repeat\nreturn out');
+    return out.split("\n").filter((x) => x);
+  }
+  get firstSelectedPath() { return this.selectedPaths[0]; }
+}
+
 const __apps = {};
-const __app = (id) => __apps[id] || (__apps[id] = id === "com.avid.ProTools" ? new SfProTools(id) : new SfApp(id));
+// A helper SonicFlow doesn't have fails by name, instead of with "undefined is not a function".
+const __named = (node) => new Proxy(node, {
+  get(t, name, me) {
+    if (typeof name !== "string" || name in t || name === "then" || name === "toJSON") return Reflect.get(t, name, me);
+    __sfFail(`sf.ui.proTools.${name}`, "Use menuClick, a window lookup or a keyboard step instead.");
+  },
+});
+const __app = (id) => __apps[id] || (__apps[id] = id === "com.avid.ProTools" ? __named(new SfProTools(id)) : id === "com.apple.finder" ? new SfFinder(id) : new SfApp(id));
 const __proTools = __app("com.avid.ProTools");
 for (const [name, advice] of Object.entries(__sfMissing)) {
   Object.defineProperty(__proTools, name, { get() { __sfFail(`sf.ui.proTools.${name}`, advice); } });
@@ -614,21 +746,88 @@ if (event.props.triggerSurface) event.surface = new SfSurface(String(event.props
 
 const __camelKeys = (v) => Array.isArray(v) ? v.map(__camelKeys)
   : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase()), __camelKeys(x)])) : v;
-// Kept in step with PTSL.soundFlowHelpers by SoundFlowScriptTests.
+// Lists as SoundFlow gives them, read from Pro Tools each time.
+class SfSdkList {
+  constructor(read) { this._read = read; }
+  invalidate() { return this; }
+  get allItems() { return this._read(); }
+  get first() { return this.allItems[0]; }
+  get count() { return this.allItems.length; }
+}
+const __sdkSend = (command, body) => __sync("ptsl.send", { command, body: body || {} }) || {};
+// Avid renames its enum names between versions (TT_Audio, AudioTrack, TType_Audio): scripts compare with "Audio".
+const __sdkWord = (v, prefixes) => String(v === undefined || v === null ? "" : v).replace(prefixes, "");
+const __sdkOn = (v) => v === true || v === 1 || /^(true|(TAState_)?set)/i.test(String(v));
+const __sdkTracks = () => (__sdkSend("GetTrackList", {
+  page_limit: 0, track_filter_list: [{ filter: "All", is_inverted: false }], is_filter_list_additive: false, pagination_request: { limit: 1000, offset: 0 },
+}).track_list || []).map((t) => {
+  const { track_attributes: attributes, ...rest } = t, out = __camelKeys(rest);
+  out.type = __sdkWord(t.type, /^(TT|TType)_/).replace(/^(Audio|Video)Track$/, "$1");
+  if (t.format !== undefined) out.format = "TF" + __sdkWord(t.format, /^(TF|TFormat)_/);
+  // Pro Tools leaves out what's false, so scripts still get true or false for the usual ones.
+  for (const k of ["isSelected", "isHidden", "isInactive", "isMuted", "isSoloed", "isRecordEnabled", "isInputMonitoringOn", "isFrozen", "isLocked", "isOpen"]) out[k] = false;
+  for (const [k, v] of Object.entries(__camelKeys(attributes || {}))) out[k] = __sdkOn(v);
+  return out;
+});
+const __sdkMarkers = () => {
+  const read = () => __sdkSend("GetMemoryLocations", { pagination_request: { limit: 1000, offset: 0 } }).memory_locations || [];
+  let samples = null;
+  // Pro Tools gives start times in the main counter's format, so samples means switching it for one more read.
+  const inSamples = (number, key) => {
+    if (!samples) {
+      const old = __sdkSend("GetMainCounterFormat").current_setting;
+      const switched = !/Samples$/.test(String(old));
+      if (switched) __sdkSend("SetMainCounterFormat", { time_scale: "Samples" });
+      try { samples = read(); } finally { if (switched) __sdkSend("SetMainCounterFormat", { time_scale: old }); }
+    }
+    const v = (samples.find((m) => m.number === number) || {})[key];
+    if (!/^\d+$/.test(String(v))) throw new Error(`Pro Tools didn't give memory location ${number}'s time in samples.`);
+    return Number(v);
+  };
+  return read().map((m) => {
+    const out = __camelKeys(m);
+    Object.defineProperty(out, "startTimeInSamples", { enumerable: false, get: () => inSamples(m.number, "start_time") });
+    Object.defineProperty(out, "endTimeInSamples", { enumerable: false, get: () => inSamples(m.number, "end_time") });
+    return out;
+  });
+};
+const __sdkEnum = (v, prefix, usual) => (v === undefined ? usual : prefix + __sdkWord(v, new RegExp("^" + prefix)));
+// SoundFlow's own names on sf.app.proTools, next to the SDK's commands. Kept in step with PTSL.soundFlowHelpers by SoundFlowScriptTests.
 const __sdkHelpers = {
-  invalidate: null,
-  tracks: "Use proTools.tracks(), which reads them through the scripting interface.",
-  memoryLocations: "Use sf.app.proTools.getMemoryLocations(), which returns memoryLocations.",
-  renameTrack: "Use sf.app.proTools.renameTargetTrack({ currentName, newName }).",
-  importAudio: "Use sf.app.proTools.import({ ... }) with the SDK's Import body, or a menu step.",
+  invalidate: () => () => __sdkProTools,
+  tracks: () => new SfSdkList(__sdkTracks),
+  memoryLocations: () => new SfSdkList(__sdkMarkers),
+  hasOpenSession: () => { try { return !!__sdkSend("GetSessionName").session_name; } catch (e) { return false; } },
+  // Scripts use the answer as text, or as { path } in older ones, so it's both.
+  getSessionPath: () => (o, second) => __act(o, second, () => {
+    const p = __sdkSend("GetSessionPath").session_path, text = p && typeof p === "object" ? p.path : p;
+    return { sessionPath: Object.assign(new String(text || ""), { path: text || "" }) };
+  }),
+  renameTrack: () => (o, second) => __act(o, second, (opts) => {
+    __sdkSend("RenameTargetTrack", { current_name: String(opts.oldName), new_name: String(opts.newName) });
+  }),
+  setMainCounterFormat: () => (o, second) => __act(o, second, (opts) => {
+    __sdkSend("SetMainCounterFormat", __clean({ time_scale: opts.value === undefined ? opts.timeScale : opts.value, location_type: opts.locationType }));
+  }),
+  clearSpecial: () => (o, second) => __act(o, second, (opts) => {
+    const names = { AllAutomation: "All_Automation", PanAutomation: "Pan_Automation", PlugInAutomation: "PlugIn_Automation", ClipGain: "Clip_Gain", ClipEffects: "Clip_Effects" };
+    const what = opts.automationData || opts.automationDataOption;
+    __sdkSend("ClearSpecial", { automation_data_option: names[what] || what });
+  }),
+  importAudio: () => (o, second) => __act(o, second, (opts) => {
+    const files = [].concat(opts.sourcePaths || []).map(String);
+    if (!files.length) throw new Error("importAudio needs sourcePaths.");
+    if (opts.location === "Spot") __sfFail("importAudio with location Spot", "Import to SessionStart or Selection, then move the clip.");
+    __sync("ptsl.send", { command: "Import", timeoutMs: 600000, body: { import_type: "Audio", audio_data: __clean({
+      file_list: files, audio_operations: __sdkWord(opts.audioFileHandling || "AddAudio", /^AOperations_/), destination_path: opts.destinationPath,
+      audio_destination: __sdkEnum(opts.destination, "MD_", "MD_NewTrack"), audio_location: __sdkEnum(opts.location, "ML_", "ML_SessionStart"),
+    }) } });
+  }),
 };
 const __sdkProTools = new Proxy({}, {
   get(_, name) {
     if (typeof name !== "string" || name === "then" || name === "toJSON") return undefined;
-    if (Object.prototype.hasOwnProperty.call(__sdkHelpers, name)) {
-      if (__sdkHelpers[name] === null) return () => __sdkProTools;
-      __sfFail("sf.app.proTools." + name, __sdkHelpers[name]);
-    }
+    if (Object.prototype.hasOwnProperty.call(__sdkHelpers, name)) return __sdkHelpers[name]();
     return (o, second) => __act(o, second, (opts) => {
       const body = Object.assign({}, opts);
       delete body.onError; delete body.onCancel;
@@ -637,6 +836,16 @@ const __sdkProTools = new Proxy({}, {
     });
   },
 });
+// macOS's own pickers. Only SonicFlow's fixed scripts run here, with the text quoted, so nothing in a script reaches AppleScript.
+const __osa = (source) => {
+  try { return String(__sync("system.appleScript", { source, timeoutMs: 600000 }) ?? ""); }
+  catch (e) { if (/-128/.test(e.message)) throw 0; throw e; } // Cancel stops the script quietly
+};
+const __quoted = (s) => '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ") + '"';
+const __pick = (what) => (o, second) => __act(o, second, (opts) => ({
+  path: __osa(`activate\nreturn POSIX path of (choose ${what} with prompt ${__quoted(opts.prompt || opts.title || "Choose a " + what)})`).replace(/(.)\/$/, "$1"),
+}));
+const __readText = (path) => String(__sync("files.readText", { path: String(path) }) ?? "");
 const sf = {
   ui: {
     get proTools() { return __proTools; },
@@ -645,7 +854,7 @@ const sf = {
     // Any installed iZotope RX: 10, 11 or 12 (see AppFamily).
     get izotope() { return __app("com.izotope.RX"); },
     get finder() { return __app("com.apple.finder"); },
-    get frontmostApp() { __sfFail("sf.ui.frontmostApp", 'Name the app with sf.ui.app("bundle id").'); },
+    get frontmostApp() { return __app(__osa("id of application (path to frontmost application as text)")); },
     app: (id) => __app(Array.isArray(id) ? id[0] : id),
     useSfx: () => {},
   },
@@ -659,7 +868,7 @@ const sf = {
   },
   wait: (o, second) => __act(o, second, (opts) => { __sync("wait.time", { ms: opts.intervalMs === undefined ? 100 : opts.intervalMs }); }),
   waitFor: (o, second) => __act(o, second, (opts) => {
-    const timeout = opts.timeout === undefined ? 2000 : opts.timeout, every = opts.pollingInterval || 100, start = Date.now();
+    const timeout = __ms(opts.timeout, 2000), every = opts.pollingInterval || 100, start = Date.now();
     while (!opts.callback()) {
       if (Date.now() - start > timeout) throw new Error(`Gave up waiting after ${timeout / 1000} seconds.`);
       __sync("wait.time", { ms: every });
@@ -703,9 +912,21 @@ const sf = {
       const name = __sync("input.choose", { prompt: opts.title || "Choose", options: items.map((i) => i.name), saveAs: "choice" });
       return { item: items.find((i) => i.name === name) };
     }),
+    selectFile: __pick("file"),
+    selectFolder: __pick("folder"),
+    // One choice asks like any other question; several need macOS's own list.
+    selectFromList: (o, second) => __act(o, second, (opts) => {
+      const items = (opts.items || []).map(String), prompt = opts.prompt || opts.title || "Choose";
+      if (!items.length) throw new Error("selectFromList needs items.");
+      if (!opts.allowMultipleSelections) return { list: [__sync("input.choose", { prompt, options: items, saveAs: "choice" })] };
+      const out = __osa(`activate\nset picked to choose from list {${items.map(__quoted).join(", ")}} with prompt ${__quoted(prompt)} with multiple selections allowed\n`
+        + 'if picked is false then error number -128\nset text item delimiters to linefeed\nreturn picked as text');
+      return { list: out.split("\n").filter((x) => x) };
+    }),
     popupText: (o, second) => __act(o, second, (opts) => ({ text: String(__sync("input.prompt", { prompt: opts.title || "", saveAs: "answer" }) ?? "") })),
   },
   system: {
+    newGuid: () => ({ guid: "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)) }),
     exec: (o, second) => __act(o, second, (opts) => ({ result: String(__sync("system.shell", { command: opts.commandLine }) ?? "").replace(/\n$/, ""), standardError: "", exitCode: 0 })),
     execAppleScript: (o, second) => __act(o, second, (opts) => ({ result: __sync("system.appleScript", opts.path ? { file: opts.path } : { source: opts.script }), standardError: "" })),
   },
@@ -717,11 +938,24 @@ const sf = {
     exists: (o, second) => __act(o, second, (opts) => ({ exists: __sync("files.exists", { path: opts.path }) === true })),
     directoryExists: (o, second) => __act(o, second, (opts) => ({ exists: __sync("files.exists", { path: opts.path }) === true })),
     directoryGetFiles: (o, second) => __act(o, second, (opts) => {
-      if (opts.isRecursive) __sfFail("directoryGetFiles with isRecursive");
       const p = { path: opts.path };
       if (opts.searchPattern) p.pattern = opts.searchPattern;
+      if (opts.isRecursive) p.recursive = true;
       return { paths: __sync("files.list", p) || [] };
     }),
+    directoryCreate: (o, second) => __act(o, second, (opts) => { __sync("files.createFolder", { path: String(opts.path) }); }),
+    readText: (o, second) => __act(o, second, (opts) => ({ text: __readText(opts.path) })),
+    readJson: (o, second) => __act(o, second, (opts) => {
+      const text = __readText(opts.path);
+      try { return { json: JSON.parse(text) }; } catch (e) { throw new Error(`${opts.path} isn't valid JSON: ${e.message}`); }
+    }),
+    writeText: (o, second) => __act(o, second, (opts) => { __sync("files.writeText", { path: String(opts.path), text: String(opts.text) }); }),
+    writeJson: (o, second) => __act(o, second, (opts) => {
+      __sync("files.writeText", { path: String(opts.path), text: JSON.stringify(opts.json === undefined ? null : opts.json, null, 2) });
+    }),
+    copy: (o, second) => __act(o, second, (opts) => { __sync("files.copy", { path: String(opts.sourcePath), to: String(opts.destinationPath) }); }),
+    move: (o, second) => __act(o, second, (opts) => { __sync("files.move", { path: String(opts.sourcePath), to: String(opts.destinationPath) }); }),
+    delete: () => __sfFail("sf.file.delete", "Move the file somewhere else with sf.file.move, or use a shell step."),
     open: (o, second) => __act(o, second, (opts) => { __sync("system.openURL", { url: opts.path }); }),
   },
   mouse: {
@@ -734,7 +968,10 @@ const sf = {
   },
   engine: { checkForCancellation: () => {}, runInBackground: (fn) => fn() },
   // Avid's Pro Tools Scripting SDK: sf.app.proTools.selectTracksByName({ trackNames: [...] }) and any other command.
-  app: { get proTools() { return __sdkProTools; } },
+  app: {
+    get proTools() { return __sdkProTools; },
+    launch: (o, second) => __act(o, second, (opts) => { __sync("system.openURL", { url: String(opts.path) }); }),
+  },
   get midi() { __sfFail("sf.midi", "Use SonicFlow's midi.note and midi.cc."); },
 };
 

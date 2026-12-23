@@ -201,6 +201,18 @@ server.listen(0, '127.0.0.1', async () => {
     assert.ok(r.ok, r.out);
     assert.deepStrictEqual(tracks.map((t) => t.track_attributes.is_soloed), ['None', 'SetExplicitly', 'None']);
 
+    // Setup's first command (Engine/ProToolsFirstRun.swift): solo one track, run again to undo it, and leave other
+    // solos alone. A name with a comma is one track.
+    tracks[0].name = 'Vox, lead';
+    fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, id: 'first', name: 'Solo Vox, lead', version: 1, tags: [], onError: 'stop',
+      steps: [{ action: 'ptsl.trackState', tracks: 'Vox, lead', state: 'Solo', value: 'Toggle' }] }));
+    r = await sf(['run', file], { SONICFLOW_PTSL_PORT: port, HOME: dir });
+    assert.ok(r.ok, r.out);
+    assert.deepStrictEqual(tracks.map((t) => t.track_attributes.is_soloed), ['SetExplicitly', 'SetExplicitly', 'None']);
+    r = await sf(['run', file], { SONICFLOW_PTSL_PORT: port, HOME: dir });
+    assert.ok(r.ok, r.out);
+    assert.deepStrictEqual(tracks.map((t) => t.track_attributes.is_soloed), ['None', 'SetExplicitly', 'None']);
+
     // No open session.
     open = false;
     r = await sf(['ptsl', 'GetTrackList', '--port', port]);

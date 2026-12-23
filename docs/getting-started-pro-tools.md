@@ -15,7 +15,7 @@ Pro Tools 2024.10 spells its plug-in menus "plugin"; earlier versions spell them
 
 1. Move SonicFlow to Applications, then open it. Setup asks for Accessibility, which lets it press buttons and read menus in Pro Tools. Input Monitoring is needed for keyboard shortcuts; the other permissions only for the features that use them.
 2. Open a session in Pro Tools, then choose **Check my DAW**. It dry-runs every Pro Tools command, clicking nothing, and lists anything it couldn't find. Commands that only press keys are listed as not checked: a check can't tell what a key will do.
-3. Make your first command from a menu item, and give it a shortcut if you like.
+3. If Pro Tools answers its scripting interface (2023.12 or later), pick one of your tracks and choose **Save and solo**, then **Run again** to take the solo off. You can also make a command from a menu item. Give either a shortcut if you like.
 4. Put the **Tracking** deck on your Stream Deck, or pair a phone and use the Pro Tools tracking surface.
 
 ## Pro Tools' scripting interface (SDK)
@@ -24,6 +24,7 @@ Pro Tools 2023.3 and later answer scripts on this Mac through Avid's Pro Tools S
 
 - **Check my DAW** asks it for the open session and shows its sample rate, bit depth, timecode rate and track count, or says that Pro Tools isn't answering.
 - The **Pro Tools SDK** deck has Solo track… (pick from the session's tracks), Unsolo all, Unmute all, Show all tracks, Loop on or off (its key lights at once), Add marker, Go to marker, Rename track, Session info, Export clips, Print mix and Refresh markers.
+- The **Track bank** deck gives each track a column: solo, mute and record arm, lit as Pro Tools has them. It shows four tracks at a time on a 15-key Stream Deck, and **Track bank XL** shows eight. **More** moves to the next tracks. Changes you make in Pro Tools show within about two seconds. It needs Pro Tools 2023.12 or later.
 - **Print mix (SDK)** prints the mix through Pro Tools' own export, with no Bounce window: it asks for WAV or AIFF, a name, the output (Out 1-2 to start with) and whether to print offline, then writes a 24-bit file at the session's sample rate into the session folder. It needs Pro Tools 2023.3 or later, waits until the print is done, and SonicFlow tells you when it is.
 - **Toggle solo by name** and **Toggle mute by name** work on VCA masters too.
 - In your own commands, the **Pro Tools SDK** steps select tracks by name, set mute, solo, record arm, hidden or inactive, read the track list or the session's details, and send any of the SDK's commands. Scripts get `proTools.tracks()`, `proTools.solo()`, `proTools.session()` and `proTools.sdk()`, and SoundFlow scripts' `sf.app.proTools` calls run as they are.

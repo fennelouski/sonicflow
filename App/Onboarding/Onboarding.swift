@@ -426,6 +426,7 @@ struct TourStep: View {
                     }
                 }
             }
+            if model.prefs.daws.contains(where: { AppNames.bundleID(forName: $0) == ProToolsFirstRun.app }) { ProToolsFirstRunCard() }
             HStack {
                 Button("Open my home folder") {
                     model.run(firstCommand, trigger: "Tour")

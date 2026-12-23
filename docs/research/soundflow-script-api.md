@@ -54,3 +54,18 @@ For a compatibility layer that runs common SoundFlow scripts. Sources: the TypeD
 1. Cover the conventions, `sf.ui.app`/`proTools` with `menuClick`, the collection and filter chain down to `elementClick`, `elementWaitFor`, `exists` and `value`, plus `sf.keyboard`, `sf.wait`, `sf.soundflow.runCommand`, `sf.interaction.displayDialog`, `log`, `alert`, `globalState` and `throw 0`. That should run most short forum scripts.
 2. Then the Pro Tools track helpers through the Edit window's track list, and `popupMenuSelect`.
 3. Leave out `sf.app.proTools` until PTSL support exists.
+
+## What scripts from 2024 to 2026 use (added 23 December 2026)
+
+Read from about 20 public forum topics, not counted across the forum. Newer scripts lean on `sf.app.proTools`:
+
+- `tracks.invalidate().allItems`, reading `name`, `type` (`"Audio"`, `endsWith("Folder")`), `format` (`"TFStereo"`), `isSelected`, `isHidden`, `isInactive`, `isOpen` and `parentFolderName` ([-14434](https://forum.soundflow.org/-14434), [-12735](https://forum.soundflow.org/-12735), [-13427](https://forum.soundflow.org/-13427), [-17707](https://forum.soundflow.org/-17707)).
+- `memoryLocations.invalidate().allItems`, reading `number`, `name`, `trackName` and `startTimeInSamples` ([-13384](https://forum.soundflow.org/-13384), [-11477](https://forum.soundflow.org/-11477)).
+- `importAudio({ sourcePaths, audioFileHandling: "AddAudio", location: "SessionStart", destination: "NewTrack" })` ([-16935](https://forum.soundflow.org/-16935)), `clearSpecial({ automationData })` and `setMainCounterFormat({ value })` ([-16697](https://forum.soundflow.org/-16697)), and `renameTrack({ oldName, newName })` ([-14434](https://forum.soundflow.org/-14434)).
+- `sf.file.readJson`, `writeJson`, `readText`, `writeText`, `move` and `directoryCreate`, and `sf.interaction.selectFolder` and `selectFromList` ([-10800](https://forum.soundflow.org/-10800), [-10830](https://forum.soundflow.org/-10830), [-10522](https://forum.soundflow.org/-10522)).
+
+The SDK's field and enum names come from py-ptsl 602.0.1's type stubs. Several enums have two sets of names (`TT_Audio` and `TType_Audio`, `TF_Stereo` and `TFormat_Stereo`), so answers are read in either.
+
+Unconfirmed: that memory locations' times follow the main counter's format. SonicFlow switches it to Samples to read `startTimeInSamples`, and stops with a message if the answer isn't a whole number.
+
+Still missing, by how often it came up: `popupMenuSelect` with `menuSelector`, clicks on pop-ups with Option or Shift held, an element's `frame`, and `trackListMenu`.

@@ -108,8 +108,48 @@ public enum PortableActions {
         r.register("files.list") { step, _ in
             let dir = try path(step, "path")
             let pattern = step["pattern"]?.stringValue ?? "*"
-            let names = try FileManager.default.contentsOfDirectory(atPath: dir).filter { Wildcard.matches(pattern, $0) }.sorted()
+            var names = try FileManager.default.contentsOfDirectory(atPath: dir)
+            if step["recursive"]?.boolValue == true {
+                // Files only, by their path under the folder. Hidden files and what's inside them stay out.
+                names = (FileManager.default.enumerator(atPath: dir)?.compactMap { $0 as? String } ?? []).filter { sub in
+                    var isDir: ObjCBool = false
+                    return !sub.split(separator: "/").contains { $0.hasPrefix(".") }
+                        && FileManager.default.fileExists(atPath: (dir as NSString).appendingPathComponent(sub), isDirectory: &isDir) && !isDir.boolValue
+                }
+            }
+            names = names.filter { Wildcard.matches(pattern, ($0 as NSString).lastPathComponent) }.sorted()
             return .array(names.map { .string((dir as NSString).appendingPathComponent($0)) })
+        }
+        r.register("files.createFolder") { step, _ in
+            let p = try path(step, "path")
+            try FileManager.default.createDirectory(atPath: p, withIntermediateDirectories: true)
+            return .string(p)
+        }
+        r.register("files.readText") { step, _ in
+            let p = try path(step, "path")
+            try ensureExists(p)
+            let size = (try FileManager.default.attributesOfItem(atPath: p)[.size] as? NSNumber)?.intValue ?? 0
+            guard size <= 20_000_000 else { throw AutomationError.actionFailed("\((p as NSString).lastPathComponent) is too big to read as text: the limit is 20 MB.") }
+            let data = try Data(contentsOf: URL(fileURLWithPath: p))
+            // UTF-8, or Latin-1 for older exports such as Pro Tools' session text.
+            guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
+                throw AutomationError.actionFailed("\((p as NSString).lastPathComponent) isn't a text file.")
+            }
+            return .string(text)
+        }
+        r.register("files.writeText") { step, _ in
+            let p = try path(step, "path")
+            guard let text = step["text"]?.stringValue else { throw AutomationError.invalidStep("Add the text to write.") }
+            let folder = (p as NSString).deletingLastPathComponent
+            if !folder.isEmpty { try ensureExists(folder) }
+            if step["append"]?.boolValue == true, let file = FileHandle(forWritingAtPath: p) {
+                defer { try? file.close() }
+                try file.seekToEnd()
+                try file.write(contentsOf: Data(text.utf8))
+            } else {
+                try Data(text.utf8).write(to: URL(fileURLWithPath: p), options: .atomic)
+            }
+            return .string(p)
         }
         r.register("files.move") { step, _ in
             let (src, dst) = try (path(step, "path"), path(step, "to"))
@@ -189,14 +229,18 @@ public enum PortableActions {
             return .null
         }
         r.register("ptsl.trackState") { step, ctx in
-            let names = PTSL.trackNames(step["tracks"])
+            var names = PTSL.trackNames(step["tracks"])
             guard !names.isEmpty else { throw AutomationError.invalidStep("Name the tracks to change.") }
             guard let state = PTSL.trackState(step["state"]?.stringValue ?? "") else { throw AutomationError.invalidStep("Choose Mute, Solo, Record arm, Hidden or Inactive.") }
             var on = step["value"]?.stringValue?.lowercased() != "off"
-            if step["value"]?.stringValue?.lowercased() == "toggle" {
+            let toggles = step["value"]?.stringValue?.lowercased() == "toggle"
+            var raw: [JSONValue] = []
+            if toggles || step["tracks"]?.stringValue?.contains(",") == true {
+                raw = try PTSLClient.shared.send("GetTrackList", body: PTSL.trackListBody).objectValue?["track_list"]?.arrayValue ?? []
+                names = PTSL.trackNames(step["tracks"], in: raw.compactMap { $0.objectValue?["name"]?.stringValue })
+            }
+            if toggles {
                 // Follow the first named track, as Pro Tools does when you click one of several selected tracks.
-                let list = try PTSLClient.shared.send("GetTrackList", body: PTSL.trackListBody)
-                let raw = list.objectValue?["track_list"]?.arrayValue ?? []
                 guard let first = raw.first(where: { $0.objectValue?["name"]?.stringValue == names[0] }) else {
                     throw AutomationError.actionFailed("Pro Tools has no track called \(names[0]). Check the name, including capitals.")
                 }

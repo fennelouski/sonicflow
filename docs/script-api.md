@@ -30,13 +30,13 @@ New > Start from > Scripts has short scripts to begin with, each tested against 
 
 ## Files and the system
 
-- `files.copy(path, to)`, `files.move(path, to)`, `files.rename(path, to)`, `files.exists(path)`, `files.list(path, pattern)`, `files.zip(path, to)`, `files.reveal(path)`.
+- `files.copy(path, to)`, `files.move(path, to)`, `files.rename(path, to)`, `files.exists(path)`, `files.readText(path)`, `files.writeText(path, text, { append })`, `files.createFolder(path)`, `files.list(path, pattern)`, `files.zip(path, to)`, `files.reveal(path)`.
 - `clipboard.get()`, `clipboard.set(text)`.
 - `shell(command)`, `appleScript(source)`, `openURL(url)`, `notify(message, title)`.
 - `showDeck(deck, device)` shows a deck, by ID or name, on every Stream Deck and phone, or on the one you named (as Settings and Devices name it). Naming a designed surface shows it on phones; Stream Decks keep their deck.
 - `midi.note(note, options)`, `midi.cc(cc, value, options)`, `osc.send(host, port, address, ...args)`.
 
-Packs that use `shell`, `appleScript` or the network are reviewed once before their first run.
+Packs that use `shell`, `appleScript`, `files.writeText` or the network are reviewed once before their first run.
 
 ## Asking and waiting
 
