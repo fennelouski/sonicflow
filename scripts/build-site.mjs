@@ -139,7 +139,7 @@ function footer(rootPrefix) {
     : `${esc(appName)} is free. Its source will be published; the license is being chosen.`;
   return `<footer class="foot"><div class="wrap">
 <span class="s">${license}</span>
-<nav aria-label="Footer">${config.projectURL ? `<a href="${rootPrefix}install.html">Install</a><a href="${rootPrefix}install.html#feedback">Send feedback</a>` : ''}<a href="${rootPrefix}features.html">Features</a><a href="${rootPrefix}faq.html">FAQ</a><a href="${rootPrefix}docs/index.html">Docs</a><a href="${rootPrefix}packs.html">Packs</a><a href="${rootPrefix}check.html">Script check</a><a href="${rootPrefix}changelog.html">Changelog</a><a href="${rootPrefix}privacy.html">Privacy</a></nav>
+<nav aria-label="Footer">${config.projectURL ? `<a href="${rootPrefix}install.html">Install</a>` : ''}<a href="${rootPrefix}features.html">Features</a><a href="${rootPrefix}faq.html">FAQ</a><a href="${rootPrefix}docs/index.html">Docs</a><a href="${rootPrefix}packs.html">Packs</a><a href="${rootPrefix}check.html">Script check</a><a href="${rootPrefix}changelog.html">Changelog</a><a href="${rootPrefix}privacy.html">Privacy</a></nav>
 </div></footer>`;
 }
 
@@ -423,15 +423,6 @@ document.getElementById('go').addEventListener('click', () => {
     description: `Paste a SoundFlow script to see which lines ${appName} can't run yet. Runs in your browser.` });
 }
 
-// A new issue with the questions already in it, so a report is mostly filling in blanks.
-function reportURL() {
-  if (!config.projectURL) return '';
-  const body = ['**What were you trying to do?**', '**What happened instead?**', '**Your Mac, macOS version and DAW**',
-    '**The run\'s report** (run log > Copy report, or the last lines from Terminal if the build stopped)', '**Screenshots** (drag them in here)'].join('\n\n\n')
-    + '\n\n\n_This page is public. Leave out client names, sessions and unreleased audio._\n';
-  return `${config.projectURL}/issues/new?body=${encodeURIComponent(body)}`;
-}
-
 // MARK: Write
 
 export function build() {
@@ -439,14 +430,12 @@ export function build() {
   pages.length = 0;
   fs.mkdirSync(path.join(out, 'docs'), { recursive: true });
   const vars = {
-    FEEDBACK: fs.readFileSync(path.join(site, 'feedback.html'), 'utf8'), // first, so its own placeholders get filled
     INSTALL_LEAD: stage === 'released' ? 'Download it, give it one permission and pick your DAW. The install page takes you through each step.'
       : 'There\'s no ready-made download yet, so your Mac builds the app from its source. The install page takes you through each step.',
     APP_NAME: esc(appName), VERSION: esc(version), ROOT: '', PROJECT_URL: esc(config.projectURL || ''),
     DOWNLOAD_HREF: esc(download.href), DOWNLOAD_LABEL: download.label,
     CTA_TEXT: 'It hasn\'t run on a Mac yet. Read <a href="changelog.html">what\'s built</a>, browse <a href="packs.html">the packs</a>, or <a href="check.html">check a SoundFlow script</a> now.'
       + (siteURL ? ' There\'s no mailing list: follow <a href="changelog.xml">the changelog feed</a> to hear when it\'s released.' : ''),
-    REPORT_URL: esc(reportURL()),
     PACK_COUNTS: packCounts(),
     PT_COUNT: `${commandCount('pro-tools-starter')} commands`,
     DAW_PACKS: packStrip('logic-pro-starter', 'Logic Pro') + packStrip('ableton-live-starter', 'Ableton Live') + packStrip('cubase-starter', 'Cubase and Nuendo') + packStrip('izotope-rx-starter', 'iZotope RX'),
