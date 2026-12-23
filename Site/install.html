@@ -1,0 +1,140 @@
+<section class="ihero"><img src="story/hero.jpg" width="1200" height="900" alt="" fetchpriority="high"><div class="say">
+<h1>Install {{APP_NAME}}</h1>
+<!--if:source--><p>There’s no ready-made download yet, so your Mac builds the app from its source. You paste one block into Terminal, then setup does the rest with you.</p>
+<div class="acts"><a class="b p" href="#build">Go to the commands</a><a class="b" href="docs/building.html">Full build notes</a></div><!--/if-->
+<!--if:released--><p>Download it, give it one permission and pick your DAW.</p>
+<div class="acts"><a class="b p" href="{{DOWNLOAD_HREF}}">{{DOWNLOAD_LABEL}}</a><a class="b" href="docs/known-issues.html">Known issues</a></div><!--/if-->
+<p class="fine">{{DOWNLOAD_DETAILS}}</p>
+</div></section>
+<ol class="rack">
+<!--if:source--><li class="unit cream" id="check">
+<div class="jacks" aria-hidden="true"><i class="jack"></i><i class="led"></i><i class="jack"></i></div>
+<div class="say"><h2>Check your Mac</h2>
+<p>You need three things, and all of them are free. Run each check in Terminal to see what you already have.</p>
+<p>Swift comes with Apple’s command line tools, version 15.3 or later. You don’t need all of Xcode.</p></div>
+<div class="screen"><ul class="need">
+<li><b>macOS</b><span>14 or later</span><code>sw_vers -productVersion</code></li>
+<li><b>Swift</b><span>5.10 or later</span><code>swift --version</code><em>Missing? Run <code>xcode-select --install</code></em></li>
+<li><b>Node</b><span>18 or later</span><code>node --version</code><em>Missing? Get it from <a href="https://nodejs.org/">nodejs.org</a></em></li>
+</ul></div><svg class="cable" viewBox="0 0 110 170" width="110" height="170" aria-hidden="true"><path d="M74 14C-8 30-8 140 74 156"/><path class="sig" pathLength="1" d="M74 14C-8 30-8 140 74 156"/></svg>
+</li>
+<li class="unit blue" id="build">
+<div class="jacks" aria-hidden="true"><i class="jack"></i><i class="led"></i><i class="jack"></i></div>
+<div class="say"><h2>Build it</h2>
+<p>Open Terminal, paste this and press Return. It downloads the source, builds the app, moves it to Applications and opens it.</p>
+<p>The newest code hasn’t all been built on a Mac yet. If the build stops, check your versions against step one, then see the <a href="docs/building.html">build notes</a>.</p></div>
+<div class="screen"><div class="term"><pre tabindex="0" aria-label="Commands for Terminal"><code>git clone {{PROJECT_URL}}.git &amp;&amp;
+cd sonicflow &amp;&amp;
+scripts/build-app.sh &amp;&amp;
+mv build/SonicFlow.app /Applications/ &amp;&amp;
+open /Applications/SonicFlow.app</code></pre><button class="b" type="button" data-copy hidden>Copy</button></div>
+<div class="out"><p>Terminal shows these as it goes</p><ul><li>Building the phone and tablet app</li><li>Building Swift (release)</li><li>Assembling</li><li>Signing</li><li>Built</li></ul></div></div><svg class="cable" viewBox="0 0 110 170" width="110" height="170" aria-hidden="true"><path d="M74 14C-8 30-8 140 74 156"/><path class="sig" pathLength="1" d="M74 14C-8 30-8 140 74 156"/></svg>
+</li><!--/if-->
+<!--if:released--><li class="unit cream" id="check">
+<div class="jacks" aria-hidden="true"><i class="jack"></i><i class="led"></i><i class="jack"></i></div>
+<div class="say"><h2>Download it</h2>
+<p>{{DOWNLOAD_DETAILS}}</p></div>
+<div class="screen"><div class="only"><a class="b p" href="{{DOWNLOAD_HREF}}">{{DOWNLOAD_LABEL}}</a></div></div><svg class="cable" viewBox="0 0 110 170" width="110" height="170" aria-hidden="true"><path d="M74 14C-8 30-8 140 74 156"/><path class="sig" pathLength="1" d="M74 14C-8 30-8 140 74 156"/></svg>
+</li>
+<li class="unit blue" id="build">
+<div class="jacks" aria-hidden="true"><i class="jack"></i><i class="led"></i><i class="jack"></i></div>
+<div class="say"><h2>Move it to Applications</h2>
+<p>Drag {{APP_NAME}} into your Applications folder, then open it from there. Permissions you give a copy in Downloads don’t follow it when it moves.</p></div>
+<div class="screen"><div class="only"><p>Downloads → Applications</p></div></div><svg class="cable" viewBox="0 0 110 170" width="110" height="170" aria-hidden="true"><path d="M74 14C-8 30-8 140 74 156"/><path class="sig" pathLength="1" d="M74 14C-8 30-8 140 74 156"/></svg>
+</li><!--/if-->
+<li class="unit dark" id="permission">
+<div class="jacks" aria-hidden="true"><i class="jack"></i><i class="led"></i><i class="jack"></i></div>
+<div class="say"><h2>Allow Accessibility</h2>
+<p>Setup asks for this permission. It lets {{APP_NAME}} press buttons, choose menus and read controls in your DAW.</p>
+<p>Press Open System Settings, then switch {{APP_NAME}} on in the list. The other permissions can wait until you use what needs them.</p></div>
+<div class="screen"><ul class="perm">
+<li class="req"><b>Accessibility</b><span>Press buttons and choose menus</span><i class="sw" role="img" aria-label="Switch this one on"></i></li>
+<li><b>Input Monitoring</b><span>Keyboard shortcuts in any app</span><em>Optional</em></li>
+<li><b>Automation</b><span>AppleScript steps, once per app</span><em>Asked later</em></li>
+<li><b>Screen Recording</b><span>A screenshot when a step fails</span><em>Optional</em></li>
+<li><b>Local Network</b><span>Phones and tablets as decks</span><em>Optional</em></li>
+</ul></div><svg class="cable" viewBox="0 0 110 170" width="110" height="170" aria-hidden="true"><path d="M74 14C-8 30-8 140 74 156"/><path class="sig" pathLength="1" d="M74 14C-8 30-8 140 74 156"/></svg>
+</li>
+<li class="unit cream" id="daw">
+<div class="jacks" aria-hidden="true"><i class="jack"></i><i class="led"></i><i class="jack"></i></div>
+<div class="say"><h2>Pick your DAW</h2>
+<p>Setup installs its starter pack. Choose yours here to see what to set first and which commands to try.</p>
+<p>No starter pack has been run against a real DAW yet, so use a spare session.</p></div>
+<div class="screen"><fieldset class="daw"><legend>Your DAW</legend>
+<input type="radio" name="daw" id="d-pt" checked><label for="d-pt">Pro Tools</label>
+<input type="radio" name="daw" id="d-lo"><label for="d-lo">Logic Pro</label>
+<input type="radio" name="daw" id="d-li"><label for="d-li">Ableton Live</label>
+<input type="radio" name="daw" id="d-cu"><label for="d-cu">Cubase, Nuendo</label>
+<input type="radio" name="daw" id="d-rx"><label for="d-rx">iZotope RX</label>
+<div class="pick" data-for="d-pt"><h3>Set first</h3><p>Menus in English. Function and Details tool tips on, in Settings, Display.</p><h3>Then try</h3><p>Loop on, New vocal track, Print mix</p><p><a href="docs/getting-started-pro-tools.html">Getting started with Pro Tools</a></p></div>
+<div class="pick" data-for="d-lo"><h3>Set first</h3><p>Menus in English and default key commands. In Logic 11, turn on Complete Features in Settings, Advanced.</p><h3>Then try</h3><p>Open mixer window, Go to marker, Cycle on or off</p><p><a href="docs/getting-started-logic.html">Getting started with Logic Pro</a></p></div>
+<div class="pick" data-for="d-li"><h3>Set first</h3><p>Menus in English and default shortcuts. Turn off Use Tab to Move Focus in the Navigate menu.</p><h3>Then try</h3><p>Play or stop, Add locator, Session or Arrangement</p><p><a href="docs/getting-started-live.html">Getting started with Ableton Live</a></p></div>
+<div class="pick" data-for="d-cu"><h3>Set first</h3><p>Default key commands. A numeric keypad for Record, Stop and Cycle.</p><h3>Then try</h3><p>Start or stop, Next marker, Save new version</p><p><a href="docs/getting-started-cubase.html">Getting started with Cubase and Nuendo</a></p></div>
+<div class="pick" data-for="d-rx"><h3>Set first</h3><p>RX Standard or Advanced, with default shortcuts.</p><h3>Then try</h3><p>Repair Assistant, Voice De-noise, Render De-click</p><p><a href="docs/getting-started-rx.html">Getting started with iZotope RX</a></p></div>
+</fieldset></div><svg class="cable" viewBox="0 0 110 170" width="110" height="170" aria-hidden="true"><path d="M74 14C-8 30-8 140 74 156"/><path class="sig" pathLength="1" d="M74 14C-8 30-8 140 74 156"/></svg>
+</li>
+<li class="unit red" id="first">
+<div class="jacks" aria-hidden="true"><i class="jack"></i><i class="led"></i></div>
+<div class="say"><h2>Run your first command</h2>
+<p>Setup ends with Open my home folder. It chooses Go, then Home in Finder, the same way commands choose menus in your DAW.</p>
+<p>If a step can’t run, the run log says which one and why. Try the key to see what a good run looks like.</p></div>
+<div class="screen"><div class="first"><button type="button" class="cap3" id="try"><svg class="kic" viewBox="0 0 18 18" aria-hidden="true"><path d="M2.500 5h4.500l1.500 2h7v7.500h-13z"/></svg>Open my home folder</button>
+<ol class="log" id="log" aria-live="polite"><li>Bring Finder to the front</li><li>Choose Go, Home</li><li>Wait 300 ms</li><li>Write to the run log</li></ol></div></div>
+</li>
+</ol>
+<div class="day">
+<section class="band" id="help"><h2>If something’s in the way</h2>
+<div class="fixes">
+<div><h3>Accessibility is on, but nothing happens</h3><p>macOS can hold on to an older copy after a rebuild. Quit {{APP_NAME}}, run this, open it and allow it again.</p></div>
+<div class="term"><pre tabindex="0" aria-label="Command to reset the Accessibility permission"><code>tccutil reset Accessibility com.nathanfennel.SonicFlow</code></pre><button class="b" type="button" data-copy hidden>Copy</button></div>
+<div><h3>The Stream Deck isn’t found</h3><p>Only one app can use it at a time. Quit Elgato’s Stream Deck app and SoundFlow, then look on the Devices screen.</p></div><div></div>
+<!--if:source--><div><h3>Get a newer build</h3><p>Quit {{APP_NAME}} first. This replaces the app and leaves your commands and decks alone. You may need to allow Accessibility again.</p></div>
+<div class="term"><pre tabindex="0" aria-label="Commands to update"><code>cd ~/sonicflow &amp;&amp; git pull &amp;&amp;
+scripts/build-app.sh &amp;&amp;
+rm -rf /Applications/SonicFlow.app &amp;&amp;
+mv build/SonicFlow.app /Applications/ &amp;&amp;
+open /Applications/SonicFlow.app</code></pre><button class="b" type="button" data-copy hidden>Copy</button></div><!--/if-->
+<div><h3>Take it off your Mac</h3><p>Quit it and move it from Applications to the Trash. Your commands and decks stay in the folder shown here. Delete that too if you don’t want them.</p></div>
+<div class="term"><pre tabindex="0" aria-label="Library folder"><code>~/Library/Application Support/SonicFlow</code></pre></div>
+</div>
+<p style="margin-top:40px"><a href="docs/known-issues.html">All known issues</a></p>
+</section>
+</div>
+<script>
+// The signal runs down the patch cables as you scroll, and each unit wakes when it gets there.
+// Without JavaScript, or with reduced motion, everything is already lit.
+{
+  const units = [...document.querySelectorAll('.unit')], cables = [...document.querySelectorAll('.cable')];
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    document.documentElement.classList.add('wake');
+    let queued = false;
+    const draw = () => {
+      queued = false;
+      const line = innerHeight * .72;
+      const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+      units.forEach((u) => u.classList.toggle('on', end || u.getBoundingClientRect().top < line - 60));
+      cables.forEach((c) => { const r = c.getBoundingClientRect(); c.style.setProperty('--sig', end ? 1 : Math.min(1, Math.max(0, (line - r.top) / r.height))); });
+    };
+    const ask = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+    addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); draw();
+  }
+
+  // Copy buttons only show where the browser lets a page write to the clipboard.
+  if (navigator.clipboard) for (const b of document.querySelectorAll('[data-copy]')) {
+    b.hidden = false;
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent + '\n'); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+    });
+  }
+
+  // The practice key: lights the steps of the real command one by one.
+  const steps = [...document.querySelectorAll('#log li')];
+  let timers = [];
+  document.getElementById('try').addEventListener('click', () => {
+    timers.forEach(clearTimeout);
+    steps.forEach((s) => s.classList.remove('ok2'));
+    timers = steps.map((s, i) => setTimeout(() => s.classList.add('ok2'), 250 + i * 380));
+  });
+}
+</script>
