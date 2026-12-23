@@ -47,7 +47,7 @@ try {
   assert(site.pages['faq.html'].includes('Yes, for everyone, forever') && index.includes('Free forever, no tiers'), 'free forever is stated');
   assert(index.includes('Pre-release.') && index.includes('Not released yet') && !index.includes('Download for Mac'), 'pre-release wording');
   assert(!index.includes('open source under'), 'no open-source claim without a repository');
-  assert(!site.pages['install.html'] && !index.includes('install.html') && !index.includes('id="feedback"'), 'nothing to install or report on before the source is public');
+  assert(!site.pages['install.html'] && !index.includes('install.html'), 'nothing to install before the source is public');
   assert(site.pages['packs.html'].includes('<title>Packs ·'), 'packs page title');
   assert(/<summary>\d+ commands<\/summary>/.test(site.pages['packs.html']) && site.pages['packs.html'].includes('<strong>Open insert 1</strong>'), 'packs page lists every command, scripts included');
   // The script check carries the app's import rules and gives the same answers.
@@ -156,7 +156,7 @@ try {
   {
     const home = site.pages['index.html'], install = site.pages['install.html'];
     assert(home.includes('id="install"') && !home.includes('Not released yet'), 'the home page leads to installing it');
-    for (const html of [home, install]) assert(html.includes('id="feedback"') && html.includes('https://example.org/sonicflow/issues/new?body='), 'and to sending feedback');
+    for (const html of [home, install]) assert(!/feedback|\/issues/i.test(html), 'feedback is given in the app, not on the site');
     assert(install.includes('git clone https://example.org/sonicflow.git') && install.includes('href="docs/building.html"') && !install.includes('Download for Mac'), 'the install page builds from source');
     assert(site.pages['docs/index.html'].includes('href="../install.html">Install</a>'), 'the header button goes to the install page everywhere');
   }

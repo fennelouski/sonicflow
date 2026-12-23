@@ -93,13 +93,3 @@ body{background:var(--night)}
 .end>img{position:absolute;right:0;top:0;width:62%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%)}
 .end .band>p{max-width:40ch}
 @media (max-width:760px){.end>img{position:static;display:block;width:100%;height:auto;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}.end .band{padding-top:24px}}
-
-/* Feedback */
-.tell{background:var(--amber);color:#1B1206}
-.tell p{color:#3A2809}
-.tell .acts{margin-top:32px}
-.tell .b,.tell .b:not(.p){background:#10171D;border-color:#10171D;color:#EDF2F5}
-.tell .b.o{background:none;color:#1B1206}
-.tell .b:not(.p):hover{border-color:#fff}
-.tell .facts{margin-top:clamp(56px,7vw,96px)}
-.tell .band>.fine{font-size:15px;margin-top:48px!important}
