@@ -38,6 +38,8 @@ Started at 21:38 UTC, when the owner's Mac Studio connected. Pull requests 1,
   run loop while it waits, so clipboard steps no longer hang.
 - `sonicflow-cli` registers the Mac steps and the script runner. It never had
   them, so `run` and `probe` could only do portable steps on a real Mac.
+- The picture kept with a failed run shows only the app's own window. It fell
+  back to the whole screen, and feedback attached it.
 
 ### Next round
 1. **On the Mac:** the feedback window, the install page's commands, then
