@@ -71,6 +71,8 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
         guard let app, let running = NSRunningApplication.runningApplications(withBundleIdentifier: app).first else { return }
         running.activate()
         try? await Task.sleep(nanoseconds: 150_000_000)
+        // Command-S goes to whichever app is in front, so leave it out if that isn't this one.
+        guard MacActions.isInFront(running) else { return }
         try? SyntheticInput.press(KeyChord("s", [.cmd]))
         try? await Task.sleep(nanoseconds: 400_000_000)
     }

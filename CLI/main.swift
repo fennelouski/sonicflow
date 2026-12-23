@@ -99,6 +99,13 @@ func flag(_ name: String) -> Bool {
     guard let i = args.firstIndex(of: name) else { return false }
     args.remove(at: i); return true
 }
+/// Waits for async work while the main run loop runs. Steps that need the main thread, such as reading the clipboard,
+/// would otherwise never finish, and macOS wouldn't update which apps are open.
+func waitRunningMainLoop(_ sem: DispatchSemaphore) {
+    while sem.wait(timeout: .now()) == .timedOut {
+        if !RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01)) { usleep(5000) }
+    }
+}
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write((message + "\n").data(using: .utf8)!)
     exit(1)
@@ -212,7 +219,7 @@ case "run":
                                                                               startAtStep: from, returnVariables: json))
         sem.signal()
     }
-    sem.wait()
+    waitRunningMainLoop(sem)
     let r = box.record!
     let ok = r.status == .passed || r.status == .passedWithErrors
     if json {
@@ -267,7 +274,7 @@ case "probe":
             box.record = await workspace.engine.run(probe.command, options: RunOptions(trigger: "Probe", reviewed: true, returnVariables: true))
             sem.signal()
         }
-        sem.wait()
+        waitRunningMainLoop(sem)
         let r = box.record!
         let problems = r.steps.filter { $0.status == .failed }.map { "\($0.index). \($0.summary): \($0.message ?? "stopped")" }
         let report = ProbeReport(probe: probe, appVersion: terminalHost.appVersion(probe.app), variables: r.variables ?? [:], problems: problems)
@@ -595,7 +602,7 @@ case "pack-import":
         do { box.preview = try await PackIO.preview(URL(fileURLWithPath: file), library: library) } catch { box.error = error }
         sem.signal()
     }
-    sem.wait()
+    waitRunningMainLoop(sem)
     if let e = box.error { fail("\(e)") }
     let p = box.preview!
     print("\(p.manifest.name) \(p.manifest.version): \(count(p.commands.count, "command")), \(count(p.decks.count, "deck"))" + (p.surfaces.isEmpty ? "" : ", \(count(p.surfaces.count, "surface"))"))
@@ -622,7 +629,7 @@ case "pack-export":
                                      surfaceIDs: surfaces, from: library, to: URL(fileURLWithPath: file)) } catch { box.error = error }
         sem.signal()
     }
-    sem.wait()
+    waitRunningMainLoop(sem)
     if let e = box.error { fail("Couldn't export: \(e)") }
     print("Wrote \(file)")
 
@@ -744,7 +751,7 @@ func blocking<T>(_ work: @escaping @Sendable () async throws -> T) -> T {
     let box = BlockingBox<T>()
     let sem = DispatchSemaphore(value: 0)
     Task { do { box.result = .success(try await work()) } catch { box.result = .failure(error) }; sem.signal() }
-    sem.wait()
+    waitRunningMainLoop(sem)
     switch box.result! {
     case .success(let v): return v
     case .failure(let e): fail("\(e)")

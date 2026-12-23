@@ -49,11 +49,22 @@ public enum MacActions {
         return (AXNode.app(pid: app.processIdentifier), app)
     }
 
-    /// Brings the app forward and waits until it's frontmost, so keys and clicks land in it.
+    /// Whether the app is in front now. Asks the app itself where it can, since `isActive` only changes while the main run loop runs.
+    static func isInFront(_ app: NSRunningApplication) -> Bool {
+        (AXNode.app(pid: app.processIdentifier).raw(kAXFrontmostAttribute) as? Bool) ?? app.isActive
+    }
+
+    /// Brings the app forward and waits until it's frontmost, so keys and clicks land in it. Throws if it doesn't come
+    /// forward: they would go to whichever app is in front.
     static func bringForward(_ app: NSRunningApplication, ctx: RunContext) async throws {
-        if app.isActive { return }
+        if isInFront(app) { return }
         app.activate()
-        _ = try await ctx.poll(intervalMs: 30, timeoutMs: 1500) { app.isActive ? true : nil }
+        if try await ctx.poll(intervalMs: 30, timeoutMs: 700, { isInFront(app) ? true : nil }) != nil { return }
+        // macOS can turn down a request from an app that isn't in front itself. Accessibility can still ask.
+        _ = AXNode.app(pid: app.processIdentifier).set(kAXFrontmostAttribute, kCFBooleanTrue)
+        guard try await ctx.poll(intervalMs: 30, timeoutMs: 1500, { isInFront(app) ? true : nil }) != nil else {
+            throw AutomationError.actionFailed("\(app.localizedName ?? "The app") didn't come to the front, so nothing was pressed or clicked.")
+        }
     }
 
     static func target(_ step: Step) throws -> Target {
@@ -520,8 +531,12 @@ public enum MacActions {
     // MARK: Keys and mouse
 
     static func registerKeysAndMouse(_ r: ActionRegistry) {
+        // Without Accessibility, macOS drops keys and clicks without an error, so a step would look as if it had worked.
         func forward(_ step: Step, _ ctx: RunContext) async throws {
-            if let id = step["app"]?.stringValue ?? ctx.command.app, let app = running(id) { try await bringForward(app, ctx: ctx) }
+            try requireAccessibility()
+            guard let id = step["app"]?.stringValue ?? ctx.command.app else { return }
+            guard let app = running(id) else { throw AutomationError.appNotRunning(id) }
+            try await bringForward(app, ctx: ctx)
         }
         r.register("keys.press") { step, ctx in
             let c = try chord(step)
@@ -536,6 +551,7 @@ public enum MacActions {
             return .string(text)
         }
         r.register("keys.hold") { step, _ in
+            try requireAccessibility()
             try SyntheticInput.hold(try chord(step))
             return .bool(true)
         }
@@ -562,6 +578,7 @@ public enum MacActions {
             return .bool(true)
         }
         r.register("mouse.move") { step, ctx in
+            try requireAccessibility()
             SyntheticInput.move(to: try point(step, ctx))
             return .bool(true)
         }
@@ -572,6 +589,7 @@ public enum MacActions {
             return .bool(true)
         }
         r.register("mouse.scroll") { step, _ in
+            try requireAccessibility()
             SyntheticInput.scroll(dx: Int32(step["dx"]?.intValue ?? 0), dy: Int32(step["dy"]?.intValue ?? 0))
             return .bool(true)
         }

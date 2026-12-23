@@ -33,6 +33,9 @@ Started at 21:38 UTC, when the owner's Mac Studio connected. Pull requests 1,
 - Steps on controls with no title name the control in the Library and run log.
 - Browsing packs shows that the list is loading, and the screen tour waits for
   it. A compiler warning in `MacActions.swift` is cleared.
+- Key and mouse steps check Accessibility, that the command's app is open and
+  that it's in front before sending anything. `sonicflow-cli` runs the main
+  run loop while it waits, so clipboard steps no longer hang.
 
 ### Next round
 1. **On the Mac:** the feedback window, the install page's commands, then
