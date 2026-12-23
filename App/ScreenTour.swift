@@ -134,5 +134,45 @@ enum ScreenTour {
         view.cacheDisplay(in: view.bounds, to: image)
         guard let png = image.representation(using: .png, properties: [:]) else { throw Problem(message: "Couldn't save \(name).") }
         try png.write(to: folder.appendingPathComponent("\(name).png"))
+        if ProcessInfo.processInfo.environment["SONICFLOW_SCREENS_FIELDS"] != nil { try await examineFields(in: view, first: png, named: name, folder: folder) }
+    }
+
+    /// SONICFLOW_SCREENS_FIELDS=1 looks into text drawn too high in a text field. It writes down how each field is laid
+    /// out, then saves two more pictures in `fields`: what the window's layers already hold, which is what a person would see, and the
+    /// window drawn again a moment later, if that differs.
+    @MainActor
+    private static func examineFields(in view: NSView, first: Data, named name: String, folder: URL) async throws {
+        let out = folder.appendingPathComponent("fields", isDirectory: true)
+        try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        var lines: [String] = []
+        func visit(_ v: NSView) {
+            if let f = v as? NSTextField, f.isEditable {
+                let hint: String = f.placeholderString ?? f.placeholderAttributedString?.string ?? ""
+                let title: NSRect = f.cell?.titleRect(forBounds: f.bounds) ?? .zero
+                let inside: [String] = f.subviews.map { "\(type(of: $0)) \($0.frame)" }
+                var line = "\(name) [\(f.stringValue.isEmpty ? hint : f.stringValue)]"
+                line += " window=\(f.convert(f.bounds, to: nil)) bounds=\(f.bounds) fitting=\(f.fittingSize)"
+                line += " title=\(title) font=\(f.font?.fontName ?? "-") \(f.font?.pointSize ?? 0)"
+                line += " flipped=\(f.isFlipped) editor=\(f.currentEditor() != nil) inside=\(inside)"
+                lines.append(line)
+            }
+            v.subviews.forEach(visit)
+        }
+        visit(view)
+        if let layer = view.layer, let held = view.bitmapImageRepForCachingDisplay(in: view.bounds), let context = NSGraphicsContext(bitmapImageRep: held) {
+            layer.render(in: context.cgContext)
+            if let png = held.representation(using: .png, properties: [:]) { try png.write(to: out.appendingPathComponent("\(name)-layers.png")) }
+        }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        if let again = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+            view.cacheDisplay(in: view.bounds, to: again)
+            if let png = again.representation(using: .png, properties: [:]), png != first {
+                lines.append("\(name) DIFFERS when drawn again")
+                try png.write(to: out.appendingPathComponent("\(name)-again.png"))
+            }
+        }
+        let log = out.appendingPathComponent("fields.log")
+        let before = (try? String(contentsOf: log, encoding: .utf8)) ?? ""
+        try (before + lines.map { $0 + "\n" }.joined()).write(to: log, atomically: true, encoding: .utf8)
     }
 }
