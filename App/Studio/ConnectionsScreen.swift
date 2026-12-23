@@ -23,7 +23,7 @@ struct ConnectionsScreen: View {
     ]
 
     var body: some View {
-        Page(eyebrow: "Hardware, apps and services", title: "Devices") {
+        Page(eyebrow: nil, title: "Devices") {
             Button("Scan again") { model.rescanHardware() }.buttonStyle(.pb)
         } content: {
             hardware
@@ -328,11 +328,11 @@ struct StreamDeckRow: View {
             }
             Spacer()
             if showDeck {
-                Menu("Starts on") {
+                Menu {
                     ForEach(model.library.sortedDecks.filter { $0.parentID == nil }) { deck in
                         Button(deck.name) { model.pin(deck, to: device) }
                     }
-                }.menuStyle(.borderlessButton).fixedSize()
+                } label: { MenuLabel("Starts on") }.pbMenu(.pbSmall)
             }
             Tag("Connected", .ok)
         }
@@ -358,7 +358,7 @@ struct PairingCard: View {
                 HStack(alignment: .top, spacing: 20) {
                     QRCode(text: url).frame(width: 150, height: 150)
                     VStack(alignment: .leading, spacing: 8) {
-                        MonoLabel("Pairing code")
+                        GroupLabel("Pairing code")
                         Text(code).font(p.mono(30, .semibold)).foregroundStyle(p.text).textSelection(.enabled)
                         Muted("Scan the code with the phone's camera, or open this address in Safari or Chrome on the same Wi-Fi and enter the code.", size: 13)
                         Text(model.surfaceURL ?? "").font(p.mono(13)).foregroundStyle(p.accent).textSelection(.enabled)

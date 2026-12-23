@@ -22,7 +22,7 @@ struct TroubleshootingScreen: View {
     }
 
     var body: some View {
-        Page(eyebrow: "Health and run log", title: "Troubleshooting") {
+        Page(eyebrow: nil, title: "Troubleshooting") {
             Button("Copy diagnostic report") { copyReport() }.buttonStyle(.pb)
             Button("Run all checks") { checksTick += 1; model.permissionsTick += 1; model.syncNow() }.buttonStyle(.pbPrimary)
         } content: {
@@ -283,10 +283,10 @@ struct RunDetail: View {
                     Button("Step through") { open(stepThrough: true) }.buttonStyle(.pb)
                     Button("Run again") { model.run(run.commandID, trigger: "Troubleshooting") }.buttonStyle(.pbPrimary)
                 }
-                Menu("Copy report") {
+                Menu {
                     Button("Copy report") { copyReport(withCommand: false) }
                     Button("Copy report with the command's steps") { copyReport(withCommand: true) }
-                }.menuStyle(.borderlessButton).fixedSize()
+                } label: { MenuLabel("Copy report") }.pbMenu()
                     .help("Copies this run as text to paste into a bug report or a forum post. Steps can contain paths and names, so they're only included if you choose.")
                 if let shot = run.steps.compactMap(\.screenshot).last {
                     Button("See screenshot") { NSWorkspace.shared.open(URL(fileURLWithPath: shot)) }.buttonStyle(.pb)

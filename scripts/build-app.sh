@@ -34,8 +34,8 @@ cp -R Surfaces/dist "$RES/Surface"
 cp -R Packs "$RES/Packs"
 cp -R docs "$RES/Docs"
 mkdir -p "$RES/Fonts"
-# IBM Plex (OFL) is optional: put the .ttf/.otf files in third_party/fonts to bundle them. Without them the app uses the system font.
-if [ -d third_party/fonts ]; then cp third_party/fonts/*.[ot]tf "$RES/Fonts/" 2>/dev/null || true; fi
+# IBM Plex (OFL), and any other .ttf/.otf files put in third_party/fonts. The license goes with them.
+if [ -d third_party/fonts ]; then cp third_party/fonts/*.[ot]tf "$RES/Fonts/" 2>/dev/null || true; cp third_party/fonts/OFL.txt "$RES/Fonts/" 2>/dev/null || true; fi
 # SwiftPM resource bundles (built-in themes and the like).
 for b in "$BIN"/*.bundle; do [ -e "$b" ] && cp -R "$b" "$RES/"; done
 

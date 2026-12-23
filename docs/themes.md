@@ -12,12 +12,12 @@ A theme is one JSON file holding every visual choice: the design (Console, Studi
   "design": "console",
   "mode": "dark",
   "dark": {
-    "background": "#141517", "surface": "#22252A", "sidebar": "#1B1D20", "border": "#33373D",
-    "text": "#F2F3F4", "textMuted": "#A9AFB6",
+    "background": "#18212A", "surface": "#222E39", "sidebar": "#10171D", "border": "#2C3945",
+    "text": "#EDF2F5", "textMuted": "#A4B1BC",
     "accent": "#F2A93B", "accentHover": "#FFC466", "onAccent": "#141517",
-    "success": "#4FD1B5", "warning": "#F2A93B", "error": "#FF9B8C", "info": "#7FB2FF"
+    "success": "#4FD1B5", "warning": "#F2A93B", "error": "#FF9B8C", "info": "#8CBBFF"
   },
-  "typography": { "uiFont": "IBM Plex Sans", "monoFont": "IBM Plex Mono", "labelFont": "IBM Plex Mono", "baseSize": 14, "scale": 1.0, "weight": "regular" },
+  "typography": { "uiFont": "IBM Plex Sans", "monoFont": "IBM Plex Mono", "labelFont": "IBM Plex Sans Condensed", "baseSize": 14, "scale": 1.0, "weight": "regular" },
   "density": "regular",
   "buttons": { "shape": "rounded", "cornerRadius": 8, "borderWidth": 1, "labelPosition": "inside", "iconSize": 24, "pressedStyle": "darken", "activeStyle": "outline" },
   "layout": { "showSidebarLabels": true, "hiddenSidebarSections": [], "sidebarOrder": [], "toolbarButtons": [], "switchDecksWithApp": true },

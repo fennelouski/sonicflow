@@ -42,11 +42,11 @@ struct SurfaceDesignerScreen: View {
     // MARK: List
 
     var newMenu: some View {
-        Menu("From a deck") {
+        Menu {
             ForEach(model.library.sortedDecks.filter { $0.parentID == nil }) { d in
                 Button(d.name) { newSurface(d) }
             }
-        }.menuStyle(.borderlessButton).fixedSize()
+        } label: { MenuLabel("From a deck") }.pbMenu()
     }
 
     var list: some View {
@@ -61,28 +61,31 @@ struct SurfaceDesignerScreen: View {
                         Button("From \(d.name)") { newSurface(d) }
                     }
                 } label: { Image(systemName: "plus") }
-                .menuStyle(.borderlessButton).fixedSize().accessibilityLabel("New surface")
-            }.padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 12)
+                .pbMenu(.pbSmall).accessibilityLabel("New surface")
+            }.padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(surfaces) { s in row(s) }
-                }.padding(.horizontal, 12)
+                }.padding(.horizontal, 10)
             }
             Muted("Phones show each surface as a tab beside your decks.", size: 12).padding(20)
         }
-        .background(p.sidebar)
+        .background(p.background)
     }
 
     func row(_ s: Surface) -> some View {
         let on = draft?.id == s.id
         return Button { confirmLeave { select(s) } } label: {
-            HStack {
-                Text(s.name).font(p.ui(14, on ? .semibold : .regular)).foregroundStyle(on ? p.text : p.muted)
-                Spacer()
-                Text(s.hasLayout ? s.device.display : "Deck tabs").font(p.mono(10)).foregroundStyle(p.muted).lineLimit(1)
+            HStack(spacing: 10) {
+                IconTile(symbol: s.hasLayout ? "slider.vertical.3" : "square.grid.3x2", color: on ? p.accent : nil)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(s.name).font(p.ui(13.5, on ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(1)
+                    Text(s.hasLayout ? s.device.display : "Deck tabs").font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
+                }
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10).padding(.vertical, 8)
-            .background(on ? p.surface : .clear, in: RoundedRectangle(cornerRadius: 7))
+            .padding(.horizontal, 10).padding(.vertical, 7 * p.spacing)
+            .background(on ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -103,17 +106,15 @@ struct SurfaceDesignerScreen: View {
         let s = binding
         return HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .bottom, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        MonoLabel(layerName)
-                        TextField("Surface name", text: s.name).textFieldStyle(.plain).font(p.ui(26, .bold)).foregroundStyle(p.text)
-                    }
-                    Spacer()
-                    Menu(s.wrappedValue.device.display) {
+                HStack(spacing: 8) {
+                    TextField("Surface name", text: s.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text)
+                    if layerName != "Personal" { Tag(layerName) }
+                    Spacer(minLength: 0)
+                    Menu {
                         ForEach(SurfaceDevice.allCases, id: \.self) { d in
                             Button("\(d.display) (\(d.size.width) × \(d.size.height))") { s.wrappedValue.changeDevice(to: d) }
                         }
-                    }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Screen size")
+                    } label: { MenuLabel(s.wrappedValue.device.display) }.pbMenu().accessibilityLabel("Screen size")
                     Button(s.wrappedValue.presets.isEmpty ? "Presets" : "Presets (\(s.wrappedValue.presets.count))") { showPresets = true }.buttonStyle(.pb)
                         .popover(isPresented: $showPresets) { SurfacePresetsEditor(surface: s).environment(\.palette, p) }
                         .help("One layout for several inserts, tracks or sends: phones choose a preset above the layout, and {{key}} in labels and command inputs takes its value.")
@@ -424,7 +425,7 @@ struct SurfaceItemPreview: View {
                             .offset(x: g.size.width * x - 9, y: g.size.height * (1 - y) - 9)
                     }
                 }
-                if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
+                if item.commandID == nil { Text("No command").font(p.label(11)).foregroundStyle(p.error) }
             }
             .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(p.surface, in: outline)
@@ -441,7 +442,7 @@ struct SurfaceItemPreview: View {
                         .frame(width: 40).frame(maxHeight: .infinity)
                         .background(item.color.map { Color(hex: $0) } ?? p.accent, in: RoundedRectangle(cornerRadius: 6))
                 }
-                if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
+                if item.commandID == nil { Text("No command").font(p.label(11)).foregroundStyle(p.error) }
             }
             .padding(4).frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(outline.strokeBorder(selected ? p.accent : .clear, lineWidth: 2))
@@ -471,7 +472,7 @@ struct SurfaceItemPreview: View {
                 }
                 Spacer(minLength: 0)
                 if (item.list?.stateKey ?? "").isEmpty || (item.list?.commandID ?? "").isEmpty {
-                    Text("Needs a list and a command").font(p.mono(9)).foregroundStyle(p.error)
+                    Text("Needs a list and a command").font(p.label(11)).foregroundStyle(p.error)
                 }
             }
             .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -479,7 +480,7 @@ struct SurfaceItemPreview: View {
             .overlay(outline.strokeBorder(ring, lineWidth: selected ? 2 : 1))
         case .group:
             VStack(alignment: .leading) {
-                if !item.label.isEmpty { MonoLabel(item.label) }
+                if !item.label.isEmpty { GroupLabel(item.label) }
                 Spacer(minLength: 0)
             }
             .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -501,8 +502,8 @@ struct SurfaceItemPreview: View {
                     }
                     .frame(width: 10).frame(maxWidth: .infinity)
                 }
-                Text(item.relative == true ? "Springs back" : (item.valueFormat ?? .percent).text(value)).font(p.mono(9)).foregroundStyle(p.muted).lineLimit(1)
-                if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
+                Text(item.relative == true ? "Springs back" : (item.valueFormat ?? .percent).text(value)).font(p.label(11)).foregroundStyle(p.muted).lineLimit(1)
+                if item.commandID == nil { Text("No command").font(p.label(11)).foregroundStyle(p.error) }
             }
             .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(p.surface, in: outline)
@@ -513,8 +514,8 @@ struct SurfaceItemPreview: View {
             VStack(spacing: 4) {
                 if let icon = b.icon { DeckIcon(name: icon, base: model?.library.root).foregroundStyle(fg) }
                 Text(SurfaceItem.liveText(b.label, state: state)).font(p.ui(13, .semibold)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3)
-                if let o = item.opens { Text("Opens " + (o.hasPrefix("surface:") ? "surface" : "deck")).font(p.mono(9)).foregroundStyle(p.muted) }
-                else if item.commandID == nil { Text("No command").font(p.mono(9)).foregroundStyle(p.error) }
+                if let o = item.opens { Text("Opens " + (o.hasPrefix("surface:") ? "surface" : "deck")).font(p.label(11)).foregroundStyle(p.muted) }
+                else if item.commandID == nil { Text("No command").font(p.label(11)).foregroundStyle(p.error) }
             }
             .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(b.color.map { Color(hex: $0) } ?? p.surface, in: outline)
@@ -540,7 +541,7 @@ struct SurfaceItemInspector: View {
         let it = item
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                MonoLabel(it.wrappedValue.kind.display)
+                GroupLabel(it.wrappedValue.kind.display)
                 FieldLabel(it.wrappedValue.kind == .group ? "Title" : "Label")
                 PBTextField(it.wrappedValue.kind == .label ? "Text" : "Label", text: it.label)
                 if it.wrappedValue.kind == .button {
@@ -641,7 +642,7 @@ struct SurfaceItemInspector: View {
 
     func number(_ title: String, _ value: Int, set: @escaping (Int) -> Void) -> some View {
         HStack(spacing: 4) {
-            Text(title).font(p.mono(11)).foregroundStyle(p.muted)
+            Text(title).font(p.label(12)).foregroundStyle(p.muted)
             TextField(title, value: Binding(get: { value }, set: set), format: .number)
                 .textFieldStyle(.roundedBorder).frame(width: 70).accessibilityLabel(title == "W" ? "Width" : title == "H" ? "Height" : title)
         }
@@ -677,10 +678,10 @@ struct SurfacePresetsEditor: View {
                 ScrollView([.horizontal, .vertical]) {
                     Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
                         GridRow {
-                            MonoLabel("Name")
+                            GroupLabel("Name")
                             ForEach(keys, id: \.self) { k in
                                 HStack(spacing: 4) {
-                                    MonoLabel(k)
+                                    GroupLabel(k)
                                     Button { surface.removePresetKey(k) } label: { Image(systemName: "xmark.circle") }
                                         .buttonStyle(.plain).foregroundStyle(p.muted).accessibilityLabel("Remove \(k) from every preset")
                                 }

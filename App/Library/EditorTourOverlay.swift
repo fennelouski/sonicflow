@@ -66,7 +66,7 @@ struct EditorTourOverlay: View {
     func card(_ tour: EditorTour, _ stop: EditorTour.Stop, anchored: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                MonoLabel("Editor tour · \(tour.progress)")
+                GroupLabel("Editor tour · \(tour.progress)")
                 Spacer()
                 Button { model.endEditorTour() } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)) }
                     .buttonStyle(.plain).foregroundStyle(p.muted).help("End the tour").accessibilityLabel("End the tour")

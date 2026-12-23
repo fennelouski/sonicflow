@@ -16,16 +16,22 @@ struct StepList: View {
     var runFrom: ((Int) -> Void)? = nil
     @State private var picking = false
 
+    /// The last run's result for a step, by its run number.
+    private func record(_ number: Int) -> StepRecord? { run?.steps.first { $0.index == "\(number)" } }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             List(selection: $selection) {
                 ForEach(Array(steps.enumerated()), id: \.element.id) { i, step in
                     // The run numbers steps that are on, so a turned-off step earlier doesn't shift the results.
                     let number = steps[..<i].filter { !$0.disabled }.count + 1
-                    StepRow(index: i + 1, step: step, record: step.disabled ? nil : run?.steps.first { $0.index == "\(number)" })
+                    StepRow(index: i + 1, step: step, record: step.disabled ? nil : record(number),
+                            first: i == 0, last: i == steps.count - 1,
+                            above: i > 0 && record(number - 1)?.status == .passed)
                         .tag(step.id)
-                        .listRowBackground(selection == step.id ? p.surface : Color.clear)
-                        .listRowSeparatorTint(p.border)
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(RoundedRectangle(cornerRadius: 11).fill(selection == step.id ? p.selected : .clear).padding(.horizontal, 10))
                         .contextMenu {
                             if let runFrom {
                                 Button("Run from here") { runFrom(number) }.disabled(step.disabled)
@@ -64,7 +70,7 @@ struct StepList: View {
                 Spacer()
                 if let run { RunSummary(run: run) }
             }
-            .padding(12)
+            .padding(.horizontal, 20).padding(.vertical, 12)
         }
         .background(p.background)
     }
@@ -115,20 +121,26 @@ func statusKind(_ s: RunRecord.Status) -> TagKind {
     }
 }
 
+/// One step on the command's signal line. The line runs down through every step and lights as far as the last run
+/// got: a passed step turns its stretch green, the one running now glows, and a failed one stops it in red.
 struct StepRow: View {
     @Environment(\.palette) var p
     let index: Int
     let step: Step
     let record: StepRecord?
+    var first = false
+    var last = false
+    /// The step before this one passed, so the line is lit down to here.
+    var above = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Tag("\(index)", kind)
+        HStack(alignment: .center, spacing: 14) {
+            node
             VStack(alignment: .leading, spacing: 2) {
-                Text(StepDescriber.describe(step)).font(p.mono(13)).foregroundStyle(step.disabled ? p.muted : p.text)
-                    .strikethrough(step.disabled)
+                Text(StepGlyph.title(step)).font(p.ui(14, .medium)).foregroundStyle(step.disabled ? p.muted : p.text)
+                    .strikethrough(step.disabled).lineLimit(2)
                 HStack(spacing: 6) {
-                    Text(ActionCatalog.spec(step.action).map { "\($0.group) · \($0.title)" } ?? step.action).font(p.ui(12)).foregroundStyle(p.muted)
+                    Text(ActionCatalog.spec(step.action)?.title ?? step.action).font(p.ui(12)).foregroundStyle(p.muted)
                     if step.optional { Tag("Optional") }
                     if step.retries > 0 { Tag("Retry \(step.retries)×") }
                     if let s = step.saveAs { Tag("→ \(s)") }
@@ -144,19 +156,43 @@ struct StepRow: View {
                 let nested = Step.nestedKeys.reduce(0) { $0 + step.nested($1).count }
                 if nested > 0 { Text("\(nested) steps inside").font(p.ui(12)).foregroundStyle(p.muted) }
             }
-            Spacer()
-            if let r = record, r.durationMs > 0 { Text("\(r.durationMs) ms").font(p.mono(11)).foregroundStyle(p.muted) }
+            .padding(.vertical, 11 * p.spacing)
+            Spacer(minLength: 8)
+            if record?.status == .running { Text("Running").font(p.ui(12)).foregroundStyle(p.accent) }
+            else if let r = record, r.durationMs > 0 { Text("\(r.durationMs) ms").font(p.mono(11)).foregroundStyle(p.muted) }
         }
-        .padding(.vertical, 6)
+        .padding(.leading, 20).padding(.trailing, 24)
+        .frame(minHeight: 58 * p.spacing)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("Step \(index). \(StepGlyph.title(step))\(record.map { ", \(statusText($0.status))" } ?? "")")
+        .accessibilityValue(record?.message ?? "")
     }
 
-    var kind: TagKind {
+    var node: some View {
+        ZStack {
+            VStack(spacing: 0) {
+                wire(lit: above, shown: !first)
+                wire(lit: record?.status == .passed, shown: !last)
+            }
+            // The list can leave a hairline between rows; run the line over it.
+            .padding(.vertical, -2)
+            IconTile(symbol: record?.status == .failed ? "xmark" : StepGlyph.symbol(step.action), size: 30, color: color, live: record?.status == .running)
+                .opacity(step.disabled ? 0.5 : 1)
+        }
+        .frame(width: 30)
+        .frame(maxHeight: .infinity)
+    }
+
+    func wire(lit: Bool, shown: Bool) -> some View {
+        Rectangle().fill(!shown ? Color.clear : lit ? p.ok : p.border).frame(width: 2).frame(maxHeight: .infinity)
+    }
+
+    var color: Color? {
         switch record?.status {
-        case .passed?: return .ok
-        case .failed?: return .error
-        case .running?, .dry?: return .accent
-        default: return .plain
+        case .passed?: return p.ok
+        case .failed?: return p.error
+        case .running?, .dry?: return p.accent
+        default: return nil
         }
     }
 }
@@ -223,25 +259,26 @@ struct ActionPicker: View {
 
     var list: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PBTextField("Search actions", text: $query)
+            PBTextField("Search actions", text: $query, icon: "magnifyingglass")
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(groups.enumerated()), id: \.offset) { _, entry in
                         let (group, specs) = entry
                         VStack(alignment: .leading, spacing: 4) {
-                            MonoLabel(group)
+                            GroupLabel(group)
                             ForEach(specs, id: \.name) { spec in
                                 Button { choose(spec.name) } label: {
-                                    HStack(alignment: .firstTextBaseline) {
+                                    HStack(spacing: 10) {
+                                        IconTile(symbol: StepGlyph.symbol(spec.name))
                                         VStack(alignment: .leading, spacing: 1) {
-                                            Text(spec.title).font(p.ui(14, .semibold)).foregroundStyle(p.text)
+                                            Text(spec.title).font(p.ui(13, .medium)).foregroundStyle(p.text)
                                             Text(spec.summary).font(p.ui(12)).foregroundStyle(p.muted)
                                         }
                                         Spacer()
                                         if spec.release != "V1" { Tag(spec.release) }
                                     }
                                     .padding(.vertical, 4).padding(.horizontal, 4).contentShape(Rectangle())
-                                    .background(highlighted == spec.name ? p.surface : .clear, in: RoundedRectangle(cornerRadius: 6))
+                                    .background(highlighted == spec.name ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(spec.release != "V1")
@@ -272,7 +309,7 @@ struct ActionHelp: View {
                     }
                     Text(spec.summary.hasSuffix(".") ? spec.summary : spec.summary + ".").font(p.ui(13)).foregroundStyle(p.text)
                     if !spec.params.isEmpty {
-                        MonoLabel("Settings")
+                        GroupLabel("Settings")
                         ForEach(spec.params, id: \.key) { param in
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(param.label + (param.required ? ", required" : "")).font(p.ui(12, .semibold)).foregroundStyle(p.text)
@@ -281,10 +318,10 @@ struct ActionHelp: View {
                             }
                         }
                     }
-                    MonoLabel("Dry run")
+                    GroupLabel("Dry run")
                     Muted(ActionExamples.dryRun(spec), size: 12)
                     if let ex = ActionExamples.byName[spec.name] {
-                        MonoLabel("Example")
+                        GroupLabel("Example")
                         Muted(ex, size: 12)
                     }
                     Muted("Gives up after \(spec.defaultTimeoutMs / 1000 > 0 ? "\(spec.defaultTimeoutMs / 1000) s" : "\(spec.defaultTimeoutMs) ms") unless the step says otherwise.\(spec.macOnly ? " Mac app only." : "")", size: 11)
@@ -336,8 +373,8 @@ struct StepInspector: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                MonoLabel(spec?.group ?? "Step")
-                Text(spec?.title ?? step.action).font(p.ui(18, .semibold)).foregroundStyle(p.text)
+                GroupLabel(spec?.group ?? "Step")
+                Text(spec?.title ?? step.action).font(p.ui(15, .semibold)).foregroundStyle(p.text)
                 if let s = spec?.summary { Muted(s, size: 13) }
                 if spec?.macOnly == true, !AXIsProcessTrusted(), ["UI", "Menu", "Window", "Wait"].contains(spec?.group ?? "") {
                     Text("Needs Accessibility permission.").font(p.ui(12)).foregroundStyle(p.error)
@@ -348,7 +385,7 @@ struct StepInspector: View {
             }
             Rectangle().fill(p.border).frame(height: 1)
             VStack(alignment: .leading, spacing: 10) {
-                MonoLabel("Behavior")
+                GroupLabel("Behavior")
                 HStack {
                     LabeledNumber(label: "Timeout (ms)", value: Binding(get: { step.timeoutMs }, set: { step.timeoutMs = $0 }),
                                   placeholder: "\(spec?.defaultTimeoutMs ?? Engine.defaultTimeoutMs)")
@@ -380,7 +417,7 @@ struct FieldLabel: View {
     @Environment(\.palette) var p
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(p.ui(13, .semibold)).foregroundStyle(p.text) }
+    var body: some View { Text(text).font(p.label(12)).foregroundStyle(p.muted) }
 }
 
 struct LabeledNumber: View {
@@ -625,9 +662,10 @@ struct AppField: View {
                     HStack(spacing: 6) {
                         if !value.isEmpty, let icon = AppField.icon(value) { Image(nsImage: icon) }
                         Text(value.isEmpty ? emptyLabel : AppNames.display(value)).font(p.ui(14)).foregroundStyle(value.isEmpty ? p.muted : p.text)
+                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(p.muted)
                     }
                 }
-                .menuStyle(.borderlessButton).fixedSize()
+                .pbMenu()
                 .accessibilityLabel(value.isEmpty ? "App: \(emptyLabel)" : "App: \(AppNames.display(value))")
                 Spacer()
                 Button(advanced ? "Hide ID" : "Advanced") { advanced.toggle() }.buttonStyle(.pbSmall)

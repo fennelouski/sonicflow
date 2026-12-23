@@ -116,14 +116,14 @@ struct ScriptEditor: View {
                         model.tour(.checked)
                     }.buttonStyle(.pb).tourSpot(.check)
                     if !locked {
-                        Menu("Insert") {
+                        Menu {
                             ForEach(ScriptSnippets.all(app: app), id: \.title) { s in
                                 Button(s.title) { source = ScriptSnippets.append(s.code, to: source) }
                             }
                             Divider()
                             Button("Click the control under the pointer (in 3 seconds)") { pick() }
-                        }
-                        .menuStyle(.borderlessButton).fixedSize().tourSpot(.insertMenu)
+                        } label: { MenuLabel("Insert") }
+                        .pbMenu().tourSpot(.insertMenu)
                         if countdown > 0 { Tag("Hover over it… \(countdown)", .accent) }
                     }
                     if checked { problem == nil ? AnyView(Tag("No errors", .ok)) : AnyView(Text(problem!).font(p.ui(13)).foregroundStyle(p.error)) }
@@ -198,7 +198,7 @@ struct ScriptConsole: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                MonoLabel("Console")
+                GroupLabel("Console")
                 if let run { Text(run.status == .running ? "Running" : run.headline).font(p.ui(12)).foregroundStyle(p.muted) }
                 Spacer()
                 if let run, run.status == .running {
@@ -600,7 +600,7 @@ struct RunLogPanel: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                MonoLabel("Run log").padding(.bottom, 8)
+                GroupLabel("Run log").padding(.bottom, 8)
                 ForEach(model.running + model.runs.prefix(40), id: \.id) { r in
                     Row(divider: true) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -679,7 +679,7 @@ struct InspectorWindow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                MonoLabel("UI inspector")
+                GroupLabel("UI inspector")
                 Spacer()
                 if let paused { Tag(paused, .accent) }
             }

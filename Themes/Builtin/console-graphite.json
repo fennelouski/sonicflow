@@ -57,7 +57,7 @@
   "schemaVersion": 1,
   "typography": {
     "baseSize": 14,
-    "labelFont": "IBM Plex Mono",
+    "labelFont": "IBM Plex Sans Condensed",
     "monoFont": "IBM Plex Mono",
     "scale": 1.0,
     "uiFont": "IBM Plex Sans",

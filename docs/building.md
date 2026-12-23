@@ -22,7 +22,7 @@ cd Surfaces && npm ci && npm run build
 
 `scripts/check.sh` runs those and every other check that doesn't need the Mac app or a DAW: pack lint, generated docs, and the script, Pro Tools stand-in and website tests. Run it before sending a change; nothing runs on GitHub.
 
-To bundle the IBM Plex fonts, put their `.ttf` or `.otf` files in `third_party/fonts` first. Without them the app uses the system font.
+The IBM Plex fonts in `third_party/fonts` (SIL Open Font License) are copied into the app. Add other `.ttf` or `.otf` files there to bundle them too.
 
 ## Check that the app opens
 
