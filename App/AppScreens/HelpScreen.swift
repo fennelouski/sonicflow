@@ -91,7 +91,7 @@ struct HelpScreen: View {
                 Button { model.helpTopic = hit.0.file } label: {
                     Row {
                         VStack(alignment: .leading, spacing: 4) {
-                            MonoLabel(hit.0.title)
+                            GroupLabel(hit.0.title)
                             Text(hit.1.replacingOccurrences(of: "#", with: "").prefix(240)).font(p.ui(14)).foregroundStyle(p.text).lineLimit(3)
                         }
                         Spacer()

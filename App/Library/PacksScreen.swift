@@ -19,7 +19,7 @@ struct PacksScreen: View {
 
     var body: some View {
         let _ = model.libraryVersion
-        Page(eyebrow: "Library", title: "Packs") {
+        Page(eyebrow: nil, title: "Packs") {
             EmptyView()
         } content: {
             Card {

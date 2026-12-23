@@ -19,8 +19,8 @@ final class ThemesTests: XCTestCase {
 
     func testConsoleAmberMatchesTheDesign() {
         let t = ThemeStore.builtins.first { $0.id == "console-amber" }!
-        XCTAssertEqual(t.dark.background, "#141517")
-        XCTAssertEqual(t.dark.surface, "#22252A")
+        XCTAssertEqual(t.dark.background, "#18212A")
+        XCTAssertEqual(t.dark.surface, "#222E39")
         XCTAssertEqual(t.dark.accent, "#F2A93B")
         XCTAssertEqual(t.dark.success, "#4FD1B5")
         XCTAssertEqual(t.dark.error, "#FF9B8C")
@@ -28,7 +28,7 @@ final class ThemesTests: XCTestCase {
 
     func testControlOutlinesReachThreeToOne() {
         let amber = ThemeStore.defaultTheme.dark
-        XCTAssertEqual(amber.effectiveControlBorder, "#6B7178", "Console Amber's own control outline")
+        XCTAssertEqual(amber.effectiveControlBorder, "#74828F", "Console Amber's own control outline")
         XCTAssertGreaterThanOrEqual(Contrast.ratio(amber.effectiveControlBorder, amber.background)!, 3)
         // A theme without one gets an outline worked out from border and text, which passes too.
         var p = amber; p.controlBorder = nil
@@ -38,7 +38,7 @@ final class ThemesTests: XCTestCase {
         p.controlBorder = "#33373D"
         XCTAssertTrue(Contrast.check(p).contains { $0.foregroundName == "Control border" })
         let high = amber.increasedContrast()
-        XCTAssertEqual(high.border, "#6B7178")
+        XCTAssertEqual(high.border, "#74828F")
         XCTAssertGreaterThan(Contrast.ratio(high.textMuted, high.surface)!, Contrast.ratio(amber.textMuted, amber.surface)!)
         XCTAssertEqual(Contrast.mix("#000000", "#FFFFFF", 0.5), "#808080")
     }
@@ -69,7 +69,7 @@ final class ThemesTests: XCTestCase {
     func testPaletteForMode() {
         let studio = ThemeStore.builtins.first { $0.id == "studio-light" }!
         XCTAssertEqual(studio.mode, .auto)
-        XCTAssertEqual(studio.palette(darkAppearance: false).background, "#F5F5F7")
-        XCTAssertEqual(studio.palette(darkAppearance: true).background, "#1E1E20")
+        XCTAssertEqual(studio.palette(darkAppearance: false).background, "#F2F5F7")
+        XCTAssertEqual(studio.palette(darkAppearance: true).background, "#18212A")
     }
 }

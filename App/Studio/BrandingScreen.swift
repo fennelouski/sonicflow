@@ -93,7 +93,7 @@ struct BrandingScreen: View {
     }
 
     var body: some View {
-        Page(eyebrow: "Brand kit", title: "Branding") {
+        Page(eyebrow: nil, title: "Branding") {
             Button("Import kit") { importKit() }.buttonStyle(.pb)
             Button("Export brand kit") { exportKit() }.buttonStyle(.pbPrimary).disabled(BrandKits.load(model) == nil && !dirty)
         } content: {
@@ -145,7 +145,7 @@ struct BrandingScreen: View {
         if let url = BrandKits.logoURL(kit, model), let img = NSImage(contentsOf: url) {
             Image(nsImage: img).resizable().scaledToFit()
         } else {
-            RoundedRectangle(cornerRadius: 8).fill(p.background).overlay(Text("Logo").font(p.mono(10)).foregroundStyle(p.muted))
+            RoundedRectangle(cornerRadius: 8).fill(p.background).overlay(Text("Logo").font(p.label(11)).foregroundStyle(p.muted))
         }
     }
 

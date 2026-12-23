@@ -40,40 +40,50 @@ struct RootView: View {
 
 struct IdentifiedURL: Identifiable { let url: URL; var id: String { url.path } }
 
-/// The design's sidebar: Library, Decks, Triggers; Studio; App.
+/// The sidebar: what you make, what plays it, who shares it, then the app itself at the foot.
 struct Sidebar: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
 
+    var labels: Bool { model.prefs.showSidebarLabels }
+
     var body: some View {
-        @Bindable var model = model
+        // Scrolls when the text size or a short window leaves too little room; otherwise the app's own screens sit at the foot.
+        ViewThatFits(in: .vertical) {
+            items
+            ScrollView { items }.scrollIndicators(.never)
+        }
+        .frame(width: labels ? 200 * max(1, p.textScale) : p.controlHeight + 24)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(p.sidebar)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Main")
+    }
+
+    var items: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(AppInfo.displayName).font(p.ui(14, .bold)).foregroundStyle(p.text).padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 12)
-            item(.library); item(.packs); item(.decks); item(.surfaces); item(.triggers); item(.connections)
+            item(.library); item(.packs)
+            heading("Control")
+            item(.decks); item(.surfaces); item(.triggers); item(.connections)
+            heading("Share")
             // Team, Branding and Sync are for studios: until a team is joined, one Studio item leads to them.
             if model.library.teams.isEmpty {
                 item(.team, title: "Studio")
             } else {
-                MonoLabel("Studio").padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 6)
                 item(.team); item(.branding); item(.sync)
             }
-            MonoLabel("App").padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 6)
+            Spacer(minLength: 16)
             item(.settings); item(.troubleshooting); item(.help)
-            Spacer()
-            if !model.running.isEmpty {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("\(model.running.count) running").font(p.ui(13)).foregroundStyle(p.muted)
-                }.padding(12)
-            }
         }
-        .padding(.horizontal, 12).padding(.vertical, 18)
-        .frame(width: model.prefs.showSidebarLabels ? 200 : 64, alignment: .leading)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(p.sidebar)
-        .overlay(alignment: .trailing) { Rectangle().fill(p.border).frame(width: 1) }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Main")
+        .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 8)
+    }
+
+    @ViewBuilder func heading(_ text: String) -> some View {
+        if labels {
+            GroupLabel(text).padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 4)
+        } else {
+            Spacer().frame(height: 14)
+        }
     }
 
     func item(_ s: Screen, title: String? = nil) -> some View {
@@ -81,22 +91,42 @@ struct Sidebar: View {
         let name = title ?? s.title
         return Hover { hovering in
             Button { model.screen = s } label: {
-                HStack {
-                    if model.prefs.showSidebarLabels { Text(name) } else { Image(systemName: icon(s)).accessibilityLabel(name) }
-                    Spacer(minLength: 0)
-                    if s == .sync, case .conflict(let n) = model.syncStatus { Tag("\(n)", .accent) }
-                    if s == .troubleshooting, model.runs.first?.status == .failed { Circle().fill(p.error).frame(width: 7, height: 7) }
-                    if s == .packs, model.packUpdates > 0 { Tag("\(model.packUpdates)", .accent).accessibilityLabel("\(model.packUpdates) updates") }
+                HStack(spacing: 10) {
+                    Image(systemName: icon(s)).font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(on ? p.accent : hovering ? p.text : p.muted)
+                        .frame(width: 18)
+                        .overlay(alignment: .topTrailing) {
+                            // With labels off, a dot stands in for the count or the failed run.
+                            if !labels, let color = badge(s)?.color { Lamp(color: color, size: 6).offset(x: 5, y: -4) }
+                        }
+                    if labels {
+                        Text(name).lineLimit(1)
+                        Spacer(minLength: 0)
+                        if let badge = badge(s) {
+                            if let count = badge.count { Tag("\(count)", .accent) } else { Lamp(color: badge.color) }
+                        }
+                    }
                 }
-                .font(p.ui(14))
+                .font(p.ui(13, on ? .semibold : .regular))
                 .foregroundStyle(on || hovering ? p.text : p.muted)
-                .padding(.horizontal, 12).padding(.vertical, 9)
-                .background(on ? p.surface : .clear, in: RoundedRectangle(cornerRadius: 7))
+                .padding(.horizontal, labels ? 10 : 0)
+                .frame(maxWidth: .infinity, minHeight: p.controlHeight)
+                .background(on ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .help(labels ? "" : name)
+            .accessibilityLabel(badge(s).map { "\(name), \($0.says)" } ?? name)
             .accessibilityAddTraits(on ? .isSelected : [])
         }
+    }
+
+    /// What needs a look on a screen you're not on.
+    func badge(_ s: Screen) -> (count: Int?, color: Color, says: String)? {
+        if s == .sync, case .conflict(let n) = model.syncStatus { return (n, p.accent, "\(n) conflicts") }
+        if s == .packs, model.packUpdates > 0 { return (model.packUpdates, p.accent, "\(model.packUpdates) updates") }
+        if s == .troubleshooting, model.runs.first?.status == .failed { return (nil, p.error, "the last run failed") }
+        return nil
     }
 
     func icon(_ s: Screen) -> String {
@@ -117,14 +147,17 @@ struct Sidebar: View {
     }
 }
 
-/// Console: sidebar plus one screen. Decks up front.
+/// Console: sidebar plus one screen, over the status bar. Decks up front.
 struct ConsoleShell: View {
     @Environment(AppModel.self) var model
     var body: some View {
-        HStack(spacing: 0) {
-            Sidebar()
-            ScreenView(screen: model.screen)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                Sidebar()
+                ScreenView(screen: model.screen)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            TransportBar()
         }
     }
 }
@@ -167,6 +200,7 @@ struct TouchShell: View {
     var body: some View {
         var big = p
         big.textScale = p.textScale * 1.3
+        big.controlHeight = p.controlHeight * 1.1
         return ConsoleShell()
             .environment(\.palette, big)
             .onAppear { if model.screen == .library { model.screen = .decks } }
@@ -178,17 +212,20 @@ struct StudioShell: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     var body: some View {
-        HStack(spacing: 0) {
-            Sidebar()
-            if model.screen == .library {
-                HSplitView {
-                    LibraryList().frame(minWidth: 240, idealWidth: 280, maxWidth: 360)
-                    CommandDetail().frame(minWidth: 420)
-                    RunLogPanel().frame(minWidth: 260, idealWidth: 300, maxWidth: 400)
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                Sidebar()
+                if model.screen == .library {
+                    HSplitView {
+                        LibraryList().frame(minWidth: 240, idealWidth: 280, maxWidth: 360)
+                        CommandDetail().frame(minWidth: 420)
+                        RunLogPanel().frame(minWidth: 220, idealWidth: 260, maxWidth: 400)
+                    }
+                } else {
+                    ScreenView(screen: model.screen).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-            } else {
-                ScreenView(screen: model.screen).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            TransportBar()
         }
     }
 }
@@ -219,13 +256,13 @@ struct ToastView: View {
     var body: some View {
         if let t = model.toast {
             HStack(spacing: 12) {
-                Text(t).font(p.ui(14)).foregroundStyle(p.text)
+                Text(t).font(p.ui(13)).foregroundStyle(p.text)
                 Button("Dismiss") { model.toast = nil }.buttonStyle(.pbSmall)
             }
-            .padding(12)
-            .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.border))
-            .padding(20)
+            .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 8)
+            .floatingPanel(p, radius: 12)
+            .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
+            .padding(.horizontal, 20).padding(.bottom, p.controlHeight + 24)
             .task(id: t) {
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
                 if model.toast == t { model.toast = nil }

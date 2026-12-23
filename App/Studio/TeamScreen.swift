@@ -151,9 +151,9 @@ struct TeamScreen: View {
         if let team {
             Page(eyebrow: "Team library", title: team.name) {
                 if model.library.teams.count > 1 {
-                    Menu("Switch team") {
+                    Menu {
                         ForEach(Array(model.library.teams.enumerated()), id: \.offset) { i, t in Button(t.name) { teamIndex = i } }
-                    }.menuStyle(.borderlessButton).fixedSize().buttonStyle(.pb)
+                    } label: { MenuLabel("Switch team") }.pbMenu()
                 } else {
                     Button("Join another team") { showJoin = true }.buttonStyle(.pb)
                 }
@@ -170,7 +170,7 @@ struct TeamScreen: View {
             .sheet(isPresented: $showJoin) { JoinSheet() }
             .sheet(item: $editingRoom) { room in RoomSheet(room: room, team: team) { tick += 1 } }
         } else {
-            Page(eyebrow: "Team library", title: "Team") {
+            Page(eyebrow: nil, title: "Team") {
                 Card {
                     SectionTitle("You're working solo")
                     Muted("Everything here works without a team. Create a team library to share commands and decks across Macs, or join one with an invite.")
@@ -198,10 +198,10 @@ struct TeamScreen: View {
         let members = Teams.members(team, model)
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                MonoLabel("Member").frame(maxWidth: .infinity, alignment: .leading)
-                MonoLabel("Role").frame(width: 110, alignment: .leading)
-                MonoLabel("Mac").frame(width: 170, alignment: .leading)
-                MonoLabel("Sync").frame(width: 150, alignment: .leading)
+                GroupLabel("Member").frame(maxWidth: .infinity, alignment: .leading)
+                GroupLabel("Role").frame(width: 110, alignment: .leading)
+                GroupLabel("Mac").frame(width: 170, alignment: .leading)
+                GroupLabel("Sync").frame(width: 150, alignment: .leading)
             }.padding(.bottom, 8)
             ForEach(members) { m in
                 Row {
@@ -227,7 +227,7 @@ struct TeamScreen: View {
 
     @ViewBuilder func roleCell(_ m: Teams.Member, _ team: TeamConfig, _ all: [Teams.Member]) -> some View {
         if team.role == .admin && m.name != model.prefs.userName {
-            Menu(m.role.rawValue.capitalized) {
+            Menu {
                 ForEach(TeamConfig.Role.allCases, id: \.self) { r in
                     Button(r.rawValue.capitalized) {
                         var list = all
@@ -239,7 +239,7 @@ struct TeamScreen: View {
                 Button("Remove from team", role: .destructive) {
                     try? Teams.save(all.filter { $0 != m }, team, model); tick += 1
                 }
-            }.menuStyle(.borderlessButton).fixedSize().font(p.ui(14))
+            } label: { MenuLabel(m.role.rawValue.capitalized) }.pbMenu(.pbSmall)
         } else {
             Text(m.role.rawValue.capitalized).font(p.ui(14)).foregroundStyle(p.text)
         }

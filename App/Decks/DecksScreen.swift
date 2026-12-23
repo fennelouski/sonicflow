@@ -5,6 +5,9 @@ import Engine
 
 /// Deck designer: pick a deck, lay out its grid, assign commands or sub-decks to buttons, and add state rules.
 struct DecksScreen: View {
+    /// What the panel beside the deck shows.
+    enum Panel: String, CaseIterable { case key = "Key", commands = "Commands", deck = "Deck" }
+
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     @State private var draft: Deck?
@@ -13,6 +16,7 @@ struct DecksScreen: View {
     /// The page of dials shown, for Stream Deck + decks with more than four.
     @State private var dialPage = 0
     @State private var dirty = false
+    @State private var panel = Panel.commands
     @State private var showList = false
     @State private var history = DeckHistory()
     /// A deck put back by Undo, Redo or choosing a deck, so that change isn't recorded as an edit.
@@ -23,8 +27,7 @@ struct DecksScreen: View {
     var body: some View {
         let _ = model.libraryVersion
         HStack(spacing: 0) {
-            list.frame(width: 250)
-            Rectangle().fill(p.border).frame(width: 1)
+            list.frame(width: 232)
             if let deck = draft {
                 editor(deck).frame(maxWidth: .infinity)
             } else {
@@ -52,26 +55,29 @@ struct DecksScreen: View {
                 PageTitle(eyebrow: nil, title: "Decks")
                 Spacer()
                 Button { newDeck() } label: { Image(systemName: "plus") }.buttonStyle(.pbSmall).accessibilityLabel("New deck")
-            }.padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 12)
+            }.padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(Deck.outline(decks), id: \.deck.id) { row in deckRow(row.deck, indent: row.depth) }
-                }.padding(.horizontal, 12)
+                }.padding(.horizontal, 10).padding(.bottom, 12)
             }
         }
-        .background(p.sidebar)
+        .background(p.background)
     }
 
     func deckRow(_ d: Deck, indent: Int) -> some View {
         let on = draft?.id == d.id
         return Button { confirmLeave { select(d) } } label: {
-            HStack {
-                Text(d.name).font(p.ui(14, on ? .semibold : .regular)).foregroundStyle(on ? p.text : p.muted)
-                Spacer()
-                Text("\(d.rows)×\(d.columns)").font(p.mono(11)).foregroundStyle(p.muted)
+            HStack(spacing: 10) {
+                DeckThumbnail(deck: d)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(d.name).font(p.ui(13.5, on ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(1)
+                    Text("\(d.rows) × \(d.columns)\(d.app.map { ", \(AppNames.display($0))" } ?? "")").font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
+                }
+                Spacer(minLength: 0)
             }
-            .padding(.leading, 10 + CGFloat(indent) * 14).padding(.trailing, 10).padding(.vertical, 8)
-            .background(on ? p.surface : .clear, in: RoundedRectangle(cornerRadius: 7))
+            .padding(.leading, 10 + CGFloat(indent) * 16).padding(.trailing, 10).padding(.vertical, 7 * p.spacing)
+            .background(on ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
             .contentShape(Rectangle())
         }.buttonStyle(.plain)
         .contextMenu {
@@ -87,16 +93,14 @@ struct DecksScreen: View {
         return HStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    HStack(alignment: .bottom) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            MonoLabel(layerName(deck))
-                            TextField("Deck name", text: binding.name).textFieldStyle(.plain).font(p.ui(26, .bold)).foregroundStyle(p.text)
-                        }
-                        Spacer()
-                        Button { undo() } label: { Image(systemName: "arrow.uturn.backward") }.buttonStyle(.pb)
+                    HStack(spacing: 8) {
+                        TextField("Deck name", text: binding.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text)
+                        if layerName(deck) != "Personal" { Tag(layerName(deck)) }
+                        Spacer(minLength: 0)
+                        Button { undo() } label: { Image(systemName: "arrow.uturn.backward") }.buttonStyle(.pbQuiet)
                             .disabled(!history.canUndo).keyboardShortcut("z", modifiers: .command)
                             .help("Undo (Command-Z)").accessibilityLabel("Undo")
-                        Button { redo() } label: { Image(systemName: "arrow.uturn.forward") }.buttonStyle(.pb)
+                        Button { redo() } label: { Image(systemName: "arrow.uturn.forward") }.buttonStyle(.pbQuiet)
                             .disabled(!history.canRedo).keyboardShortcut("z", modifiers: [.command, .shift])
                             .help("Redo (Shift-Command-Z)").accessibilityLabel("Redo")
                         if dirty {
@@ -104,32 +108,44 @@ struct DecksScreen: View {
                             Button("Save") { save() }.buttonStyle(.pbPrimary)
                         }
                     }
-                    settings(binding)
-                    grid(binding.wrappedValue)
+                    chassis(binding)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
                     // Keys keep their row and column on a Stream Deck; say which ones a smaller device leaves off.
                     ForEach(model.streamDecks, id: \.id) { device in
                         if let note = binding.wrappedValue.fitNote(deviceName: model.name(of: device), rows: device.model.rows, columns: device.model.columns) {
                             Label(note, systemImage: "rectangle.dashed").font(p.ui(12)).foregroundStyle(p.muted)
                         }
                     }
-                    Muted("Click a button to edit it. Drag a command from the list onto a button, or one button onto another to swap them. Command-C, Command-V and Command-D copy, paste and duplicate the selected key. Right-click for more.", size: 13)
-                    dials(binding)
+                    Muted("Drag a command onto a key, or one key onto another to swap them. Right-click a key to run, copy or duplicate it.", size: 12.5)
                 }
-                .padding(.horizontal, 36).padding(.vertical, 28)
+                .padding(.horizontal, 28).padding(.top, 14).padding(.bottom, 28)
             }
-            Rectangle().fill(p.border).frame(width: 1)
-            Group {
-                if let pos = selectedPosition {
-                    ButtonInspector(deck: binding, position: pos)
-                } else if let dial = selectedDial {
-                    DialInspector(deck: binding, index: dial)
-                } else {
-                    CommandDragList()
+            VStack(spacing: 0) {
+                ChoiceRow(options: Panel.allCases, selection: $panel, fills: true) { $0 == .key && selectedDial != nil ? "Dial" : $0.rawValue }
+                    .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 4)
+                Group {
+                    switch panel {
+                    case .deck: settings(binding)
+                    case .commands: CommandDragList()
+                    case .key:
+                        if let pos = selectedPosition {
+                            ButtonInspector(deck: binding, position: pos)
+                        } else if let dial = selectedDial {
+                            DialInspector(deck: binding, index: dial)
+                        } else {
+                            Muted("Select a key to change its label, look and command.", size: 13).padding(20)
+                        }
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .frame(width: 320)
+            .frame(width: 304)
             .background(p.sidebar)
         }
+        // A key or dial you pick opens beside the deck; with none, there are commands to drag.
+        .onChange(of: selectedPosition) { _, pos in if pos != nil { panel = .key } else if selectedDial == nil, panel == .key { panel = .commands } }
+        .onChange(of: selectedDial) { _, dial in if dial != nil { panel = .key } else if selectedPosition == nil, panel == .key { panel = .commands } }
     }
 
     func layerName(_ deck: Deck) -> String {
@@ -138,54 +154,56 @@ struct DecksScreen: View {
     }
 
     func settings(_ deck: Binding<Deck>) -> some View {
-        HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                FieldLabel("Size")
-                Menu("\(deck.wrappedValue.rows) rows × \(deck.wrappedValue.columns) columns") {
-                    ForEach(Deck.presets.indices, id: \.self) { i in
-                        let preset = Deck.presets[i]
-                        Button("\(preset.name) (\(preset.rows)×\(preset.columns))") { resize(deck, preset.rows, preset.columns) }
-                    }
-                    Divider()
-                    ForEach(["2x4", "3x3", "3x4", "4x4", "4x6", "5x8"], id: \.self) { size in
-                        let rc = size.split(separator: "x").compactMap { Int($0) }
-                        Button(size.replacingOccurrences(of: "x", with: "×")) { resize(deck, rc[0], rc[1]) }
-                    }
-                }.menuStyle(.borderlessButton).fixedSize()
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                FieldLabel("Shows when this app is in front")
-                AppField(value: Binding(get: { deck.wrappedValue.app ?? "" }, set: { deck.wrappedValue.app = $0.isEmpty ? nil : $0 }), placeholder: "Any app").frame(width: 260)
-            }
-            if deck.wrappedValue.app != nil {
-                VStack(alignment: .leading, spacing: 6) {
-                    FieldLabel("Only in windows named")
-                    PBTextField("Any window, or such as Mix: *", text: Binding(get: { deck.wrappedValue.window ?? "" }, set: { deck.wrappedValue.window = $0.isEmpty ? nil : $0 })).frame(width: 200)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                field("Size") {
+                    Menu {
+                        ForEach(Deck.presets.indices, id: \.self) { i in
+                            let preset = Deck.presets[i]
+                            Button("\(preset.name) (\(preset.rows)×\(preset.columns))") { resize(deck, preset.rows, preset.columns) }
+                        }
+                        Divider()
+                        ForEach(["2x4", "3x3", "3x4", "4x4", "4x6", "5x8"], id: \.self) { size in
+                            let rc = size.split(separator: "x").compactMap { Int($0) }
+                            Button(size.replacingOccurrences(of: "x", with: "×")) { resize(deck, rc[0], rc[1]) }
+                        }
+                    } label: { MenuLabel("\(deck.wrappedValue.rows) rows × \(deck.wrappedValue.columns) columns") }.pbMenu()
                 }
-                if (deck.wrappedValue.window ?? "").isEmpty {
-                    Toggle("App's default deck", isOn: Binding(get: { deck.wrappedValue.isAppDefault == true }, set: { deck.wrappedValue.isAppDefault = $0 ? true : nil }))
-                        .toggleStyle(.checkbox).font(p.ui(13)).foregroundStyle(p.text).padding(.top, 18)
+                field("Shows when this app is in front") {
+                    AppField(value: Binding(get: { deck.wrappedValue.app ?? "" }, set: { deck.wrappedValue.app = $0.isEmpty ? nil : $0 }), placeholder: "Any app")
+                    if deck.wrappedValue.app != nil, (deck.wrappedValue.window ?? "").isEmpty {
+                        CheckRow("App's default deck", isOn: Binding(get: { deck.wrappedValue.isAppDefault == true }, set: { deck.wrappedValue.isAppDefault = $0 ? true : nil }))
+                    }
+                }
+                if deck.wrappedValue.app != nil {
+                    field("Only in windows named") {
+                        PBTextField("Any window, or such as Mix: *", text: Binding(get: { deck.wrappedValue.window ?? "" }, set: { deck.wrappedValue.window = $0.isEmpty ? nil : $0 }))
+                    }
+                }
+                field("Opens from") {
+                    Picker("Opens from", selection: deck.parentID) {
+                        Text("Top level").tag(String?.none)
+                        ForEach(decks.filter { $0.id != deck.wrappedValue.id && $0.parentID == nil }) { d in Text(d.name).tag(Optional(d.id)) }
+                    }.labelsHidden()
+                }
+                field("Free keys") {
+                    Button(deck.wrappedValue.list == nil ? "Fill from a list…" : "From \(deck.wrappedValue.list!.stateKey.isEmpty ? "a list" : deck.wrappedValue.list!.stateKey)…") { showList = true }
+                        .buttonStyle(.pb)
+                        .popover(isPresented: $showList) { DeckListEditor(deck: deck).environment(model).environment(\.palette, p) }
+                    Muted("Make a key for each item of a list, such as your tracks or markers, each running the same command.", size: 12)
+                }
+                field("Phones and tablets") {
+                    CheckRow("Show on phones", isOn: Binding(get: { deck.wrappedValue.showOnPhones != false }, set: { deck.wrappedValue.showOnPhones = $0 ? nil : false }))
+                    Muted("Off keeps this deck, and the decks it opens, off phones and tablets. Stream Decks still show it.", size: 12)
                 }
             }
-            Toggle("Show on phones", isOn: Binding(get: { deck.wrappedValue.showOnPhones != false }, set: { deck.wrappedValue.showOnPhones = $0 ? nil : false }))
-                .toggleStyle(.checkbox).font(p.ui(13)).foregroundStyle(p.text).padding(.top, 18)
-                .help("Off keeps this deck, and the decks it opens, off phones and tablets. Stream Decks still show it.")
-            VStack(alignment: .leading, spacing: 6) {
-                FieldLabel("Opens from")
-                Picker("", selection: deck.parentID) {
-                    Text("Top level").tag(String?.none)
-                    ForEach(decks.filter { $0.id != deck.wrappedValue.id && $0.parentID == nil }) { d in Text(d.name).tag(Optional(d.id)) }
-                }.labelsHidden().frame(width: 180)
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                FieldLabel("Free keys")
-                Button(deck.wrappedValue.list == nil ? "Fill from a list…" : "From \(deck.wrappedValue.list!.stateKey.isEmpty ? "a list" : deck.wrappedValue.list!.stateKey)…") { showList = true }
-                    .buttonStyle(.pbSmall)
-                    .popover(isPresented: $showList) { DeckListEditor(deck: deck).environment(model).environment(\.palette, p) }
-                    .help("Make a key for each item of a list in live state, such as track or marker names, each running the same command.")
-            }
-            Spacer()
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 6) { FieldLabel(title); content() }
     }
 
     func resize(_ deck: Binding<Deck>, _ rows: Int, _ columns: Int) {
@@ -210,14 +228,29 @@ struct DecksScreen: View {
         if let s = selectedPosition, s >= rows * columns { selectedPosition = nil }
     }
 
+    /// The deck as the thing on the desk: keys, and dials where it has them, set into one dark body.
+    func chassis(_ deck: Binding<Deck>) -> some View {
+        VStack(spacing: 22) {
+            grid(deck.wrappedValue)
+            dials(deck)
+        }
+        .padding(22)
+        .background(p.well, in: RoundedRectangle(cornerRadius: 26))
+        .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(p.hairline))
+        .shadow(color: .black.opacity(p.isDark ? 0.35 : 0.14), radius: 22, y: 12)
+        .frame(maxWidth: CGFloat(max(deck.wrappedValue.columns, 4)) * 122 + 44)
+    }
+
     func grid(_ deck: Deck) -> some View {
         let state = model.engine.state
         // Free keys show what the list puts there now, dimmed, since they aren't the deck's own.
         let shown = deck.expanded(state: state)
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 60, maximum: 120), spacing: 10), count: deck.columns), spacing: 10) {
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 40, maximum: 112), spacing: 10), count: deck.columns), spacing: 10) {
             ForEach(0..<deck.capacity, id: \.self) { pos in
                 let fromList = deck.list != nil && deck.button(at: pos) == nil && pos != deck.backPosition
-                DeckKey(button: (fromList ? shown.button(at: pos) : deck.hardwareButton(at: pos))?.resolved(with: state), selected: selectedPosition == pos,
+                let base = fromList ? shown.button(at: pos) : deck.hardwareButton(at: pos)
+                let now = base?.resolved(with: state)
+                DeckKey(button: now, selected: selectedPosition == pos, lit: now?.color != nil && now?.color != base?.color,
                         commandName: deck.button(at: pos)?.commandID.flatMap { model.library.displayName($0) })
                     .opacity(fromList ? 0.6 : 1)
                     .help(fromList ? "From the list in \(deck.list?.stateKey ?? ""): put a key of your own here to replace it." : "")
@@ -246,7 +279,6 @@ struct DecksScreen: View {
                     }
             }
         }
-        .frame(maxWidth: CGFloat(deck.columns) * 130)
         .focusable()
         .focusEffectDisabled()
         .onCopyCommand { selectedPosition.flatMap { deck.button(at: $0) }.map { [itemProvider(for: $0)] } ?? [] }
@@ -273,10 +305,9 @@ struct DecksScreen: View {
         if d.dials != nil || (d.rows == 2 && d.columns == 4) {
             let pages = d.dialPageCount(dialCount: 4)
             let page = min(dialPage, pages)
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    FieldLabel("Dials")
-                    Muted("Stream Deck +: turn left, turn right, press, hold, or tap the strip above.", size: 12)
+                    FieldLabel("Dials").help("Stream Deck +: turn left, turn right, press, hold, or tap the strip above.")
                     Spacer()
                     if pages > 1 || page > 0 {
                         Button { dialPage = max(0, page - 1); selectedDial = nil } label: { Image(systemName: "chevron.left") }
@@ -294,22 +325,22 @@ struct DecksScreen: View {
                         let i = page * 4 + slot
                         let dial = d.dial(i)
                         let on = selectedDial == i
-                        VStack(spacing: 6) {
+                        VStack(spacing: 10) {
+                            // The touch strip above each dial names it.
                             Text(dial?.label.isEmpty == false ? dial!.label : "Dial \(slot + 1)")
-                                .font(p.ui(13, .semibold)).foregroundStyle(dial == nil ? p.muted : p.text).lineLimit(1)
-                            Circle().strokeBorder(on ? p.accent : p.border, lineWidth: on ? 2 : 1)
-                                .background(Circle().fill(p.surface)).frame(width: 44, height: 44)
+                                .font(p.label(13)).foregroundStyle(dial == nil ? p.muted : p.text).lineLimit(1).minimumScaleFactor(0.8)
+                                .padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 30)
+                                .background(p.background, in: RoundedRectangle(cornerRadius: 6))
+                            Knob(on: on)
                             Text((dial?.setCount ?? 0) == 0 ? "Not set" : "\(dial!.setCount) of 5 set")
-                                .font(p.mono(10)).foregroundStyle(p.muted)
+                                .font(p.ui(12)).foregroundStyle(p.muted)
                         }
-                        .frame(maxWidth: 120).padding(.vertical, 10)
-                        .background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
-                        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(on ? p.accent : p.border))
+                        .frame(maxWidth: 112)
                         .contentShape(Rectangle())
                         .onTapGesture { selectedDial = i; selectedPosition = nil }
                     }
                 }
-                .frame(maxWidth: 4 * 130, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 if pages > 1 {
                     Muted("Swipe the touch strip right to left for the next page, left to right for the one before. Dots on the strip show which page is up.", size: 12)
                 }
@@ -322,6 +353,7 @@ struct DecksScreen: View {
     func select(_ d: Deck?) {
         restored = d
         draft = d; dirty = false; selectedPosition = nil; selectedDial = nil; dialPage = 0
+        if panel == .key { panel = .commands }
         history.reset()
         model.selectedDeckID = d?.id
     }
@@ -451,24 +483,70 @@ struct CommandDragList: View {
     }
 
     var body: some View {
+        let symbols = model.commandSymbols
         VStack(alignment: .leading, spacing: 10) {
-            Muted("Drag a command onto a button. Select a button to change its label, color and state rules.", size: 13)
-            PBTextField("Search commands", text: $query)
+            PBTextField("Search commands", text: $query, icon: "magnifyingglass")
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
+                LazyVStack(alignment: .leading, spacing: 1) {
                     ForEach(commands, id: \.id) { c in
-                        Text(c.name).font(p.ui(13)).foregroundStyle(p.text).lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 6).padding(.horizontal, 8)
-                            .background(p.surface, in: RoundedRectangle(cornerRadius: 6))
-                            .onDrag { NSItemProvider(object: (DecksScreen.commandDragPrefix + c.id) as NSString) }
-                            .accessibilityHint("Drag onto a deck button")
+                        Hover { h in
+                            HStack(spacing: 10) {
+                                IconTile(symbol: AppModel.symbol(for: c, in: symbols), size: 24)
+                                Text(c.name).font(p.ui(13)).foregroundStyle(p.text).lineLimit(1)
+                                Spacer(minLength: 0)
+                                Image(systemName: "line.3.horizontal").font(.system(size: 10)).foregroundStyle(h ? p.muted : .clear).accessibilityHidden(true)
+                            }
+                            .padding(.vertical, 5).padding(.horizontal, 8)
+                            .background(h ? p.raised : .clear, in: RoundedRectangle(cornerRadius: 8))
+                            .contentShape(Rectangle())
+                        }
+                        .onDrag { NSItemProvider(object: (DecksScreen.commandDragPrefix + c.id) as NSString) }
+                        .accessibilityHint("Drag onto a deck button")
                     }
                 }
             }
         }
-        .padding(20)
+        .padding(.horizontal, 16).padding(.top, 10)
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// A deck's layout in miniature, in its keys' own colors.
+struct DeckThumbnail: View {
+    @Environment(\.palette) var p
+    let deck: Deck
+
+    var body: some View {
+        let gap: CGFloat = 1.5
+        let side = min((34 - gap * CGFloat(deck.columns - 1)) / CGFloat(max(deck.columns, 1)), (22 - gap * CGFloat(deck.rows - 1)) / CGFloat(max(deck.rows, 1)))
+        VStack(spacing: gap) {
+            ForEach(0..<max(deck.rows, 1), id: \.self) { row in
+                HStack(spacing: gap) {
+                    ForEach(0..<max(deck.columns, 1), id: \.self) { column in
+                        let b = deck.button(at: row * deck.columns + column)
+                        RoundedRectangle(cornerRadius: 1).fill(b == nil ? p.border : b?.color.map { Color(hex: $0) } ?? p.muted)
+                            .frame(width: max(side, 1.5), height: max(side, 1.5))
+                    }
+                }
+            }
+        }
+        .frame(width: 42, height: 30)
+        .background(p.well, in: RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(p.hairline))
+        .accessibilityHidden(true)
+    }
+}
+
+/// A dial seen from above, its pointer at twelve o'clock.
+struct Knob: View {
+    @Environment(\.palette) var p
+    var on = false
+    var body: some View {
+        Circle().fill(p.raised)
+            .overlay(Circle().strokeBorder(on ? p.accent : p.hairline, lineWidth: on ? 2 : 1))
+            .overlay(alignment: .top) { Capsule().fill(on ? p.accent : p.muted).frame(width: 3, height: 11).padding(.top, 6) }
+            .frame(width: 50, height: 50)
+            .shadow(color: .black.opacity(p.isDark ? 0.4 : 0.15), radius: 5, y: 3)
     }
 }
 
@@ -478,23 +556,28 @@ struct DeckKey: View {
     @Environment(AppModel.self) private var model: AppModel?
     let button: DeckButton?
     var selected = false
+    /// A state rule has it lit right now: it glows in its color.
+    var lit = false
     var commandName: String?
 
     var body: some View {
-        let bg = button?.color.map { Color(hex: $0) } ?? (button == nil ? p.background : p.surface)
+        let bg = button?.color.map { Color(hex: $0) } ?? (button == nil ? p.background.opacity(0.6) : p.isDark ? p.raised : p.surface)
         let fg = button?.textColor.map { Color(hex: $0) } ?? p.text
         VStack(spacing: 4) {
             if let icon = button?.icon { DeckIcon(name: icon, base: model?.library.root).foregroundStyle(fg) }
-            Text(button?.label ?? "").font(p.ui(13, .semibold)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(2)
+            Text(button?.label ?? "").font(p.label(13)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
             if button != nil, button?.commandID == nil, button?.subDeckID == nil {
-                Text("No command").font(p.mono(9)).foregroundStyle(p.error)
+                Text("No command").font(p.label(11)).foregroundStyle(p.error).lineLimit(1).minimumScaleFactor(0.7)
             }
             if button?.subDeckID != nil { Image(systemName: "chevron.right.2").font(.system(size: 9)).foregroundStyle(fg.opacity(0.7)) }
         }
         .padding(6)
         .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
-        .background(bg, in: RoundedRectangle(cornerRadius: p.radius))
-        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(selected ? p.accent : p.border, style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: button == nil ? [4, 3] : [])))
+        .background(bg, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.hairline))
+        .shadow(color: lit ? bg.opacity(0.55) : .clear, radius: lit ? 10 : 0)
+        // Outside the key, so it shows on a key of any color.
+        .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(selected ? p.accent : .clear, lineWidth: 2).padding(-4))
         .contentShape(Rectangle())
         .help(commandName ?? "")
         .accessibilityElement(children: .combine)
@@ -542,7 +625,7 @@ struct ButtonInspector: View {
         let b = button
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                MonoLabel("Key \(position + 1)")
+                GroupLabel("Key \(position + 1)")
                 FieldLabel("Label")
                 PBTextField("Label", text: b.label)
                 FieldLabel("Does")
@@ -690,7 +773,7 @@ struct DialInspector: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                MonoLabel(index >= 4 ? "Dial \(index % 4 + 1), page \(index / 4 + 1)" : "Dial \(index + 1)")
+                GroupLabel(index >= 4 ? "Dial \(index % 4 + 1), page \(index / 4 + 1)" : "Dial \(index + 1)")
                 FieldLabel("Label on the strip")
                 PBTextField("Vocal level", text: Binding(get: { dial.wrappedValue.label }, set: { var d = dial.wrappedValue; d.label = $0; dial.wrappedValue = d }))
                 FieldLabel("Turn left")
@@ -739,10 +822,10 @@ struct StateRulesEditor: View {
                 FieldLabel("State rules")
                 Spacer()
                 if !sources.isEmpty {
-                    Menu("Shows on/off from…") {
+                    Menu {
                         ForEach(sources, id: \.key) { w in Button(w.display) { showOnOff(w.key) } }
-                    }
-                    .menuStyle(.borderlessButton).fixedSize()
+                    } label: { MenuLabel("On/off from") }
+                    .pbMenu(PBButtonStyle(compact: true))
                     .help("Lights the key while that's on, such as Loop playback, with the two looks written for you.")
                 }
                 Button("Add rule") { rules.append(StateRule(key: "protools.recordArmed", equals: true, color: "#FF5A4F")); asRules = true }.buttonStyle(.pbSmall)

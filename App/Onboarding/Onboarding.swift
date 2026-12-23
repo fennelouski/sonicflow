@@ -7,27 +7,79 @@ import Actions
 import Sync
 import Themes
 
-/// Welcome → Permissions → Setup → Tour. Steps 1–3 match the design's onboarding screens.
+/// Welcome → Permissions → Setup → Tour. A deck on the left lights up as each step is done.
 struct OnboardingFlow: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     @State private var step = 1
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                switch step {
-                case 1: WelcomeStep(next: { step = 2 })
-                case 2: PermissionsStep(back: { step = 1 }, next: { step = 3 })
-                case 3: SetupStep(back: { step = 2 }, next: { step = 4 })
-                default: TourStep(done: { model.prefs.onboarded = true })
+        HStack(spacing: 0) {
+            OnboardingFaceplate(step: step)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    switch step {
+                    case 1: WelcomeStep(next: { step = 2 })
+                    case 2: PermissionsStep(back: { step = 1 }, next: { step = 3 })
+                    case 3: SetupStep(back: { step = 2 }, next: { step = 4 })
+                    default: TourStep(done: { model.prefs.onboarded = true })
+                    }
                 }
+                .frame(maxWidth: 680, alignment: .leading)
+                .padding(.horizontal, 40).padding(.top, 28).padding(.bottom, 40)
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: 760, alignment: .leading)
-            .padding(.horizontal, 40).padding(.vertical, 48)
-            .frame(maxWidth: .infinity)
         }
         .background(p.background)
+    }
+}
+
+/// The left side of setup: a deck whose keys light as you go, over the list of steps.
+struct OnboardingFaceplate: View {
+    @Environment(\.palette) var p
+    let step: Int
+
+    static let steps = ["Welcome", "Permissions", "Your studio", "First command"]
+    static let keys = ["record.circle", "play.fill", "stop.fill", "scissors", "waveform", "square.and.arrow.down", "speaker.slash", "slider.horizontal.3", "tray.and.arrow.up"]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 32) {
+            deck
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(1...Self.steps.count, id: \.self) { n in
+                    HStack(spacing: 12) {
+                        Lamp(color: n < step ? p.ok : n == step ? p.accent : nil, size: 8)
+                        Text(Self.steps[n - 1]).font(p.ui(14, n == step ? .semibold : .regular)).foregroundStyle(n == step ? p.text : p.muted)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("\(Self.steps[n - 1]), step \(n) of \(Self.steps.count)\(n < step ? ", done" : "")")
+                    .accessibilityAddTraits(n == step ? .isSelected : [])
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 32).padding(.top, 40).padding(.bottom, 24)
+        .frame(width: 292)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(p.sidebar)
+    }
+
+    var deck: some View {
+        // Two keys light per step, and all of them by the last.
+        let lit = step >= 4 ? 9 : step * 2
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+            ForEach(Array(Self.keys.enumerated()), id: \.offset) { i, symbol in
+                let on = i < lit
+                Image(systemName: symbol).font(.system(size: 20, weight: .medium)).foregroundStyle(on ? p.onAccent : p.muted)
+                    .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
+                    .background(on ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: 12))
+                    .shadow(color: on ? p.accent.opacity(0.4) : .clear, radius: on ? 9 : 0)
+            }
+        }
+        .padding(16)
+        .background(p.well, in: RoundedRectangle(cornerRadius: 24))
+        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(p.hairline))
+        .accessibilityHidden(true)
     }
 }
 
@@ -37,10 +89,10 @@ struct StepHeader: View {
     let title: String
     let lead: String?
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            MonoLabel("Step \(step) of 4")
-            Text(title).font(p.ui(28, .bold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
-            if let lead { Muted(lead, size: 16) }
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(p.ui(26, .semibold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
+                .accessibilityLabel("\(title). Step \(step) of \(OnboardingFaceplate.steps.count)")
+            if let lead { Muted(lead, size: 15) }
         }
     }
 }
@@ -173,7 +225,7 @@ struct StopKeysCard: View {
         let pause = KeyChord(parsing: model.prefs.pauseShortcutsKey)?.display ?? "Ctrl Opt Cmd /"
         Card {
             VStack(alignment: .leading, spacing: 8) {
-                MonoLabel("If a command goes wrong")
+                GroupLabel("If a command goes wrong")
                 keyLine(stop, "stops every running command and lets go of any held keys.")
                 keyLine(pause, "pauses keyboard shortcuts, so keys reach your DAW while you type a name. Press it again to turn them back on.")
                 Muted(Permission.inputMonitoring.isGranted
@@ -186,9 +238,7 @@ struct StopKeysCard: View {
 
     func keyLine(_ key: String, _ what: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(key).font(p.mono(12)).foregroundStyle(p.text)
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(RoundedRectangle(cornerRadius: 4).stroke(p.border))
+            KeyCap(key)
             Text(what).font(p.ui(13)).foregroundStyle(p.text).fixedSize(horizontal: false, vertical: true)
         }
     }

@@ -18,7 +18,7 @@ struct TriggersScreen: View {
     var body: some View {
         let _ = model.libraryVersion
         let conflicts = ConflictChecker.conflicts(in: triggers)
-        Page(eyebrow: "On this Mac", title: "Triggers") {
+        Page(eyebrow: nil, title: "Triggers") {
             PBTextField("Filter", text: $filter).frame(width: 200)
             Button("Keyboard map") { showingMap = true }.buttonStyle(.pb)
             Button("Learn") { learn() }.buttonStyle(.pb).disabled(model.learning != nil)
@@ -107,10 +107,10 @@ struct TriggersScreen: View {
         }
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                MonoLabel("On").frame(width: 30, alignment: .leading)
-                MonoLabel("Input").frame(width: 220, alignment: .leading)
-                MonoLabel("Runs").frame(maxWidth: .infinity, alignment: .leading)
-                MonoLabel("Where").frame(width: 180, alignment: .leading)
+                GroupLabel("On").frame(width: 30, alignment: .leading)
+                GroupLabel("Input").frame(width: 220, alignment: .leading)
+                GroupLabel("Runs").frame(maxWidth: .infinity, alignment: .leading)
+                GroupLabel("Where").frame(width: 180, alignment: .leading)
                 Spacer().frame(width: 60)
             }.padding(.bottom, 8)
             if shown.isEmpty {
@@ -553,7 +553,7 @@ struct KeyboardMapSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 3) {
                     Text(KeyboardMap.label(key)).font(p.mono(11)).foregroundStyle(used.isEmpty ? p.muted : p.text)
-                    if fromPack { Text("pack").font(p.mono(8)).foregroundStyle(p.muted) }
+                    if fromPack { Text("pack").font(p.label(9)).foregroundStyle(p.muted) }
                 }
                 if let name {
                     Text(status == .clash ? "\(used.count) clash" : status == .perApp && app.isEmpty ? "\(used.count) apps" : name)

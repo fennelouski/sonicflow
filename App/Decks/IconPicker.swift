@@ -43,8 +43,7 @@ struct IconPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker("Kind", selection: $tab) { ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-                .pickerStyle(.segmented).labelsHidden()
+            ChoiceRow(options: Tab.allCases, selection: $tab, fills: true) { $0.rawValue }
             switch tab {
             case .symbols: symbols
             case .emoji: grid(SFSymbols.emoji.map { Pick(value: $0, help: $0) })
@@ -67,7 +66,7 @@ struct IconPicker: View {
                 VStack(alignment: .leading, spacing: 10) {
                     if query.isEmpty {
                         ForEach(SFSymbols.groups, id: \.name) { g in
-                            MonoLabel(g.name)
+                            GroupLabel(g.name)
                             grid(g.symbols.map { Pick(value: "sf:" + $0, help: $0) }, scrolls: false)
                         }
                     } else {

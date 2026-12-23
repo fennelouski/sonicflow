@@ -76,20 +76,20 @@ private struct MenuBarContent: View {
                     Button("Troubleshoot") { open(.troubleshooting) }.buttonStyle(.pbSmall)
                 }
             }
-            PBTextField("Search commands", text: $query)
+            PBTextField("Search commands", text: $query, icon: "magnifyingglass")
             if query.isEmpty {
                 let _ = model.libraryVersion
                 if !model.library.pinnedListings.isEmpty {
-                    MonoLabel("Pinned presets")
+                    GroupLabel("Pinned presets")
                     VStack(spacing: 0) { ForEach(model.library.pinnedListings.prefix(4), id: \.id) { c in commandRow(c) } }
                 }
-                MonoLabel("Recent")
+                GroupLabel("Recent")
                 VStack(spacing: 0) {
                     ForEach(model.recentCommands(limit: 4), id: \.id) { c in commandRow(c) }
                     if model.recentCommands(limit: 1).isEmpty { Muted("Commands you run show up here.", size: 13).padding(.vertical, 6) }
                 }
                 if let deck = model.currentDeck {
-                    MonoLabel("\(deck.name) deck")
+                    GroupLabel("\(deck.name) deck").padding(.top, 2)
                     MiniDeck(deck: deck, columns: min(deck.columns, 4), limit: 8)
                 }
             } else {
@@ -102,32 +102,36 @@ private struct MenuBarContent: View {
             if !model.running.isEmpty {
                 ForEach(model.running) { r in RunningRow(run: r) }
             }
-            Rectangle().fill(p.border).frame(height: 1)
-            HStack(spacing: 12) {
+            HStack(spacing: 2) {
                 syncLabel
                 Spacer()
-                if let daw = model.prefs.daws.first { Text(daw).font(p.ui(12)).foregroundStyle(p.muted) }
-                Button("Open") { open(.library) }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent)
-                Button("Settings") { open(.settings) }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent)
-                Button("Deck window") { openWindow(id: "deck-window"); NSApp.activate() }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent)
-                Button("Inspector") { openWindow(id: "inspector"); NSApp.activate() }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent)
+                tool("Deck window", "square.grid.3x2") { openWindow(id: "deck-window"); NSApp.activate() }
+                tool("Inspector", "scope") { openWindow(id: "inspector"); NSApp.activate() }
+                tool("Settings", "gearshape") { open(.settings) }
+                Button("Open \(AppInfo.displayName)") { open(.library) }.buttonStyle(.pbSmall).padding(.leading, 6)
             }
+            .padding(.top, 2)
         }
-        .padding(16)
+        .padding(14)
         .frame(width: 340)
         .background(p.background)
+    }
+
+    func tool(_ title: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol) }.buttonStyle(.pbQuiet).help(title).accessibilityLabel(title)
     }
 
     func commandRow(_ c: Command) -> some View {
         Hover { h in
             Button { model.run(c.id, trigger: "Menu bar") } label: {
-                HStack {
-                    Text(c.name).font(p.ui(14)).foregroundStyle(p.text)
-                    Spacer()
-                    if let s = model.shortcut(for: c.id) { Text(s).font(p.mono(11)).foregroundStyle(p.muted) }
+                HStack(spacing: 10) {
+                    IconTile(symbol: AppModel.symbol(for: c, in: model.commandSymbols), size: 24, color: h ? p.accent : nil)
+                    Text(c.name).font(p.ui(13.5)).foregroundStyle(p.text).lineLimit(1)
+                    Spacer(minLength: 4)
+                    if let s = model.shortcut(for: c.id) { KeyCap(s) }
                 }
-                .padding(.horizontal, 8).padding(.vertical, 7)
-                .background(h ? p.surface : .clear, in: RoundedRectangle(cornerRadius: 6))
+                .padding(.horizontal, 6).padding(.vertical, 5)
+                .background(h ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
             }.buttonStyle(.plain)
         }
@@ -138,8 +142,8 @@ private struct MenuBarContent: View {
         let color: Color = {
             switch s { case .synced: return p.ok; case .error: return p.error; case .conflict: return p.accent; default: return p.muted }
         }()
-        return HStack(spacing: 5) {
-            Circle().fill(color).frame(width: 7, height: 7)
+        return HStack(spacing: 7) {
+            Lamp(color: color)
             Text(model.conflicts.isEmpty ? s.label : SyncStatus.conflict(model.conflicts.count).label).font(p.ui(12)).foregroundStyle(p.muted)
         }
     }
@@ -165,15 +169,25 @@ struct MiniDeck: View {
             ForEach(Array(deck.buttons.sorted { $0.position < $1.position }.prefix(limit))) { b in
                 let r = b.resolved(with: state)
                 Button { press(b) } label: {
-                    Text(r.label).font(p.ui(12, .semibold)).lineLimit(1)
+                    let lit = r.color != nil && r.color != b.color
+                    let fill = r.color.map { Color(hex: $0) } ?? (p.isDark ? p.raised : p.surface)
+                    VStack(spacing: 3) {
+                        if let icon = r.icon { DeckIcon(name: icon, base: model.library.root, size: 16) }
+                        Text(r.label).font(p.label(12)).lineLimit(1).minimumScaleFactor(0.8)
+                    }
                         .foregroundStyle(r.textColor.map { Color(hex: $0) } ?? p.text)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(r.color.map { Color(hex: $0) } ?? p.surface, in: RoundedRectangle(cornerRadius: p.radius))
-                        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.border))
+                        .padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .background(fill, in: RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.hairline))
+                        .shadow(color: lit ? fill.opacity(0.5) : .clear, radius: lit ? 7 : 0)
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain)
             }
         }
+        .padding(8)
+        .background(p.well, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(p.hairline))
     }
 
     func press(_ b: DeckButton) {
@@ -211,49 +225,59 @@ private struct PaletteContent: View {
 
     var body: some View {
         let list = Array(results.prefix(12))
+        let symbols = model.commandSymbols
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundStyle(p.muted)
+                Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .medium)).foregroundStyle(p.accent)
                 TextField("Run a command", text: $query)
                     .textFieldStyle(.plain).font(p.ui(18)).foregroundStyle(p.text)
                     .focused($focused)
                     .onSubmit { runSelected(list) }
                     .onChange(of: query) { index = 0 }
             }
-            .padding(.horizontal, 16).frame(height: 56)
-            Rectangle().fill(p.border).frame(height: 1)
+            .padding(.horizontal, 20).frame(height: 58)
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 2) {
                         ForEach(Array(list.enumerated()), id: \.element.id) { i, c in
                             Button { index = i; runSelected(list) } label: {
-                                HStack {
-                                    Text(c.name).font(p.ui(14, i == index ? .semibold : .regular)).foregroundStyle(p.text)
-                                    Spacer()
+                                HStack(spacing: 12) {
+                                    IconTile(symbol: AppModel.symbol(for: c, in: symbols), color: i == index ? p.accent : nil)
+                                    Text(c.name).font(p.ui(14, i == index ? .semibold : .regular)).foregroundStyle(p.text).lineLimit(1)
+                                    Spacer(minLength: 8)
+                                    Text(sourceLabel(c)).font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
                                     if let key = model.library.triggers(for: c.id).lazy.compactMap({ t -> KeyChord? in if case .hotkey(let k) = t.input { return k }; return nil }).first {
-                                        Text(key.display).font(p.mono(11)).foregroundStyle(p.muted)
+                                        KeyCap(key.display)
                                     }
-                                    Text(sourceLabel(c)).font(p.ui(12)).foregroundStyle(p.muted)
-                                    if i == index { Text("Return").font(p.mono(11)).foregroundStyle(p.muted) }
                                 }
-                                .padding(.horizontal, 12).padding(.vertical, 9)
-                                .background(i == index ? p.surface : .clear, in: RoundedRectangle(cornerRadius: 7))
-                                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(i == index ? p.accent : .clear))
+                                .padding(.horizontal, 12).padding(.vertical, 7)
+                                .background(i == index ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 10))
                                 .contentShape(Rectangle())
                             }.buttonStyle(.plain).id(i)
                         }
                         if list.isEmpty { Muted("No command matches.", size: 13).padding(16) }
-                    }.padding(8)
+                    }.padding(.horizontal, 8).padding(.bottom, 8)
                 }
                 .onChange(of: index) { proxy.scrollTo(index) }
             }
+            HStack(spacing: 16) {
+                hint("Return", "Run"); hint("↑ ↓", "Choose"); hint("Esc", "Close")
+                Spacer()
+            }
+            .padding(.horizontal, 20).frame(height: 40)
+            .background(p.sidebar)
         }
-        .background(p.background, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.border))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .floatingPanel(p)
         .onAppear { query = ""; index = 0; focused = true }
         .onKeyPress(.downArrow) { index = min(index + 1, max(list.count - 1, 0)); return .handled }
         .onKeyPress(.upArrow) { index = max(index - 1, 0); return .handled }
         .onKeyPress(.escape) { close(); return .handled }
+    }
+
+    func hint(_ key: String, _ what: String) -> some View {
+        HStack(spacing: 6) { KeyCap(key); Text(what).font(p.ui(12)).foregroundStyle(p.muted) }
+            .accessibilityElement(children: .combine)
     }
 
     func sourceLabel(_ c: Command) -> String {
@@ -288,29 +312,27 @@ private struct StripContent: View {
     }
 
     var body: some View {
+        let symbols = model.commandSymbols
         HStack(spacing: 6) {
             ForEach(commands.prefix(5), id: \.id) { c in
                 Button { model.run(c.id, trigger: "Floating strip") } label: {
-                    Text(shortName(c)).font(p.ui(13, .semibold)).foregroundStyle(p.text).lineLimit(1)
-                        .padding(.horizontal, 12).frame(minHeight: 40)
-                        .background(p.surface, in: RoundedRectangle(cornerRadius: p.radius))
-                        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.border))
-                }.buttonStyle(.plain).help(c.name)
+                    HStack(spacing: 7) {
+                        Image(systemName: AppModel.symbol(for: c, in: symbols)).font(.system(size: 12, weight: .medium)).foregroundStyle(p.accent)
+                        Text(shortName(c)).font(p.label(13)).lineLimit(1)
+                    }.frame(minHeight: 38)
+                }.buttonStyle(.pb).help(c.name)
             }
-            Menu("More") {
+            Menu {
                 ForEach(model.library.sortedCommands.prefix(30), id: \.id) { c in
                     Button(c.name) { model.run(c.id, trigger: "Floating strip") }
                 }
                 Divider()
                 Button("Hide strip") { model.prefs.showFloatingStrip = false }
-            }
-            .menuStyle(.borderlessButton).fixedSize()
-            .padding(.horizontal, 12).frame(minHeight: 40)
-            .background(p.surface, in: RoundedRectangle(cornerRadius: p.radius))
+            } label: { Image(systemName: "ellipsis").frame(minHeight: 38) }
+            .pbMenu(.pbQuiet).accessibilityLabel("More commands")
         }
-        .padding(8)
-        .background(p.background.opacity(0.96), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.border))
+        .padding(7)
+        .floatingPanel(p)
     }
 
     func shortName(_ c: Command) -> String {
@@ -337,8 +359,7 @@ private struct IndicatorContent: View {
             }
         }
         .padding(12)
-        .background(p.background, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(model.running.isEmpty && model.recentFailure != nil ? p.error : p.accent))
+        .floatingPanel(p, edge: model.running.isEmpty && model.recentFailure != nil ? p.error : nil)
     }
 }
 
@@ -350,7 +371,7 @@ struct FailureRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(p.error).accessibilityHidden(true)
+            IconTile(symbol: "xmark", size: 32, color: p.error)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(run.commandName) failed").font(p.ui(14, .semibold)).foregroundStyle(p.text).lineLimit(1)
                 Text(run.headline).font(p.ui(12)).foregroundStyle(p.muted).lineLimit(2)
@@ -378,7 +399,7 @@ struct RunningRow: View {
         let current = run.steps.last { $0.status == .running } ?? run.steps.last
         let done = run.steps.filter { $0.status != .running && $0.status != .pending }.count
         HStack(spacing: 10) {
-            ProgressView(value: Double(done), total: Double(max(run.totalSteps, 1))).progressViewStyle(.circular).controlSize(.small)
+            ProgressRing(value: Double(done) / Double(max(run.totalSteps, 1)))
             VStack(alignment: .leading, spacing: 2) {
                 Text(run.commandName).font(p.ui(14, .semibold)).foregroundStyle(p.text).lineLimit(1)
                 Text("Step \(min(done + 1, run.totalSteps)) of \(run.totalSteps).\(current.map { " \($0.summary)." } ?? "")")
@@ -387,5 +408,20 @@ struct RunningRow: View {
             Spacer()
             Button("Stop") { model.engine.cancel(runID: run.id) }.buttonStyle(.pbSmall)
         }
+    }
+}
+
+/// How far a run has got, as a ring that lights around.
+struct ProgressRing: View {
+    @Environment(\.palette) var p
+    var value: Double
+    var body: some View {
+        ZStack {
+            Circle().stroke(p.raised, lineWidth: 4)
+            Circle().trim(from: 0, to: CGFloat(min(max(value, 0.03), 1))).stroke(p.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .padding(2).frame(width: 32, height: 32)
+        .accessibilityHidden(true)
     }
 }

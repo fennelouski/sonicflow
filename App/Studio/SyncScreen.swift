@@ -40,7 +40,7 @@ struct SyncScreen: View {
             .onAppear { remote = team.gitRemote ?? ""; branch = team.gitBranch ?? "main" }
             .sheet(item: $comparing) { c in CompareSheet(conflict: c) }
         } else {
-            Page(eyebrow: "Syncing", title: "Sync") {
+            Page(eyebrow: nil, title: "Sync") {
                 Card {
                     SectionTitle("Nothing to sync yet")
                     Muted("Your personal library stays on this Mac. Create or join a team library to share commands and decks between Macs.")
@@ -66,7 +66,7 @@ struct SyncScreen: View {
         default: kind = .plain
         }
         return HStack(spacing: 6) {
-            MonoLabel("Sync")
+            GroupLabel("Sync")
             Tag(model.conflicts.isEmpty ? s.label : SyncStatus.conflict(model.conflicts.count).label, model.conflicts.isEmpty ? kind : .accent)
         }
         .help(detail(s))
@@ -234,7 +234,7 @@ struct CompareSheet: View {
 
     func column(_ title: String, _ lines: [String], other: Set<String>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            MonoLabel(title)
+            GroupLabel(title)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, line in

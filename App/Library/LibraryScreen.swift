@@ -67,10 +67,10 @@ struct LibraryList: View {
     }
 
     var body: some View {
-        @Bindable var model = model
+        let symbols = model.commandSymbols
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                PageTitle(eyebrow: "Commands", title: "Library")
+                PageTitle(eyebrow: nil, title: "Library")
                 Spacer()
                 Menu {
                     Button("New macro") { _ = model.newCommand() }
@@ -97,29 +97,28 @@ struct LibraryList: View {
                     Button("Import pack…") { importPack() }
                     Divider()
                     Button("UI inspector") { openWindow(id: "inspector") }
-                } label: { Text("New") }
-                .menuStyle(.borderlessButton).fixedSize()
-                .buttonStyle(.pbPrimary)
+                } label: { MenuLabel("New", icon: "plus") }
+                .pbMenu()
             }
-            HStack {
-                PBTextField(inCode ? "Find in steps and code, such as Bounce Mix" : "Search commands", text: $query)
+            VStack(alignment: .leading, spacing: 6) {
+                PBTextField(inCode ? "Such as Bounce Mix" : "Search \(model.library.commands.count) commands", text: $query, icon: "magnifyingglass")
                     .focused($searchFocused)
                     .onChange(of: model.librarySearchRequest) { searchFocused = true }
                     .accessibilityLabel("Search commands")
-                Toggle("In steps and code", isOn: $inCode).toggleStyle(.checkbox).fixedSize()
+                CheckRow("Look inside steps and code", isOn: $inCode)
                     .help("Find a menu item, control, key or script line inside your commands, such as after a DAW update renames a menu item.")
             }
-            Picker("Show", selection: $filter) { ForEach(LayerFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-                .pickerStyle(.segmented).labelsHidden()
+            ChoiceRow(options: LayerFilter.allCases, selection: $filter, fills: true) { $0.rawValue }
+                .accessibilityLabel("Show")
             ScrollViewReader { scroller in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: 1) {
                     ForEach(items, id: \.value.id) { item in
                         VStack(alignment: .leading, spacing: 2) {
-                            CommandRow(item: item, selected: model.selectedCommandID == item.value.id)
+                            CommandRow(item: item, selected: model.selectedCommandID == item.value.id, symbol: AppModel.symbol(for: item.value, in: symbols))
                             ForEach(Array((codeHits[item.value.id] ?? []).prefix(3).enumerated()), id: \.offset) { _, hit in
                                 Text("\(hit.location): \(hit.snippet)").font(p.mono(11)).foregroundStyle(p.muted).lineLimit(1)
-                                    .padding(.leading, 12).padding(.bottom, 2)
+                                    .padding(.leading, 48).padding(.trailing, 10).padding(.bottom, 4)
                             }
                         }
                             .onTapGesture { model.selectedCommandID = item.value.id }
@@ -162,7 +161,7 @@ struct LibraryList: View {
             .accessibilityLabel("Commands")
             }
         }
-        .padding(20)
+        .padding(.horizontal, 14).padding(.top, 14)
         .background(p.background)
         .onChange(of: model.pendingAppleScriptImport) { _, v in if v { model.pendingAppleScriptImport = false; importAppleScript() } }
         .onAppear {
@@ -232,36 +231,42 @@ struct CommandRow: View {
     @Environment(\.palette) var p
     let item: LibraryItem<Command>
     let selected: Bool
+    var symbol = "list.bullet"
 
     var body: some View {
         let c = item.value
-        Row(selected: selected) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    if c.favorite { Image(systemName: "star.fill").font(.system(size: 10)).foregroundStyle(p.accent).accessibilityLabel("Favorite") }
-                    if c.kind.isScript { Text("JS").font(p.mono(10)).foregroundStyle(p.info) }
-                    Text(c.name).font(p.ui(14, .semibold)).foregroundStyle(p.text).lineLimit(1)
+        HStack(spacing: 10) {
+            IconTile(symbol: symbol, color: selected ? p.accent : nil)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 5) {
+                    Text(c.name).font(p.ui(13.5, selected ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(1)
+                    if c.favorite { Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(p.accent).accessibilityLabel("Favorite") }
                 }
-                Text([c.app.map(AppNames.display), c.kind.isScript ? "Script" : "\(c.steps.count) steps"].compactMap { $0 }.joined(separator: " · "))
-                    .font(p.ui(13)).foregroundStyle(p.muted).lineLimit(1)
+                Text(detail(c)).font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
             }
             Spacer(minLength: 4)
             if model.library.needsReview(c) { Tag("Review", .accent) }
+            // Pack commands are most of a new library, so only what's unusual gets a tag: the Packs filter finds the rest.
             switch item.layer {
             case .team(let name): Tag(item.overridesTeam ? "Override" : name)
-            case .pack: Tag("Pack")
+            case .pack: EmptyView()
             case .personal: if item.overridesTeam { Tag("Override") }
             }
             if let last = model.runs.first(where: { $0.commandID == c.id }) {
-                // A shape as well as a color, so pass and fail read without color.
-                Image(systemName: last.status == .failed ? "xmark.circle.fill" : "checkmark.circle.fill")
-                    .font(.system(size: 11)).foregroundStyle(last.status == .failed ? p.error : p.ok)
-                    .accessibilityLabel(last.status == .failed ? "Last run failed" : "Last run passed")
+                RunMark(status: last.status)
+                    .accessibilityLabel(last.status == .failed ? "Last run failed" : "Last run: \(statusText(last.status))")
             }
         }
+        .padding(.horizontal, 10).padding(.vertical, 7 * p.spacing)
+        .background(selected ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    func detail(_ c: Command) -> String {
+        [c.app.map(AppNames.display), c.kind.isScript ? "script" : "\(c.steps.count) step\(c.steps.count == 1 ? "" : "s")"]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -291,11 +296,11 @@ struct CommandDetail: View {
                     HStack {
                         Button("New macro") { _ = model.newCommand() }.buttonStyle(.pbPrimary)
                         Button("New script") { _ = model.newCommand(kind: .script(source: "")) }.buttonStyle(.pb)
-                        Menu("Start from a script") {
+                        Menu {
                             ForEach(ScriptTemplate.all) { t in
                                 Button(t.title) { _ = model.newCommand(from: t) }.help(t.summary)
                             }
-                        }.menuStyle(.borderlessButton).fixedSize()
+                        } label: { MenuLabel("Start from a script") }.pbMenu()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -405,11 +410,9 @@ struct CommandEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header.padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 12)
-            Picker("Section", selection: $tab) { ForEach(EditorTab.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-                .pickerStyle(.segmented).labelsHidden().padding(.horizontal, 24).frame(maxWidth: 460)
+            header.padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 8)
+            TabStrip(options: EditorTab.allCases, selection: $tab) { $0.rawValue }.padding(.horizontal, 24)
             if stepper.pending != nil { stepThroughBar.padding(.horizontal, 24).padding(.top, 12) }
-            Rectangle().fill(p.border).frame(height: 1).padding(.top, 12)
             switch tab {
             case .steps:
                 if case .script(let source) = command.kind {
@@ -482,10 +485,10 @@ struct CommandEditor: View {
 
     var header: some View {
         HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                MonoLabel(layerLabel)
+            VStack(alignment: .leading, spacing: 6) {
+                if layer != .personal { GroupLabel(layerLabel) }
                 HStack(spacing: 8) {
-                    TextField("Name", text: $command.name).textFieldStyle(.plain).font(p.ui(24, .bold)).foregroundStyle(p.text).disabled(locked)
+                    TextField("Name", text: $command.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text).disabled(locked)
                     Button { command.favorite.toggle(); save() } label: {
                         Image(systemName: command.favorite ? "star.fill" : "star").foregroundStyle(command.favorite ? p.accent : p.muted)
                     }
@@ -508,7 +511,7 @@ struct CommandEditor: View {
                     Button("Make a script copy") { makeScriptCopy() }
                 }
                 if model.library.needsReview(command) { Button("Approve shell and AppleScript steps") { try? model.library.approve(command); model.reload() } }
-            } label: { Text("Test") }.menuStyle(.borderlessButton).fixedSize().tourSpot(.runMenu)
+            } label: { MenuLabel("Test") }.pbMenu().tourSpot(.runMenu)
             Button { runNow() } label: { Label("Run", systemImage: "play.fill") }.buttonStyle(.pbPrimary).keyboardShortcut("r")
         }
     }
@@ -517,21 +520,22 @@ struct CommandEditor: View {
     var triggerChips: some View {
         let uses = model.library.usedBy(command.id).filter { if case .command = $0 { return false }; return true }
         return HStack(spacing: 6) {
+            if !uses.isEmpty { Text("Starts from").font(p.ui(12)).foregroundStyle(p.muted) }
             ForEach(uses, id: \.self) { ref in
                 Button {
                     if case .deck = ref { model.screen = .decks } else { model.screen = .triggers }
                 } label: {
-                    Label(chipText(ref), systemImage: chipIcon(ref)).font(p.mono(11)).lineLimit(1)
-                        .padding(.horizontal, 8).frame(minHeight: 24)
-                        .overlay(Capsule().strokeBorder(p.controlBorder))
+                    Label(chipText(ref), systemImage: chipIcon(ref)).font(p.ui(12, .medium)).lineLimit(1)
+                        .padding(.horizontal, 9).frame(minHeight: 24)
+                        .background(p.raised, in: Capsule())
                 }
                 .buttonStyle(.plain).foregroundStyle(p.text)
                 .help("Open \(ref.display)")
             }
             if let added { Muted(added, size: 12) }
             Button { addingShortcut = true } label: {
-                Label("Shortcut", systemImage: "plus").font(p.mono(11)).padding(.horizontal, 8).frame(minHeight: 24)
-                    .overlay(Capsule().strokeBorder(p.controlBorder, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
+                Label("Shortcut", systemImage: "plus").font(p.ui(12, .medium)).padding(.horizontal, 4).frame(minHeight: 24)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain).foregroundStyle(p.accent).help("Add a keyboard shortcut for this command")
             Menu {
@@ -540,9 +544,9 @@ struct CommandEditor: View {
                         .disabled(deck.firstFreePosition == nil)
                 }
             } label: {
-                Label("Deck key", systemImage: "plus").font(p.mono(11))
+                Label("Deck key", systemImage: "plus").font(p.ui(12, .medium))
             }
-            .menuStyle(.borderlessButton).fixedSize().foregroundStyle(p.accent).help("Put this command on a deck's first free key")
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().foregroundStyle(p.accent).help("Put this command on a deck's first free key")
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Triggers and deck keys")
@@ -550,7 +554,7 @@ struct CommandEditor: View {
 
     func chipText(_ ref: Library.Reference) -> String {
         switch ref {
-        case .deck(_, let name, let pos): return "\(name) · key \(pos + 1)"
+        case .deck(_, let name, let pos): return "\(name), key \(pos + 1)"
         case .trigger(let t): return t.input.displayName
         case .command(_, let name): return name
         }
@@ -588,7 +592,7 @@ struct CommandEditor: View {
         Card(highlight: p.accent) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    MonoLabel(stepper.stepping ? "Stepping through" : "Paused at a breakpoint")
+                    GroupLabel(stepper.stepping ? "Stepping through" : "Paused at a breakpoint")
                     Text("Next: \(stepper.pending?.index ?? ""). \(stepper.pending?.summary ?? "")" + (stepper.pending?.line.map { " (line \($0))" } ?? ""))
                         .font(p.ui(14, .semibold)).foregroundStyle(p.text)
                 }

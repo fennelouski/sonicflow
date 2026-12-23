@@ -265,6 +265,7 @@ final class AppModel {
     func palette(darkAppearance: Bool, increasedContrast: Bool? = nil) -> Palette {
         var t = theme
         t.mode = prefs.mode
+        t.design = prefs.design
         t.density = prefs.density
         t.buttons.shape = prefs.buttonShape
         if let a = prefs.accent { t.dark.accent = a; t.light?.accent = a }

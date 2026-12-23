@@ -3,49 +3,82 @@ import AppKit
 import Themes
 
 /// Colors and type from the active theme. Defaults are the Console Amber tokens from the design.
+///
+/// Depth comes from tone, not outlines: `well` is cut into the panel, `background` is the panel, `surface` sits on
+/// it, and `raised` is what you press. Amber (the accent) is kept for what's live, selected or the one main action.
 struct Palette: Equatable {
-    var background = Color(hex: "#141517")
-    var surface = Color(hex: "#22252A")
-    var sidebar = Color(hex: "#1B1D20")
-    var border = Color(hex: "#33373D")
+    var background = Color(hex: "#18212A")
+    var surface = Color(hex: "#222E39")
+    var sidebar = Color(hex: "#10171D")
+    var border = Color(hex: "#2C3945")
+    /// Buttons, key caps and pills.
+    var raised = Color(hex: "#2E3B48")
+    /// The selected row in a list or the sidebar.
+    var selected = Color(hex: "#2E3B48")
+    /// Text fields, segmented controls and the body a deck's keys sit in.
+    var well = Color(hex: "#0B1014")
+    /// Edges of cards and floating panels: drawn in light themes and with Increase Contrast, where tone alone is faint.
+    var hairline = Color.clear
     /// Outlines of fields, checkboxes and choices: 3:1 against background and surface (WCAG 1.4.11).
-    var controlBorder = Color(hex: "#6B7178")
-    var text = Color(hex: "#F2F3F4")
-    var muted = Color(hex: "#A9AFB6")
+    var controlBorder = Color(hex: "#74828F")
+    var text = Color(hex: "#EDF2F5")
+    var muted = Color(hex: "#A4B1BC")
     var accent = Color(hex: "#F2A93B")
     var accentHover = Color(hex: "#FFC466")
     var onAccent = Color(hex: "#141517")
     var ok = Color(hex: "#4FD1B5")
     var error = Color(hex: "#FF9B8C")
-    var info = Color(hex: "#7FB2FF")
+    var info = Color(hex: "#8CBBFF")
     var radius: CGFloat = 8
     var spacing: CGFloat = 1
     var textScale: CGFloat = 1
     var uiFont = "IBM Plex Sans"
     var monoFont = "IBM Plex Mono"
+    /// Key legends, group headings and field labels.
+    var labelFont = "IBM Plex Sans Condensed"
+    /// Height of buttons, fields and segmented controls. Touch themes keep at least 44.
+    var controlHeight: CGFloat = 32
     var isDark = true
 
     init() {}
 
     init(theme: Theme, darkAppearance: Bool, textScale: CGFloat = 1, increasedContrast: Bool = false) {
-        let base = theme.palette(darkAppearance: darkAppearance)
-        let p = increasedContrast ? base.increasedContrast() : base
+        let own = theme.palette(darkAppearance: darkAppearance)
+        let p = increasedContrast ? own.increasedContrast() : own
         controlBorder = Color(hex: p.effectiveControlBorder)
         background = Color(hex: p.background); surface = Color(hex: p.surface); sidebar = Color(hex: p.sidebar)
         border = Color(hex: p.border); text = Color(hex: p.text); muted = Color(hex: p.textMuted)
         accent = Color(hex: p.accent); accentHover = Color(hex: p.accentHover); onAccent = Color(hex: p.onAccent)
         ok = Color(hex: p.success); error = Color(hex: p.error); info = Color(hex: p.info)
+        let dark = (Contrast.luminance(p.background) ?? 0) < 0.4
+        isDark = dark
+        raised = Color(hex: dark ? Contrast.mix(p.surface, p.text, 0.07) : Contrast.mix(p.sidebar, p.text, 0.055))
+        selected = dark ? raised : surface
+        well = Color(hex: dark ? Contrast.mix(p.sidebar, "#000000", 0.3) : p.sidebar)
+        hairline = dark && !increasedContrast ? .clear : border
         radius = CGFloat(min(theme.effectiveCornerRadius, 22))
         spacing = CGFloat(theme.spacing)
         self.textScale = textScale * CGFloat(theme.typography.baseSize / 14)
         uiFont = theme.typography.uiFont
         monoFont = theme.typography.monoFont
-        isDark = (Contrast.luminance(p.background) ?? 0) < 0.4
+        labelFont = theme.typography.labelFont
+        let base: CGFloat
+        switch theme.density { case .compact: base = 28; case .regular: base = 32; case .roomy: base = 38 }
+        controlHeight = (theme.design == .touch ? max(base, 44) : base) * max(1, self.textScale)
     }
+
+    /// A color as a quiet fill behind text or an icon in that same color.
+    func tint(_ c: Color) -> Color { c.opacity(isDark ? 0.18 : 0.13) }
 
     func ui(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         let s = size * textScale
         return Fonts.available(uiFont) ? .custom(uiFont, size: s).weight(weight) : .system(size: s, weight: weight)
+    }
+
+    /// Condensed, like the legends on a console, so long command names still fit a key.
+    func label(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
+        let s = size * textScale
+        return Fonts.available(labelFont) ? .custom(labelFont, size: s).weight(weight) : .system(size: s, weight: weight).width(.condensed)
     }
 
     func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
@@ -105,13 +138,13 @@ extension Color {
 
 // MARK: Text styles
 
-/// The design's mono uppercase label (.m).
-struct MonoLabel: View {
+/// A quiet heading over a group, a column or a list.
+struct GroupLabel: View {
     @Environment(\.palette) var p
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text.uppercased()).font(p.mono(11)).tracking(0.9).foregroundStyle(p.muted)
+        Text(text).font(p.label(12)).foregroundStyle(p.muted)
     }
 }
 
@@ -121,8 +154,8 @@ struct PageTitle: View {
     let title: String
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            if let eyebrow { MonoLabel(eyebrow) }
-            Text(title).font(p.ui(28, .bold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
+            if let eyebrow { GroupLabel(eyebrow) }
+            Text(title).font(p.ui(22, .semibold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
         }
     }
 }
@@ -131,7 +164,7 @@ struct SectionTitle: View {
     @Environment(\.palette) var p
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(p.ui(16, .semibold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader) }
+    var body: some View { Text(text).font(p.ui(15, .semibold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader) }
 }
 
 struct Muted: View {
@@ -146,7 +179,7 @@ struct Muted: View {
 
 enum TagKind { case plain, ok, error, accent }
 
-/// The design's pill tag (.t, .ok, .er, .am).
+/// A small pill: plain facts are grey, states take their color.
 struct Tag: View {
     @Environment(\.palette) var p
     let text: String
@@ -156,9 +189,58 @@ struct Tag: View {
         switch kind { case .plain: return p.muted; case .ok: return p.ok; case .error: return p.error; case .accent: return p.accent }
     }
     var body: some View {
-        Text(text).font(p.mono(11)).foregroundStyle(color).lineLimit(1)
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .overlay(Capsule().strokeBorder(kind == .plain ? p.border : color, lineWidth: 1))
+        Text(text).font(p.ui(12, .medium)).foregroundStyle(color).lineLimit(1)
+            .padding(.horizontal, 8).padding(.vertical, 2)
+            .background(kind == .plain ? p.raised : p.tint(color), in: Capsule())
+    }
+}
+
+/// A status light. Lit ones glow, like the lamps on an outboard unit.
+struct Lamp: View {
+    @Environment(\.palette) var p
+    /// Nil is off.
+    var color: Color?
+    var size: CGFloat = 7
+    var body: some View {
+        Circle().fill(color ?? p.controlBorder).frame(width: size, height: size)
+            .shadow(color: color ?? .clear, radius: color == nil ? 0 : size * 0.6)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A key or shortcut, as printed on a keyboard.
+struct KeyCap: View {
+    @Environment(\.palette) var p
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text).font(p.mono(11)).foregroundStyle(p.muted).lineLimit(1)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(p.raised, in: RoundedRectangle(cornerRadius: 5))
+    }
+}
+
+/// An icon on a small tile: a command in a list, or a step on its signal line.
+struct IconTile: View {
+    @Environment(\.palette) var p
+    let symbol: String
+    var size: CGFloat = 28
+    /// The icon's color, over a tint of itself. Nil is a quiet tile.
+    var color: Color?
+    /// Filled with the color, and glowing: happening now.
+    var live = false
+    var body: some View {
+        Image(systemName: symbol).font(.system(size: size * 0.48, weight: .medium))
+            .foregroundStyle(live ? p.onAccent : color ?? p.muted)
+            .frame(width: size, height: size)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: size * 0.28)
+                // An opaque base, so the signal line behind doesn't show through a tint.
+                shape.fill(p.surface)
+                if let color { shape.fill(live ? color : p.tint(color)) }
+            }
+            .shadow(color: live ? (color ?? .clear).opacity(0.45) : .clear, radius: live ? 9 : 0)
+            .accessibilityHidden(true)
     }
 }
 
@@ -173,12 +255,12 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 12 * p.spacing) { content }
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(highlight ?? p.border, lineWidth: 1))
+            .background(p.surface, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(highlight ?? p.hairline, lineWidth: highlight == nil ? 1 : 1.5))
     }
 }
 
-/// A list row with a top divider (.row).
+/// A list row with a line above it. The selected one is a filled, rounded block.
 struct Row<Content: View>: View {
     @Environment(\.palette) var p
     var divider = true
@@ -188,37 +270,44 @@ struct Row<Content: View>: View {
         VStack(spacing: 0) {
             if divider { Rectangle().fill(p.border).frame(height: 1) }
             HStack(spacing: 12) { content }
-                .padding(.vertical, 12 * p.spacing)
-                .padding(.horizontal, selected ? 16 : 0)
-                .background(selected ? p.sidebar : .clear)
-                .padding(.horizontal, selected ? -16 : 0)
+                .padding(.vertical, 11 * p.spacing)
+                .padding(.horizontal, selected ? 10 : 0)
+                .background(selected ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
+                .padding(.horizontal, selected ? -10 : 0)
         }
     }
 }
 
 // MARK: Buttons
 
-/// Secondary (.b) and primary (.p) buttons. 44pt tall, per the design's touch-friendly minimum.
+/// Buttons are raised fills without outlines. One primary, in the accent, per view.
 struct PBButtonStyle: ButtonStyle {
     @Environment(\.palette) var p
     @Environment(\.isEnabled) var enabled
     var primary = false
     var compact = false
+    /// No fill until the pointer is over it: tools that sit beside a title.
+    var quiet = false
     func makeBody(configuration: Configuration) -> some View {
         Hover { hovering in
             configuration.label
-                .font(p.ui(14, .semibold))
+                .font(p.ui(13, primary ? .semibold : .medium))
                 .lineLimit(1)
-                .padding(.horizontal, compact ? 12 : 18)
-                .frame(minHeight: compact ? 32 : 44)
-                .foregroundStyle(primary ? p.onAccent : p.text)
-                .background(primary ? (hovering || configuration.isPressed ? p.accentHover : p.accent) : p.surface,
-                            in: RoundedRectangle(cornerRadius: p.radius))
-                .overlay(RoundedRectangle(cornerRadius: p.radius)
-                    .strokeBorder(primary ? .clear : (hovering ? p.muted : p.controlBorder), lineWidth: 1))
-                .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
+                .padding(.horizontal, quiet ? 8 : compact ? 11 : 14)
+                .frame(minHeight: compact ? p.controlHeight - 4 : p.controlHeight)
+                .foregroundStyle(primary ? p.onAccent : quiet && !hovering ? p.muted : p.text)
+                .background(fill(hovering: hovering, pressed: configuration.isPressed), in: RoundedRectangle(cornerRadius: p.radius))
+                .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.hairline, lineWidth: primary || quiet ? 0 : 1))
+                .scaleEffect(configuration.isPressed ? 0.98 : 1)
+                .opacity(enabled ? 1 : 0.45)
                 .contentShape(Rectangle())
         }
+    }
+
+    private func fill(hovering: Bool, pressed: Bool) -> Color {
+        if primary { return hovering || pressed ? p.accentHover : p.accent }
+        if quiet { return hovering || pressed ? p.raised : .clear }
+        return hovering || pressed ? p.border : p.raised
     }
 }
 
@@ -226,6 +315,33 @@ extension ButtonStyle where Self == PBButtonStyle {
     static var pb: PBButtonStyle { PBButtonStyle() }
     static var pbPrimary: PBButtonStyle { PBButtonStyle(primary: true) }
     static var pbSmall: PBButtonStyle { PBButtonStyle(compact: true) }
+    static var pbQuiet: PBButtonStyle { PBButtonStyle(quiet: true) }
+}
+
+extension View {
+    /// A Menu that looks like the buttons beside it. Give it a MenuLabel, which draws the arrow.
+    func pbMenu(_ style: PBButtonStyle = PBButtonStyle()) -> some View {
+        menuStyle(.button).buttonStyle(style).menuIndicator(.hidden).fixedSize()
+    }
+
+    /// The edge and shadow of a panel that floats over other apps.
+    func floatingPanel(_ p: Palette, radius: CGFloat = 14, edge: Color? = nil) -> some View {
+        background(p.background, in: RoundedRectangle(cornerRadius: radius))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(edge ?? p.border, lineWidth: 1))
+    }
+}
+
+struct MenuLabel: View {
+    let title: String
+    var icon: String?
+    init(_ title: String, icon: String? = nil) { self.title = title; self.icon = icon }
+    var body: some View {
+        HStack(spacing: 6) {
+            if let icon { Image(systemName: icon).font(.system(size: 11, weight: .semibold)) }
+            Text(title)
+            Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).accessibilityHidden(true)
+        }
+    }
 }
 
 struct Hover<Content: View>: View {
@@ -242,59 +358,117 @@ struct LinkButton: View {
     init(_ title: String, action: @escaping () -> Void) { self.title = title; self.action = action }
     var body: some View {
         Hover { h in
-            Button(action: action) { Text(title).font(p.ui(14)).foregroundStyle(h ? p.accentHover : p.accent) }.buttonStyle(.plain)
+            Button(action: action) { Text(title).font(p.ui(13)).foregroundStyle(h ? p.accentHover : p.accent) }.buttonStyle(.plain)
         }
     }
 }
 
-/// The design's text input (.i).
+/// A text field cut into the panel. Its outline turns to the accent while you type in it.
 struct PBTextField: View {
     @Environment(\.palette) var p
     let placeholder: String
     @Binding var text: String
     var mono = false
-    init(_ placeholder: String, text: Binding<String>, mono: Bool = false) { self.placeholder = placeholder; _text = text; self.mono = mono }
+    /// An SF Symbol inside the field, such as a magnifying glass.
+    var icon: String?
+    @FocusState private var editing: Bool
+    init(_ placeholder: String, text: Binding<String>, mono: Bool = false, icon: String? = nil) {
+        self.placeholder = placeholder; _text = text; self.mono = mono; self.icon = icon
+    }
     var body: some View {
-        TextField(placeholder, text: $text)
-            .textFieldStyle(.plain)
-            .font(mono ? p.mono(14) : p.ui(14))
-            .foregroundStyle(p.text)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
-            .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.controlBorder, lineWidth: 1))
+        HStack(spacing: 8) {
+            if let icon { Image(systemName: icon).font(.system(size: 12, weight: .medium)).foregroundStyle(p.muted).accessibilityHidden(true) }
+            TextField(placeholder, text: $text)
+                .textFieldStyle(.plain)
+                .font(mono ? p.mono(12.5) : p.ui(13))
+                .foregroundStyle(p.text)
+                .focused($editing)
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: p.controlHeight)
+        .background(p.well, in: RoundedRectangle(cornerRadius: p.radius))
+        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(editing ? p.accent : p.controlBorder, lineWidth: editing ? 1.5 : 1))
     }
 }
 
-/// Segmented choice drawn with the design's selected border (.sel).
+/// One of a few choices, side by side in a well, with the chosen one raised.
 struct ChoiceRow<T: Hashable>: View {
     @Environment(\.palette) var p
     let options: [T]
     @Binding var selection: T
     let label: (T) -> String
     var disabled = false
+    /// Stretch to the width given, with equal segments.
+    var fills = false
+
+    init(options: [T], selection: Binding<T>, disabled: Bool = false, fills: Bool = false, label: @escaping (T) -> String) {
+        self.options = options; _selection = selection; self.disabled = disabled; self.fills = fills; self.label = label
+    }
+
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 2) {
             ForEach(options, id: \.self) { o in
-                Button { selection = o } label: { Text(label(o)) }
-                    .buttonStyle(SelectableStyle(selected: o == selection))
-                    .accessibilityAddTraits(o == selection ? .isSelected : [])
+                let on = o == selection
+                Hover { hovering in
+                    Button { selection = o } label: {
+                        Text(label(o)).font(p.ui(12.5, on ? .semibold : .regular)).lineLimit(1)
+                            .foregroundStyle(on || hovering ? p.text : p.muted)
+                            .padding(.horizontal, fills ? 4 : 12)
+                            .frame(maxWidth: fills ? .infinity : nil, minHeight: p.controlHeight - 6)
+                            .background(on ? p.selected : .clear, in: RoundedRectangle(cornerRadius: max(0, p.radius - 2)))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+        .padding(3)
+        .background(p.well, in: RoundedRectangle(cornerRadius: p.radius + 1))
+        .overlay(RoundedRectangle(cornerRadius: p.radius + 1).strokeBorder(p.hairline))
         .disabled(disabled)
+        .opacity(disabled ? 0.45 : 1)
     }
 }
 
+/// Tabs over a page or editor: words on a line, the open one underlined in the accent.
+struct TabStrip<T: Hashable>: View {
+    @Environment(\.palette) var p
+    let options: [T]
+    @Binding var selection: T
+    let label: (T) -> String
+    var body: some View {
+        HStack(spacing: 22) {
+            ForEach(options, id: \.self) { o in
+                let on = o == selection
+                Hover { hovering in
+                    Button { selection = o } label: {
+                        Text(label(o)).font(p.ui(13, on ? .semibold : .regular)).foregroundStyle(on || hovering ? p.text : p.muted)
+                            .frame(minHeight: p.controlHeight)
+                            .overlay(alignment: .bottom) { Rectangle().fill(on ? p.accent : .clear).frame(height: 2) }
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+        }
+        .background(alignment: .bottom) { Rectangle().fill(p.border).frame(height: 1) }
+    }
+}
+
+/// Chips and picture choices: several can be on, so each carries its own mark.
 struct SelectableStyle: ButtonStyle {
     @Environment(\.palette) var p
     var selected: Bool
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(p.ui(14, .semibold))
-            .padding(.horizontal, 16).frame(minHeight: 44)
+            .font(p.ui(13, .medium))
+            .padding(.horizontal, 14).frame(minHeight: p.controlHeight + 4)
             .foregroundStyle(p.text)
-            .background(p.surface, in: RoundedRectangle(cornerRadius: p.radius))
-            .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(selected ? p.accent : p.controlBorder, lineWidth: selected ? 2 : 1))
+            .background(selected ? p.tint(p.accent) : p.surface, in: RoundedRectangle(cornerRadius: p.radius))
+            .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(selected ? p.accent : p.hairline, lineWidth: selected ? 1.5 : 1))
             .contentShape(Rectangle())
     }
 }
@@ -309,14 +483,14 @@ struct CheckRow: View {
     var body: some View {
         Toggle(isOn: $isOn) {
             HStack {
-                Text(title).font(p.ui(14)).foregroundStyle(p.text)
+                Text(title).font(p.ui(13)).foregroundStyle(p.text)
                 if locked { Tag("Locked") }
             }
         }
         .toggleStyle(.checkbox)
         .tint(p.accent)
         .disabled(locked)
-        .frame(minHeight: 32)
+        .frame(minHeight: 26)
     }
 }
 
@@ -330,14 +504,15 @@ struct Page<Actions: View, Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20 * p.spacing) {
-                HStack(alignment: .bottom, spacing: 12) {
+                HStack(alignment: .center, spacing: 8) {
                     PageTitle(eyebrow: eyebrow, title: title)
                     Spacer(minLength: 12)
                     actions
                 }
                 content
             }
-            .padding(.horizontal, 36).padding(.vertical, 32)
+            .padding(.horizontal, 32).padding(.top, 14).padding(.bottom, 32)
+            .frame(maxWidth: 1180, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(p.background)
