@@ -640,6 +640,40 @@ Example: List the WAV files in a folder for For each.
 |---|---|---|
 | `path` | path | Folder, required |
 | `pattern` | text | Pattern, e.g. `*.wav` |
+| `recursive` | true/false | Look in subfolders too |
+
+### `files.createFolder` Create folder
+
+Make a folder, and any folders above it that are missing. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
+
+Example: Make a Stems folder in the session's folder before exporting into it.
+
+| Setting | Kind | |
+|---|---|---|
+| `path` | path | Folder, required |
+
+### `files.readText` Read text (read-only)
+
+Read a text file into a variable. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Read a client's track list, saved as `names`.
+
+| Setting | Kind | |
+|---|---|---|
+| `path` | path | File, required |
+| `saveAs` | text | Save as |
+
+### `files.writeText` Write text
+
+Write a text file, replacing what's there or adding to the end. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
+
+Example: Add `{{name}} {{date}}` to a bounce log, with Add to the end on.
+
+| Setting | Kind | |
+|---|---|---|
+| `path` | path | File, required |
+| `text` | text | Text, required |
+| `append` | true/false | Add to the end |
 
 ## System
 

@@ -5,22 +5,40 @@ public enum SoundFlowScript {
     /// Calls SonicFlow can't run yet, with what to do instead. Scripts that use one fail with this advice,
     /// and `report` lists them before the script is saved.
     public static let missing: [String: String] = {
-        let tracks = "This Pro Tools track helper isn't supported yet. Use trackGetByName, trackSelectByName or selectedTrackNames, or a keyboard or menu step."
         let ptOther = "This Pro Tools helper isn't supported yet. Use menuClick, a window lookup or a keyboard step instead."
         var m: [String: String] = [:]
-        m["trackShowByName"] = tracks
         m["trackOpenPlugin"] = "trackOpenPlugin isn't a SoundFlow call. Open a plug-in with trackInsertToggleShow({ insertNumber }), or the Pro Tools starter's Open insert command."
-        for n in ["audioSuiteSetOptions", "colorsSelect", "isPlaying"] { m[n] = ptOther }
+        for n in ["audioSuiteSetOptions", "colorsSelect"] { m[n] = ptOther }
         return m
     }()
+
+    /// Everything on sf.ui.proTools that runs. SoundFlowScriptTests checks it against SoundFlowCompat.swift.
+    static let proToolsNames: Set<String> = [
+        "app", "appActivate", "appActivateMainWindow", "appEnsureIsRunning", "appEnsureIsRunningAndActive", "appWaitForActive",
+        "audioSuiteOpenPlugin", "bundleID", "buttons", "checkBoxes", "children", "childrenByRole", "clipDoForEachClip",
+        "clipDoForEachClipInTrack", "clipDoForEachSelectedClip", "comboBoxes", "confirmationButtonDialog", "confirmationDialog",
+        "dialogWaitForManual", "editModeSet", "faders", "firstAudioSuiteWindow", "floatingWindows", "focusedWindow",
+        "getAudioSuiteWindow", "getCurrentTimecode", "getFirstOf", "getFirstWithDescription", "getFirstWithDescriptionContaining",
+        "getFirstWithLabel", "getFirstWithTitle", "getFirstWithTitleContaining", "getFloatingWindowWithTitle",
+        "getFloatingWindowWithTitleStartingWith", "getMenuItem", "getWindowWithTitleStartingWith", "gridSet", "groups",
+        "invalidate", "isPlaying", "isRunning", "mainCounterDoWithValue", "mainCounterSetValue", "mainWindow",
+        "memoryLocationsCreate", "memoryLocationsEnsureWindow", "memoryLocationsGoto", "memoryLocationsGotoDelta",
+        "memoryLocationsShowWindow", "memoryLocationsWindow", "menuClick", "menuItems", "newMemoryLocationDialog", "nudgeSet",
+        "popupButtons", "radioButtons", "radioGroups", "refreshMenuItems", "scrollAreas", "scrollBars", "selectedTrack",
+        "selectedTrackCount", "selectedTrackHeaders", "selectedTrackNames", "selectedTracks", "selectionDoStartAndEndOfSelection",
+        "selectionGet", "selectionGetInSamples", "selectionGetInfo", "selectionSet", "selectionSetInSamples",
+        "selectionSetTimecode", "sfx", "sheets", "sliders", "splitGroups", "tabGroups", "tables", "textAreas", "textFields",
+        "toolsSelect", "trackDeselectAll", "trackGetByName", "trackGetSelectedTracks", "trackGetVisibleTracks", "trackNames",
+        "trackSelectByName", "trackSetMuteByName", "trackSetSoloByName", "trackShowByName", "trackVisibilityHideSelected",
+        "visibleTrackHeaders", "visibleTrackNames", "waitForNoModals", "windows",
+    ]
 
     /// Things in a script that won't run, one line each, with line numbers. Empty when everything is covered.
     public static func report(_ source: String) -> [String] {
         var out: [String] = []
         let extra: [(String, String)] = [
-            (#"\.matches\("#, "Regular-expression filters aren't supported yet. Use is, startsWith, endsWith or contains."),
             (#"menuSelector"#, "popupMenuSelect with menuSelector isn't supported yet. Pass a menuPath."),
-            (#"sf\.file\.(readText|writeText|readJson|writeJson|readLines|copy|move|delete|directoryCreate)\b"#,
+            (#"sf\.file\.(readLines|readXml|delete|copyToClipboard)\b"#,
              "This file call isn't supported yet. Use sf.system.exec with a shell command."),
             (#"sf\.midi\.|sf\.osc\."#, "SoundFlow's MIDI and OSC calls aren't supported. Use SonicFlow's midi and osc script functions."),
             (#"\.(buttons|checkBoxes|comboBoxes|popupButtons|radioButtons|sliders|textFields|textAreas|groups|tables|scrollAreas|children|splitGroups|tabGroups)\.first\.(buttons|checkBoxes|comboBoxes|popupButtons|radioButtons|sliders|textFields|textAreas|groups|tables|scrollAreas|children|splitGroups|tabGroups|getFirst|childrenByRole)"#,
@@ -28,7 +46,6 @@ public enum SoundFlowScript {
             (#"sf\.surfaces\.get"#, "sf.surfaces.get names a SoundFlow surface. After saving, change it to your SonicFlow surface's ID; the part after the last colon is used. setState keys become surface.<id>.<key>, for labels to show."),
             (#"sf\.devices\.mobile"#, "Phones go by the name they were paired with in SonicFlow, not SoundFlow's device ID. After saving, check the name."),
             (#"sf\.soundflow\.runCommand"#, "runCommand names a SoundFlow command ID. After saving, change it to the ID of the SonicFlow command it should run."),
-            (#"sf\.ui\.frontmostApp"#, "sf.ui.frontmostApp isn't supported yet. Name the app with sf.ui.app(\"bundle id\")."),
         ]
         for (i, line) in source.components(separatedBy: "\n").enumerated() {
             let code = line.components(separatedBy: "//").first ?? line
@@ -40,14 +57,19 @@ public enum SoundFlowScript {
             for (pattern, why) in extra where code.range(of: pattern, options: .regularExpression) != nil { notes.append(why) }
             // sf.app.proTools.<name>: an SDK command SonicFlow knows runs; anything else is named here.
             for name in sdkCalls(code) { if let why = PTSL.soundFlowCallProblem(name), !notes.contains(why) { notes.append(why) } }
+            for name in names(after: #"sf\.ui\.proTools"#, in: code) where !proToolsNames.contains(name) && missing[name] == nil {
+                notes.append("sf.ui.proTools.\(name) isn't supported yet. Use menuClick, a window lookup or a keyboard step instead.")
+            }
             out += notes.map { "Line \(i + 1): \($0)" }
         }
         return out
     }
 
     /// The names after sf.app.proTools. on a line, in order, each once.
-    static func sdkCalls(_ code: String) -> [String] {
-        guard let re = try? NSRegularExpression(pattern: #"sf\.app\.proTools\.([A-Za-z_][A-Za-z0-9_]*)"#) else { return [] }
+    static func sdkCalls(_ code: String) -> [String] { names(after: #"sf\.app\.proTools"#, in: code) }
+
+    static func names(after prefix: String, in code: String) -> [String] {
+        guard let re = try? NSRegularExpression(pattern: prefix + #"\.([A-Za-z_][A-Za-z0-9_]*)"#) else { return [] }
         var out: [String] = []
         for m in re.matches(in: code, range: NSRange(code.startIndex..., in: code)) {
             if let r = Range(m.range(at: 1), in: code), !out.contains(String(code[r])) { out.append(String(code[r])) }

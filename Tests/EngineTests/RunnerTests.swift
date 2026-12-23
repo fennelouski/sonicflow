@@ -456,6 +456,32 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(run.failure?.message, "There's no file at /nonexistent/x.wav.")
     }
 
+    func testTextFilesAndFolders() async throws {
+        let dir = tempDir().path, log = dir + "/a/b/log.txt"
+        try FileManager.default.createDirectory(atPath: dir + "/a", withIntermediateDirectories: true)
+        try Data([0x63, 0x61, 0x66, 0xE9]).write(to: URL(fileURLWithPath: dir + "/a/old.txt")) // "café" in Latin-1
+        try Data().write(to: URL(fileURLWithPath: dir + "/a/.hidden.txt"))
+        let c = Command(id: "C", name: "x", steps: [
+            Step(action: "files.createFolder", ["path": .string(dir + "/a/b")]),
+            Step(action: "files.writeText", ["path": .string(log), "text": "one\n"]),
+            Step(action: "files.writeText", ["path": .string(log), "text": "two é\n", "append": .bool(true)]),
+            Step(action: "files.readText", ["path": .string(log), "saveAs": "text"]),
+            Step(action: "files.readText", ["path": .string(dir + "/a/old.txt"), "saveAs": "old"]),
+            Step(action: "files.list", ["path": .string(dir), "pattern": "*.txt", "saveAs": "flat"]),
+            Step(action: "files.list", ["path": .string(dir), "pattern": "*.txt", "recursive": .bool(true), "saveAs": "deep"]),
+            Step(action: "test.record", ["value": "{{text}}{{old}} {{deep.0}} {{deep.1}} [{{flat.0}}{{deep.2}}]"]),
+        ])
+        let (engine, r, _) = makeEngine([c])
+        let run = await engine.run(commandID: "C")
+        XCTAssertEqual(run.status, .passed, run.failure?.message ?? "")
+        XCTAssertEqual(r.all.count, 1)
+        XCTAssertTrue(r.all[0].hasPrefix("one\ntwo é\ncafé \(log) \(dir)/a/old.txt ["), r.all[0])
+        let lost = Command(id: "D", name: "y", steps: [Step(action: "files.writeText", ["path": .string(dir + "/none/x.txt"), "text": "x"])])
+        let (second, _, _) = makeEngine([lost])
+        let failed = await second.run(commandID: "D")
+        XCTAssertEqual(failed.failure?.message, "There's no file at \(dir)/none.")
+    }
+
     func testPackReviewBlocksFirstRun() async {
         let c = Command(id: "C", name: "Uploader", steps: [Step(action: "system.shell", ["command": "true"])])
         let (engine, _, _) = makeEngine([c])

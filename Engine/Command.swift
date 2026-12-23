@@ -95,13 +95,15 @@ public struct Command: Identifiable, Hashable, Sendable {
         var p = Set<String>()
         if case .script(let src) = kind {
             if src.contains("shell(") || src.contains("system.shell") || src.contains("system.exec(") { p.insert("shell") }
-            if src.contains("appleScript(") || src.contains("system.appleScript") || src.contains("execAppleScript") { p.insert("appleScript") }
+            if src.contains("appleScript(") || src.contains("system.appleScript") || src.contains("execAppleScript") || src.contains("__osa") { p.insert("appleScript") }
             if src.contains("openURL(") || src.contains("osc.send") || src.contains("system.openURL") { p.insert("network") }
+            if src.contains("files.write") || src.contains("file.writeText") || src.contains("file.writeJson") { p.insert("files") }
         }
         for s in allSteps {
             if s.action == "system.shell" { p.insert("shell") }
             if s.action == "system.appleScript" { p.insert("appleScript") }
             if s.action == "system.openURL" { p.insert("network") }
+            if s.action == "files.writeText" { p.insert("files") }
         }
         return p
     }
