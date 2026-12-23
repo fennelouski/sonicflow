@@ -126,9 +126,9 @@ const download = {
 function header(rootPrefix, current) {
   const link = (href, label, key) =>
     `<a class="navlink" href="${href}"${current === key ? ' aria-current="page"' : ''}>${label}</a>`;
-  return `<header style="border-bottom:1px solid #33373D"><div class="f wrap" style="padding:14px 24px;flex-wrap:wrap">
-<a href="${rootPrefix}index.html" class="g navlink" style="font-size:17px;font-weight:700;min-width:140px">${esc(appName)}</a>
-<nav class="w" aria-label="Site" style="gap:20px;align-items:center">${link(rootPrefix + 'index.html#features', 'Features')}${link(rootPrefix + 'packs.html', 'Packs', 'packs')}${link(rootPrefix + 'index.html#switch', 'Switching')}${link(rootPrefix + 'index.html#faq', 'FAQ')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${current === 'home' && stage !== 'prerelease' ? '#download' : (stage === 'released' ? download.href : rootPrefix + download.href)}">${download.nav}</a></nav>
+  return `<header class="top"><div class="wrap">
+<a href="${rootPrefix}index.html" class="name">${esc(appName)}</a>
+<nav aria-label="Site">${link(rootPrefix + 'features.html', 'Features', 'features')}${link(rootPrefix + 'packs.html', 'Packs', 'packs')}${link(rootPrefix + 'switching.html', 'Switching', 'switching')}${link(rootPrefix + 'faq.html', 'FAQ', 'faq')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${current === 'home' && stage !== 'prerelease' ? '#download' : (stage === 'released' ? download.href : rootPrefix + download.href)}">${download.nav}</a></nav>
 </div></header>`;
 }
 
@@ -137,9 +137,9 @@ function footer(rootPrefix) {
     ? `${esc(appName)} is open source under the ${esc(config.license)} license.`
     : config.license ? `${esc(appName)} is free, under the ${esc(config.license)} license. Its source will be published with the first release.`
     : `${esc(appName)} is free. Its source will be published; the license is being chosen.`;
-  return `<footer style="border-top:1px solid #33373D"><div class="w wrap" style="padding:28px 24px;gap:24px;justify-content:space-between">
+  return `<footer class="foot"><div class="wrap">
 <span class="s">${license}</span>
-<nav class="w" aria-label="Footer" style="gap:20px"><a href="${rootPrefix}docs/index.html">Docs</a><a href="${rootPrefix}packs.html">Packs</a><a href="${rootPrefix}check.html">Script check</a><a href="${rootPrefix}changelog.html">Changelog</a><a href="${rootPrefix}privacy.html">Privacy</a></nav>
+<nav aria-label="Footer"><a href="${rootPrefix}features.html">Features</a><a href="${rootPrefix}faq.html">FAQ</a><a href="${rootPrefix}docs/index.html">Docs</a><a href="${rootPrefix}packs.html">Packs</a><a href="${rootPrefix}check.html">Script check</a><a href="${rootPrefix}changelog.html">Changelog</a><a href="${rootPrefix}privacy.html">Privacy</a></nav>
 </div></footer>`;
 }
 
@@ -198,7 +198,7 @@ function docsIndex() {
     const first = firstParagraph(src, t);
     const summary = first.replace(/`/g, '').replace(/\*\*/g, '').split(/(?<=\.)\s/)[0];
     // "../docs/" so the links also work when the index is served at /docs, without a trailing slash.
-    return `<a class="c k" href="../docs/${f}.html" style="flex:1 1 300px;padding:22px;gap:8px;text-decoration:none;color:#F2F3F4"><h2>${t}</h2><p class="s">${inline(subst(summary))}</p></a>`;
+    return `<a class="c k" href="../docs/${f}.html" style="flex:1 1 300px;padding:22px;gap:8px;text-decoration:none;color:#EDF2F5"><h2>${t}</h2><p class="s">${inline(subst(summary))}</p></a>`;
   }).join('\n');
   return page({
     title: 'Docs', rootPrefix: '../', current: 'docs', rel: 'docs/index.html', description: `How to use ${appName}: macros, scripts, decks, triggers, packs and themes.`,
@@ -300,6 +300,15 @@ function checkedStrip() {
     + `On your Mac, Troubleshooting's update check looks for every menu item and control a pack uses, without running anything (<a href="docs/compatibility.html">compatibility</a>). Not checked yet: running the commands in a real DAW.</p>`;
 }
 
+/// The decks the home page's 3D story shows, from the packs' own files: twelve keys each, null where a key is empty.
+function storyDecks() {
+  const read = (file) => {
+    const deck = JSON.parse(fs.readFileSync(path.join(root, 'Packs', file), 'utf8'));
+    return Array.from({ length: 12 }, (_, i) => { const k = deck.buttons.find((x) => x.position === i); return k ? { label: k.label, icon: k.icon || '' } : null; });
+  };
+  return { pt: read('pro-tools-starter/decks/4-delivery.json'), logic: read('logic-pro-starter/decks/1-tracking.json'), live: read('ableton-live-starter/decks/1-arrange.json') };
+}
+
 function packCounts() {
   const dir = path.join(root, 'Packs');
   const names = { 'com.avid.ProTools': 'Pro Tools', 'com.apple.logic10': 'Logic Pro', 'com.ableton.live': 'Ableton Live', 'com.izotope.RX': 'iZotope RX', 'com.steinberg.cubase': 'Cubase', 'com.steinberg.nuendo': 'Nuendo' };
@@ -333,7 +342,7 @@ function packsPage() {
       try { return JSON.parse(f.endsWith('.js') ? /\/\* @command\n([\s\S]*?)\n\*\//.exec(text)[1] : text); } catch { return null; }
     }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })) : [];
     const list = cmds.length ? `<details class="cmds"><summary>${plural(cmds.length, 'command')}</summary><ul>${cmds.map((c) => `<li><strong>${esc(c.name)}</strong>${c.description ? ` <span class="s">${esc(c.description)}</span>` : ''}</li>`).join('')}</ul></details>` : '';
-    return `<div class="row" id="${esc(d)}"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span>${(m.changes || [])[0] ? `<span class="s" style="font-size:13px"><strong style="color:#F2F3F4">New in ${esc(m.changes[0].version)}:</strong> ${m.changes[0].notes.map(esc).join(' ')}</span>` : ''}${(m.tags || []).length ? `<span class="s" style="font-family:'IBM Plex Mono',monospace;font-size:12px">${m.tags.map((t) => '#' + esc(t)).join(' ')}</span>` : ''}${list}</div>${perms}<span class="t">${plural(count('commands'), 'command')}</span>${count('decks') ? `<span class="t">${plural(count('decks'), 'deck')}</span>` : ''}<span class="t">v${esc(m.version)}</span>${get}</div>`;
+    return `<div class="row" id="${esc(d)}"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span>${(m.changes || [])[0] ? `<span class="s" style="font-size:13px"><strong style="color:#EDF2F5">New in ${esc(m.changes[0].version)}:</strong> ${m.changes[0].notes.map(esc).join(' ')}</span>` : ''}${(m.tags || []).length ? `<span class="s" style="font-family:'IBM Plex Mono',monospace;font-size:12px">${m.tags.map((t) => '#' + esc(t)).join(' ')}</span>` : ''}${list}</div>${perms}<span class="t">${plural(count('commands'), 'command')}</span>${count('decks') ? `<span class="t">${plural(count('decks'), 'deck')}</span>` : ''}<span class="t">v${esc(m.version)}</span>${get}</div>`;
   }).join('\n');
   const where = config.projectURL
     ? `Share your own by opening a pull request that adds a folder to <a href="${esc(config.projectURL)}">the Packs folder</a>.`
@@ -419,12 +428,12 @@ export function build() {
   fs.rmSync(out, { recursive: true, force: true });
   pages.length = 0;
   fs.mkdirSync(path.join(out, 'docs'), { recursive: true });
-  const index = fill(fs.readFileSync(path.join(site, 'index.html'), 'utf8'), {
+  const vars = {
     APP_NAME: esc(appName), VERSION: esc(version), ROOT: '', PROJECT_URL: esc(config.projectURL || ''),
     DOWNLOAD_HREF: esc(download.href), DOWNLOAD_LABEL: download.label,
     CTA_TEXT: {
       released: 'Download it, pick your DAW, and see your first command on your Stream Deck or phone in a few minutes.',
-      source: 'Build it from source with Xcode, pick your DAW, and run your first command.',
+      source: 'It needs people with a Mac and a session to spare. Build it from source with Xcode, pick your DAW, and run your first command.',
       prerelease: 'It hasn\'t run on a Mac yet. Read <a href="changelog.html">what\'s built</a>, browse <a href="packs.html">the packs</a>, or <a href="check.html">check a SoundFlow script</a> now.'
         + (siteURL ? ' There\'s no mailing list: follow <a href="changelog.xml">the changelog feed</a> to hear when it\'s released.' : ''),
     }[stage],
@@ -436,9 +445,8 @@ export function build() {
     CTA_TITLE: stage === 'released' ? 'Get your evenings back' : 'Not released yet',
     SOURCE_ROW: openSource ? `Open, ${esc(config.license)} license` : (config.license ? `${esc(config.license)} license; source published at release` : 'To be published at release; license not chosen yet'),
     FREE_SHORT: openSource ? 'Free and open source.' : 'Free.',
-    EYEBROW: openSource ? 'Free and open source for macOS' : (stage === 'released' ? 'Free for macOS' : 'Free for macOS · pre-release'),
     STATUS: stage === 'released' ? ''
-      : `<p class="s" style="font-size:14px;max-width:500px;border-left:3px solid #F2A93B;padding-left:12px">Pre-release: the app builds and passes its tests on a Mac, but hasn't been tried with a real DAW or Stream Deck yet. <a href="${'changelog.html'}">See what's built</a>${siteURL ? ', or <a href="changelog.xml">follow the changelog feed</a> to hear when it\'s out' : ''}${config.projectURL ? `, or <a href="${esc(config.projectURL)}/releases">watch releases on GitHub</a>` : ''}.</p>`,
+      : `Pre-release. It builds and passes its tests on a Mac, but nobody has tried it with a real DAW or Stream Deck yet. <a href="changelog.html">See what's built</a>${siteURL ? ' or <a href="changelog.xml">follow the changelog feed</a>' : ''}.`,
     FREE_ANSWER: openSource ? 'The source is open, so you can read it and build it yourself.'
       : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),
@@ -451,9 +459,20 @@ export function build() {
       : stage === 'source'
         ? ['Source on GitHub', config.license ? `${config.license} license` : '', 'signed, notarized build: in progress', 'will need macOS 14 or later']
         : ['Not released yet', 'will need macOS 14 or later']).filter(Boolean).join(' · ')),
-  });
-  fs.writeFileSync(path.join(out, 'index.html'), index);
-  for (const f of ['styles.css', 'icon.svg', 'social.png', 'phone-deck.png', 'phone-surface.png', 'phone-lists.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));
+    DECKS: JSON.stringify(storyDecks()).replace(/</g, '\\u003c'),
+    CUBASE_COUNT: String(commandCount('cubase-starter')), RX_COUNT: String(commandCount('izotope-rx-starter')),
+    PT_NUMBER: String(commandCount('pro-tools-starter')),
+    LICENSE_WORD: config.license ? `${esc(config.license)} license` : 'License being chosen',
+  };
+  const template = (f) => fill(fs.readFileSync(path.join(site, f), 'utf8'), vars);
+  fs.writeFileSync(path.join(out, 'index.html'), template('index.html'));
+  for (const [file, title, description] of [
+    ['features.html', 'Features', `What ${appName} does: macros, decks, triggers and scripts, and what each starter pack covers.`],
+    ['switching.html', 'Coming from SoundFlow', `How ${appName} and SoundFlow compare, and how to bring your scripts across.`],
+    ['faq.html', 'Questions', `Pro Tools, Logic Pro, Ableton Live, Stream Decks, permissions and price: questions about ${appName}, answered.`],
+  ]) fs.writeFileSync(path.join(out, file), page({ title, rootPrefix: '', current: file.replace('.html', ''), rel: file, description, body: template(file) }));
+  fs.cpSync(path.join(site, 'story'), path.join(out, 'story'), { recursive: true });
+  for (const f of ['styles.css', 'home.css', 'icon.svg', 'social.png', 'phone-deck.png', 'phone-surface.png', 'phone-lists.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));
   fs.cpSync(path.join(site, 'fonts'), path.join(out, 'fonts'), { recursive: true });
   for (const [f, t] of docs) fs.writeFileSync(path.join(out, 'docs', f + '.html'), docPage(f, t));
   fs.writeFileSync(path.join(out, 'docs', 'index.html'), docsIndex());

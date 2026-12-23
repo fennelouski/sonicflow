@@ -44,8 +44,8 @@ try {
   // Pre-release: the page says so, points at progress, and makes no open-source or download claim.
   assert((index.includes('See what&#39;s built') || index.includes("See what's built")) && index.includes('href="changelog.html"'), 'progress link before release');
   // SonicFlow is free for everyone, forever: the page says so and never offers a paid tier.
-  assert(index.includes('Yes, for everyone, forever') && index.includes('Free forever, no tiers'), 'free forever is stated');
-  assert(index.includes('Free for macOS · pre-release') && !index.includes('Download for Mac'), 'pre-release wording');
+  assert(site.pages['faq.html'].includes('Yes, for everyone, forever') && index.includes('Free forever, no tiers'), 'free forever is stated');
+  assert(index.includes('Pre-release.') && index.includes('Not released yet') && !index.includes('Download for Mac'), 'pre-release wording');
   assert(!index.includes('open source under'), 'no open-source claim without a repository');
   assert(site.pages['packs.html'].includes('<title>Packs ·'), 'packs page title');
   assert(/<summary>\d+ commands<\/summary>/.test(site.pages['packs.html']) && site.pages['packs.html'].includes('<strong>Open insert 1</strong>'), 'packs page lists every command, scripts included');
@@ -62,7 +62,7 @@ try {
   }
   assert(site.pages['packs.html'].includes('These will ship with') && !site.pages['packs.html'].includes('in the repository'), 'packs page before release');
   assert(!index.includes('Apple silicon and Intel'), 'no architecture claim until the build is universal');
-  assert(index.includes('To be published at release'), 'source row before release');
+  assert(site.pages['switching.html'].includes('To be published at release'), 'source row before release');
   assert(/<meta name="description" content="Keyboard shortcuts for/.test(site.pages['docs/shortcuts.html']), 'doc descriptions are prose');
   assert(site.pages['docs/index.html'] && !/<p class="s">\|/.test(site.pages['docs/index.html']), 'doc summaries are prose, not tables');
   assert(site.pages['index.html'].includes('the license is being chosen'), 'license wording without a license');
@@ -76,14 +76,14 @@ try {
   assert(!/href="(?!\.\.\/|https?:|#)[^"]+"/.test(site.pages['docs/index.html']), 'docs index links work from /docs and /docs/index.html');
   for (const daw of ['pro-tools', 'logic', 'live']) {
     assert(site.pages[`docs/getting-started-${daw}.html`], `getting started with ${daw} built`);
-    assert(site.pages['index.html'].includes(`href="docs/getting-started-${daw}.html"`), `the FAQ links getting started with ${daw}`);
+    assert(site.pages['faq.html'].includes(`href="docs/getting-started-${daw}.html"`), `the FAQ links getting started with ${daw}`);
   }
   assert(site.pages['packs.html'].includes('Pro Tools starter'), 'packs page lists the starter packs');
   // Each DAW card says what it's for by job and what it needs, and links its getting-started guide.
   for (const guide of ['getting-started-pro-tools', 'getting-started-logic', 'getting-started-live', 'getting-started-cubase', 'getting-started-rx']) {
-    assert(site.pages['index.html'].includes(`href="docs/${guide}.html">First ten minutes`), `front page links ${guide} from a Needs line`);
+    assert(site.pages['features.html'].includes(`href="docs/${guide}.html">First ten minutes`), `features page links ${guide} from a Needs line`);
   }
-  assert((site.pages['index.html'].match(/<strong>Needs:<\/strong>/g) || []).length === 5, 'a Needs line for each DAW and RX');
+  assert((site.pages['features.html'].match(/<strong>Needs:<\/strong>/g) || []).length === 5, 'a Needs line for each DAW and RX');
   // With a site URL, search engines read that it's free.
   if (/<link rel="canonical"/.test(site.pages['index.html'])) {
     const ld = /<script type="application\/ld\+json">(.*?)<\/script>/.exec(site.pages['index.html']);
@@ -92,21 +92,21 @@ try {
     assert(data['@type'] === 'SoftwareApplication' && data.offers.price === '0', 'it says the app is free');
   }
   for (const id of ['pro-tools', 'logic-pro', 'ableton-live', 'cubase', 'izotope-rx']) {
-    assert(site.pages['index.html'].includes(`id="${id}"`) && site.pages['index.html'].includes(`href="#${id}"`), `pack card ${id} has an anchor`);
+    assert(site.pages['features.html'].includes(`id="${id}"`) && site.pages['features.html'].includes(`href="#${id}"`), `pack card ${id} has an anchor`);
   }
   // The dated line says what every build checks, from the packs themselves.
-  const checked = /<strong>Checked on every build<\/strong>, last on (\d{1,2} [A-Z][a-z]+ \d{4}|each build): all ([\d,]+) pack files/.exec(site.pages['index.html']);
+  const checked = /<strong>Checked on every build<\/strong>, last on (\d{1,2} [A-Z][a-z]+ \d{4}|each build): all ([\d,]+) pack files/.exec(site.pages['features.html']);
   assert(checked, 'the checked-on-every-build line, dated');
   assert(Number(checked[2].replace(/,/g, '')) > 400, 'it counts the pack files');
   // The comparison shows the rows people decide on, with the rest one click away.
-  const [shortTable, rest] = site.pages['index.html'].split('<details class="more-compare">');
+  const [shortTable, rest] = site.pages['switching.html'].split('<details class="more-compare">');
   assert(rest, 'the full comparison is in a disclosure');
   const visible = (shortTable.split('<section id="switch"')[1].match(/<th scope="row">/g) || []).length;
   assert(visible === 7, `7 comparison rows show at first, not ${visible}`);
   assert(/<th scope="row">Price<\/th>/.test(shortTable) && /<th scope="row">Runs inside Pro Tools<\/th>/.test(shortTable) && /Stay with SoundFlow if/.test(shortTable) && /<th scope="row">AI assistant<\/th>/.test(rest), 'price up top, the rest folded');
   // Before release the header's main button says Changelog, so it must go there, not to the hero.
   assert(/<a class="b p" href="changelog.html">Changelog<\/a>/.test(site.pages['index.html']), 'header Changelog button links the changelog');
-  assert(site.pages['index.html'].includes('comp with Quick Swipe') && site.pages['index.html'].includes('load any device or plug-in by name'), 'Logic and Live cards list jobs');
+  assert(site.pages['features.html'].includes('comp with Quick Swipe') && site.pages['features.html'].includes('load any device or plug-in by name'), 'Logic and Live cards list jobs');
   assert(site.pages['docs/actions.html'].includes('<code>app.launch</code>'), 'action reference rendered');
   // Everything is served from the site itself: no fonts, scripts or images from elsewhere.
   for (const [rel, html] of Object.entries(site.pages)) {
@@ -132,7 +132,15 @@ try {
   }
   assert(!/<updated>(?!\d{4}-\d\d-\d\dT)/.test(feed), 'feed dates are timestamps');
   assert(index.includes('href="changelog.xml"') && index.includes('application/atom+xml'), 'the home page links the feed');
-  assert(index.includes('id="switch"') && index.includes('id="faq"'), 'switching and FAQ sections');
+  assert(site.pages['switching.html'].includes('id="switch"') && site.pages['faq.html'].includes('id="faq"') && site.pages['features.html'].includes('id="help-test"'), 'switching, FAQ and help-test sections');
+  // The scroll story: old links to sections that moved still land, every chapter has a still picture for people
+  // without WebGL or who asked for less motion, and the deck it draws comes from the packs.
+  for (const [, id, page] of index.match(/const moved = \{([^}]*)\}/)[1].matchAll(/'?([\w-]+)'?: '(\w+)'/g)) assert(new RegExp(`id="${id}"`).test(site.pages[`${page}.html`]), `#${id} moved to ${page}.html`);
+  const chapters = [...index.matchAll(/data-ch="(\w+)"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(chapters, ['hero', 'apps', 'press', 'rack', 'log', 'phone'], 'story chapters');
+  for (const c of chapters) assert(index.includes(`src="story/${c}.jpg"`) && fs.existsSync(path.join(site.out, `story/${c}.jpg`)), `a still for ${c}`);
+  const decks = JSON.parse(/id="decks">(.*?)<\/script>/.exec(index)[1]);
+  assert(Object.values(decks).every((d) => d.length === 12) && decks.pt.some((k) => k && k.label === 'Save as next version'), 'the key the story presses is on the deck');
   assert(!index.includes('notarized by Apple'), 'no notarization claim before it happens');
   // Without a siteURL, no canonical links or sitemap.
   site = build({ siteURL: '' });
