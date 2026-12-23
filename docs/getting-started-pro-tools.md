@@ -15,7 +15,7 @@ Pro Tools 2024.10 spells its plug-in menus "plugin"; earlier versions spell them
 
 1. Move SonicFlow to Applications, then open it. Setup asks for Accessibility, which lets it press buttons and read menus in Pro Tools. Input Monitoring is needed for keyboard shortcuts; the other permissions only for the features that use them.
 2. Open a session in Pro Tools, then choose **Check my DAW**. It dry-runs every Pro Tools command, clicking nothing, and lists anything it couldn't find. Commands that only press keys are listed as not checked: a check can't tell what a key will do.
-3. Make your first command from a menu item, and give it a shortcut if you like.
+3. If Pro Tools answers its scripting interface (2023.12 or later), pick one of your tracks and choose **Save and solo**, then **Run again** to take the solo off. You can also make a command from a menu item. Give either a shortcut if you like.
 4. Put the **Tracking** deck on your Stream Deck, or pair a phone and use the Pro Tools tracking surface.
 
 ## Pro Tools' scripting interface (SDK)
