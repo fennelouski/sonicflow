@@ -30,7 +30,8 @@ public enum FeedbackBundle {
     /// Zips a file or folder, which goes in under its own name.
     public static func zip(_ item: URL, to out: URL) async throws {
         #if os(macOS)
-        _ = try await Shell.run("/usr/bin/ditto", ["-c", "-k", "--keepParent", item.path, out.path])
+        // Without the Mac's extra attributes, which would add hidden "._" files and can say where a file was downloaded from.
+        _ = try await Shell.run("/usr/bin/ditto", ["-c", "-k", "--norsrc", "--noextattr", "--noqtn", "--noacl", "--keepParent", item.path, out.path])
         #else
         // -y keeps links as links, as ditto does, so a dropped folder never pulls in files from outside it.
         _ = try await Shell.run("/usr/bin/env", ["zip", "-qry", out.path, item.lastPathComponent], cwd: item.deletingLastPathComponent().path)

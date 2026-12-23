@@ -23,6 +23,22 @@ final class FeedbackDraft {
         var name: String { url.lastPathComponent }
     }
 
+    /// A picture saved when the run it's about failed. It's added only if the person says so.
+    struct Offer {
+        var url: URL
+        var app: String?
+        var thumbnail: NSImage
+        /// "Pro Tools when it failed.png"
+        var name: String { "\((app ?? "Screen").replacingOccurrences(of: "/", with: "-")) when it failed.png" }
+    }
+    private(set) var offer: Offer?
+
+    func takeOffer() {
+        guard let offer else { return }
+        add([offer.url], name: offer.name)
+        self.offer = nil
+    }
+
     /// The last stretch of the session, to point at.
     private(set) var timeline = SessionTimeline([], end: Date())
     /// The point they picked as when it happened. A failure they've come from is picked for them.
@@ -116,8 +132,13 @@ final class FeedbackDraft {
         if let crash, let text = try? String(contentsOf: crash.url, encoding: .utf8) { found.append(.init(.crash, Feedback.redact(text))) }
         parts = found
 
-        // The picture saved when that run failed, if Screen Recording is allowed.
-        if let shot = run?.steps.compactMap(\.screenshot).last { add([URL(fileURLWithPath: shot)]) }
+        // The picture saved when that run failed, if Screen Recording is allowed. Only offered: it's of another app, and
+        // ones from before 24 December 2026 can show the whole screen.
+        offer = run.flatMap { r in
+            r.steps.compactMap(\.screenshot).last.flatMap { shot in
+                NSImage(contentsOf: URL(fileURLWithPath: shot)).map { Offer(url: URL(fileURLWithPath: shot), app: r.app.map(AppNames.display), thumbnail: $0) }
+            }
+        }
         sampleStacks()
     }
 
@@ -157,9 +178,9 @@ final class FeedbackDraft {
     // MARK: Attachments
 
     /// Copies files or folders in. Large ones copy in the background.
-    func add(_ urls: [URL], kind: Attachment.Kind? = nil) {
+    func add(_ urls: [URL], kind: Attachment.Kind? = nil, name: String? = nil) {
         for url in urls where url.isFileURL {
-            let now = generation, dest = place(for: url.lastPathComponent)
+            let now = generation, dest = place(for: name ?? url.lastPathComponent)
             adding += 1
             Task.detached { [weak self] in
                 let result = Result { try FileManager.default.copyItem(at: url, to: dest) }
@@ -217,7 +238,7 @@ final class FeedbackDraft {
         ownPicture = nil
         generation += 1
         names = []
-        attachments = []; parts = []; leftOut = []
+        attachments = []; parts = []; leftOut = []; offer = nil
         message = ""; moment = nil; problem = nil
     }
 
@@ -239,8 +260,8 @@ final class FeedbackDraft {
                 if let why = FeedbackSender.tooMuch(files) { back(); problem = why; return }
                 let report = FeedbackReport(feedback, facts: facts, leftOut: leftOut.intersection(parts.map(\.id)), files: files, ticket: ticket)
                 try await FeedbackSender().send(report, files: urls) { p in
-                    Task { @MainActor [weak self] in
-                        guard let self, case .sending(let was) = self.delivery, p > was else { return }
+                    Task { @MainActor in
+                        guard case .sending(let was) = self.delivery, p > was else { return }
                         self.delivery = .sending(p)
                     }
                 }
