@@ -27,7 +27,7 @@ Macros, decks and control surfaces for your DAW and every other Mac app. Free fo
 | `CLI` | `sonicflow-cli`: run, lint, serve, import and export from Terminal, and `mcp` for AI coding agents. |
 | `Surfaces` | The phone and tablet web app (TypeScript, no framework). |
 | `Packs` | Starter packs. |
-| `Site` | The project website (the Promo web page design), built by `scripts/build-site.mjs` into `Site/dist`. |
+| `Site` | The project website, built by `scripts/build-site.mjs` into `Site/dist`. The home page's 3D scroll story is `Site/story/story.js` (three.js, vendored); `scripts/story-stills.mjs` retakes its still pictures. |
 | `docs` | User guide, command format, script API, action reference, packs, themes, migration. Bundled into the app's Help. |
 
 ## Building
