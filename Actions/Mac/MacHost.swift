@@ -46,16 +46,12 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
     }
 
     public func captureFailureScreenshot(app: String?, to url: URL) -> Bool {
-        guard CGPreflightScreenCaptureAccess() else { return false }
-        var args = ["-x", "-o"]
-        if let app, let pid = MacActions.running(app)?.processIdentifier,
-           let id = Self.frontWindowID(pid: pid) {
-            args += ["-l", String(id)]
-        }
-        args.append(url.path)
+        // Only the app's own window, never the whole screen: the picture goes in the run log, and feedback can attach it.
+        guard CGPreflightScreenCaptureAccess(), let app, let pid = MacActions.running(app)?.processIdentifier,
+              let id = Self.frontWindowID(pid: pid) else { return false }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-        p.arguments = args
+        p.arguments = ["-x", "-o", "-l", String(id), url.path]
         do { try p.run(); p.waitUntilExit() } catch { return false }
         return p.terminationStatus == 0 && FileManager.default.fileExists(atPath: url.path)
     }
@@ -71,6 +67,8 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
         guard let app, let running = NSRunningApplication.runningApplications(withBundleIdentifier: app).first else { return }
         running.activate()
         try? await Task.sleep(nanoseconds: 150_000_000)
+        // Command-S goes to whichever app is in front, so leave it out if that isn't this one.
+        guard MacActions.isInFront(running) else { return }
         try? SyntheticInput.press(KeyChord("s", [.cmd]))
         try? await Task.sleep(nanoseconds: 400_000_000)
     }

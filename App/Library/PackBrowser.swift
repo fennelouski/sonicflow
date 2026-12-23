@@ -34,6 +34,7 @@ struct PackBrowser: View {
             }
             .font(p.ui(13)).foregroundStyle(p.muted)
             if let error { Text(error).font(p.ui(13)).foregroundStyle(p.error) }
+            if loading, index == nil { Muted("Loading the list of packs…", size: 13) }
             if let index {
                 PBTextField("Search packs", text: $query)
                 if !index.tags.isEmpty {

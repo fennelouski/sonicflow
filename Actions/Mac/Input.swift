@@ -94,6 +94,21 @@ public enum SyntheticInput {
         lock.lock(); held.insert(k); lock.unlock()
     }
 
+    /// Holds modifier keys while `body` runs, for menus that act differently with Option or Shift down.
+    static func holding<T>(_ mods: Set<KeyChord.Modifier>, _ body: () async throws -> T) async throws -> T {
+        guard !mods.isEmpty else { return try await body() }
+        let codes: [KeyChord.Modifier: Int] = [.cmd: kVK_Command, .shift: kVK_Shift, .opt: kVK_Option, .ctrl: kVK_Control]
+        let keys = mods.compactMap { codes[$0] }.map { CGKeyCode($0) }
+        for k in keys { post(key: k, down: true, flags: flags(mods), pid: nil) }
+        lock.withLock { held.formUnion(keys) }
+        defer {
+            for k in keys { post(key: k, down: false, flags: [], pid: nil) }
+            lock.withLock { held.subtract(keys) }
+        }
+        usleep(20_000)
+        return try await body()
+    }
+
     public static func release(_ chord: KeyChord) throws {
         let k = try code(chord)
         post(key: k, down: false, flags: [], pid: nil)

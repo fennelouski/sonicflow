@@ -18,6 +18,7 @@ public enum ActionExamples {
         "ui.getValue": "Read the selected track's name into `trackName` for a later step.",
         "ui.select": "Pick the Session tab in a settings window, or a row in a list.",
         "ui.popUpFind": "Put EQ3 7-Band on insert A in Pro Tools, wherever your plug-in menu keeps it.",
+        "ui.popUpItems": "List the outputs in a track's output pop-up, saved as `outputs`, to choose from in a later step.",
         "ui.scrollTo": "Scroll a long plug-in list until the one you want is on screen, then click it.",
         "ui.dump": "Record every control in Playback Engine, to find the buffer size pop-up's name.",
         "ui.table": "Read Pro Tools' Memory Locations window into rows, to put each marker's name on a key.",

@@ -15,7 +15,12 @@ enum ScreenTour {
     static var isOn: Bool { folder != nil }
 
     /// Every screen has to work at this size.
-    static let size = NSSize(width: 1280, height: 720)
+    /// SONICFLOW_SCREENS_SIZE=900x640 draws them at another size.
+    static let size: NSSize = {
+        let parts = (ProcessInfo.processInfo.environment["SONICFLOW_SCREENS_SIZE"] ?? "").split(separator: "x").compactMap { Double($0) }
+        guard parts.count == 2, parts.allSatisfy({ $0 >= 200 && $0 <= 5000 }) else { return NSSize(width: 1280, height: 720) }
+        return NSSize(width: parts[0], height: parts[1])
+    }()
 
     @MainActor
     static func run(_ model: AppModel) async {
@@ -53,6 +58,10 @@ enum ScreenTour {
                         model.selectedCommandID = model.library.commands.keys.sorted().first
                     }
                     window.setContentSize(size)
+                    // The pack list comes from the website: give it a few seconds, or draw what an offline Mac shows.
+                    if screen == .packs {
+                        for _ in 0..<20 where model.packIndex == nil { try await Task.sleep(nanoseconds: 250_000_000) }
+                    }
                     try await picture(of: window, named: name, in: folder)
                 }
             }

@@ -68,4 +68,9 @@ The SDK's field and enum names come from py-ptsl 602.0.1's type stubs. Several e
 
 Unconfirmed: that memory locations' times follow the main counter's format. SonicFlow switches it to Samples to read `startTimeInSamples`, and stops with a message if the answer isn't a whole number.
 
-Still missing, by how often it came up: `popupMenuSelect` with `menuSelector`, clicks on pop-ups with Option or Shift held, an element's `frame`, and `trackListMenu`.
+## Pop-up menus and the Track List menu (added 23 December 2026)
+
+- `menuSelector` is a function that gets the menu's items and returns one: `items => items.filter(i => i.path.slice(-1).join()...)[0]` ([-3589](https://forum.soundflow.org/-3589), [-9659](https://forum.soundflow.org/-9659/bounce-mix-select-multi-mix-sources)). Returning nothing is an error.
+- `popupMenuFetchAllItems({ dismissMenu })` returns `{ menuItems }`, each with `path`, and `Path` or `Names` in older scripts ([-3234](https://forum.soundflow.org/-3234/can-you-selectively-fetch-menu-items-instead-of-fetching-all-items), [-7671](https://forum.soundflow.org/-7671/bounce-mix-select-mix-source-sub-path), [-9684](https://forum.soundflow.org/-9684/pull-track-presets-into-a-popupsearch-list)).
+- An element's `frame` has `x` and `y` ([-1918](https://forum.soundflow.org/-1918)). That its size is `w` and `h` is from memory, not checked.
+- `trackListMenu({ menuItemName: "Show All Tracks" })` and `trackOpenListPopupMenu().popupMenu.menuClickPopupMenu({ menuPath: ["Hide", "Inactive Tracks"] })` ([-1026](https://forum.soundflow.org/-1026/hide-inactive-tracks), [-4169](https://forum.soundflow.org/-4169/session-sorting-script)). In 2024 or later, people moved to `setTrackHiddenState` ([-14431](https://forum.soundflow.org/-14431/hide-selected-tracks-un-hides-all-tracks)), which SonicFlow uses for both.

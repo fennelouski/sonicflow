@@ -28,7 +28,7 @@ public enum SoundFlowScript {
         "selectedTrackCount", "selectedTrackHeaders", "selectedTrackNames", "selectedTracks", "selectionDoStartAndEndOfSelection",
         "selectionGet", "selectionGetInSamples", "selectionGetInfo", "selectionSet", "selectionSetInSamples",
         "selectionSetTimecode", "sfx", "sheets", "sliders", "splitGroups", "tabGroups", "tables", "textAreas", "textFields",
-        "toolsSelect", "trackDeselectAll", "trackGetByName", "trackGetSelectedTracks", "trackGetVisibleTracks", "trackNames",
+        "toolsSelect", "trackDeselectAll", "trackGetByName", "trackGetSelectedTracks", "trackGetVisibleTracks", "trackListMenu", "trackNames", "trackOpenListPopupMenu",
         "trackSelectByName", "trackSetMuteByName", "trackSetSoloByName", "trackShowByName", "trackVisibilityHideSelected",
         "visibleTrackHeaders", "visibleTrackNames", "waitForNoModals", "windows",
     ]
@@ -37,7 +37,6 @@ public enum SoundFlowScript {
     public static func report(_ source: String) -> [String] {
         var out: [String] = []
         let extra: [(String, String)] = [
-            (#"menuSelector"#, "popupMenuSelect with menuSelector isn't supported yet. Pass a menuPath."),
             (#"sf\.file\.(readLines|readXml|delete|copyToClipboard)\b"#,
              "This file call isn't supported yet. Use sf.system.exec with a shell command."),
             (#"sf\.midi\.|sf\.osc\."#, "SoundFlow's MIDI and OSC calls aren't supported. Use SonicFlow's midi and osc script functions."),

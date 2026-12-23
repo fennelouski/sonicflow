@@ -128,6 +128,7 @@ Example: Open a clip's context menu, then choose an item in it.
 |---|---|---|
 | `target` | control target | Control, required |
 | `item` | menu path | Menu item |
+| `modifiers` | text | Hold keys, e.g. `opt+shift` |
 
 ### `ui.setValue` Set value (Mac app)
 
@@ -139,6 +140,7 @@ Example: Type a file name into the Bounce window's File Name field, or pick WAV 
 |---|---|---|
 | `target` | control target | Control, required |
 | `value` | text | Value, required |
+| `modifiers` | text | Hold keys, e.g. `opt+shift` |
 
 ### `ui.getValue` Get value (Mac app, read-only)
 
@@ -176,6 +178,19 @@ Example: Put EQ3 7-Band on insert A in Pro Tools, wherever your plug-in menu kee
 | `replace` | true/false | Replace a plug-in already there |
 | `saveAs` | text | Save path as |
 
+### `ui.popUpItems` List pop-up menu (Mac app, read-only)
+
+Open a pop-up menu, read every item in it and its submenus, and close it again: each item's path, and whether it's checked or greyed out. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: List the outputs in a track's output pop-up, saved as `outputs`, to choose from in a later step.
+
+| Setting | Kind | |
+|---|---|---|
+| `target` | control target | Control, required |
+| `depth` | number | Levels |
+| `limit` | number | Most items |
+| `saveAs` | text | Save as |
+
 ### `ui.scrollTo` Scroll to (Mac app)
 
 Scroll a control into view. Default timeout 5000 ms. In a dry run it finds its target without acting on it.
@@ -209,6 +224,7 @@ Example: List every button in a window while you work out which one a command sh
 | Setting | Kind | |
 |---|---|---|
 | `target` | control target | Control, required |
+| `details` | true/false | Position and greyed-out state |
 | `saveAs` | text | Save as |
 
 ### `ui.table` Read table (Mac app, read-only)
