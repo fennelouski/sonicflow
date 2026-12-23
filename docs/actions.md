@@ -856,7 +856,7 @@ Example: Read the soloed tracks as `tracks`, then For each one, unsolo it.
 
 | Setting | Kind | |
 |---|---|---|
-| `only` | All / Selected / Muted / Soloed / Hidden / VCA | Only |
+| `only` | All / Selected / Muted / Soloed / Hidden / VCA / Mix | Only |
 | `saveAs` | text | Save as, e.g. `tracks` |
 
 ### `ptsl.session` Get session info (read-only)

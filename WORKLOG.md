@@ -17,6 +17,32 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 35 — Wednesday 23 December 2026
+
+Started at 18:21 UTC. `mac-testing` is unchanged. Merged `main` (website only).
+
+### Done
+- **Track bank decks.** `Track bank` (4 tracks on 15 keys) and `Track bank XL`
+  (8 on 32) in Pro Tools starter 1.25.0: a column per track with its own solo,
+  mute and record arm. List decks gained `parts` (`Engine/DeckList.swift`).
+- **State watches can ask a read-only action** (`Engine/StateWatch.swift`), at
+  most every 2 seconds and only while a deck or phone could show the answer.
+- **Fixed:** track names with a comma were split in solo, mute and arm by name.
+
+### Checks
+- 451 Swift tests. One failed because it listed the pack's old state watches;
+  with its expectation updated it passes. The other steps of
+  `scripts/check.sh` and the phone surface's browser test pass on Linux.
+- `App/AppModel.swift` passes `swiftc -parse`. Not compiled on a Mac or tried
+  in Pro Tools, so how fast a large session answers is unknown.
+
+### Next round
+1. **When a Mac is available:** build the redesign's branch, run
+   `scripts/smoke-app.sh`, and fix what it shows.
+2. **SoundFlow import gaps (M):** go through what SoundFlow scripts call most
+   and fill in what the compatibility layer still refuses.
+3. **Fixture Mac app for UI automation tests (M)**, which needs the Mac.
+
 ## Round 34 — Wednesday 23 December 2026
 
 Started at 16:21 UTC. `mac-testing` is unchanged. Merged `main` (the new

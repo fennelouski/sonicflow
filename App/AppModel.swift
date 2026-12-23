@@ -930,6 +930,7 @@ final class AppModel {
     }
 
     func refreshStreamDecks() {
+        workspace.shownDeckIDs = Set(streamDecks.compactMap { deckOnStreamDeck[$0.id] ?? defaultDeck(for: $0)?.id })
         let state = engine.state
         for device in streamDecks where device.model.supportsImages {
             if let c = chooser, c.deviceID == device.id {

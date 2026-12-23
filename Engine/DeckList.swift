@@ -23,6 +23,25 @@ public struct DeckList: Codable, Hashable, Sendable {
     /// numbers from 0, as AbletonOSC does.
     public var selectedKey: String?
     public var selectedValue: JSONValue?
+    /// Gives each item a column of keys instead of one key, top to bottom, such as a track's solo, mute and record
+    /// arm. Items fill the columns whose top keys are all free; back and More go on the first free keys elsewhere.
+    public var parts: [Part]?
+
+    /// One key of an item's column. It runs its own command with the item's inputs, and shows the item's own state.
+    public struct Part: Codable, Hashable, Sendable {
+        public var commandID: String
+        public var icon: String?
+        /// The item's field that lights the key when it's true, such as "soloed".
+        public var litBy: String?
+        public var litColor: String?
+        public var litTextColor: String?
+        /// A field that must be true for the item to have this key at all, such as "armable".
+        public var onlyIf: String?
+
+        public init(commandID: String, icon: String? = nil, litBy: String? = nil, litColor: String? = nil, litTextColor: String? = nil, onlyIf: String? = nil) {
+            self.commandID = commandID; self.icon = icon; self.litBy = litBy; self.litColor = litColor; self.litTextColor = litTextColor; self.onlyIf = onlyIf
+        }
+    }
 
     public init(stateKey: String, commandID: String, icon: String? = nil, color: String? = nil, textColor: String? = nil, emptyLabel: String? = nil,
                 inputs: [String: JSONValue]? = nil) {
@@ -131,9 +150,35 @@ extension Deck {
         return (0..<capacity).filter { pos in pos != back && button(at: pos) == nil }
     }
 
+    /// For a list with `parts`: the columns items go in, and the free keys left over for paging.
+    func bankLayout(_ parts: Int) -> (columns: [Int], spare: [Int]) {
+        let free = Set(listPositions)
+        guard parts > 0, parts <= rows else { return ([], []) }
+        let cols = (0..<columns).filter { c in (0..<parts).allSatisfy { free.contains($0 * columns + c) } }
+        let used = Set(cols.flatMap { c in (0..<parts).map { $0 * columns + c } })
+        return (cols, free.subtracting(used).sorted())
+    }
+
+    /// The columns a page of a bank fills, and where its paging keys go. A deck with no spare key gives its last
+    /// column to More when the items don't fit.
+    func bankPage(_ parts: Int, items n: Int) -> (columns: [Int], back: Int?, more: Int?) {
+        let (cols, spare) = bankLayout(parts)
+        guard n > cols.count else { return (cols, nil, nil) }
+        if spare.count > 1 { return (cols, spare[0], spare[1]) }
+        if let only = spare.first { return (cols, nil, only) }
+        guard cols.count > 1, let last = cols.last else { return (cols, nil, nil) }
+        return (Array(cols.dropLast()), nil, last)
+    }
+
     /// How many pages the list needs, at least 1.
     public func listPageCount(state: [String: JSONValue]) -> Int {
         guard let list else { return 1 }
+        if let parts = list.parts, !parts.isEmpty {
+            let n = list.items(in: state).count
+            let page = bankPage(parts.count, items: n)
+            guard page.more != nil, !page.columns.isEmpty else { return 1 }
+            return (n + page.columns.count - 1) / page.columns.count
+        }
         let free = listPositions.count, n = list.items(in: state).count
         guard free > 1, n > free else { return 1 }
         return (n + free - 2) / (free - 1)
@@ -153,6 +198,31 @@ extension Deck {
             return d
         }
         let pages = listPageCount(state: state)
+        if let parts = list.parts, !parts.isEmpty {
+            let layout = bankPage(parts.count, items: items.count)
+            let page = min(max(state[listPageKey]?.intValue ?? 0, 0), pages - 1)
+            for (slot, item) in items.dropFirst(page * layout.columns.count).prefix(layout.columns.count).enumerated() {
+                for (row, part) in parts.enumerated() {
+                    if let need = part.onlyIf, item.inputs[need] != .bool(true) { continue }
+                    let lit = part.litBy.map { item.inputs[$0] == .bool(true) } ?? false
+                    var b = DeckButton(id: "list-\(page * layout.columns.count + slot)-\(row)", position: row * columns + layout.columns[slot],
+                                       label: item.title, commandID: part.commandID, icon: part.icon ?? list.icon,
+                                       color: lit ? part.litColor ?? DeckList.selectedColor : list.color,
+                                       textColor: lit ? part.litTextColor ?? DeckList.selectedTextColor : list.textColor)
+                    b.inputs = item.inputs
+                    d.buttons.append(b)
+                }
+            }
+            for (pos, step) in [(layout.back, -1), (layout.more, 1)] {
+                guard let pos, pages > 1 else { continue }
+                var b = DeckButton(id: step > 0 ? "list-more" : "list-back", position: pos, label: step > 0 ? "More \(page + 1)/\(pages)" : "Previous",
+                                   icon: step > 0 ? "sf:chevron.right" : "sf:chevron.left", color: "#33373D", textColor: "#F2A93B")
+                b.pageStep = step
+                d.buttons.append(b)
+            }
+            d.buttons.sort { $0.position < $1.position }
+            return d
+        }
         let perPage = pages > 1 ? free.count - 1 : free.count
         let page = pages > 1 ? min(max(state[listPageKey]?.intValue ?? 0, 0), pages - 1) : 0
         for (slot, item) in items.dropFirst(page * perPage).prefix(perPage).enumerated() {
@@ -192,6 +262,15 @@ extension Deck {
         let cmd = String(list.commandID.split(separator: "#").first ?? "")
         if cmd.isEmpty { out.append("\(name)'s list keys don't run a command yet.") }
         else if !commandExists(cmd) { out.append("\(name)'s list keys run \(list.commandID), which isn't in the library.") }
+        if let parts = list.parts, !parts.isEmpty {
+            for id in parts.map(\.commandID) where !commandExists(String(id.split(separator: "#").first ?? "")) {
+                out.append("\(name)'s list keys run \(id.isEmpty ? "no command" : id), which isn't in the library.")
+            }
+            if bankLayout(parts.count).columns.isEmpty {
+                out.append("\(name) has no column with its top \(parts.count) keys free, so its list has nowhere to go: clear some keys, or make the deck bigger.")
+            }
+            return out
+        }
         if listPositions.count < 2 { out.append("\(name) has \(listPositions.isEmpty ? "no free keys" : "one free key") for its list: clear some keys, or make the deck bigger.") }
         return out
     }

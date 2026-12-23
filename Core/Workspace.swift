@@ -126,9 +126,26 @@ public final class Workspace: @unchecked Sendable {
             .flatMap { $0.manifest.stateWatches ?? [] }.filter { seen.insert($0.key).inserted }
     }
 
+    private var _shownDeckIDs: Set<String> = []
+    /// The decks on Stream Decks now. Set by the Mac app, so state only a deck uses is read only while it's on show.
+    public var shownDeckIDs: Set<String> {
+        get { lock.lock(); defer { lock.unlock() }; return _shownDeckIDs }
+        set { lock.lock(); _shownDeckIDs = newValue; lock.unlock() }
+    }
+
+    /// Whether a deck on a Stream Deck lists this state key, or a connected phone could be showing one that does.
+    func isShown(stateKey: String) -> Bool {
+        let shown = shownDeckIDs
+        let phones = !(server?.connectedDevices ?? []).isEmpty
+        lock.lock(); defer { lock.unlock() }
+        return library.decks.values.contains { $0.value.list?.stateKey == stateKey && (phones || shown.contains($0.value.id)) }
+            || (phones && library.surfaces.values.contains { $0.value.items.contains { $0.list?.stateKey == stateKey } })
+    }
+
     /// Polls the watches for the app in front, about once a second, until stopped.
     public func startStateWatches(interval: TimeInterval = 1) {
         stateWatcher.set(stateWatches)
+        stateWatcher.isShown = { [weak self] key in self?.isShown(stateKey: key) ?? false }
         watchTask?.cancel()
         watchTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -183,6 +200,10 @@ public final class Workspace: @unchecked Sendable {
             for (k, v) in origin ?? [:] { e[k] = v }
             server?.broadcast(event: .object(e))
             server?.broadcastSnapshot()
+            // A command may have changed what a key shows, such as a track's solo: ask again without waiting.
+            if let app = frontmostApp?() {
+                Task { [stateWatcher, engine] in _ = await stateWatcher.poll(frontmostApp: app, engine: engine, askNow: true) }
+            }
         case .stateChanged:
             server?.broadcastSnapshot()
         default: break

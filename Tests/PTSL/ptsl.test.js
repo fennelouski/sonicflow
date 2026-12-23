@@ -205,7 +205,7 @@ server.listen(0, '127.0.0.1', async () => {
     // solos alone. A name with a comma is one track.
     tracks[0].name = 'Vox, lead';
     fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, id: 'first', name: 'Solo Vox, lead', version: 1, tags: [], onError: 'stop',
-      steps: [{ action: 'ptsl.trackState', tracks: ['Vox, lead'], state: 'Solo', value: 'Toggle' }] }));
+      steps: [{ action: 'ptsl.trackState', tracks: 'Vox, lead', state: 'Solo', value: 'Toggle' }] }));
     r = await sf(['run', file], { SONICFLOW_PTSL_PORT: port, HOME: dir });
     assert.ok(r.ok, r.out);
     assert.deepStrictEqual(tracks.map((t) => t.track_attributes.is_soloed), ['SetExplicitly', 'SetExplicitly', 'None']);

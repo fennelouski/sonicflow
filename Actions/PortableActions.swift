@@ -189,14 +189,18 @@ public enum PortableActions {
             return .null
         }
         r.register("ptsl.trackState") { step, ctx in
-            let names = PTSL.trackNames(step["tracks"])
+            var names = PTSL.trackNames(step["tracks"])
             guard !names.isEmpty else { throw AutomationError.invalidStep("Name the tracks to change.") }
             guard let state = PTSL.trackState(step["state"]?.stringValue ?? "") else { throw AutomationError.invalidStep("Choose Mute, Solo, Record arm, Hidden or Inactive.") }
             var on = step["value"]?.stringValue?.lowercased() != "off"
-            if step["value"]?.stringValue?.lowercased() == "toggle" {
+            let toggles = step["value"]?.stringValue?.lowercased() == "toggle"
+            var raw: [JSONValue] = []
+            if toggles || step["tracks"]?.stringValue?.contains(",") == true {
+                raw = try PTSLClient.shared.send("GetTrackList", body: PTSL.trackListBody).objectValue?["track_list"]?.arrayValue ?? []
+                names = PTSL.trackNames(step["tracks"], in: raw.compactMap { $0.objectValue?["name"]?.stringValue })
+            }
+            if toggles {
                 // Follow the first named track, as Pro Tools does when you click one of several selected tracks.
-                let list = try PTSLClient.shared.send("GetTrackList", body: PTSL.trackListBody)
-                let raw = list.objectValue?["track_list"]?.arrayValue ?? []
                 guard let first = raw.first(where: { $0.objectValue?["name"]?.stringValue == names[0] }) else {
                     throw AutomationError.actionFailed("Pro Tools has no track called \(names[0]). Check the name, including capitals.")
                 }

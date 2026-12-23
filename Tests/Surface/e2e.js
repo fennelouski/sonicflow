@@ -124,7 +124,7 @@ function serve() {
     await page.fill('#pc', code);
     await page.click('button[type=submit]:has-text("Pair")');
     await page.waitForSelector('.grid button');
-    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Tracks', 'Markers', 'Pro Tools SDK', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools markers and tracks (phone)', 'Pro Tools tracking (phone)', 'Vocal setlist', 'Vocal booth', 'More decks (1)']);
+    assert.deepStrictEqual(await page.$$eval('.tabs button', b => b.map(x => x.textContent)), ['Tracking', 'Editing', 'Mixing', 'Delivery', 'Stream Deck +', 'Inserts', 'Tools', 'Pedal', 'Session', 'Plug-ins', 'Tracks', 'Markers', 'Pro Tools SDK', 'Track bank', 'Track bank XL', 'All commands', 'Icons', 'Pro Tools inserts (phone)', 'Pro Tools markers and tracks (phone)', 'Pro Tools tracking (phone)', 'Vocal setlist', 'Vocal booth', 'More decks (1)']);
     // Pro Tools is the working app, so the Logic deck waits under More decks, by app; the Mac-only decks never come.
     await page.click('.tabs .more-tab');
     assert.strictEqual(await page.getAttribute('.tabs .more-tab', 'aria-expanded'), 'true');
