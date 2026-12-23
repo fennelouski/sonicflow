@@ -20,6 +20,8 @@ swift test
 cd Surfaces && npm ci && npm run build
 ```
 
+`scripts/check.sh` runs those and every other check that doesn't need the Mac app or a DAW: pack lint, generated docs, and the script, Pro Tools stand-in and website tests. Run it before sending a change; nothing runs on GitHub.
+
 To bundle the IBM Plex fonts, put their `.ttf` or `.otf` files in `third_party/fonts` first. Without them the app uses the system font.
 
 ## Check that the app opens
@@ -28,7 +30,7 @@ To bundle the IBM Plex fonts, put their `.ttf` or `.otf` files in `third_party/f
 scripts/smoke-app.sh
 ```
 
-This opens the built app on an empty library, goes through setup and every screen in all four designs, and saves a picture of each to `build/screens`. If the app crashes, it says which screen did it and prints the crash report. It doesn't touch your own library, settings or Stream Decks, and needs no permissions. The macOS job on GitHub runs it with `--launch`, which also opens the app the normal way for 15 seconds first; that does use your own library and devices.
+This opens the built app on an empty library, goes through setup and every screen in all four designs, and saves a picture of each to `build/screens`. If the app crashes, it says which screen did it and prints the crash report. It doesn't touch your own library, settings or Stream Decks, and needs no permissions. With `--launch` it first opens the app the normal way for 15 seconds; that does use your own library and devices.
 
 ## The first run on a real Mac
 

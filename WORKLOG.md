@@ -7,6 +7,10 @@ Wednesday 16 December 2026, 10:00 UTC (11:00 Amsterdam). A second run of rounds,
 
 The repository is public at https://github.com/fennelouski/sonicflow (since 15 December 2026). Each round merges the Mac agent's `mac-testing` branch, if there is one, and pushes `main` at the end.
 
+**Standing decision (from the owner, 23 December 2026):** nothing that can
+cost money on GitHub. Don't add Actions workflows, Codespaces, Packages, Git
+LFS or paid runners. Checks run locally with `scripts/check.sh`.
+
 **Standing decision (from the owner, 14 December 2026):** SonicFlow is free
 for everyone, forever. There are no paid tiers, plans, trials, add-ons or
 paywalled features, and none should be proposed. Every feature, team sharing
@@ -35,6 +39,11 @@ Started at 14:21 UTC. `mac-testing` is still at `9f85aff`, already merged.
 - **Read through the App and Mac changes since `9f85aff`** (about 1,200 added
   lines that no Mac has compiled), looking for compile errors, and found none.
   That is a reading, not a build.
+
+- **GitHub Actions removed.** The owner wants nothing on GitHub that can cost
+  money, now or later: no Actions, Codespaces, Packages or Git LFS. The
+  workflow file is gone (which also undoes the first item above), and
+  `scripts/check.sh` runs the same checks on your own machine.
 
 ### Checks
 - `swift build` ok; `swift test` 437 tests, 0 failures. In the plain
