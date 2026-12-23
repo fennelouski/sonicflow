@@ -156,7 +156,10 @@ try {
   {
     const home = site.pages['index.html'], install = site.pages['install.html'];
     assert(home.includes('id="install"') && !home.includes('Not released yet'), 'the home page leads to installing it');
-    for (const html of [home, install]) assert(!/feedback|\/issues/i.test(html), 'feedback is given in the app, not on the site');
+    for (const html of [home, install]) {
+      assert(html.includes('Send feedback') && !/\/issues|mailto:|<form/i.test(html), 'feedback is given in the app: the site says where, and takes none itself');
+    }
+    assert(site.pages['privacy.html'].includes('no automatic crash reporting') && !site.pages['privacy.html'].includes('never sends'), 'the privacy page covers feedback');
     assert(install.includes('git clone https://example.org/sonicflow.git') && install.includes('href="docs/building.html"') && !install.includes('Download for Mac'), 'the install page builds from source');
     assert(site.pages['docs/index.html'].includes('href="../install.html">Install</a>'), 'the header button goes to the install page everywhere');
   }
