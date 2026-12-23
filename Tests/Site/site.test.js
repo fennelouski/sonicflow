@@ -47,6 +47,7 @@ try {
   assert(site.pages['faq.html'].includes('Yes, for everyone, forever') && index.includes('Free forever, no tiers'), 'free forever is stated');
   assert(index.includes('Pre-release.') && index.includes('Not released yet') && !index.includes('Download for Mac'), 'pre-release wording');
   assert(!index.includes('open source under'), 'no open-source claim without a repository');
+  assert(!site.pages['install.html'] && !index.includes('install.html') && !index.includes('id="feedback"'), 'nothing to install or report on before the source is public');
   assert(site.pages['packs.html'].includes('<title>Packs ·'), 'packs page title');
   assert(/<summary>\d+ commands<\/summary>/.test(site.pages['packs.html']) && site.pages['packs.html'].includes('<strong>Open insert 1</strong>'), 'packs page lists every command, scripts included');
   // The script check carries the app's import rules and gives the same answers.
@@ -150,15 +151,23 @@ try {
   // Source only: a repository but no download yet.
   site = build({ projectURL: 'https://example.org/sonicflow', downloadURL: '', license: 'MIT' });
   checkLinks(site);
-  assert(site.pages['index.html'].includes('Build it for your Mac') && site.pages['index.html'].includes('href="docs/building.html"'), 'build link with a repository but no download');
+  assert(site.pages['index.html'].includes('<a class="b p" href="install.html">Install SonicFlow</a>'), 'install link with a repository but no download');
   assert(!site.pages['index.html'].includes('Download for Mac'), 'no download button without a download');
+  {
+    const home = site.pages['index.html'], install = site.pages['install.html'];
+    assert(home.includes('id="install"') && !home.includes('Not released yet'), 'the home page leads to installing it');
+    for (const html of [home, install]) assert(html.includes('id="feedback"') && html.includes('https://example.org/sonicflow/issues/new?body='), 'and to sending feedback');
+    assert(install.includes('git clone https://example.org/sonicflow.git') && install.includes('href="docs/building.html"') && !install.includes('Download for Mac'), 'the install page builds from source');
+    assert(site.pages['docs/index.html'].includes('href="../install.html">Install</a>'), 'the header button goes to the install page everywhere');
+  }
 
   // At release.
   site = build({ projectURL: 'https://example.org/sonicflow', downloadURL: 'https://example.org/SonicFlow.dmg', license: 'MIT', notarized: true });
   checkLinks(site);
   assert(site.pages['index.html'].includes('View on GitHub'));
   assert(site.pages['index.html'].includes('href="https://example.org/SonicFlow.dmg"'));
-  assert(site.pages['index.html'].includes('Download for Mac'));
+  assert(site.pages['index.html'].includes('Download for Mac') );
+  assert(site.pages['install.html'].includes('href="https://example.org/SonicFlow.dmg"') && !site.pages['install.html'].includes('scripts/build-app.sh &&'), 'the install page starts with the download');
   assert(site.pages['index.html'].includes('open source under the MIT license'));
   assert(site.pages['index.html'].includes('Signed and notarized by Apple'));
 
