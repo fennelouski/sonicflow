@@ -10,7 +10,7 @@ import Actions
 /// Console layout for the library: list on the left, the selected command on the right.
 struct LibraryScreen: View {
     var body: some View {
-        GeometryReader { geo in LibraryColumns(ideal: min(340, max(250, geo.size.width * 0.3))) }
+        GeometryReader { geo in LibraryColumns(ideal: LibraryColumns.ideal(in: geo.size.width)) }
     }
 }
 
@@ -20,6 +20,9 @@ struct LibraryColumns: View {
     @Environment(\.palette) var p
     /// The list's width until the line is dragged.
     let ideal: CGFloat
+    /// The list's width in the Library screen, before any dragging.
+    static func ideal(in width: CGFloat) -> CGFloat { min(340, max(250, width * 0.3)) }
+
     @State private var dragged: CGFloat?
     @State private var start: CGFloat?
 

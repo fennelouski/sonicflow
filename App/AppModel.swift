@@ -274,7 +274,7 @@ final class AppModel {
         t.design = prefs.design
         t.density = prefs.density
         t.buttons.shape = prefs.buttonShape
-        if let a = prefs.accent { t.dark.accent = a; t.light?.accent = a }
+        if let a = prefs.accent { t.setAccent(a) }
         return Palette(theme: t, darkAppearance: darkAppearance, textScale: prefs.textScale,
                        increasedContrast: increasedContrast ?? NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast)
     }

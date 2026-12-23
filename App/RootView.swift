@@ -28,7 +28,8 @@ struct RootView: View {
             }
         }
         .environment(\.palette, palette)
-        .preferredColorScheme(model.prefs.mode == .auto ? nil : (model.prefs.mode == .dark ? .dark : .light))
+        // The Mac's own controls follow the colors drawn, so a theme with only dark ones keeps dark menus and scroll bars.
+        .preferredColorScheme(model.prefs.mode == .auto && model.theme.hasLight ? nil : palette.isDark ? .dark : .light)
         .background(palette.background)
         .tint(palette.accent)
         .overlay(alignment: .bottom) { ToastView() }

@@ -22,6 +22,9 @@ enum ScreenTour {
         return NSSize(width: parts[0], height: parts[1])
     }()
 
+    /// SONICFLOW_SCREENS_MODE=light draws them in light colors.
+    static let mode: Theme.Mode? = ProcessInfo.processInfo.environment["SONICFLOW_SCREENS_MODE"].flatMap(Theme.Mode.init(rawValue:))
+
     @MainActor
     static func run(_ model: AppModel) async {
         guard let folder else { return }
@@ -36,6 +39,7 @@ enum ScreenTour {
             note("waiting for the main window")
             let window = try await mainWindow()
             window.setContentSize(size)
+            if let mode { model.prefs.mode = mode }
 
             note("setup")
             try await picture(of: window, named: "setup", in: folder)
@@ -63,6 +67,11 @@ enum ScreenTour {
                         for _ in 0..<20 where model.packIndex == nil { try await Task.sleep(nanoseconds: 250_000_000) }
                     }
                     try await picture(of: window, named: name, in: folder)
+                    if design == .console, screen == .library {
+                        note("library-dragged")
+                        try await dragLibraryLine(in: window)
+                        try await picture(of: window, named: "library-dragged", in: folder)
+                    }
                 }
             }
             note("feedback")
@@ -79,6 +88,21 @@ enum ScreenTour {
         } catch {
             note("failed: \((error as? Problem)?.message ?? error.localizedDescription)")
             exit(1)
+        }
+    }
+
+    /// Drags the line between the Library's list and editor left as a person would, with events sent to the window itself.
+    @MainActor
+    private static func dragLibraryLine(in window: NSWindow) async throws {
+        let sidebar: CGFloat = size.width < 1100 ? 92 : 200
+        let x = sidebar + LibraryColumns.ideal(in: size.width - sidebar) + 0.5
+        let moves: [(NSEvent.EventType, CGFloat)] = [(.leftMouseDown, 0), (.leftMouseDragged, -10), (.leftMouseDragged, -30), (.leftMouseDragged, -60), (.leftMouseUp, -60)]
+        for (type, dx) in moves {
+            guard let e = NSEvent.mouseEvent(with: type, location: NSPoint(x: x + dx, y: size.height / 2), modifierFlags: [],
+                                             timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                             context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1) else { continue }
+            window.sendEvent(e)
+            try await Task.sleep(nanoseconds: 60_000_000)
         }
     }
 

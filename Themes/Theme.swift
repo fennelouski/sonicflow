@@ -52,6 +52,24 @@ public struct Theme: Codable, Hashable, Sendable, Identifiable {
             return textMuted
         }
 
+        /// The palette with another accent. On a light palette an accent too pale to read is darkened, keeping its hue, until
+        /// it reaches 4.5:1 on every panel; text on the accent is black or white where the palette's own falls short.
+        public func with(accent hex: String) -> Palette {
+            guard Contrast.rgb(hex) != nil else { return self }
+            var p = self
+            p.accent = hex
+            if (Contrast.luminance(background) ?? 0) > 0.4 {
+                let panels = [background, surface, sidebar]
+                p.accent = (0...50).lazy.map { Contrast.mix(hex, "#000000", Double($0) / 50) }
+                    .first { c in panels.allSatisfy { (Contrast.ratio(c, $0) ?? 0) >= 4.5 } } ?? text
+                p.accentHover = Contrast.mix(p.accent, "#000000", 0.2)
+            }
+            if (Contrast.ratio(onAccent, p.accent) ?? 0) < 4.5 {
+                p.onAccent = (Contrast.ratio("#FFFFFF", p.accent) ?? 0) >= (Contrast.ratio("#141517", p.accent) ?? 0) ? "#FFFFFF" : "#141517"
+            }
+            return p
+        }
+
         /// For macOS's Increase Contrast: outlines as strong as controls', muted text closer to text, and control outlines in muted text.
         public func increasedContrast() -> Palette {
             var p = self
@@ -117,6 +135,14 @@ public struct Theme: Codable, Hashable, Sendable, Identifiable {
         case .light: return light ?? dark
         case .auto: return darkAppearance ? dark : (light ?? dark)
         }
+    }
+
+    /// Whether the theme has colors of its own for light mode.
+    public var hasLight: Bool { light != nil }
+
+    public mutating func setAccent(_ hex: String) {
+        dark = dark.with(accent: hex)
+        light = light?.with(accent: hex)
     }
 
     /// Spacing multiplier for the density setting.

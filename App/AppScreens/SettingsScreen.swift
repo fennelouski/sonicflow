@@ -49,6 +49,9 @@ struct AppearanceSettings: View {
                 setting("Design") { ChoiceRow(options: Design.allCases, selection: $model.prefs.design) { $0.title } }
                 Muted(model.prefs.design.summary, size: 13)
                 setting("Mode") { ChoiceRow(options: Theme.Mode.allCases, selection: $model.prefs.mode) { $0.rawValue.capitalized } }
+                if model.prefs.mode != .dark, !model.theme.hasLight {
+                    Muted("\(model.theme.name) has only dark colors. Pick another theme for a light window.", size: 13)
+                }
                 setting("Accent") {
                     FlowRows {
                         ForEach(["#F2A93B", "#4FD1B5", "#7FB2FF", "#FF9B8C", "#C9A2FF"], id: \.self) { hex in
@@ -133,7 +136,7 @@ struct AppearanceSettings: View {
     func exportTheme() {
         var t = model.theme
         t.mode = model.prefs.mode; t.density = model.prefs.density; t.buttons.shape = model.prefs.buttonShape
-        if let a = model.prefs.accent { t.dark.accent = a; t.light?.accent = a }
+        if let a = model.prefs.accent { t.setAccent(a) }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(t.id).json"
         guard panel.runModal() == .OK, let url = panel.url else { return }
