@@ -30,17 +30,18 @@ const __act = (opts, second, body) => {
 };
 // SoundFlow's timeout: -1 waits for as long as it takes; here, up to a day.
 const __ms = (t, usual) => (t === undefined || t === null ? usual : t < 0 ? 86400000 : t);
-const __warnHeld = (opts) => {
-  const held = [opts.isShift && "Shift", opts.isCommand && "Command", opts.isOption && "Option", opts.isControl && "Control"].filter((x) => x);
-  if (held.length) log.warn(`popupMenuSelect can't hold ${held.join(" and ")} yet, so only this one control changes.`);
+const __held = (opts) => {
+  const held = [opts.isShift && "shift", opts.isCommand && "cmd", opts.isOption && "opt", opts.isControl && "ctrl"].filter((x) => x);
+  return held.length ? { modifiers: held.join("+") } : {};
 };
+// A pop-up menu's items as SoundFlow gives them to menuSelector and in popupMenuFetchAllItems().menuItems.
+const __menuItems = (found) => (found || []).map((i) => ({ path: i.path, names: i.path, Path: i.path, Names: i.path, title: i.path[i.path.length - 1],
+  isMenuChecked: i.checked === true, isEnabled: i.enabled !== false, toString() { return this.path.join(" > "); } }));
 const __pattern = (kind, s) => ({ is: s, startsWith: s + "*", endsWith: "*" + s, contains: "*" + s + "*" })[kind];
 const __wild = (p, s) => new RegExp("^" + p.split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$", "i").test(s || "");
 // SoundFlow's click options as a real mouse click: held keys, and a point measured from the top-left corner.
 const __mouse = (opts) => {
-  const p = { mouse: true };
-  const held = [opts.isShift && "shift", opts.isCommand && "cmd", opts.isOption && "opt", opts.isControl && "ctrl"].filter((x) => x);
-  if (held.length) p.modifiers = held.join("+");
+  const p = Object.assign({ mouse: true }, __held(opts));
   const r = opts.relativePosition;
   if (r && (opts.anchor === undefined || opts.anchor === "TopLeft")) { p.offsetX = r.x; p.offsetY = r.y; }
   else if (r || opts.anchor) __sfFail("mouseClickElement with anchor " + opts.anchor, "Use anchor TopLeft, or no anchor for the centre.");
@@ -175,13 +176,24 @@ class SfElement extends SfNode {
   }
   popupMenuSelect(o, second) {
     return __act(o, second, (opts) => {
-      if (opts.menuSelector) __sfFail("popupMenuSelect with menuSelector", "Pass a menuPath.");
-      __warnHeld(opts);
-      const path = (opts.menuPath || []).map(String);
-      if (!path.length) throw new Error("popupMenuSelect needs a menuPath.");
+      let path = (opts.menuPath || []).map(String);
+      if (typeof opts.menuSelector === "function") {
+        if (opts.isRightClick) __sfFail("popupMenuSelect with menuSelector on a right-click menu", "Pass a menuPath.");
+        const item = opts.menuSelector(__menuItems(__sync("ui.popUpItems", this._p())));
+        if (!item || !item.path) throw new Error("menuSelector didn't return a menu item, so nothing was chosen.");
+        path = item.path;
+      }
+      if (!path.length) throw new Error("popupMenuSelect needs a menuPath or a menuSelector.");
       // A right-click menu: open it on this control and choose the item.
-      if (opts.isRightClick) return void __sync("ui.rightClick", this._p({ item: path }));
-      __sync("ui.setValue", this._p({ value: path.length === 1 ? path[0] : path }));
+      if (opts.isRightClick) return void __sync("ui.rightClick", this._p(Object.assign({ item: path }, __held(opts))));
+      __sync("ui.setValue", this._p(Object.assign({ value: path.length === 1 ? path[0] : path }, __held(opts))));
+    });
+  }
+  // Every item in the pop-up and its submenus. The menu is always closed again, whatever dismissMenu says.
+  popupMenuFetchAllItems(o, second) {
+    return __act(o, second, (opts) => {
+      if (opts.isRightClick) __sfFail("popupMenuFetchAllItems on a right-click menu");
+      return { menuItems: __menuItems(__sync("ui.popUpItems", this._p())) };
     });
   }
   elementSetTextFieldWithAreaValue(o, second) { return __act(o, second, (opts) => { __sync("ui.setValue", this._p({ value: String(opts.value) })); }); }
@@ -197,7 +209,22 @@ class SfElement extends SfNode {
   }
   get title() { const t = this.info ? (this.info.title || this.info.label) : this.target.label; return { value: t, invalidate() { return this; } }; }
   get isCheckBoxChecked() { const v = __sync("ui.getValue", this._p()); return v === true || v === 1 || v === "1"; }
-  get isEnabled() { __sfFail("isEnabled on controls"); }
+  // Position and state now, for this control among those its target matches.
+  _details() {
+    const t = Object.assign({}, this.target), i = t.index || 0;
+    delete t.index;
+    const found = (__sync("ui.list", { app: this.app, target: t, details: true }) || [])[i];
+    if (!found) throw new Error(`No control matches ${t.label || t.role || "this"}.`);
+    return found;
+  }
+  get isEnabled() { return this._details().enabled !== false; }
+  // On screen, from the top-left corner of the main display: x, y, w and h.
+  get frame() {
+    const f = this._details().frame;
+    if (!f) throw new Error("The control has no position on screen.");
+    return f;
+  }
+  get position() { const f = this.frame; return { x: f.x, y: f.y }; }
 }
 
 class SfWindow extends SfNode {
@@ -470,6 +497,27 @@ class SfProTools extends SfApp {
   }
   trackVisibilityHideSelected(o, second) {
     return __act(o, second, () => { this._hide(__sdkProTools.tracks.allItems.filter((t) => t.isSelected).map((t) => t.name), true); });
+  }
+  // The Track List's pop-up menu, done through the scripting interface so the list needn't be open.
+  _trackListMenu(path) {
+    const words = path.join(" ").toLowerCase();
+    const m = /^(show only|show|hide) (all|selected|inactive|audio|midi|instrument|aux|vca)\b/.exec(words);
+    if (!m) __sfFail(`The Track List menu item ${path.join(" > ")}`, "Show and hide tracks with trackShowByName and trackVisibilityHideSelected.");
+    const hit = (t) => (m[2] === "all" ? true : m[2] === "selected" ? t.isSelected : m[2] === "inactive" ? t.isInactive : String(t.type).toLowerCase() === m[2]);
+    const all = __sdkProTools.tracks.allItems, names = (ok) => all.filter(ok).map((t) => t.name);
+    const chosen = names(hit);
+    if (m[1] === "hide") return this._hide(chosen, true);
+    // Show first, so there's never a moment with nothing on screen, and nothing is hidden when nothing matches.
+    if (!chosen.length) throw new Error(`No tracks match ${path.join(" > ")}.`);
+    this._hide(chosen, false);
+    if (m[1] === "show only") this._hide(names((t) => !hit(t)), true);
+  }
+  trackListMenu(o, second) { return __act(o, second, (opts) => { this._trackListMenu([].concat(opts.menuPath || opts.menuItemName || []).map(String)); }); }
+  trackOpenListPopupMenu(o, second) {
+    return __act(o, second, () => ({ popupMenu: {
+      menuClickPopupMenu: (p, then) => __act(p, then, (opts) => { this._trackListMenu((opts.menuPath || []).map(String)); }),
+      invalidate() { return this; },
+    } }));
   }
   dialogWaitForManual(o, second) {
     return __act(o, second, (opts) => {

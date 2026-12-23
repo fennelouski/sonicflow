@@ -40,12 +40,14 @@ Started at 21:38 UTC, when the owner's Mac Studio connected. Pull requests 1,
   them, so `run` and `probe` could only do portable steps on a real Mac.
 - The picture kept with a failed run shows only the app's own window. It fell
   back to the whole screen, and feedback attached it.
+- SoundFlow scripts (22:21 UTC round): `menuSelector`,
+  `popupMenuFetchAllItems`, held keys on pop-ups, `frame`, `position`,
+  `isEnabled`, `trackListMenu` and `trackOpenListPopupMenu`. New action
+  `ui.popUpItems`. Not yet tried in a real app.
 
 ### Next round
 1. **On the Mac:** the feedback window, the install page's commands, then
    SonicFlow's commands against the installed audio apps in throwaway sessions.
-2. **SoundFlow scripts, continued (M):** `popupMenuSelect` with `menuSelector`
-   and held keys, an element's `frame`, `trackListMenu`.
 
 ## Round 36 — Wednesday 23 December 2026
 

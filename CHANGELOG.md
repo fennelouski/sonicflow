@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **More SoundFlow scripts run.** Pop-up menus can be picked from with a function (`menuSelector`) or listed (`popupMenuFetchAllItems`), and with Option or Shift held. Controls have `frame`, `position` and `isEnabled`, and the Track List menu's show and hide items work. New action: List pop-up menu.
 - **A failed command never takes a picture of the whole screen.** The picture kept with a failed run shows only the front window of the command's app. With no app window to show, there is no picture.
 - **Keys and clicks only go where they should.** Key and mouse steps now fail when Accessibility is off, when the command's app isn't open, or when it doesn't come to the front. Before, macOS dropped the keys or another app got them, and the step still said it worked.
 - **`sonicflow-cli` runs commands on a Mac.** `run`, `probe` and `serve` can press keys, choose menus, read windows and run scripts; before, those steps only worked in the app. macOS asks for Accessibility for the program that starts it, such as Terminal.

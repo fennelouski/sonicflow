@@ -588,6 +588,16 @@ function run(source, results = {}, input = {}) {
     ['setTrackHiddenState', { trackNames: ['Gtr'], enabled: false }],
     ['GetTrackList', answers.sent[5][1]],
     ['setTrackHiddenState', { trackNames: ['Vox'], enabled: true }]]);
+  // The Track List's pop-up menu: show first, then hide the rest; an item it doesn't know stops with advice.
+  answers = session({ now: 'Samples' });
+  await run('sf.ui.proTools.trackListMenu({ menuItemName: "Show Only Selected Tracks" });', answers);
+  const hides = answers.sent.filter((c) => c[0] === 'setTrackHiddenState').map((c) => c[1]);
+  assert.deepStrictEqual(hides[0], { trackNames: ['Vox'], enabled: false });
+  assert.ok(hides[1].enabled && hides[1].trackNames.includes('Gtr') && !hides[1].trackNames.includes('Vox'));
+  answers = session({ now: 'Samples' });
+  await run('sf.ui.proTools.trackOpenListPopupMenu().popupMenu.menuClickPopupMenu({ menuPath: ["Hide", "Audio Tracks"] });', answers);
+  assert.ok(answers.sent.pop()[1].trackNames.includes('Vox'));
+  await assert.rejects(run('sf.ui.proTools.trackListMenu({ menuItemName: "Sort by Name" });', answers), /Sort by Name isn't supported/);
   await assert.rejects(run('sf.app.proTools.importAudio({ sourcePaths: ["/a.wav"] }, "Import failed.");', { 'ptsl.send': new Error('no') }), /^Error: Import failed\.$/);
   r = await run('log(sf.ui.proTools.isPlaying);', { 'ptsl.send': { current_setting: 'TState_TransportPlaying' } });
   assert.deepStrictEqual(r.logs, ['info: true']);
@@ -617,8 +627,23 @@ function run(source, results = {}, input = {}) {
   assert.deepStrictEqual(r.logs, ['info: Mix: Song 1 Reverb']);
   assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.click').map((c) => c.target.window), ['Bounce Mix', 'Bounce Mix']);
   assert.strictEqual(r.calls.find((c) => c.action === 'wait.window').timeoutMs, 86400000);
-  r = await run('sf.ui.proTools.mainWindow.popupButtons.first.popupMenuSelect({ menuPath: ["A"], isOption: true });');
-  assert.match(r.logs[0], /warn: .*can't hold Option/);
+  // Pop-up menus: held keys, items picked by a function, the whole list, and a control's place on screen.
+  r = await run('sf.ui.proTools.mainWindow.popupButtons.first.popupMenuSelect({ menuPath: ["A"], isOption: true, isShift: true });');
+  assert.deepStrictEqual(r.calls, [{ action: 'ui.setValue', app: pt, target: { role: 'popUpButton' }, value: 'A', modifiers: 'shift+opt' }]);
+  const outputs = { 'ui.popUpItems': [{ path: ['bus', 'Bus 1 → Aux 1'], checked: true }, { path: ['bus', 'Bus 2 → Aux 2'] }, { path: ['no output'], enabled: false }] };
+  r = await run(`
+    const out = sf.ui.proTools.mainWindow.popupButtons.whoseTitle.is("Audio Output Path selector").first;
+    out.popupMenuSelect({ menuSelector: items => items.filter(i => i.path.slice(-1).join().split(' → ')[0] === 'Bus 2')[0] });
+    const all = out.popupMenuFetchAllItems().menuItems;
+    log(all.length, all[0].isMenuChecked, all[2].isEnabled, all.map(mi => mi.names[0]).join());
+  `, outputs);
+  assert.deepStrictEqual(r.calls.find((c) => c.action === 'ui.setValue').value, ['bus', 'Bus 2 → Aux 2']);
+  assert.deepStrictEqual(r.logs, ['info: 3 true false bus,bus,no output']);
+  await assert.rejects(run('sf.ui.proTools.mainWindow.popupButtons.first.popupMenuSelect({ menuSelector: items => items.find(i => i.path[0] === "x") });', outputs), /didn't return a menu item/);
+  r = await run('const b = sf.ui.proTools.mainWindow.buttons.allItems[1]; log(b.frame.x + b.frame.w, b.position.y, b.isEnabled);',
+    { 'ui.list': [{ title: 'A' }, { title: 'B', enabled: false, frame: { x: 10, y: 20, w: 30, h: 40 } }] });
+  assert.deepStrictEqual(r.logs, ['info: 40 20 false']);
+  assert.deepStrictEqual(r.calls[1], { action: 'ui.list', app: pt, target: { role: 'button' }, details: true });
 
   // Files: JSON keeps between runs, lists look in subfolders, and scripts that move or copy give both paths.
   r = await run(`
