@@ -540,16 +540,17 @@ public enum MacActions {
 
     // MARK: Windows
 
-    static func registerWindows(_ r: ActionRegistry) {
-        func window(_ step: Step, _ ctx: RunContext) async throws -> AXNode {
-            guard let title = step["title"]?.stringValue else { throw AutomationError.invalidStep("Add the window title.") }
-            let (app, _) = try appNode(step, ctx)
-            guard let w = try await ctx.poll(intervalMs: 60, { AXFinder.windows(of: app, title: title).first }) else {
-                throw AutomationError.windowNotFound(title, timeoutMs: ctx.timeoutMs)
-            }
-            ctx.matchedTarget = "Window \"\(w.title ?? title)\""
-            return w
+    static func window(_ step: Step, _ ctx: RunContext) async throws -> AXNode {
+        guard let title = step["title"]?.stringValue else { throw AutomationError.invalidStep("Add the window title.") }
+        let (app, _) = try appNode(step, ctx)
+        guard let w = try await ctx.poll(intervalMs: 60, { AXFinder.windows(of: app, title: title).first }) else {
+            throw AutomationError.windowNotFound(title, timeoutMs: ctx.timeoutMs)
         }
+        ctx.matchedTarget = "Window \"\(w.title ?? title)\""
+        return w
+    }
+
+    static func registerWindows(_ r: ActionRegistry) {
         r.register("window.focus") { step, ctx in
             let w = try await window(step, ctx)
             if ctx.dryRun { return .bool(true) }
@@ -587,14 +588,27 @@ public enum MacActions {
 
     // MARK: Keys and mouse
 
-    static func registerKeysAndMouse(_ r: ActionRegistry) {
-        // Without Accessibility, macOS drops keys and clicks without an error, so a step would look as if it had worked.
-        func forward(_ step: Step, _ ctx: RunContext) async throws {
-            try requireAccessibility()
-            guard let id = step["app"]?.stringValue ?? ctx.command.app else { return }
-            guard let app = running(id) else { throw AutomationError.appNotRunning(id) }
-            try await bringForward(app, ctx: ctx)
+    /// Without Accessibility, macOS drops keys and clicks without an error, so a step would look as if it had worked.
+    static func forward(_ step: Step, _ ctx: RunContext) async throws {
+        try requireAccessibility()
+        guard let id = step["app"]?.stringValue ?? ctx.command.app else { return }
+        guard let app = running(id) else { throw AutomationError.appNotRunning(id) }
+        try await bringForward(app, ctx: ctx)
+    }
+
+    static func point(_ step: Step, _ ctx: RunContext, x: String = "x", y: String = "y") throws -> CGPoint {
+        var p = CGPoint(x: step[x]?.doubleValue ?? 0, y: step[y]?.doubleValue ?? 0)
+        if step["relativeTo"]?.stringValue == "window" {
+            let (app, _) = try appNode(step, ctx)
+            guard let w = AXFinder.windows(of: app, title: step["window"]?.stringValue).first, let f = w.frame else {
+                throw AutomationError.windowNotFound(step["window"]?.stringValue ?? "front window", timeoutMs: 0)
+            }
+            p.x += f.minX; p.y += f.minY
         }
+        return p
+    }
+
+    static func registerKeysAndMouse(_ r: ActionRegistry) {
         r.register("keys.press") { step, ctx in
             let c = try chord(step)
             try await forward(step, ctx)
@@ -617,17 +631,6 @@ public enum MacActions {
             return .bool(true)
         }
 
-        func point(_ step: Step, _ ctx: RunContext, x: String = "x", y: String = "y") throws -> CGPoint {
-            var p = CGPoint(x: step[x]?.doubleValue ?? 0, y: step[y]?.doubleValue ?? 0)
-            if step["relativeTo"]?.stringValue == "window" {
-                let (app, _) = try appNode(step, ctx)
-                guard let w = AXFinder.windows(of: app, title: step["window"]?.stringValue).first, let f = w.frame else {
-                    throw AutomationError.windowNotFound(step["window"]?.stringValue ?? "front window", timeoutMs: 0)
-                }
-                p.x += f.minX; p.y += f.minY
-            }
-            return p
-        }
         r.register("mouse.click") { step, ctx in
             let p = try point(step, ctx)
             try await forward(step, ctx)
