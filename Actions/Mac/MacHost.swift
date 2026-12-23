@@ -122,7 +122,7 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
 /// The permissions the app asks for, each only when it's needed.
 public enum Permission: String, CaseIterable, Identifiable, Sendable {
     case accessibility, inputMonitoring, automation, screenRecording
-    // No microphone: there are no voice commands yet, so the app doesn't ask for it. Add it back with them.
+    // No microphone: only Send Feedback records, and it asks when you press Record. Add it here with voice commands.
     public var id: String { rawValue }
 
     public var title: String {
@@ -140,7 +140,7 @@ public enum Permission: String, CaseIterable, Identifiable, Sendable {
         case .accessibility: return "Lets commands click buttons, choose menus and read controls in your apps. Required."
         case .inputMonitoring: return "Lets keyboard shortcuts work in any app."
         case .automation: return "Lets AppleScript steps talk to other apps. Asked the first time a command needs it."
-        case .screenRecording: return "Only for image matching and failure screenshots. Optional."
+        case .screenRecording: return "Only for image matching, failure screenshots and pictures you add to feedback. Optional."
         }
     }
 

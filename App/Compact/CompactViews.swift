@@ -107,6 +107,7 @@ private struct MenuBarContent: View {
                 Spacer()
                 tool("Deck window", "square.grid.3x2") { openWindow(id: "deck-window"); NSApp.activate() }
                 tool("Inspector", "scope") { openWindow(id: "inspector"); NSApp.activate() }
+                tool("Send feedback", "exclamationmark.bubble") { model.gatherFeedback(); openWindow(id: FeedbackWindow.id); NSApp.activate() }
                 tool("Settings", "gearshape") { open(.settings) }
                 Button("Open \(AppInfo.displayName)") { open(.library) }.buttonStyle(.pbSmall).padding(.leading, 6)
             }

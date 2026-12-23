@@ -16,6 +16,8 @@ The app has been built on a Mac (Apple silicon, macOS 26) and its 384 engine tes
 
 The build script builds the phone and tablet app, builds the Mac app in release mode, copies in the starter packs and help, and signs it for this Mac. To sign for distribution, set `SIGN_ID` to your Developer ID, or use `scripts/release-app.sh` below.
 
+**Send feedback** in a build of yours reaches SonicFlow's maker, like any other copy. To collect reports yourself, see [Feedback/README.md](https://github.com/fennelouski/sonicflow/blob/main/Feedback/README.md).
+
 The engine, the command-line tool and the phone app also build and test on Linux:
 
 ```
@@ -33,7 +35,7 @@ The IBM Plex fonts in `third_party/fonts` (SIL Open Font License) are copied int
 scripts/smoke-app.sh
 ```
 
-This opens the built app on an empty library, goes through setup and every screen in all four designs, and saves a picture of each to `build/screens`. If the app crashes, it says which screen did it and prints the crash report. It doesn't touch your own library, settings or Stream Decks, and needs no permissions. With `--launch` it first opens the app the normal way for 15 seconds; that does use your own library and devices.
+This opens the built app on an empty library, goes through setup and every screen in all four designs, and then the feedback window, and saves a picture of each to `build/screens`. If the app crashes, it says which screen did it and prints the crash report. It doesn't touch your own library, settings or Stream Decks, and needs no permissions. With `--launch` it first opens the app the normal way for 15 seconds; that does use your own library and devices.
 
 ## The first run on a real Mac
 

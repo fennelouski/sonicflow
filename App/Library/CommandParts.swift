@@ -130,7 +130,7 @@ struct ScriptEditor: View {
                     Spacer()
                     Button("Copy for help") { copyForHelp() }
                         .buttonStyle(.pb)
-                        .help("Copies the script and its last run, with each step's line, as Markdown for an issue or a forum post.")
+                        .help("Copies the script and its last run, with each step's line, as Markdown to paste where you ask for help.")
                     LinkButton("Script API reference") { model.openHelp("script-api") }.tourSpot(.reference)
                 }
                 Muted("Every call that touches an app is one step in the run log. Use await before each one. Inputs are in input, such as input.trackName. Type a dot or press Esc for suggestions. After a run, the line numbers show ✓ for lines that passed and ✕ where one failed; click a mark to read it. Click a line number for a breakpoint: a run pauses before that line's step. Command-F finds, Command-L goes to a line.", size: 12)

@@ -21,7 +21,8 @@ Setup asks for each one and opens the right page in System Settings. **Troublesh
 | Accessibility | Clicking buttons, choosing menus and reading controls. Required. |
 | Input Monitoring | Keyboard shortcuts that work in any app. |
 | Automation | AppleScript steps, asked the first time a command talks to each app. |
-| Screen Recording | Screenshots when a step fails, and image matching. Optional. |
+| Screen Recording | Screenshots when a step fails, image matching, and pictures of other apps in **Send feedback**. Optional. |
+| Microphone | Recording in **Send feedback**, asked the first time you press Record. Optional. |
 | Local Network | Pairing a phone or tablet, or a **Send OSC** step whose host is another computer or device on the network (OSC to `127.0.0.1`, such as Live through AbletonOSC, doesn't need it). macOS may ask when you turn on the phone server. Apps can't read this setting, so while the server is on and no phone has connected, Troubleshooting shows a **Local Network** button that opens it. |
 
 ## Known issues

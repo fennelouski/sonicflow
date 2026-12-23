@@ -302,7 +302,7 @@ struct PrivacySettings: View {
         VStack(spacing: 16) {
             Card {
                 SectionTitle("Nothing leaves this Mac")
-                Muted("No account, no analytics and no crash reporting. Commands, run logs and screenshots stay in your library folder. Team libraries sync only through the folder or repository you chose.", size: 14)
+                Muted("No account, no analytics, and no crash report is ever sent by itself. Commands, run logs and screenshots stay in your library folder. Feedback goes only when you press Send, and you can read all of it first. Team libraries sync only through the folder or repository you chose.", size: 14)
                 HStack {
                     Button("Show library folder") { NSWorkspace.shared.activateFileViewerSelecting([model.library.root]) }.buttonStyle(.pb)
                     Button("Show run logs") { NSWorkspace.shared.open(model.library.logsURL) }.buttonStyle(.pb)
@@ -339,11 +339,12 @@ struct PrivacySettings: View {
     func clearLog() {
         let alert = NSAlert()
         alert.messageText = "Clear the run log?"
-        alert.informativeText = "Removes every past run and failure screenshot from this Mac."
+        alert.informativeText = "Removes every past run, failure screenshot and session log from this Mac."
         alert.addButton(withTitle: "Clear"); alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         try? FileManager.default.removeItem(at: model.workspace.runLog.currentURL)
         try? FileManager.default.removeItem(at: model.workspace.runLog.screenshotsURL)
+        model.sessionLog.clear()
         model.runs = []
     }
 }

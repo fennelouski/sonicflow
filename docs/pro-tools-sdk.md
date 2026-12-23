@@ -4,7 +4,7 @@ Pro Tools 2023.3 and later answer commands from other apps through Avid's Pro To
 
 SonicFlow isn't made by or affiliated with Avid. It ships none of Avid's files; it sends the same small messages any SDK client sends.
 
-None of this has been tried against a real Pro Tools yet. It has been tested against a stand-in server that speaks the same protocol. Please report what you find.
+None of this has been tried against a real Pro Tools yet. It has been tested against a stand-in server that speaks the same protocol. Please say what you find with **Send feedback** in the app.
 
 ## What you need
 

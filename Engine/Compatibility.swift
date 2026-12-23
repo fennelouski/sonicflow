@@ -55,7 +55,7 @@ public enum Compatibility {
             }
             if lines.last == "" { lines.removeLast() }
         }
-        lines += ["", "Something not working with your version? Copy the run's report from the run log and include your app's version."]
+        lines += ["", "Something not working with your version? Pick **Report > Send feedback about this run** on it in Troubleshooting."]
         return lines.joined(separator: "\n") + "\n"
     }
 }
