@@ -84,7 +84,7 @@ public final class Library {
 
     public static let historyLimit = 20
 
-    public init(root: URL, author: String = NSUserName(), macName: String = ProcessInfo.processInfo.hostName) {
+    public init(root: URL, author: String = NSUserName(), macName: String = MachineName.network) {
         self.root = root
         self.author = author
         self.macName = macName

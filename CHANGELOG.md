@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The first start no longer waits on the network.** SonicFlow asked the network for the Mac's name, and on a first start macOS held that until its local network prompt was answered, which took 36 seconds in a test with `sonicflow-cli`. It now reads the name from the Mac's own settings.
 - **More SoundFlow scripts run.** Pop-up menus can be picked from with a function (`menuSelector`) or listed (`popupMenuFetchAllItems`), and with Option or Shift held. Controls have `frame`, `position` and `isEnabled`, and the Track List menu's show and hide items work. New action: List pop-up menu.
 - **A failed command never takes a picture of the whole screen.** The picture kept with a failed run shows only the front window of the command's app. With no app window to show, there is no picture.
 - **Keys and clicks only go where they should.** Key and mouse steps now fail when Accessibility is off, when the command's app isn't open, or when it doesn't come to the front. Before, macOS dropped the keys or another app got them, and the step still said it worked.

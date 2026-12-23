@@ -72,7 +72,7 @@ final class TerminalHost: AutomationHost, @unchecked Sendable {
         return try show(deck, device)
     }
     func machineVariables() -> [String: JSONValue] {
-        ["room": .string(ProcessInfo.processInfo.environment["SONICFLOW_ROOM"] ?? ProcessInfo.processInfo.hostName)]
+        ["room": .string(ProcessInfo.processInfo.environment["SONICFLOW_ROOM"] ?? MachineName.network)]
     }
     /// `--input key=value` answers, which also answer Ask and Choose steps that save under that key, so a run
     /// needs no one at the keyboard.

@@ -75,7 +75,7 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
 
     public func machineVariables() -> [String: JSONValue] {
         var v = variables()
-        if v["room"] == nil { v["room"] = .string(Host.current().localizedName ?? "") }
+        if v["room"] == nil { v["room"] = .string(MachineName.computer) }
         return v
     }
 
