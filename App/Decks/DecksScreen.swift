@@ -26,15 +26,20 @@ struct DecksScreen: View {
 
     var body: some View {
         let _ = model.libraryVersion
-        HStack(spacing: 0) {
-            list.frame(width: 232 * min(1.15, max(1, p.textScale)))
-            if let deck = draft {
-                editor(deck).frame(maxWidth: .infinity)
-            } else {
-                VStack(spacing: 12) {
-                    Muted("Choose a deck, or make a new one.")
-                    Button("New deck") { newDeck() }.buttonStyle(.pbPrimary)
-                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        GeometryReader { geo in
+            let scale = min(1.15, max(1, p.textScale))
+            // Too narrow for the list, the deck and the panel: the list becomes a menu over the deck.
+            let compact = geo.size.width < 900 * scale
+            HStack(spacing: 0) {
+                if !compact || draft == nil { list.frame(width: 232 * scale) }
+                if let deck = draft {
+                    editor(deck, compact: compact).frame(maxWidth: .infinity)
+                } else {
+                    VStack(spacing: 12) {
+                        Muted("Choose a deck, or make a new one.")
+                        Button("New deck") { newDeck() }.buttonStyle(.pbPrimary)
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
         }
         .background(p.background)
@@ -86,16 +91,34 @@ struct DecksScreen: View {
         }
     }
 
+    /// The list as a menu, for a narrow window.
+    func listMenu(_ deck: Deck) -> some View {
+        HStack(spacing: 8) {
+            Menu {
+                ForEach(Deck.outline(decks), id: \.deck.id) { row in
+                    Button(String(repeating: "    ", count: row.depth) + row.deck.name) { confirmLeave { select(row.deck) } }
+                }
+                Divider()
+                Button("Duplicate \(deck.name)") { duplicate(deck) }
+                Button("Delete \(deck.name)…", role: .destructive) { delete(deck) }
+            } label: { MenuLabel("Decks", icon: "square.grid.3x3") }.pbMenu().accessibilityLabel("Choose a deck")
+            Button { newDeck() } label: { Image(systemName: "plus") }.buttonStyle(.pb).accessibilityLabel("New deck")
+            Spacer(minLength: 0)
+            if layerName(deck) != "Personal" { Tag(layerName(deck)) }
+        }
+    }
+
     // MARK: Editor
 
-    func editor(_ deck: Deck) -> some View {
+    func editor(_ deck: Deck, compact: Bool) -> some View {
         let binding = Binding<Deck>(get: { draft ?? deck }, set: { draft = $0; dirty = true })
         return HStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    if compact { listMenu(deck) }
                     HStack(spacing: 8) {
                         TextField("Deck name", text: binding.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text)
-                        if layerName(deck) != "Personal" { Tag(layerName(deck)) }
+                        if !compact, layerName(deck) != "Personal" { Tag(layerName(deck)) }
                         Spacer(minLength: 0)
                         Button { undo() } label: { Image(systemName: "arrow.uturn.backward") }.buttonStyle(.pbQuiet)
                             .disabled(!history.canUndo).keyboardShortcut("z", modifiers: .command)
@@ -563,17 +586,18 @@ struct DeckKey: View {
     var body: some View {
         let bg = button?.color.map { Color(hex: $0) } ?? (button == nil ? p.background.opacity(0.6) : p.isDark ? p.raised : p.surface)
         let fg = button?.textColor.map { Color(hex: $0) } ?? p.text
-        VStack(spacing: 3) {
-            if let icon = button?.icon { DeckIcon(name: icon, base: model?.library.root).foregroundStyle(fg) }
-            Text(button?.label ?? "").font(p.label(13)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.65)
-            if button != nil, button?.commandID == nil, button?.subDeckID == nil {
-                Text("No command").font(p.label(11)).foregroundStyle(p.error).lineLimit(1).minimumScaleFactor(0.7)
+        // Square whatever is on it, or nothing: what's on the key is laid over the square and has no say in its size.
+        Color.clear.aspectRatio(1, contentMode: .fit).overlay {
+            VStack(spacing: 3) {
+                if let icon = button?.icon { DeckIcon(name: icon, base: model?.library.root).foregroundStyle(fg) }
+                Text(button?.label ?? "").font(p.label(13)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.65)
+                if button != nil, button?.commandID == nil, button?.subDeckID == nil {
+                    Text("No command").font(p.label(11)).foregroundStyle(p.error).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                if button?.subDeckID != nil { Image(systemName: "chevron.right.2").font(.system(size: 9)).foregroundStyle(fg.opacity(0.7)) }
             }
-            if button?.subDeckID != nil { Image(systemName: "chevron.right.2").font(.system(size: 9)).foregroundStyle(fg.opacity(0.7)) }
+            .padding(6)
         }
-        .padding(6)
-        // Square whatever is on it, or nothing: the height has to stretch too, or a key shrinks to its label.
-        .frame(maxWidth: .infinity, maxHeight: .infinity).aspectRatio(1, contentMode: .fit)
         .background(bg, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.hairline))
         .shadow(color: lit ? bg.opacity(0.55) : .clear, radius: lit ? 10 : 0)

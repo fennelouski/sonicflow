@@ -50,7 +50,7 @@ struct AppearanceSettings: View {
                 Muted(model.prefs.design.summary, size: 13)
                 setting("Mode") { ChoiceRow(options: Theme.Mode.allCases, selection: $model.prefs.mode) { $0.rawValue.capitalized } }
                 setting("Accent") {
-                    HStack(spacing: 8) {
+                    FlowRows {
                         ForEach(["#F2A93B", "#4FD1B5", "#7FB2FF", "#FF9B8C", "#C9A2FF"], id: \.self) { hex in
                             Button { model.prefs.accent = hex } label: {
                                 Circle().fill(Color(hex: hex)).frame(width: 26, height: 26)
@@ -80,8 +80,8 @@ struct AppearanceSettings: View {
                     ForEach(model.workspace.themes.themes) { t in
                         Button { model.prefs.themeID = t.id } label: {
                             HStack {
-                                // The side of the theme it opens in, outlined so a color like the card's still shows.
-                                let c = t.mode == .light ? t.light ?? t.dark : t.dark
+                                // Its light side unless it's a dark theme, outlined so a color like the card's still shows.
+                                let c = t.mode == .dark ? t.dark : t.light ?? t.dark
                                 HStack(spacing: 0) {
                                     ForEach(Array([c.background, c.surface, c.accent, c.text].enumerated()), id: \.offset) { _, hex in
                                         Rectangle().fill(Color(hex: hex)).frame(width: 15, height: 18)
@@ -89,13 +89,13 @@ struct AppearanceSettings: View {
                                 }
                                 .clipShape(RoundedRectangle(cornerRadius: 5))
                                 .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(p.controlBorder))
-                                Text(t.name).font(p.ui(14)).foregroundStyle(p.text)
-                                Spacer()
-                                if model.prefs.themeID == t.id { Tag("Current theme", .ok) }
+                                Text(t.name).font(p.ui(14)).foregroundStyle(p.text).lineLimit(1).minimumScaleFactor(0.8)
+                                Spacer(minLength: 4)
+                                if model.prefs.themeID == t.id { Tag("Current theme", .ok).fixedSize() }
                             }.padding(.vertical, 4).contentShape(Rectangle())
                         }.buttonStyle(.plain).disabled(themeLocked)
                     }
-                    HStack {
+                    FlowRows {
                         Button("Import theme") { importTheme() }.buttonStyle(.pbSmall).disabled(themeLocked)
                         Button("Export theme") { exportTheme() }.buttonStyle(.pbSmall)
                         Button("Reset section") { reset() }.buttonStyle(.pbSmall).disabled(themeLocked)

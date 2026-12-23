@@ -436,14 +436,17 @@ struct CommandEditor: View {
                     if !model.prefs.editorTourDone, model.editorTour == nil, !locked, command.steps.count <= 1 {
                         EditorTourOffer().padding(.horizontal, 24).padding(.top, 12)
                     }
-                    stepPanes {
+                    stepPanes { stacked in
                         StepList(steps: $command.steps, selection: $selectedStep, run: liveRun, locked: locked, app: command.app,
                                  runFrom: { runNow(from: $0) })
                             .frame(minWidth: 280, minHeight: 160)
                             .tourSpot(.steps)
-                        StepInspectorHost(steps: $command.steps, selection: selectedStep, commandApp: command.app, locked: locked)
-                            .frame(minWidth: 280, idealWidth: 320, minHeight: 160)
-                            .tourSpot(.inspector)
+                        // Under the steps it takes half their height, so there it waits until a step is picked.
+                        if !stacked || selectedStep != nil || model.editorTour != nil {
+                            StepInspectorHost(steps: $command.steps, selection: selectedStep, commandApp: command.app, locked: locked)
+                                .frame(minWidth: 280, idealWidth: 320, minHeight: 160)
+                                .tourSpot(.inspector)
+                        }
                     }
                 }
             case .inputs:
@@ -484,9 +487,9 @@ struct CommandEditor: View {
     }
 
     /// The steps beside the selected step's settings, or above them where the editor is narrow.
-    func stepPanes<Content: View>(@ViewBuilder _ panes: @escaping () -> Content) -> some View {
+    func stepPanes<Content: View>(@ViewBuilder _ panes: @escaping (_ stacked: Bool) -> Content) -> some View {
         GeometryReader { geo in
-            if geo.size.width < 580 { VSplitView(content: panes) } else { HSplitView(content: panes) }
+            if geo.size.width < 580 { VSplitView { panes(true) } } else { HSplitView { panes(false) } }
         }
     }
 

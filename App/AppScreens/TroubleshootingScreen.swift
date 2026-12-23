@@ -166,14 +166,15 @@ struct TroubleshootingScreen: View {
 
     var panicCard: some View {
         Card {
-            HStack {
+            VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     SectionTitle("Panic key")
                     Muted("\(KeyChord(parsing: model.prefs.panicKey)?.display ?? model.prefs.panicKey) stops every running command and releases held keys.", size: 13)
                 }
-                Spacer()
-                Button("Stop everything") { model.panic() }.buttonStyle(.pb)
-                Button("Panic key settings") { model.screen = .settings }.buttonStyle(.pbSmall)
+                FlowRows {
+                    Button("Stop everything") { model.panic() }.buttonStyle(.pb)
+                    Button("Panic key settings") { model.screen = .settings }.buttonStyle(.pbSmall)
+                }
             }
         }
     }

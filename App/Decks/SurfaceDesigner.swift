@@ -20,19 +20,26 @@ struct SurfaceDesignerScreen: View {
 
     var body: some View {
         let _ = model.libraryVersion
-        HStack(spacing: 0) {
-            list.frame(width: 250)
-            Rectangle().fill(p.border).frame(width: 1)
-            if draft != nil {
-                editor.frame(maxWidth: .infinity)
-            } else {
-                VStack(spacing: 12) {
-                    Muted("Lay out buttons, faders and labels for a phone or tablet. Start blank or from one of your decks.")
-                    HStack {
-                        Button("New surface") { newSurface(nil) }.buttonStyle(.pbPrimary)
-                        newMenu
-                    }
-                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        GeometryReader { geo in
+            // Too narrow for the list, the canvas and the panel: the list becomes a menu over the canvas.
+            let compact = geo.size.width < 900 * min(1.15, max(1, p.textScale))
+            HStack(spacing: 0) {
+                if !compact || draft == nil {
+                    list.frame(width: 250)
+                    Rectangle().fill(p.border).frame(width: 1)
+                }
+                if draft != nil {
+                    // Too short for a row or two of items as well: they become a menu, which leaves the height to the canvas.
+                    editor(compact: compact, addMenu: compact || geo.size.height < 600 * max(1, p.textScale)).frame(maxWidth: .infinity)
+                } else {
+                    VStack(spacing: 12) {
+                        Muted("Lay out buttons, faders and labels for a phone or tablet. Start blank or from one of your decks.")
+                        HStack {
+                            Button("New surface") { newSurface(nil) }.buttonStyle(.pbPrimary)
+                            newMenu
+                        }
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
         }
         .background(p.background)
@@ -49,19 +56,39 @@ struct SurfaceDesignerScreen: View {
         } label: { MenuLabel("From a deck") }.pbMenu()
     }
 
+    var addSurface: some View {
+        Menu {
+            Button("Blank surface") { newSurface(nil) }
+            Divider()
+            ForEach(model.library.sortedDecks.filter { $0.parentID == nil }) { d in
+                Button("From \(d.name)") { newSurface(d) }
+            }
+        } label: { Image(systemName: "plus") }
+    }
+
+    /// The list as a menu, for a narrow window.
+    var listMenu: some View {
+        HStack(spacing: 8) {
+            Menu {
+                ForEach(surfaces) { s in Button(s.name) { confirmLeave { select(s) } } }
+                if let s = draft {
+                    Divider()
+                    Button("Duplicate \(s.name)") { duplicate(s) }
+                    Button("Delete \(s.name)…", role: .destructive) { delete(s) }
+                }
+            } label: { MenuLabel("Surfaces", icon: "iphone.gen3") }.pbMenu().accessibilityLabel("Choose a surface")
+            addSurface.pbMenu().accessibilityLabel("New surface")
+            Spacer(minLength: 0)
+            if layerName != "Personal" { Tag(layerName) }
+        }
+    }
+
     var list: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 PageTitle(eyebrow: nil, title: "Surfaces")
                 Spacer()
-                Menu {
-                    Button("Blank surface") { newSurface(nil) }
-                    Divider()
-                    ForEach(model.library.sortedDecks.filter { $0.parentID == nil }) { d in
-                        Button("From \(d.name)") { newSurface(d) }
-                    }
-                } label: { Image(systemName: "plus") }
-                .pbMenu(.pbSmall).accessibilityLabel("New surface")
+                addSurface.pbMenu(.pbSmall).accessibilityLabel("New surface")
             }.padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
@@ -102,13 +129,14 @@ struct SurfaceDesignerScreen: View {
         Binding(get: { draft ?? Surface(name: "") }, set: { draft = $0; dirty = true })
     }
 
-    var editor: some View {
+    func editor(compact: Bool, addMenu: Bool) -> some View {
         let s = binding
         return HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
+                if compact { listMenu }
                 HStack(spacing: 8) {
                     TextField("Surface name", text: s.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text)
-                    if layerName != "Personal" { Tag(layerName) }
+                    if !compact, layerName != "Personal" { Tag(layerName) }
                     Spacer(minLength: 0)
                     if dirty {
                         Button("Revert") { select(model.library.surfaces[s.wrappedValue.id]?.value) }.buttonStyle(.pb)
@@ -126,8 +154,16 @@ struct SurfaceDesignerScreen: View {
                         .help("One layout for several inserts, tracks or sends: phones choose a preset above the layout, and {{key}} in labels and command inputs takes its value.")
                     Button("Open on a device") { showLink = true }.buttonStyle(.pb)
                         .popover(isPresented: $showLink) { linkPopover }
+                    if addMenu {
+                        Menu {
+                            ForEach(SurfaceItem.Kind.allCases, id: \.self) { kind in
+                                Button { add(kind) } label: { Label(kind.display, systemImage: icon(kind)) }
+                            }
+                        } label: { MenuLabel("Add item", icon: "plus") }.pbMenu()
+                        duplicateItem
+                    }
                 }
-                palette
+                if !addMenu { palette }
                 canvas
                 problems
             }
@@ -137,7 +173,7 @@ struct SurfaceDesignerScreen: View {
                     SurfaceItemInspector(surface: s, itemID: id) { selectedID = nil }
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
-                        Muted("Add items from the bar above the canvas, or drag a command onto the canvas to make a button for it. Drag an item to move it and its corner to resize. Items snap to an 8-point grid.", size: 13)
+                        Muted("Add items from above the canvas, or drag a command onto the canvas to make a button for it. Drag an item to move it and its corner to resize. Items snap to an 8-point grid.", size: 13)
                         Muted("Arrow keys nudge the selected item. Delete removes it.", size: 13)
                         CommandDragList()
                     }
@@ -161,9 +197,13 @@ struct SurfaceDesignerScreen: View {
                     Label(kind.display, systemImage: icon(kind)).labelStyle(.titleAndIcon)
                 }.buttonStyle(.pbSmall)
             }
-            if let id = selectedID {
-                Button("Duplicate") { if let c = draft?.duplicate(id) { dirty = true; selectedID = c } }.buttonStyle(.pbSmall)
-            }
+            duplicateItem
+        }
+    }
+
+    @ViewBuilder var duplicateItem: some View {
+        if let id = selectedID {
+            Button("Duplicate") { if let c = draft?.duplicate(id) { dirty = true; selectedID = c } }.buttonStyle(.pbSmall)
         }
     }
 
@@ -225,8 +265,14 @@ struct SurfaceDesignerScreen: View {
 
     func itemView(_ item: SurfaceItem, k: CGFloat) -> some View {
         let selected = selectedID == item.id
+        // Drawn at the phone's own size and text size, then shrunk whole, so labels fit here as they do there.
+        var phone = p
+        phone.textScale = 1
         return SurfaceItemPreview(item: item, surfaceID: draft?.id ?? "", state: model.engine.state, selected: selected)
-            .frame(width: CGFloat(item.width) * k, height: CGFloat(item.height) * k)
+            .environment(\.palette, phone)
+            .frame(width: CGFloat(item.width), height: CGFloat(item.height))
+            .scaleEffect(k, anchor: .topLeading)
+            .frame(width: CGFloat(item.width) * k, height: CGFloat(item.height) * k, alignment: .topLeading)
             .overlay(alignment: .bottomTrailing) {
                 if selected {
                     // Resize handle.
