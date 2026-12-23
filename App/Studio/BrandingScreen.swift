@@ -135,7 +135,7 @@ struct BrandingScreen: View {
             }
             Muted("SVG or PNG. Used in the menu bar, windows and surfaces.", size: 13)
             FieldLabel("Welcome message")
-            PBTextField("Shown on the first screen for new members", text: Binding(get: { kit.welcomeText ?? "" }, set: { kit.welcomeText = $0.isEmpty ? nil : $0 }))
+            PBTextField("Shown to new members first", text: Binding(get: { kit.welcomeText ?? "" }, set: { kit.welcomeText = $0.isEmpty ? nil : $0 }))
             FieldLabel("Support contact")
             PBTextField("Name or email for help", text: Binding(get: { kit.supportContact ?? "" }, set: { kit.supportContact = $0.isEmpty ? nil : $0 }))
         }
@@ -145,7 +145,7 @@ struct BrandingScreen: View {
         if let url = BrandKits.logoURL(kit, model), let img = NSImage(contentsOf: url) {
             Image(nsImage: img).resizable().scaledToFit()
         } else {
-            RoundedRectangle(cornerRadius: 8).fill(p.background).overlay(Text("Logo").font(p.label(11)).foregroundStyle(p.muted))
+            RoundedRectangle(cornerRadius: 8).fill(p.background).overlay(Image(systemName: "photo").font(.system(size: 14)).foregroundStyle(p.muted).accessibilityLabel("No logo"))
         }
     }
 
@@ -171,8 +171,7 @@ struct BrandingScreen: View {
     func colorField(_ label: String, _ value: Binding<String>) -> some View {
         HStack(spacing: 10) {
             FieldLabel(label).frame(width: 90, alignment: .leading)
-            ColorPicker("", selection: Binding(get: { Color(hex: norm(value.wrappedValue)) }, set: { value.wrappedValue = hex($0) }), supportsOpacity: false)
-                .labelsHidden()
+            ColorDot(label, color: Binding(get: { Color(hex: norm(value.wrappedValue)) }, set: { value.wrappedValue = hex($0) }))
             PBTextField("F2A93B", text: Binding(get: { value.wrappedValue.replacingOccurrences(of: "#", with: "") }, set: { value.wrappedValue = $0 }), mono: true)
                 .frame(width: 130)
         }
@@ -182,7 +181,7 @@ struct BrandingScreen: View {
         let theme = draftTheme
         let pal = Palette(theme: theme, darkAppearance: true)
         return Card {
-            HStack { SectionTitle("Live preview"); Spacer(); Tag("\(theme.design.title) design") }
+            HStack { SectionTitle("Live preview"); Spacer(); Tag("\(model.prefs.design.title) design") }
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     logoView.frame(width: 22, height: 22)

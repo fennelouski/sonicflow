@@ -10,9 +10,38 @@ import Actions
 /// Console layout for the library: list on the left, the selected command on the right.
 struct LibraryScreen: View {
     var body: some View {
-        HSplitView {
-            LibraryList().frame(minWidth: 260, idealWidth: 300, maxWidth: 380)
-            CommandDetail().frame(minWidth: 480)
+        GeometryReader { geo in LibraryColumns(ideal: min(340, max(250, geo.size.width * 0.3))) }
+    }
+}
+
+/// The list and the editor, with a line between them to drag. Not an HSplitView, which slides under the title bar when it
+/// fills the window's height.
+struct LibraryColumns: View {
+    @Environment(\.palette) var p
+    /// The list's width until the line is dragged.
+    let ideal: CGFloat
+    @State private var dragged: CGFloat?
+    @State private var start: CGFloat?
+
+    var width: CGFloat { dragged ?? ideal }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            LibraryList().frame(width: width)
+            Rectangle().fill(p.border).frame(width: 1)
+                .overlay {
+                    Color.clear.frame(width: 9).contentShape(Rectangle())
+                        .onHover { if $0 { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
+                        .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                            .onChanged { g in
+                                if start == nil { start = width }
+                                dragged = min(380, max(230, (start ?? width) + g.translation.width))
+                            }
+                            .onEnded { _ in start = nil })
+                }
+                .zIndex(1)
+                .accessibilityHidden(true)
+            CommandDetail().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
@@ -436,14 +465,17 @@ struct CommandEditor: View {
                     if !model.prefs.editorTourDone, model.editorTour == nil, !locked, command.steps.count <= 1 {
                         EditorTourOffer().padding(.horizontal, 24).padding(.top, 12)
                     }
-                    HSplitView {
+                    stepPanes { stacked in
                         StepList(steps: $command.steps, selection: $selectedStep, run: liveRun, locked: locked, app: command.app,
                                  runFrom: { runNow(from: $0) })
-                            .frame(minWidth: 320)
+                            .frame(minWidth: 280, minHeight: 160)
                             .tourSpot(.steps)
-                        StepInspectorHost(steps: $command.steps, selection: selectedStep, commandApp: command.app, locked: locked)
-                            .frame(minWidth: 300, idealWidth: 340)
-                            .tourSpot(.inspector)
+                        // Under the steps it takes half their height, so there it waits until a step is picked.
+                        if !stacked || selectedStep != nil || model.editorTour != nil {
+                            StepInspectorHost(steps: $command.steps, selection: selectedStep, commandApp: command.app, locked: locked)
+                                .frame(minWidth: 280, idealWidth: 320, minHeight: 160)
+                                .tourSpot(.inspector)
+                        }
                     }
                 }
             case .inputs:
@@ -483,45 +515,49 @@ struct CommandEditor: View {
         runNow(step: true)
     }
 
+    /// The steps beside the selected step's settings, or above them where the editor is narrow.
+    func stepPanes<Content: View>(@ViewBuilder _ panes: @escaping (_ stacked: Bool) -> Content) -> some View {
+        GeometryReader { geo in
+            if geo.size.width < 580 { VSplitView { panes(true) } } else { HSplitView { panes(false) } }
+        }
+    }
+
     var header: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                if layer != .personal { GroupLabel(layerLabel) }
-                HStack(spacing: 8) {
-                    TextField("Name", text: $command.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text).disabled(locked)
-                    Button { command.favorite.toggle(); save() } label: {
-                        Image(systemName: command.favorite ? "star.fill" : "star").foregroundStyle(command.favorite ? p.accent : p.muted)
+        VStack(alignment: .leading, spacing: 6) {
+            if layer != .personal { GroupLabel(layerLabel) }
+            HStack(spacing: 8) {
+                TextField("Name", text: $command.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text).disabled(locked)
+                Button { command.favorite.toggle(); save() } label: {
+                    Image(systemName: command.favorite ? "star.fill" : "star").foregroundStyle(command.favorite ? p.accent : p.muted)
+                }
+                .buttonStyle(.plain).disabled(locked)
+                .help(command.favorite ? "Remove from favorites" : "Add to favorites")
+                .accessibilityLabel(command.favorite ? "Remove from favorites" : "Add to favorites")
+                if dirty {
+                    Button("Revert") { command = original }.buttonStyle(.pb)
+                    Button("Save") { save() }.buttonStyle(.pbPrimary).keyboardShortcut("s").tourSpot(.save)
+                }
+                Menu {
+                    Button("Dry run") { runNow(dry: true) }
+                    Button("Step through") { runNow(step: true) }
+                    if case .macro = command.kind {
+                        Divider()
+                        Button("Make a script copy") { makeScriptCopy() }
                     }
-                    .buttonStyle(.plain).disabled(locked)
-                    .help(command.favorite ? "Remove from favorites" : "Add to favorites")
-                    .accessibilityLabel(command.favorite ? "Remove from favorites" : "Add to favorites")
-                }
-                triggerChips
+                    if model.library.needsReview(command) { Button("Approve shell and AppleScript steps") { try? model.library.approve(command); model.reload() } }
+                } label: { MenuLabel("Test") }.pbMenu().tourSpot(.runMenu)
+                Button { runNow() } label: { Label("Run", systemImage: "play.fill") }.buttonStyle(.pbPrimary).keyboardShortcut("r")
             }
-            Spacer()
-            if dirty {
-                Button("Revert") { command = original }.buttonStyle(.pb)
-                Button("Save") { save() }.buttonStyle(.pbPrimary).keyboardShortcut("s").tourSpot(.save)
-            }
-            Menu {
-                Button("Dry run") { runNow(dry: true) }
-                Button("Step through") { runNow(step: true) }
-                if case .macro = command.kind {
-                    Divider()
-                    Button("Make a script copy") { makeScriptCopy() }
-                }
-                if model.library.needsReview(command) { Button("Approve shell and AppleScript steps") { try? model.library.approve(command); model.reload() } }
-            } label: { MenuLabel("Test") }.pbMenu().tourSpot(.runMenu)
-            Button { runNow() } label: { Label("Run", systemImage: "play.fill") }.buttonStyle(.pbPrimary).keyboardShortcut("r")
+            triggerChips
         }
     }
 
     /// How this command is started, under its name: each trigger and deck key as a chip that opens it, then ways to add one.
     var triggerChips: some View {
         let uses = model.library.usedBy(command.id).filter { if case .command = $0 { return false }; return true }
-        return HStack(spacing: 6) {
+        return FlowRows(spacing: 6) {
             if !uses.isEmpty { Text("Starts from").font(p.ui(12)).foregroundStyle(p.muted) }
-            ForEach(uses, id: \.self) { ref in
+            ForEach(uses.prefix(uses.count > 5 ? 4 : 5), id: \.self) { ref in
                 Button {
                     if case .deck = ref { model.screen = .decks } else { model.screen = .triggers }
                 } label: {
@@ -531,6 +567,14 @@ struct CommandEditor: View {
                 }
                 .buttonStyle(.plain).foregroundStyle(p.text)
                 .help("Open \(ref.display)")
+            }
+            if uses.count > 5 {
+                Menu {
+                    ForEach(uses.dropFirst(4), id: \.self) { ref in
+                        Button(chipText(ref)) { if case .deck = ref { model.screen = .decks } else { model.screen = .triggers } }
+                    }
+                } label: { Text("\(uses.count - 4) more").font(p.ui(12, .medium)).padding(.horizontal, 4).frame(minHeight: 24) }
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().foregroundStyle(p.muted)
             }
             if let added { Muted(added, size: 12) }
             Button { addingShortcut = true } label: {

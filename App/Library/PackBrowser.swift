@@ -39,15 +39,13 @@ struct PackBrowser: View {
                 PBTextField("Search packs", text: $query)
                 if !index.tags.isEmpty {
                     // Tags as filters: one at a time, click again to clear.
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach(index.tags.prefix(16), id: \.tag) { t in
-                                Button { tag = tag == t.tag ? nil : t.tag } label: {
-                                    Tag("\(t.tag) \(t.count)", tag == t.tag ? .accent : .plain)
-                                }
-                                .buttonStyle(.plain)
-                                .help(tag == t.tag ? "Show every pack" : "Only packs tagged \(t.tag)")
+                    FlowRows(spacing: 6) {
+                        ForEach(index.tags.prefix(16), id: \.tag) { t in
+                            Button { tag = tag == t.tag ? nil : t.tag } label: {
+                                Tag("\(t.tag) \(t.count)", tag == t.tag ? .accent : .plain)
                             }
+                            .buttonStyle(.plain)
+                            .help(tag == t.tag ? "Show every pack" : "Only packs tagged \(t.tag)")
                         }
                     }
                 }

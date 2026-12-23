@@ -71,7 +71,7 @@ struct OnboardingFaceplate: View {
             ForEach(Array(Self.keys.enumerated()), id: \.offset) { i, symbol in
                 let on = i < lit
                 Image(systemName: symbol).font(.system(size: 20, weight: .medium)).foregroundStyle(on ? p.onAccent : p.muted)
-                    .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).aspectRatio(1, contentMode: .fit)
                     .background(on ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: 12))
                     .shadow(color: on ? p.accent.opacity(0.4) : .clear, radius: on ? 9 : 0)
             }

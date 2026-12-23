@@ -73,16 +73,18 @@ struct TroubleshootingScreen: View {
     }
 
     var checkGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 10)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 260 * max(1, p.textScale)), spacing: 10)], spacing: 10) {
             ForEach(healthChecks) { c in
                 HStack {
-                    Text(c.name).font(p.ui(14)).foregroundStyle(p.text)
-                    Spacer()
-                    if let fix = c.fix { Button(c.fixLabel) { fix() }.buttonStyle(.pbSmall) }
-                    Tag(c.status, c.kind)
+                    Text(c.name).font(p.ui(13.5, .medium)).foregroundStyle(p.text).lineLimit(1).minimumScaleFactor(0.75)
+                    Spacer(minLength: 4)
+                    if let fix = c.fix { Button(c.fixLabel) { fix() }.buttonStyle(.pbSmall).fixedSize() }
+                    Tag(c.status, c.kind).fixedSize()
                 }
-                .padding(12).background(p.surface, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.border))
+                // One height, with a Fix button or without.
+                .padding(.horizontal, 12).frame(height: p.controlHeight + 16)
+                .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.hairline))
             }
         }
     }
@@ -164,14 +166,15 @@ struct TroubleshootingScreen: View {
 
     var panicCard: some View {
         Card {
-            HStack {
+            VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     SectionTitle("Panic key")
                     Muted("\(KeyChord(parsing: model.prefs.panicKey)?.display ?? model.prefs.panicKey) stops every running command and releases held keys.", size: 13)
                 }
-                Spacer()
-                Button("Stop everything") { model.panic() }.buttonStyle(.pb)
-                Button("Panic key settings") { model.screen = .settings }.buttonStyle(.pbSmall)
+                FlowRows {
+                    Button("Stop everything") { model.panic() }.buttonStyle(.pb)
+                    Button("Panic key settings") { model.screen = .settings }.buttonStyle(.pbSmall)
+                }
             }
         }
     }
@@ -197,7 +200,7 @@ struct RunDetail: View {
             HStack {
                 Text("\(run.commandName) \(run.headline.prefix(1).lowercased() + run.headline.dropFirst())").font(p.ui(16, .semibold)).foregroundStyle(p.text)
                 Spacer()
-                Tag(statusText(run.status, dry: run.dryRun), statusKind(run.status))
+                Tag(statusText(run.status, dry: run.dryRun), statusKind(run.status)).fixedSize()
             }
             if let f = run.failure { Text(f.message).font(p.ui(14)).foregroundStyle(p.text) }
             Muted([run.trigger.map { "From \($0)" }, "\(run.durationMs) ms", run.startedAt.formatted(date: .abbreviated, time: .standard)].compactMap { $0 }.joined(separator: " · "), size: 12)
@@ -220,7 +223,7 @@ struct RunDetail: View {
                 fixThisStep(f, wanted: wanted, near: near)
             }
             ForEach(run.messages, id: \.self) { m in Text(m).font(p.mono(12)).foregroundStyle(p.muted) }
-            HStack {
+            FlowRows {
                 if model.library.command(run.commandID) != nil {
                     Button(run.failure?.topLevelStep == nil ? "Open command" : "Open the step") { open() }.buttonStyle(.pb)
                     Button("UI inspector") { openWindow(id: "inspector") }.buttonStyle(.pb)
