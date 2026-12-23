@@ -239,8 +239,8 @@ final class FeedbackDraft {
                 if let why = FeedbackSender.tooMuch(files) { back(); problem = why; return }
                 let report = FeedbackReport(feedback, facts: facts, leftOut: leftOut.intersection(parts.map(\.id)), files: files, ticket: ticket)
                 try await FeedbackSender().send(report, files: urls) { p in
-                    Task { @MainActor [weak self] in
-                        guard let self, case .sending(let was) = self.delivery, p > was else { return }
+                    Task { @MainActor in
+                        guard case .sending(let was) = self.delivery, p > was else { return }
                         self.delivery = .sending(p)
                     }
                 }
