@@ -18,9 +18,9 @@ as facts in the comparison.
 Started at 14:21 UTC. `mac-testing` is still at `9f85aff`, already merged.
 
 ### Found
-- **GitHub has never built the app.** All 46 CI runs ended in seconds with
-  "The job was not started because your account is locked due to a billing
-  issue." Only the account's owner can clear that.
+- **GitHub has never built the app:** Actions isn't running for this
+  repository, and the owner decided on 23 December to do without it. Compiling
+  and opening the app needs a Mac.
 - **The Mac job would have failed anyway:** it asked for `macos-14`, which
   GitHub retired on 2 November 2026.
 
@@ -45,7 +45,8 @@ Started at 14:21 UTC. `mac-testing` is still at `9f85aff`, already merged.
 
 ### Next round
 1. **Pro Tools answers first in setup (M)**, from round 32's list.
-2. If GitHub is unlocked: fix whatever the first Mac build and tour show.
+2. When a Mac is available: `scripts/build-app.sh`, then
+   `scripts/smoke-app.sh`, and fix whatever they show.
 3. **Fixture Mac app for UI automation tests**, which the PRD asks for (M).
 4. **Track bank deck (M)** and **one status box on the site (S)**.
 
