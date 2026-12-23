@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-track-bank",
+  "name": "Track bank",
+  "rows": 3,
+  "columns": 5,
+  "app": "com.avid.ProTools",
+  "buttons": [
+    {
+      "id": "pt-track-bank-9",
+      "position": 9,
+      "label": "Unsolo all",
+      "stateRules": [
+        {
+          "key": "command.pt-sdk-unsolo-all.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-sdk-unsolo-all",
+      "icon": "sf:s.circle"
+    },
+    {
+      "id": "pt-track-bank-14",
+      "position": 14,
+      "label": "Unmute all",
+      "stateRules": [
+        {
+          "key": "command.pt-sdk-unmute-all.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "pt-sdk-unmute-all",
+      "icon": "sf:speaker.wave.2"
+    }
+  ],
+  "list": {
+    "stateKey": "protools.mixTracks",
+    "commandID": "pt-sdk-toggle-solo",
+    "inputs": {
+      "track": "{{itemTitle}}"
+    },
+    "emptyLabel": "Open a session in Pro Tools",
+    "parts": [
+      {
+        "commandID": "pt-sdk-toggle-solo",
+        "icon": "sf:s.circle",
+        "litBy": "soloed",
+        "litColor": "#5A4A0C",
+        "litTextColor": "#FFD84A"
+      },
+      {
+        "commandID": "pt-sdk-toggle-mute",
+        "icon": "sf:m.circle",
+        "litBy": "muted",
+        "litColor": "#4A2A12",
+        "litTextColor": "#FF9A4A"
+      },
+      {
+        "commandID": "pt-sdk-toggle-arm",
+        "icon": "sf:r.circle",
+        "litBy": "recordArmed",
+        "litColor": "#4A1F1F",
+        "litTextColor": "#FF8A80",
+        "onlyIf": "armable"
+      }
+    ]
+  }
+}

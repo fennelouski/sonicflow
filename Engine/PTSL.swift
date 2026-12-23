@@ -227,6 +227,13 @@ extension PTSL {
         }
     }
 
+    /// The step's track names, given the session's own: text that is exactly one track's name is that track, commas
+    /// and all, such as "Gtr, left".
+    public static func trackNames(_ v: JSONValue?, in session: [String]) -> [String] {
+        if case .string(let s)? = v, session.contains(s) { return [s] }
+        return trackNames(v)
+    }
+
     public static func selectionMode(_ s: String?) -> String {
         switch s?.lowercased() {
         case "add": return "SM_Add"
@@ -269,11 +276,15 @@ extension PTSL {
                 "selected": .bool(isOn(attrs["is_selected"]) || attrs["is_selected"]?.stringValue?.lowercased().hasPrefix("set") == true),
                 "muted": .bool(isOn(attrs["is_muted"])), "soloed": .bool(isOn(attrs["is_soloed"])),
                 "recordArmed": .bool(isOn(attrs["is_record_enabled"])), "hidden": .bool(isOn(attrs["is_hidden"])),
+                "armable": .bool(["audio", "instrument", "midi"].contains(type.lowercased())),
             ]
             for k in ["id", "index", "color", "format", "parent_folder_name"] { if let v = o[k] { r[PTSLNames.camel(k)] = v } }
             return .object(r)
         }
     }
+
+    /// Tracks with solo and mute buttons of their own: not masters, basic folders or video.
+    static let mixTypes: Set<String> = ["audio", "aux", "instrument", "midi", "vca", "routingfolder"]
 
     public static func filter(_ tracks: [JSONValue], only: String?) -> [JSONValue] {
         switch only?.lowercased() {
@@ -281,6 +292,9 @@ extension PTSL {
         case "muted": return tracks.filter { $0.objectValue?["muted"] == .bool(true) }
         case "soloed": return tracks.filter { $0.objectValue?["soloed"] == .bool(true) }
         case "vca": return tracks.filter { $0.objectValue?["type"]?.stringValue?.lowercased() == "vca" }
+        case "mix": return tracks.filter { t in
+            t["hidden"] != .bool(true) && mixTypes.contains(t["type"]?.stringValue?.lowercased() ?? "")
+        }
         case "hidden": return tracks.filter { $0.objectValue?["hidden"] == .bool(true) }
         default: return tracks
         }

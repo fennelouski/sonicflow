@@ -91,4 +91,5 @@ body{background:var(--night)}
 .end{position:relative;overflow:hidden}
 .end .band{position:relative}
 .end>img{position:absolute;right:0;top:0;width:62%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%)}
+.end .band>p{max-width:40ch}
 @media (max-width:760px){.end>img{position:static;display:block;width:100%;height:auto;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}.end .band{padding-top:24px}}

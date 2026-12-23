@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -25,6 +25,16 @@
         "Click"
       ],
       "label": "Click is on"
+    },
+    {
+      "key": "protools.mixTracks",
+      "app": "com.avid.ProTools",
+      "menu": [],
+      "action": "ptsl.tracks",
+      "params": {
+        "only": "Mix"
+      },
+      "label": "The session's tracks, with solo, mute and record arm"
     }
   ],
   "tags": [
@@ -36,6 +46,15 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.25.0",
+      "date": "2026-12-23",
+      "notes": [
+        "Track bank and Track bank XL decks: a column of keys per track with its own solo, mute and record arm, lit as Pro Tools has them, four tracks at a time on a 15-key Stream Deck and eight on an XL. They follow changes made in Pro Tools within about two seconds. Needs Pro Tools 2023.12 or later.",
+        "Toggle record arm by name.",
+        "Toggle solo, mute and record arm take a track name with a comma in it. Not yet tried in Pro Tools."
+      ]
+    },
     {
       "version": "1.24.0",
       "date": "2026-12-16",

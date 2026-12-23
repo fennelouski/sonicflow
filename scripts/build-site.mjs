@@ -118,8 +118,8 @@ export function markdown(src) {
 const stage = config.downloadURL ? 'released' : (config.projectURL ? 'source' : 'prerelease');
 const openSource = Boolean(config.projectURL && config.license);
 const download = {
-  released: { href: config.downloadURL, label: 'Download for Mac', nav: 'Download' },
-  source: { href: 'docs/building.html', label: 'Build it for your Mac', nav: 'Get it' },
+  released: { href: config.downloadURL, label: 'Download for Mac', nav: 'Install' },
+  source: { href: 'install.html', label: `Install ${esc(appName)}`, nav: 'Install' },
   prerelease: { href: 'changelog.html', label: "See what's built", nav: 'Changelog' },
 }[stage];
 
@@ -128,7 +128,7 @@ function header(rootPrefix, current) {
     `<a class="navlink" href="${href}"${current === key ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<header class="top"><div class="wrap">
 <a href="${rootPrefix}index.html" class="name">${esc(appName)}</a>
-<nav aria-label="Site">${link(rootPrefix + 'features.html', 'Features', 'features')}${link(rootPrefix + 'packs.html', 'Packs', 'packs')}${link(rootPrefix + 'switching.html', 'Switching', 'switching')}${link(rootPrefix + 'faq.html', 'FAQ', 'faq')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${current === 'home' && stage !== 'prerelease' ? '#download' : (stage === 'released' ? download.href : rootPrefix + download.href)}">${download.nav}</a></nav>
+<nav aria-label="Site">${link(rootPrefix + 'features.html', 'Features', 'features')}${link(rootPrefix + 'packs.html', 'Packs', 'packs')}${link(rootPrefix + 'switching.html', 'Switching', 'switching')}${link(rootPrefix + 'faq.html', 'FAQ', 'faq')}${link(rootPrefix + 'docs/index.html', 'Docs', 'docs')}${config.projectURL ? link(config.projectURL, 'GitHub') : ''}<a class="b p" href="${rootPrefix}${stage === 'prerelease' ? download.href : 'install.html'}"${current === 'install' ? ' aria-current="page"' : ''}>${download.nav}</a></nav>
 </div></header>`;
 }
 
@@ -139,19 +139,20 @@ function footer(rootPrefix) {
     : `${esc(appName)} is free. Its source will be published; the license is being chosen.`;
   return `<footer class="foot"><div class="wrap">
 <span class="s">${license}</span>
-<nav aria-label="Footer"><a href="${rootPrefix}features.html">Features</a><a href="${rootPrefix}faq.html">FAQ</a><a href="${rootPrefix}docs/index.html">Docs</a><a href="${rootPrefix}packs.html">Packs</a><a href="${rootPrefix}check.html">Script check</a><a href="${rootPrefix}changelog.html">Changelog</a><a href="${rootPrefix}privacy.html">Privacy</a></nav>
+<nav aria-label="Footer">${config.projectURL ? `<a href="${rootPrefix}install.html">Install</a>` : ''}<a href="${rootPrefix}features.html">Features</a><a href="${rootPrefix}faq.html">FAQ</a><a href="${rootPrefix}docs/index.html">Docs</a><a href="${rootPrefix}packs.html">Packs</a><a href="${rootPrefix}check.html">Script check</a><a href="${rootPrefix}changelog.html">Changelog</a><a href="${rootPrefix}privacy.html">Privacy</a></nav>
 </div></footer>`;
 }
 
 function fill(template, vars) {
-  let s = template.replace(/<!--if:project-->([\s\S]*?)<!--\/if-->/g, (_, inner) => (config.projectURL ? inner : ''));
+  // <!--if:project--> needs a repository; <!--if:source--> and the like need that stage.
+  let s = template.replace(/<!--if:(project|prerelease|source|released)-->([\s\S]*?)<!--\/if-->/g, (_, when, inner) => ((when === 'project' ? config.projectURL : when === stage) ? inner : ''));
   for (const [k, v] of Object.entries(vars)) s = s.split(`{{${k}}}`).join(v);
   const left = s.match(/\{\{[A-Z_]+\}\}/);
   if (left) throw new Error(`Unfilled placeholder ${left[0]}`);
   return s;
 }
 
-function page({ title, body, rootPrefix, current, description, rel }) {
+function page({ title, body, rootPrefix, current, description, rel, css = [], bodyClass = 'r' }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -160,9 +161,9 @@ function page({ title, body, rootPrefix, current, description, rel }) {
 <title>${esc(title)} · ${esc(appName)}</title>
 ${description ? `<meta name="description" content="${esc(description)}">\n` : ''}${meta(rel, `${title} · ${appName}`, description)}<link rel="icon" href="${rootPrefix}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${rootPrefix}styles.css">
-${siteURL ? `<link rel="alternate" type="application/atom+xml" title="${esc(appName)} changelog" href="${siteURL}/changelog.xml">\n` : ''}</head>
+${css.map((f) => `<link rel="stylesheet" href="${rootPrefix}${f}">\n`).join('')}${siteURL ? `<link rel="alternate" type="application/atom+xml" title="${esc(appName)} changelog" href="${siteURL}/changelog.xml">\n` : ''}</head>
 <body>
-<div class="r">
+<div class="${bodyClass}">
 <a class="skip" href="#main">Skip to content</a>
 ${header(rootPrefix, current)}
 <main id="main">
@@ -429,20 +430,17 @@ export function build() {
   pages.length = 0;
   fs.mkdirSync(path.join(out, 'docs'), { recursive: true });
   const vars = {
+    INSTALL_LEAD: stage === 'released' ? 'Download it, give it one permission and pick your DAW. The install page takes you through each step.'
+      : 'There\'s no ready-made download yet, so your Mac builds the app from its source. The install page takes you through each step.',
     APP_NAME: esc(appName), VERSION: esc(version), ROOT: '', PROJECT_URL: esc(config.projectURL || ''),
     DOWNLOAD_HREF: esc(download.href), DOWNLOAD_LABEL: download.label,
-    CTA_TEXT: {
-      released: 'Download it, pick your DAW, and see your first command on your Stream Deck or phone in a few minutes.',
-      source: 'It needs people with a Mac and a session to spare. Build it from source with Xcode, pick your DAW, and run your first command.',
-      prerelease: 'It hasn\'t run on a Mac yet. Read <a href="changelog.html">what\'s built</a>, browse <a href="packs.html">the packs</a>, or <a href="check.html">check a SoundFlow script</a> now.'
-        + (siteURL ? ' There\'s no mailing list: follow <a href="changelog.xml">the changelog feed</a> to hear when it\'s released.' : ''),
-    }[stage],
+    CTA_TEXT: 'It hasn\'t run on a Mac yet. Read <a href="changelog.html">what\'s built</a>, browse <a href="packs.html">the packs</a>, or <a href="check.html">check a SoundFlow script</a> now.'
+      + (siteURL ? ' There\'s no mailing list: follow <a href="changelog.xml">the changelog feed</a> to hear when it\'s released.' : ''),
     PACK_COUNTS: packCounts(),
     PT_COUNT: `${commandCount('pro-tools-starter')} commands`,
     DAW_PACKS: packStrip('logic-pro-starter', 'Logic Pro') + packStrip('ableton-live-starter', 'Ableton Live') + packStrip('cubase-starter', 'Cubase and Nuendo') + packStrip('izotope-rx-starter', 'iZotope RX'),
     CHECKED: checkedStrip(),
     LOGIC_COUNT: String(commandCount('logic-pro-starter')), LIVE_COUNT: String(commandCount('ableton-live-starter')),
-    CTA_TITLE: stage === 'released' ? 'Get your evenings back' : 'Not released yet',
     SOURCE_ROW: openSource ? `Open, ${esc(config.license)} license` : (config.license ? `${esc(config.license)} license; source published at release` : 'To be published at release; license not chosen yet'),
     FREE_SHORT: openSource ? 'Free and open source.' : 'Free.',
     STATUS: stage === 'released' ? ''
@@ -456,8 +454,7 @@ export function build() {
     // Before a release there is no version to download, so the line says where things stand instead.
     DOWNLOAD_DETAILS: esc((stage === 'released'
       ? [`Version ${version}`, 'macOS 14 or later', config.notarized ? 'Signed and notarized by Apple' : '']
-      : stage === 'source'
-        ? ['Source on GitHub', config.license ? `${config.license} license` : '', 'signed, notarized build: in progress', 'will need macOS 14 or later']
+      : stage === 'source' ? ['Free', config.license ? `${config.license} license` : '', 'macOS 14 or later']
         : ['Not released yet', 'will need macOS 14 or later']).filter(Boolean).join(' · ')),
     DECKS: JSON.stringify(storyDecks()).replace(/</g, '\\u003c'),
     CUBASE_COUNT: String(commandCount('cubase-starter')), RX_COUNT: String(commandCount('izotope-rx-starter')),
@@ -471,6 +468,15 @@ export function build() {
     ['switching.html', 'Coming from SoundFlow', `How ${appName} and SoundFlow compare, and how to bring your scripts across.`],
     ['faq.html', 'Questions', `Pro Tools, Logic Pro, Ableton Live, Stream Decks, permissions and price: questions about ${appName}, answered.`],
   ]) fs.writeFileSync(path.join(out, file), page({ title, rootPrefix: '', current: file.replace('.html', ''), rel: file, description, body: template(file) }));
+  // How to install it, once there is something to install.
+  if (config.projectURL) {
+    fs.writeFileSync(path.join(out, 'install.html'), page({
+      title: `Install ${appName}`, rootPrefix: '', current: 'install', rel: 'install.html', css: ['home.css', 'install.css'], bodyClass: 'r home',
+      description: `How to install ${appName} on your Mac: what you need, the commands to paste, the permission it asks for, and your first command.`,
+      body: template('install.html'),
+    }));
+    fs.copyFileSync(path.join(site, 'install.css'), path.join(out, 'install.css'));
+  }
   fs.cpSync(path.join(site, 'story'), path.join(out, 'story'), { recursive: true });
   for (const f of ['styles.css', 'home.css', 'icon.svg', 'social.png', 'phone-deck.png', 'phone-surface.png', 'phone-lists.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));
   fs.cpSync(path.join(site, 'fonts'), path.join(out, 'fonts'), { recursive: true });

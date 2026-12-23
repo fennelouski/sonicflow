@@ -6,8 +6,11 @@ You need macOS 14 or later, Xcode 15.3 or later (or its command line tools) and 
 git clone https://github.com/fennelouski/sonicflow.git
 cd sonicflow
 scripts/build-app.sh
-open build/SonicFlow.app
+mv build/SonicFlow.app /Applications/
+open /Applications/SonicFlow.app
 ```
+
+Move it to Applications before you open it, because permissions you give a copy elsewhere don't follow it when it moves. To install a newer build, quit SonicFlow and delete the old copy first.
 
 The app has been built on a Mac (Apple silicon, macOS 26) and its 384 engine tests pass there, but newer changes to `App/` haven't all been compiled on a Mac yet, so a build from the latest `main` may need a small fix; please open an issue or a pull request with what you find.
 
