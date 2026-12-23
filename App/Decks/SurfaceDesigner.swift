@@ -135,7 +135,7 @@ struct SurfaceDesignerScreen: View {
             VStack(alignment: .leading, spacing: 14) {
                 if compact { listMenu }
                 HStack(spacing: 8) {
-                    TextField("Surface name", text: s.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text)
+                    TextField("Surface name", text: s.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text).fixedSize(horizontal: false, vertical: true)
                     if !compact, layerName != "Personal" { Tag(layerName) }
                     Spacer(minLength: 0)
                     if dirty {
@@ -159,7 +159,7 @@ struct SurfaceDesignerScreen: View {
                             ForEach(SurfaceItem.Kind.allCases, id: \.self) { kind in
                                 Button { add(kind) } label: { Label(kind.display, systemImage: icon(kind)) }
                             }
-                        } label: { MenuLabel("Add item", icon: "plus") }.pbMenu()
+                        } label: { MenuLabel("Add", icon: "plus") }.pbMenu().accessibilityLabel("Add item")
                         duplicateItem
                     }
                 }

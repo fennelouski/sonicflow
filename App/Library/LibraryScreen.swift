@@ -10,9 +10,38 @@ import Actions
 /// Console layout for the library: list on the left, the selected command on the right.
 struct LibraryScreen: View {
     var body: some View {
-        HSplitView {
-            LibraryList().frame(minWidth: 260, idealWidth: 300, maxWidth: 380)
-            CommandDetail().frame(minWidth: 480)
+        GeometryReader { geo in LibraryColumns(ideal: min(340, max(250, geo.size.width * 0.3))) }
+    }
+}
+
+/// The list and the editor, with a line between them to drag. Not an HSplitView, which slides under the title bar when it
+/// fills the window's height.
+struct LibraryColumns: View {
+    @Environment(\.palette) var p
+    /// The list's width until the line is dragged.
+    let ideal: CGFloat
+    @State private var dragged: CGFloat?
+    @State private var start: CGFloat?
+
+    var width: CGFloat { dragged ?? ideal }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            LibraryList().frame(width: width)
+            Rectangle().fill(p.border).frame(width: 1)
+                .overlay {
+                    Color.clear.frame(width: 9).contentShape(Rectangle())
+                        .onHover { if $0 { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
+                        .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                            .onChanged { g in
+                                if start == nil { start = width }
+                                dragged = min(380, max(230, (start ?? width) + g.translation.width))
+                            }
+                            .onEnded { _ in start = nil })
+                }
+                .zIndex(1)
+                .accessibilityHidden(true)
+            CommandDetail().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

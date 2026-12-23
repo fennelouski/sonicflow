@@ -227,7 +227,6 @@ private struct Shell<Content: View>: View {
                     content()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-                        .clipped()
                 }
                 TransportBar()
             }
@@ -299,9 +298,7 @@ struct StudioShell: View {
             if model.screen == .library {
                 GeometryReader { geo in
                     HStack(spacing: 0) {
-                        LibraryList().frame(width: min(300, max(240, geo.size.width * 0.24)))
-                        Rectangle().fill(p.border).frame(width: 1)
-                        CommandDetail().frame(maxWidth: .infinity, maxHeight: .infinity)
+                        LibraryColumns(ideal: min(300, max(240, geo.size.width * 0.24)))
                         if geo.size.width >= 1150 * max(1, p.textScale) {
                             Rectangle().fill(p.border).frame(width: 1)
                             RunLogPanel().frame(width: 260)

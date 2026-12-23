@@ -92,10 +92,11 @@ struct SyncScreen: View {
 
     func method(_ m: TeamConfig.Method, _ title: String, _ text: String, _ selected: TeamConfig.Method?, later: Bool = false) -> some View {
         Card(highlight: selected == m ? p.accent : nil) {
-            HStack {
-                Text(title).font(p.ui(15, .semibold)).foregroundStyle(p.text)
-                Spacer()
-                if selected == m { Tag("In use", .ok) } else if later { Tag("Later version") }
+            let name = Text(title).font(p.ui(15, .semibold)).foregroundStyle(p.text).fixedSize()
+            let tag = Group { if selected == m { Tag("In use", .ok) } else if later { Tag("Later version") } }.fixedSize()
+            ViewThatFits(in: .horizontal) {
+                HStack { name; Spacer(); tag }
+                VStack(alignment: .leading, spacing: 4) { name; tag }
             }
             Muted(text, size: 13)
         }

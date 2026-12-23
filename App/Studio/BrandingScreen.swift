@@ -135,7 +135,7 @@ struct BrandingScreen: View {
             }
             Muted("SVG or PNG. Used in the menu bar, windows and surfaces.", size: 13)
             FieldLabel("Welcome message")
-            PBTextField("Shown on the first screen for new members", text: Binding(get: { kit.welcomeText ?? "" }, set: { kit.welcomeText = $0.isEmpty ? nil : $0 }))
+            PBTextField("Shown to new members first", text: Binding(get: { kit.welcomeText ?? "" }, set: { kit.welcomeText = $0.isEmpty ? nil : $0 }))
             FieldLabel("Support contact")
             PBTextField("Name or email for help", text: Binding(get: { kit.supportContact ?? "" }, set: { kit.supportContact = $0.isEmpty ? nil : $0 }))
         }

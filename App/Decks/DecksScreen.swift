@@ -117,7 +117,7 @@ struct DecksScreen: View {
                 VStack(alignment: .leading, spacing: 18) {
                     if compact { listMenu(deck) }
                     HStack(spacing: 8) {
-                        TextField("Deck name", text: binding.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text)
+                        TextField("Deck name", text: binding.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text).fixedSize(horizontal: false, vertical: true)
                         if !compact, layerName(deck) != "Personal" { Tag(layerName(deck)) }
                         Spacer(minLength: 0)
                         Button { undo() } label: { Image(systemName: "arrow.uturn.backward") }.buttonStyle(.pbQuiet)
