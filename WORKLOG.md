@@ -17,6 +17,30 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 34 — Wednesday 23 December 2026
+
+Started at 16:21 UTC. `mac-testing` is unchanged. Merged `main` (the new
+website). The redesign is on its own branch, stacked on this one.
+
+### Done
+- **Pro Tools answers first in setup.** `Engine/ProToolsFirstRun.swift` picks
+  the tracks worth offering (audible, not muted, hidden, already soloed or
+  sharing a name), makes a one-step solo toggle and reads the result back.
+  `App/Onboarding/ProToolsFirstRunCard.swift` shows it on setup's last page.
+
+### Checks
+- 442 Swift tests, 0 failures (5 new). The Pro Tools stand-in test solos a
+  track with a comma in its name, undoes it, and checks another solo stays.
+- The other steps of `scripts/check.sh` pass on Linux. App files pass
+  `swiftc -parse`; not compiled on a Mac or tried in Pro Tools.
+
+### Next round
+1. **When a Mac is available:** build the redesign's branch, run
+   `scripts/smoke-app.sh`, and fix what it shows.
+2. **Track bank deck (M):** eight tracks at a time, each key showing its own
+   solo and mute.
+3. **Fixture Mac app for UI automation tests (M)**, which needs the Mac.
+
 ## Round 33 — Wednesday 23 December 2026
 
 Started at 14:21 UTC. `mac-testing` is still at `9f85aff`, already merged.
