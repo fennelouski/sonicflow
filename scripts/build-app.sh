@@ -2,7 +2,6 @@
 # Builds SonicFlow.app from source. macOS 14+, Xcode 15.3+ command line tools, Node 18+.
 #   scripts/build-app.sh            release build into build/SonicFlow.app, ad-hoc signed
 #   SIGN_ID="Developer ID Application: …" scripts/build-app.sh   sign for distribution
-#   FEEDBACK_EMAIL=you@example.com scripts/build-app.sh   address Send Feedback's email to you
 #   scripts/release-app.sh          sign, notarize and zip a release (see docs/building.md)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -29,7 +28,6 @@ cp App/Info.plist "$OUT/Contents/Info.plist"
 VERSION="$(sed -n 's/.*version = "\(.*\)".*/\1/p' Engine/Library.swift | head -1)"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$OUT/Contents/Info.plist"
 if [ -n "${PROJECT_URL:-}" ]; then /usr/libexec/PlistBuddy -c "Set :PBProjectURL $PROJECT_URL" "$OUT/Contents/Info.plist"; fi
-if [ -n "${FEEDBACK_EMAIL:-}" ]; then /usr/libexec/PlistBuddy -c "Set :PBFeedbackEmail $FEEDBACK_EMAIL" "$OUT/Contents/Info.plist"; fi
 
 RES="$OUT/Contents/Resources"
 cp -R Surfaces/dist "$RES/Surface"

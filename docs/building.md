@@ -13,7 +13,7 @@ The app has been built on a Mac (Apple silicon, macOS 26) and its 384 engine tes
 
 The build script builds the phone and tablet app, builds the Mac app in release mode, copies in the starter packs and help, and signs it for this Mac. To sign for distribution, set `SIGN_ID` to your Developer ID, or use `scripts/release-app.sh` below.
 
-**Send feedback** offers Share and Save. To have it address an email to you as well, set `FEEDBACK_EMAIL` when you build: `FEEDBACK_EMAIL=you@example.com scripts/build-app.sh`. The address goes into the built app, not the source.
+**Send feedback** in a build of yours reaches SonicFlow's maker, like any other copy. To collect reports yourself, see [Feedback/README.md](https://github.com/fennelouski/sonicflow/blob/main/Feedback/README.md).
 
 The engine, the command-line tool and the phone app also build and test on Linux:
 

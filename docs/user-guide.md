@@ -72,7 +72,7 @@ Pack and team commands can't be changed, but you can still add your own presets 
 
 Along the bottom, **Goes with it** lists text SonicFlow adds to help find the cause: versions and health checks, the screens, runs and messages since you opened it, your last failed commands, and a stack trace. Click a light to leave one out, or **Read it** to see every word. Your home folder's path and account name are taken out; names of commands, decks and devices aren't. A command's own steps are never added.
 
-**Send** folds it all into one zip. SonicFlow doesn't upload it: you email, share, save or drag it, so it goes only where you send it.
+**Send** uploads it over an encrypted connection to a private store that only SonicFlow's maker can open. Nothing leaves your Mac before that. A report can have 12 files, up to 25 MB each and 60 MB in all; a folder counts as one file. If it can't be sent, everything stays in the window: try again, or share or save it as a zip. To count how many reports come from one place, the store keeps a scrambled form of your internet address for about two days.
 
 If SonicFlow quits unexpectedly, it offers to send feedback the next time you open it, with macOS's crash report and what happened in that session.
 

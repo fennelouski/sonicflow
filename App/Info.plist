@@ -26,8 +26,6 @@
 	<dict><key>NSAllowsLocalNetworking</key><true/></dict>
 	<!-- Set to the public repository URL at release time to turn on community links in Help. -->
 	<key>PBProjectURL</key><string></string>
-	<!-- Where Send Feedback's email goes. build-app.sh fills it in from FEEDBACK_EMAIL, so the address isn't in the source. -->
-	<key>PBFeedbackEmail</key><string></string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

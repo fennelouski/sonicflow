@@ -6,8 +6,8 @@ import Core
 import Engine
 
 /// The feedback being written: what the person says, the files they add and the text the app gathers for them.
-/// Used from the main thread. Closing the window keeps it; sending or starting over clears it. Nothing here
-/// goes anywhere on its own: `pack` makes a zip, and the person passes that on.
+/// Used from the main thread. Closing the window keeps it, and a report being sent carries on. Nothing leaves the Mac
+/// until `send`, which only the Send button calls.
 @Observable
 final class FeedbackDraft {
     struct Attachment: Identifiable {
@@ -26,20 +26,32 @@ final class FeedbackDraft {
     /// The last stretch of the session, to point at.
     private(set) var timeline = SessionTimeline([], end: Date())
     /// The point they picked as when it happened. A failure they've come from is picked for them.
-    var moment: SessionLog.Event? { didSet { packed = nil; pickedForThem = false } }
+    var moment: SessionLog.Event? { didSet { changed(); pickedForThem = false } }
     @ObservationIgnored private var pickedForThem = false
     /// It's about a crash, so the line ends there rather than now.
     private(set) var isCrash = false
-    var message = "" { didSet { if message != oldValue { packed = nil } } }
-    private(set) var attachments: [Attachment] = [] { didSet { packed = nil } }
-    private(set) var parts: [Feedback.Part] = [] { didSet { packed = nil } }
+    var message = "" { didSet { if message != oldValue { changed() } } }
+    private(set) var attachments: [Attachment] = [] { didSet { changed() } }
+    private(set) var parts: [Feedback.Part] = [] { didSet { changed() } }
     /// Gathered parts the person unticked.
-    var leftOut: Set<Feedback.Part.ID> = [] { didSet { packed = nil } }
+    var leftOut: Set<Feedback.Part.ID> = [] { didSet { changed() } }
     /// What went wrong with the last thing they tried, shown in the window.
     var problem: String?
-    private(set) var packing = false
-    /// The finished zip, until something changes.
+
+    enum Delivery: Equatable { case sending(Double), sent, failed(String) }
+    /// Nil while it's being written.
+    private(set) var delivery: Delivery?
+    /// When Send was pressed.
+    private(set) var sentAt: Date?
+    /// The report as a zip, made if sending fails.
     private(set) var packed: URL?
+    /// The same for each try at sending the same report.
+    @ObservationIgnored private var ticket = FeedbackReport.Ticket()
+    @ObservationIgnored private var facts = FeedbackReport.Facts()
+    @ObservationIgnored private var delivering: Task<Void, Never>?
+
+    /// It's a different report from the one last tried.
+    private func changed() { packed = nil; ticket = .init() }
     /// Copies in progress of large files dropped in.
     private(set) var adding = 0
 
@@ -72,6 +84,9 @@ final class FeedbackDraft {
     /// Fills in the parts the app gathers, fresh each time the window is asked for. `run` is the failed run it's
     /// about; otherwise the latest failures are used. A new draft also gets a picture of the window the person was in.
     func gather(from model: AppModel, run: RunRecord?, crash: CrashReport?) {
+        // One on its way stays as it was sent.
+        if case .sending = delivery { return }
+        back()
         if isEmpty {
             if let old = ownPicture { remove(old) }
             if let shot = Self.pictureOfFrontWindow() {
@@ -82,18 +97,20 @@ final class FeedbackDraft {
         problem = nil
         lookBack(model.sessionLog, run: run, crash: crash)
 
+        facts = model.feedbackFacts
+        facts.events = (crash != nil ? model.sessionLog.previousEvents : []) + model.sessionLog.events
+        facts.about = run
         var found: [Feedback.Part] = [.init(.system, Feedback.redact(model.diagnosticText))]
         var session = "This session\n" + model.sessionLog.text
         if crash != nil, let before = model.sessionLog.previousText { session = "The session that crashed\n\(before)\n\(session)" }
         found.append(.init(.session, Feedback.redact(session)))
 
         let failed = run.map { [$0] } ?? Array(model.runs.filter { $0.status == .failed || $0.status == .passedWithErrors }.prefix(3))
+        facts.runs = failed
         if !failed.isEmpty {
-            let v = ProcessInfo.processInfo.operatingSystemVersion
-            let macOS = "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
             // Without the command's own steps, as in Copy report: they can hold anything typed into them.
             found.append(.init(.runs, Feedback.redact(failed.map { r in
-                "\(r.startedAt.formatted(date: .abbreviated, time: .standard))\n" + RunReport.markdown(r, appVersion: r.app.flatMap { model.host.appVersion($0) }, macOS: macOS)
+                "\(r.startedAt.formatted(date: .abbreviated, time: .standard))\n" + RunReport.markdown(r, appVersion: r.app.flatMap { model.host.appVersion($0) }, macOS: facts.macos)
             }.joined(separator: "\n"))))
         }
         if let crash, let text = try? String(contentsOf: crash.url, encoding: .utf8) { found.append(.init(.crash, Feedback.redact(text))) }
@@ -113,8 +130,7 @@ final class FeedbackDraft {
         } else { timeline = SessionTimeline(log.events, end: Date()) }
         guard fresh || run != nil || crash != nil else { return }
         let failures = timeline.marks.map(\.event).filter { $0.kind == .failed }
-        // The log keeps whole seconds.
-        if let run { moment = failures.last { $0.text.hasPrefix(run.commandName) && abs($0.date.timeIntervalSince(run.finishedAt ?? run.startedAt)) < 2 } }
+        if let run { moment = failures.last { $0.isEnd(of: run) } }
         else { moment = failures.last { crash != nil || timeline.end.timeIntervalSince($0.date) < 5 * 60 } }
         pickedForThem = true
     }
@@ -132,7 +148,7 @@ final class FeedbackDraft {
             let part = Feedback.Part(.trace, Feedback.redact(text))
             await MainActor.run { [weak self] in
                 // Too late once Send has been pressed: the report is as they saw it.
-                guard let self, self.generation == now, !self.packing, self.packed == nil else { return }
+                guard let self, self.generation == now, self.delivery == nil else { return }
                 self.parts = self.parts.filter { $0.id != .trace } + [part]
             }
         }
@@ -205,30 +221,64 @@ final class FeedbackDraft {
         message = ""; moment = nil; problem = nil
     }
 
-    // MARK: Packing
+    // MARK: Sending
 
     var feedback: Feedback {
         Feedback(message: message, moment: moment.map { .init($0.kind, Feedback.redact($0.text), at: $0.date) }, parts: included, attachments: attachments.map(\.name))
     }
 
-    /// Makes the zip, or gives back the one already made.
+    /// Sends it, and clears it once it has arrived. If it can't be sent it's all still here, with a zip to pass on instead.
     @MainActor
-    func pack() async -> URL? {
-        if let packed { return packed }
-        guard !packing else { return nil }
-        packing = true
-        defer { packing = false }
+    func send() {
+        if case .sending = delivery { return }
         problem = nil
-        let feedback = self.feedback, files = attachments.map(\.url), out = folder.appendingPathComponent("packed", isDirectory: true), now = generation
-        do {
-            let zip = try await FeedbackBundle.pack(feedback, files: files, into: out)
-            guard generation == now else { return nil }
-            packed = zip
-            return zip
-        } catch {
-            problem = "Couldn't make the report: \(error.localizedDescription)"
-            return nil
+        delivery = .sending(0); sentAt = Date()
+        delivering = Task { @MainActor in
+            do {
+                let (files, urls) = try await outgoing()
+                if let why = FeedbackSender.tooMuch(files) { back(); problem = why; return }
+                let report = FeedbackReport(feedback, facts: facts, leftOut: leftOut.intersection(parts.map(\.id)), files: files, ticket: ticket)
+                try await FeedbackSender().send(report, files: urls) { p in
+                    Task { @MainActor [weak self] in
+                        guard let self, case .sending(let was) = self.delivery, p > was else { return }
+                        self.delivery = .sending(p)
+                    }
+                }
+                startOver()
+                delivery = .sent
+            } catch {
+                // Cancelled: already back to writing.
+                guard !Task.isCancelled else { return }
+                packed = try? await FeedbackBundle.pack(feedback, files: attachments.map(\.url), into: folder.appendingPathComponent("packed", isDirectory: true))
+                guard !Task.isCancelled else { return }
+                delivery = .failed((error as? FeedbackSender.Problem)?.text ?? error.localizedDescription)
+            }
         }
+    }
+
+    /// Back to writing it, giving up on sending if that's still going.
+    func back() {
+        delivering?.cancel()
+        delivering = nil
+        delivery = nil; sentAt = nil
+    }
+
+    /// The attachments as they're sent, with folders zipped.
+    private func outgoing() async throws -> ([FeedbackReport.File], [URL]) {
+        var files: [FeedbackReport.File] = [], urls: [URL] = []
+        for a in attachments {
+            var url = a.url
+            if (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+                url = folder.appendingPathComponent("zipped", isDirectory: true).appendingPathComponent(a.name + ".zip")
+                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try? FileManager.default.removeItem(at: url)
+                try await FeedbackBundle.zip(a.url, to: url)
+            }
+            let kind: FeedbackReport.File.Kind = a.kind == .picture ? .picture : a.kind == .recording ? .recording : .file
+            files.append(.init(name: url.lastPathComponent, kind: kind, bytes: FeedbackBundle.size(of: url), seconds: a.kind == .recording ? a.seconds : nil))
+            urls.append(url)
+        }
+        return (files, urls)
     }
 
     // MARK: Pictures

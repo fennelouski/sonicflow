@@ -47,13 +47,36 @@ extension AppModel {
     }
 
     /// Such as "Mac14,13, 12 cores, 32 GB".
-    private static var hardware: String {
+    static var hardware: String {
         var size = 0
         sysctlbyname("hw.model", nil, &size, nil, 0)
         var name = [CChar](repeating: 0, count: max(size, 1))
         sysctlbyname("hw.model", &name, &size, nil, 0)
         let info = ProcessInfo.processInfo
         return "\(String(cString: name)), \(info.processorCount) cores, \(info.physicalMemory / 1_073_741_824) GB"
+    }
+
+    /// The DAWs picked in Settings that are installed.
+    var dawVersions: [FeedbackReport.App] {
+        self.prefs.daws.compactMap { daw in
+            guard let id = AppNames.bundleID(forName: daw), let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id),
+                  let v = Bundle(url: url)?.infoDictionary?["CFBundleShortVersionString"] as? String else { return nil }
+            return .init(name: daw, version: v)
+        }
+    }
+
+    /// What `diagnosticText` says, in fields.
+    var feedbackFacts: FeedbackReport.Facts {
+        var f = FeedbackReport.Facts()
+        f.macos = Self.macOS; f.mac = Self.hardware; f.design = "\(self.prefs.design.rawValue), \(self.prefs.themeID)"
+        f.daws = dawVersions
+        f.health = healthChecks.map { .init(name: $0.name, status: $0.status) }
+        return f
+    }
+
+    static var macOS: String {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        return "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
     }
 
     var diagnosticText: String {
@@ -68,10 +91,7 @@ extension AppModel {
         lines.append("")
         lines.append("Library: \(self.library.commands.count) commands, \(self.library.decks.count) decks, \(self.library.packs.count) packs, \(self.library.triggers.count) triggers")
         for e in self.library.loadErrors { lines.append("  Unreadable: \(e.url.lastPathComponent): \(e.message)") }
-        for daw in self.prefs.daws {
-            if let id = AppNames.bundleID(forName: daw), let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id),
-               let v = Bundle(url: url)?.infoDictionary?["CFBundleShortVersionString"] as? String { lines.append("\(daw) \(v)") }
-        }
+        for daw in dawVersions { lines.append("\(daw.name) \(daw.version)") }
         lines.append("")
         lines.append("Recent failures")
         for r in self.runs.filter({ $0.status == .failed }).prefix(10) {

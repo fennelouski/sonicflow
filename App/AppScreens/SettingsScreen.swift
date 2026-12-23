@@ -302,7 +302,7 @@ struct PrivacySettings: View {
         VStack(spacing: 16) {
             Card {
                 SectionTitle("Nothing leaves this Mac")
-                Muted("No account, no analytics, and no crash report is ever sent by itself. Commands, run logs and screenshots stay in your library folder. Feedback goes only where you send it, after you've seen what's in it. Team libraries sync only through the folder or repository you chose.", size: 14)
+                Muted("No account, no analytics, and no crash report is ever sent by itself. Commands, run logs and screenshots stay in your library folder. Feedback goes only when you press Send, and you can read all of it first. Team libraries sync only through the folder or repository you chose.", size: 14)
                 HStack {
                     Button("Show library folder") { NSWorkspace.shared.activateFileViewerSelecting([model.library.root]) }.buttonStyle(.pb)
                     Button("Show run logs") { NSWorkspace.shared.open(model.library.logsURL) }.buttonStyle(.pb)

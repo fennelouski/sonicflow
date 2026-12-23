@@ -2,15 +2,17 @@ import SwiftUI
 import Engine
 
 /// One line across the feedback window, in three states: the session so far, with a light for each thing that
-/// happened; the voice while recording, like an oscilloscope; and, on Send, drawn together into one small bar.
+/// happened; the voice while recording, like an oscilloscope; and, on Send, drawn together into one small bar that
+/// fills as the report goes.
 struct SignalLine: View {
     @Environment(\.palette) var p
     @Environment(\.accessibilityReduceMotion) var calm
     let timeline: SessionTimeline
     @Binding var picked: SessionLog.Event?
     let recorder: FeedbackRecorder
-    /// When Send was pressed, while the report is being made or is ready.
-    let sending: Date?
+    /// Nil while it's being written.
+    let delivery: FeedbackDraft.Delivery?
+    let sentAt: Date?
     let endLabel: String
     @State private var hovered: SessionLog.Event?
 
@@ -28,7 +30,7 @@ struct SignalLine: View {
                     Canvas { ctx, size in draw(&ctx, size: size, at: now.date) }
                 }
                 .accessibilityHidden(true)
-                if sending == nil {
+                if delivery == nil {
                     if recorder.isRecording {
                         Text(FeedbackRecorder.time(recorder.seconds)).font(p.mono(20)).foregroundStyle(p.text)
                             .frame(width: w).offset(y: 168).accessibilityLabel("Recording, \(FeedbackRecorder.time(recorder.seconds))")
@@ -81,8 +83,8 @@ struct SignalLine: View {
         let mid = size.width / 2
         // 0 is the whole line, 1 is the small bar it becomes.
         var pinch = 0.0
-        if let sending {
-            let s = calm ? 1 : min(1, max(0, now.timeIntervalSince(sending) / 0.7))
+        if delivery != nil {
+            let s = calm ? 1 : min(1, max(0, now.timeIntervalSince(sentAt ?? .distantPast) / 0.7))
             pinch = 1 - pow(1 - s, 3)
         }
         // After Stop the voice settles back into the line.
@@ -108,8 +110,14 @@ struct SignalLine: View {
         }
         let lit = voice || pinch > 0
         let color = lit ? p.accent : p.controlBorder
-        for (width, opacity) in [(18 + pinch * 22, 0.05), (8 + pinch * 14, 0.12), (2.2 + pinch * 5, 1)] {
+        // The bar is dim where the report hasn't gone yet.
+        var gone = 1.0
+        if case .sending(let done) = delivery { gone = done } else if case .failed = delivery { gone = 0 }
+        for (width, opacity) in [(18 + pinch * 22, 0.05), (8 + pinch * 14, 0.12), (2.2 + pinch * 5, delivery == nil ? 1 : 1 - pinch * 0.7)] {
             ctx.stroke(line, with: .color(color.opacity(opacity)), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+        }
+        if delivery != nil, gone > 0 {
+            ctx.stroke(line.trimmedPath(from: 0, to: gone), with: .color(color.opacity(pinch)), style: StrokeStyle(lineWidth: 2.2 + pinch * 5, lineCap: .round, lineJoin: .round))
         }
         guard !lit else { return }
 

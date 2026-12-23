@@ -5,8 +5,8 @@ import Core
 import Engine
 
 /// Help > Send Feedback. No form: a question, a line, and a microphone. The line is the session so far, and you point
-/// at the moment it happened; while you talk it becomes your voice, and on Send it folds into one file. Everything the
-/// app adds can be read and left out, and nothing leaves the Mac until the person passes the report on.
+/// at the moment it happened; while you talk it becomes your voice, and on Send it folds up and fills as the report goes. Everything
+/// the app adds can be read and left out, and nothing leaves the Mac until Send.
 @MainActor
 struct FeedbackWindow: View {
     nonisolated static let id = "feedback"
@@ -18,35 +18,28 @@ struct FeedbackWindow: View {
     @State private var dropping = false
     @State private var reading = false
     @State private var preview: URL?
-    @State private var sending: Date?
-
-    /// Set in Info.plist when the app is built, so the address isn't in the source. Empty shows Share and Save only.
-    static var email: String? { setting("PBFeedbackEmail") }
-    private static func setting(_ key: String) -> String? {
-        (Bundle.main.object(forInfoDictionaryKey: key) as? String).flatMap { $0.isEmpty ? nil : $0 }
-    }
 
     var draft: FeedbackDraft { model.feedback }
 
     var body: some View {
         @Bindable var draft = model.feedback
+        let writing = draft.delivery == nil
         VStack(spacing: 0) {
             FeedbackTextField(text: $draft.message, placeholder: recorder.isRecording ? "Listening…" : "What happened?", onPaste: paste)
                 .frame(height: 140).padding(.horizontal, 36).padding(.top, 18)
-                .opacity(sending == nil ? 1 : 0)
-            SignalLine(timeline: draft.timeline, picked: $draft.moment, recorder: recorder, sending: sending, endLabel: draft.isCrash ? "It quit" : "Now")
+                .opacity(writing ? 1 : 0)
+            SignalLine(timeline: draft.timeline, picked: $draft.moment, recorder: recorder, delivery: draft.delivery, sentAt: draft.sentAt, endLabel: draft.isCrash ? "It quit" : "Now")
             Group {
                 tiles.frame(maxHeight: .infinity)
                 if let text = recorder.problem ?? draft.problem { problemRow(text) }
                 dock
                 goesWithIt
             }
-            .opacity(sending == nil ? 1 : 0)
+            .opacity(writing ? 1 : 0)
         }
-        .disabled(sending != nil)
-        .overlay { if sending != nil, let zip = draft.packed { ready(zip).transition(.opacity) } }
-        .animation(calm ? nil : .easeOut(duration: 0.3), value: sending)
-        .animation(calm ? nil : .easeOut(duration: 0.3), value: draft.packed)
+        .disabled(!writing)
+        .overlay { if let state = draft.delivery { delivery(state).transition(.opacity) } }
+        .animation(calm ? nil : .easeOut(duration: 0.3), value: writing)
         .frame(minWidth: 620, minHeight: 600)
         .background(p.well)
         .overlay {
@@ -60,14 +53,12 @@ struct FeedbackWindow: View {
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
-            let files = urls.filter(\.isFileURL)
+            let files = writing ? urls.filter(\.isFileURL) : []
             draft.add(files)
             return !files.isEmpty
-        } isTargeted: { dropping = $0 }
+        } isTargeted: { dropping = $0 && writing }
         .quickLookPreview($preview)
         .sheet(isPresented: $reading) { PartsText(draft: draft) { reading = false }.environment(\.palette, p) }
-        // Anything that changes the report, such as asking for the window again, goes back to writing it.
-        .onChange(of: draft.packed) { _, zip in if zip == nil { sending = nil } }
         // Closing the window mid-recording keeps what was said.
         .onDisappear { recorder.stop(); recorder.stopPlaying() }
     }
@@ -120,7 +111,7 @@ struct FeedbackWindow: View {
                 Button { send() } label: { Text("Send").font(p.ui(14, .semibold)).padding(.horizontal, 20) }
                     .buttonStyle(DockStyle())
                     .keyboardShortcut(.return, modifiers: .command)
-                    .disabled(!(draft.canSend || recorder.isRecording) || draft.packing || draft.adding > 0)
+                    .disabled(!(draft.canSend || recorder.isRecording) || draft.adding > 0)
             }
             Button { record() } label: { Image(systemName: recorder.isRecording ? "stop.fill" : "mic.fill").font(.system(size: 26, weight: .medium)) }
                 .buttonStyle(DockStyle(size: 76, fill: recorder.isRecording ? p.error : p.accent))
@@ -152,57 +143,48 @@ struct FeedbackWindow: View {
         .padding(.bottom, 16)
     }
 
-    // MARK: Ready
+    // MARK: Sending
 
-    func ready(_ zip: URL) -> some View {
-        let bytes = FeedbackBundle.size(of: zip)
-        return VStack(spacing: 14) {
-            Text("Ready to send").font(p.ui(30)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
-            // Gmail, Outlook and iCloud all stop at 20 to 25 MB.
-            Muted(bytes > 20_000_000 ? "\(Self.size(bytes)), too big for most email. Share it another way, or save it."
-                  : "One file, \(Self.size(bytes)). Drag it anywhere, or:", size: 14)
-            HStack(spacing: 10) {
-                if Self.email != nil { Button { email(zip) } label: { action("Email") }.buttonStyle(DockStyle(fill: p.accent)) }
-                ShareLink(item: zip) { action("Share") }.buttonStyle(DockStyle(fill: Self.email == nil ? p.accent : nil))
-                Button { save(zip) } label: { action("Save") }.buttonStyle(DockStyle())
-            }
-            if let text = draft.problem { problemRow(text) }
-            HStack(spacing: 6) {
-                Button("Back") { sending = nil }.buttonStyle(.pbQuiet)
-                Button("Finish") { finish() }.buttonStyle(.pbQuiet).help("Clears this and closes the window")
+    @ViewBuilder func delivery(_ state: FeedbackDraft.Delivery) -> some View {
+        VStack(spacing: 14) {
+            switch state {
+            case .sending(let done):
+                title("Sending")
+                Muted("\(Int(done * 100))%", size: 14).monospacedDigit()
+                Button("Stop") { draft.back() }.buttonStyle(.pbQuiet)
+            case .sent:
+                title("Sent. Thank you.")
+                Muted("Only \(AppInfo.displayName)'s maker can open it.", size: 14)
+                Button { close() } label: { action("Done") }.buttonStyle(DockStyle(fill: p.accent)).keyboardShortcut(.defaultAction)
+            case .failed(let why):
+                title("It didn't send")
+                Muted("\(why) Everything is still here.", size: 14).multilineTextAlignment(.center)
+                HStack(spacing: 10) {
+                    Button { draft.send() } label: { action("Try again") }.buttonStyle(DockStyle(fill: p.accent)).keyboardShortcut(.defaultAction)
+                    if let zip = draft.packed {
+                        ShareLink(item: zip) { action("Share") }.buttonStyle(DockStyle())
+                        Button { save(zip) } label: { action("Save") }.buttonStyle(DockStyle())
+                    }
+                }
+                if let text = draft.problem { problemRow(text) }
+                Button("Back") { draft.back() }.buttonStyle(.pbQuiet)
             }
         }
         // Under the folded line.
-        .padding(.top, 320).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .overlay(alignment: .top) {
-            // The folded line is the file: it can be dragged out of the window.
-            Rectangle().fill(Color.clear).frame(width: 160, height: 80).contentShape(Rectangle()).padding(.top, 210)
-                .onDrag { NSItemProvider(contentsOf: zip) ?? NSItemProvider() }
-                .accessibilityHidden(true)
-        }
+        .padding(.top, 320).padding(.horizontal, 44).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
+    private func title(_ text: String) -> some View { Text(text).font(p.ui(30)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader) }
     private func action(_ title: String) -> some View { Text(title).font(p.ui(14, .semibold)).padding(.horizontal, 20) }
 
     func send() {
         recorder.stop(); recorder.stopPlaying()
-        sending = Date()
-        Task { @MainActor in
-            guard let zip = await draft.pack() else { sending = nil; return }
-            // With an address built in, one click opens the email. The other ways are there behind it.
-            if Self.email != nil { email(zip) }
-        }
+        draft.send()
     }
 
-    func email(_ zip: URL) {
-        let items: [Any] = ["\(draft.message)\n\n", zip]
-        guard let service = NSSharingService(named: .composeEmail), service.canPerform(withItems: items) else {
-            draft.problem = "This Mac has no mail app set up. Save the report and attach it to an email to \(Self.email ?? "us")."
-            return
-        }
-        service.recipients = Self.email.map { [$0] } ?? []
-        service.subject = draft.feedback.subject
-        service.perform(withItems: items)
+    func close() {
+        draft.back()
+        NSApp.windows.first { $0.identifier?.rawValue.contains(Self.id) == true }?.close()
     }
 
     func save(_ zip: URL) {
@@ -215,13 +197,6 @@ struct FeedbackWindow: View {
             try FileManager.default.copyItem(at: zip, to: to)
             NSWorkspace.shared.activateFileViewerSelecting([to])
         } catch { draft.problem = "Couldn't save the report: \(error.localizedDescription)" }
-    }
-
-    func finish() {
-        recorder.stopPlaying()
-        draft.startOver()
-        sending = nil
-        NSApp.windows.first { $0.identifier?.rawValue.contains(Self.id) == true }?.close()
     }
 
     // MARK: Actions

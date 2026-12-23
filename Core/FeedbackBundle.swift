@@ -2,7 +2,7 @@ import Foundation
 import Engine
 import Actions
 
-/// Packs feedback into one zip: report.md, the gathered parts as text files, and an attachments folder.
+/// Packs feedback into one zip, to pass on by hand when it can't be sent: report.md, the gathered parts as text files, and an attachments folder.
 public enum FeedbackBundle {
     /// `files` are copied in under the names in `feedback.attachments`, in the same order. Returns the zip, in `folder`.
     public static func pack(_ feedback: Feedback, files: [URL], into folder: URL) async throws -> URL {
@@ -17,19 +17,24 @@ public enum FeedbackBundle {
         if !files.isEmpty {
             let attachments = root.appendingPathComponent("attachments", isDirectory: true)
             try fm.createDirectory(at: attachments, withIntermediateDirectories: true)
-            for (file, name) in zip(files, feedback.attachments) {
+            for (file, name) in Swift.zip(files, feedback.attachments) {
                 try fm.copyItem(at: file, to: attachments.appendingPathComponent(name))
             }
         }
         let out = folder.appendingPathComponent(feedback.folderName + ".zip")
         try? fm.removeItem(at: out)
+        try await zip(root, to: out)
+        return out
+    }
+
+    /// Zips a file or folder, which goes in under its own name.
+    public static func zip(_ item: URL, to out: URL) async throws {
         #if os(macOS)
-        _ = try await Shell.run("/usr/bin/ditto", ["-c", "-k", "--keepParent", root.path, out.path])
+        _ = try await Shell.run("/usr/bin/ditto", ["-c", "-k", "--keepParent", item.path, out.path])
         #else
         // -y keeps links as links, as ditto does, so a dropped folder never pulls in files from outside it.
-        _ = try await Shell.run("/usr/bin/env", ["zip", "-qry", out.path, feedback.folderName], cwd: staging.path)
+        _ = try await Shell.run("/usr/bin/env", ["zip", "-qry", out.path, item.lastPathComponent], cwd: item.deletingLastPathComponent().path)
         #endif
-        return out
     }
 
     /// A file's size, or everything inside a folder.

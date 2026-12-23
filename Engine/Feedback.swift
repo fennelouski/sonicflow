@@ -1,7 +1,7 @@
 import Foundation
 
-/// Feedback written in the app: what the person said, plus the parts they left ticked. The app never sends it;
-/// `Core.FeedbackBundle` packs it into one zip, which the person passes on.
+/// Feedback written in the app: what the person said, plus the parts they left ticked. On Send it goes
+/// out as a `FeedbackReport`; if that fails, `Core.FeedbackBundle` packs it into one zip for them to pass on.
 public struct Feedback: Sendable {
     /// Text the app gathers, each part shown in full and left out if unticked.
     public struct Part: Hashable, Sendable, Identifiable {
