@@ -17,10 +17,19 @@ final class FeedbackDraft {
         var kind: Kind
         var size: Int
         var thumbnail: NSImage?
+        /// A recording's length, and its loudness from start to end for drawing it.
+        var seconds: TimeInterval = 0
+        var levels: [Double] = []
         var name: String { url.lastPathComponent }
     }
 
-    var kind: Feedback.Kind = .problem { didSet { packed = nil } }
+    /// The last stretch of the session, to point at.
+    private(set) var timeline = SessionTimeline([], end: Date())
+    /// The point they picked as when it happened. A failure they've come from is picked for them.
+    var moment: SessionLog.Event? { didSet { packed = nil; pickedForThem = false } }
+    @ObservationIgnored private var pickedForThem = false
+    /// It's about a crash, so the line ends there rather than now.
+    private(set) var isCrash = false
     var message = "" { didSet { if message != oldValue { packed = nil } } }
     private(set) var attachments: [Attachment] = [] { didSet { packed = nil } }
     private(set) var parts: [Feedback.Part] = [] { didSet { packed = nil } }
@@ -46,7 +55,11 @@ final class FeedbackDraft {
     /// The picture of the window the app adds by itself. It doesn't count as something the person has said.
     @ObservationIgnored private var ownPicture: UUID?
 
-    var isEmpty: Bool { message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !attachments.contains { $0.id != ownPicture } }
+    /// Something to send, if only the moment.
+    var canSend: Bool { !isEmpty || moment != nil }
+
+    /// Nothing from the person yet, so what the app put in can be refreshed.
+    var isEmpty: Bool { (moment == nil || pickedForThem) && message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !attachments.contains { $0.id != ownPicture } }
     func setIncluded(_ id: Feedback.Part.ID, _ on: Bool) {
         if on { leftOut.remove(id) } else { leftOut.insert(id) }
     }
@@ -67,6 +80,7 @@ final class FeedbackDraft {
             }
         }
         problem = nil
+        lookBack(model.sessionLog, run: run, crash: crash)
 
         var found: [Feedback.Part] = [.init(.system, Feedback.redact(model.diagnosticText))]
         var session = "This session\n" + model.sessionLog.text
@@ -90,6 +104,21 @@ final class FeedbackDraft {
         sampleStacks()
     }
 
+    private func lookBack(_ log: SessionLog, run: RunRecord?, crash: CrashReport?) {
+        let fresh = isEmpty
+        isCrash = crash != nil
+        if let crash {
+            let quit = SessionLog.Event(.failed, "\(AppInfo.displayName) quit unexpectedly", at: crash.date)
+            timeline = SessionTimeline(log.previousEvents + [quit], end: crash.date)
+        } else { timeline = SessionTimeline(log.events, end: Date()) }
+        guard fresh || run != nil || crash != nil else { return }
+        let failures = timeline.marks.map(\.event).filter { $0.kind == .failed }
+        // The log keeps whole seconds.
+        if let run { moment = failures.last { $0.text.hasPrefix(run.commandName) && abs($0.date.timeIntervalSince(run.finishedAt ?? run.startedAt)) < 2 } }
+        else { moment = failures.last { crash != nil || timeline.end.timeIntervalSince($0.date) < 5 * 60 } }
+        pickedForThem = true
+    }
+
     /// What every thread of the app is doing now, from macOS's own `sample` tool. Takes about a second; if macOS
     /// won't allow it, there's no stack trace part.
     private func sampleStacks() {
@@ -102,7 +131,8 @@ final class FeedbackDraft {
             guard let text, text.contains("Call graph") else { return }
             let part = Feedback.Part(.trace, Feedback.redact(text))
             await MainActor.run { [weak self] in
-                guard let self, self.generation == now else { return }
+                // Too late once Send has been pressed: the report is as they saw it.
+                guard let self, self.generation == now, !self.packing, self.packed == nil else { return }
                 self.parts = self.parts.filter { $0.id != .trace } + [part]
             }
         }
@@ -142,9 +172,10 @@ final class FeedbackDraft {
     }
 
     /// A finished recording or capture that was written into `place(for:)` directly.
-    func adopt(_ url: URL, kind: Attachment.Kind) {
+    func adopt(_ url: URL, kind: Attachment.Kind, seconds: TimeInterval = 0, levels: [Double] = []) {
         guard FileManager.default.fileExists(atPath: url.path) else { return }
-        attachments.append(Attachment(url: url, kind: kind, size: FeedbackBundle.size(of: url), thumbnail: kind == .picture ? NSImage(contentsOf: url) : nil))
+        attachments.append(Attachment(url: url, kind: kind, size: FeedbackBundle.size(of: url), thumbnail: kind == .picture ? NSImage(contentsOf: url) : nil,
+                                      seconds: seconds, levels: levels))
     }
 
     func remove(_ id: UUID) {
@@ -171,13 +202,13 @@ final class FeedbackDraft {
         generation += 1
         names = []
         attachments = []; parts = []; leftOut = []
-        message = ""; kind = .problem; problem = nil
+        message = ""; moment = nil; problem = nil
     }
 
     // MARK: Packing
 
     var feedback: Feedback {
-        Feedback(kind: kind, message: message, parts: included, attachments: attachments.map(\.name))
+        Feedback(message: message, moment: moment.map { .init($0.kind, Feedback.redact($0.text), at: $0.date) }, parts: included, attachments: attachments.map(\.name))
     }
 
     /// Makes the zip, or gives back the one already made.

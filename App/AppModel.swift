@@ -93,7 +93,7 @@ final class AppModel {
     var prefs = Preferences.load() { didSet { if prefs != oldValue { prefs.save(); applyPreferences(old: oldValue) } } }
 
     // Navigation
-    var screen: Screen = .library { didSet { if screen != oldValue { sessionLog.record("Opened \(screen.title)") } } }
+    var screen: Screen = .library { didSet { if screen != oldValue { sessionLog.record(.screen, "Opened \(screen.title)") } } }
     /// Bumped by Find Command (Command-F); the Library's search field takes focus when it changes.
     var librarySearchRequest = 0
     var selectedCommandID: String? {
@@ -159,7 +159,7 @@ final class AppModel {
     var conflicts: [SyncConflict] = []
     var learning: ((TriggerInput) -> Void)?
     var lastLearned: TriggerInput?
-    var toast: String? { didSet { if let toast, toast != oldValue { sessionLog.record("Message: \(toast)") } } }
+    var toast: String? { didSet { if let toast, toast != oldValue { sessionLog.record(.message, toast) } } }
     /// Screens, runs and messages since the app opened, kept on this Mac to go with feedback.
     @ObservationIgnored private(set) lazy var sessionLog = SessionLog(directory: library.logsURL)
     /// The feedback being written in Help > Send Feedback.
@@ -529,7 +529,7 @@ final class AppModel {
         case .runStarted(let r):
             running.removeAll { $0.id == r.id }
             running.append(r)
-            sessionLog.record("Started \(r.commandName)\(r.dryRun ? " (dry run)" : "")\(r.trigger.map { " from \($0)" } ?? "")")
+            sessionLog.record(.started, "\(r.commandName)\(r.dryRun ? " (dry run)" : "")\(r.trigger.map { " from \($0)" } ?? "")")
             refreshKeypadLights()
         case .stepStarted(let id, _), .stepFinished(let id, _):
             if let i = running.firstIndex(where: { $0.id == id }) {
@@ -538,7 +538,7 @@ final class AppModel {
         case .runFinished(let r):
             running.removeAll { $0.id == r.id }
             runs.insert(r, at: 0)
-            sessionLog.record("\(r.commandName): \(statusText(r.status, dry: r.dryRun)), \(r.headline)\(r.failure.map { ". \($0.message)" } ?? "")")
+            sessionLog.record(r.status == .failed || r.status == .passedWithErrors ? .failed : .passed, "\(r.commandName): \(statusText(r.status, dry: r.dryRun)), \(r.headline)\(r.failure.map { ". \($0.message)" } ?? "")")
             if runs.count > 500 { runs.removeLast(runs.count - 500) }
             if r.status == .failed {
                 toast = "\(r.commandName): \(r.headline)"

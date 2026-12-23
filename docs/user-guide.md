@@ -65,13 +65,14 @@ Pack and team commands can't be changed, but you can still add your own presets 
 
 **Send feedback**, at the foot of the sidebar, in the Help menu (Option-Cmd-B) and in the menu bar window, opens a window for telling us what went wrong or what you'd like. A picture of the SonicFlow window you were in is already there; remove it if you don't want it.
 
-- **Type it or say it.** **Record** takes up to 10 minutes from your Mac's default input. macOS asks for the microphone the first time, and it's only on while you record.
-- **Show it.** **Screenshot** takes part of the screen, a window, or the whole screen after three seconds, long enough to open a menu. It needs Screen Recording. Without it, press Shift-Cmd-4 and drag the picture in.
-- **Add anything else.** Drag files and folders into the window, paste them, or use **Add files**.
+- **Say it or type it.** Press the microphone and talk, for up to 10 minutes, from your Mac's default input. The line across the window follows your voice. macOS asks for the microphone the first time, and it's only on while you record. Or type under "What happened?".
+- **Point at the moment.** When you're not recording, the line is your session so far, with a light for each command and screen: green for a command that finished, red for one that didn't. Click the one where it went wrong. A failure in the last five minutes is picked for you; click it again to clear it.
+- **Show it.** The camera takes part of the screen, a window, or the whole screen after three seconds, long enough to open a menu. It needs Screen Recording. Without it, press Shift-Cmd-4 and drag the picture in.
+- **Add anything else.** Drag files and folders into the window, paste them, or press **+**.
 
-SonicFlow adds text that helps find the cause: versions and health checks, the screens, runs and messages since you opened it, your last failed commands, and a stack trace. **Read** shows each one in full, and unticking it leaves it out. Your home folder's path and account name are taken out of them; names of commands, decks and devices aren't. A command's own steps are never added.
+Along the bottom, **Goes with it** lists text SonicFlow adds to help find the cause: versions and health checks, the screens, runs and messages since you opened it, your last failed commands, and a stack trace. Click a light to leave one out, or **Read it** to see every word. Your home folder's path and account name are taken out; names of commands, decks and devices aren't. A command's own steps are never added.
 
-**Send** packs it all into one zip. SonicFlow doesn't upload it: you email, share or save it, so it goes only where you send it. **Post on GitHub**, in builds that have it, opens a public issue with just what you wrote and your version.
+**Send** folds it all into one zip. SonicFlow doesn't upload it: you email, share, save or drag it, so it goes only where you send it. **Post on GitHub**, in builds that have it, opens a public issue with just what you wrote and your version.
 
 If SonicFlow quits unexpectedly, it offers to send feedback the next time you open it, with macOS's crash report and what happened in that session.
 

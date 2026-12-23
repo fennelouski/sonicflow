@@ -3,21 +3,6 @@ import Foundation
 /// Feedback written in the app: what the person said, plus the parts they left ticked. The app never sends it;
 /// `Core.FeedbackBundle` packs it into one zip, which the person passes on.
 public struct Feedback: Sendable {
-    public enum Kind: String, CaseIterable, Sendable {
-        case problem, idea, other
-        public var title: String {
-            switch self {
-            case .problem: return "Something's wrong"
-            case .idea: return "An idea"
-            case .other: return "Something else"
-            }
-        }
-        /// How the report is headed.
-        public var label: String {
-            switch self { case .problem: return "Problem"; case .idea: return "Idea"; case .other: return "Feedback" }
-        }
-    }
-
     /// Text the app gathers, each part shown in full and left out if unticked.
     public struct Part: Hashable, Sendable, Identifiable {
         public enum ID: String, CaseIterable, Sendable { case system, session, runs, trace, crash }
@@ -27,8 +12,8 @@ public struct Feedback: Sendable {
 
         public var title: String {
             switch id {
-            case .system: return "This Mac and your setup"
-            case .session: return "What happened this session"
+            case .system: return "Setup"
+            case .session: return "Session"
             case .runs: return "Failed commands"
             case .trace: return "Stack trace"
             case .crash: return "Crash report"
@@ -45,23 +30,26 @@ public struct Feedback: Sendable {
         }
     }
 
-    public var kind: Kind
     public var message: String
+    /// The point in the session the person picked as when it happened.
+    public var moment: SessionLog.Event?
     public var parts: [Part]
     /// Files as they'll be named in the report's `attachments` folder.
     public var attachments: [String]
     public var createdAt: Date
 
-    public init(kind: Kind = .problem, message: String, parts: [Part] = [], attachments: [String] = [], createdAt: Date = Date()) {
-        self.kind = kind; self.message = message; self.parts = parts; self.attachments = attachments; self.createdAt = createdAt
+    public init(message: String, moment: SessionLog.Event? = nil, parts: [Part] = [], attachments: [String] = [], createdAt: Date = Date()) {
+        self.message = message; self.moment = moment; self.parts = parts; self.attachments = attachments; self.createdAt = createdAt
     }
 
-    /// The first line of what they wrote, short enough for an email subject.
-    public var subject: String {
-        let first = message.split(whereSeparator: \.isNewline).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+    /// The first line of what they wrote, or else the moment they picked, short enough for an email subject.
+    private var headline: String? {
+        let first = message.split(whereSeparator: \.isNewline).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? moment?.text ?? ""
         let short = first.count > 70 ? first.prefix(69).trimmingCharacters(in: .whitespaces) + "…" : first
-        return "\(AppInfo.displayName) \(kind.label.lowercased())" + (short.isEmpty ? "" : ": \(short)")
+        return short.isEmpty ? nil : short
     }
+
+    public var subject: String { "\(AppInfo.displayName) feedback" + (headline.map { ": \($0)" } ?? "") }
 
     /// "SonicFlow feedback 2026-12-23 at 10.15.00", the folder and zip's name. It sorts by time and has no colons.
     public var folderName: String {
@@ -74,8 +62,9 @@ public struct Feedback: Sendable {
     /// report.md: what they said first, then what else is in the folder, then the start of any crash.
     public var markdown: String {
         let said = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        var out = ["# \(kind.label)", "", said.isEmpty ? "(Nothing written. See the attachments.)" : said, "",
+        var out = ["# Feedback", "", said.isEmpty ? "(Nothing written. See the attachments.)" : said, "",
                    "\(AppInfo.displayName) \(AppInfo.version) · \(ISO8601DateFormatter().string(from: createdAt))"]
+        if let moment { out += ["", "**It happened here:** \(ISO8601DateFormatter().string(from: moment.date)), \(moment.text)"] }
         if !attachments.isEmpty { out += ["", "## Attachments", ""] + attachments.map { "- attachments/\($0)" } }
         if !parts.isEmpty { out += ["", "## Also in this folder", ""] + parts.map { "- \($0.fileName): \($0.title)" } }
         if let crash = parts.first(where: { $0.id == .crash }), let summary = CrashReport.summary(ofIPS: crash.text) {
@@ -91,7 +80,7 @@ public struct Feedback: Sendable {
         c.path = (c.path.hasSuffix("/") ? String(c.path.dropLast()) : c.path) + "/issues/new"
         // Browsers and GitHub refuse very long addresses.
         let said = message.count > 3000 ? message.prefix(3000) + "…" : message[...]
-        c.queryItems = [URLQueryItem(name: "title", value: String(subject.dropFirst(AppInfo.displayName.count + 1)).capitalizedFirst),
+        c.queryItems = [URLQueryItem(name: "title", value: headline ?? "Feedback"),
                         URLQueryItem(name: "body", value: "\(said)\n\n\(AppInfo.displayName) \(AppInfo.version) · macOS \(macOS)")]
         // URLComponents leaves + alone, and servers read it as a space.
         c.percentEncodedQuery = c.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
@@ -125,8 +114,4 @@ public struct Feedback: Sendable {
         while used.contains("\(ns.deletingPathExtension) \(n)\(ext)".lowercased()) { n += 1 }
         return "\(ns.deletingPathExtension) \(n)\(ext)"
     }
-}
-
-private extension String {
-    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }

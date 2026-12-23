@@ -4,18 +4,21 @@ import QuickLook
 import Core
 import Engine
 
-/// Help > Send Feedback. Say it, record it, show it: the app adds the versions, session and stack trace. Every part
-/// can be read and left out, and nothing leaves the Mac until the person passes the report on.
+/// Help > Send Feedback. No form: a question, a line, and a microphone. The line is the session so far, and you point
+/// at the moment it happened; while you talk it becomes your voice, and on Send it folds into one file. Everything the
+/// app adds can be read and left out, and nothing leaves the Mac until the person passes the report on.
 @MainActor
 struct FeedbackWindow: View {
     nonisolated static let id = "feedback"
 
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
+    @Environment(\.accessibilityReduceMotion) var calm
     @State private var recorder = FeedbackRecorder()
     @State private var dropping = false
-    @State private var showing: Feedback.Part?
+    @State private var reading = false
     @State private var preview: URL?
+    @State private var sending: Date?
 
     /// Set in Info.plist when the app is built, so the address isn't in the source. Empty shows Share and Save only.
     static var email: String? { setting("PBFeedbackEmail") }
@@ -29,30 +32,32 @@ struct FeedbackWindow: View {
     var body: some View {
         @Bindable var draft = model.feedback
         VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    PageTitle(eyebrow: nil, title: "Send feedback")
-                    ChoiceRow(options: Feedback.Kind.allCases, selection: $draft.kind, fills: true) { $0.title }
-                    FeedbackTextField(text: $draft.message, placeholder: placeholder, onPaste: paste)
-                        .frame(height: 130)
-                    addButtons
-                    if recorder.isRecording { recordingRow }
-                    if let text = recorder.problem ?? draft.problem { problemRow(text) }
-                    if !draft.attachments.isEmpty || draft.adding > 0 { attachmentList }
-                    gathered
-                }
-                .padding(24)
+            FeedbackTextField(text: $draft.message, placeholder: recorder.isRecording ? "Listening…" : "What happened?", onPaste: paste)
+                .frame(height: 140).padding(.horizontal, 36).padding(.top, 18)
+                .opacity(sending == nil ? 1 : 0)
+            SignalLine(timeline: draft.timeline, picked: $draft.moment, recorder: recorder, sending: sending, endLabel: draft.isCrash ? "It quit" : "Now")
+            Group {
+                tiles.frame(maxHeight: .infinity)
+                if let text = recorder.problem ?? draft.problem { problemRow(text) }
+                dock
+                goesWithIt
             }
-            footer
+            .opacity(sending == nil ? 1 : 0)
         }
-        .frame(minWidth: 560, minHeight: 520)
-        .background(p.background)
+        .disabled(sending != nil)
+        .overlay { if sending != nil, let zip = draft.packed { ready(zip).transition(.opacity) } }
+        .animation(calm ? nil : .easeOut(duration: 0.3), value: sending)
+        .animation(calm ? nil : .easeOut(duration: 0.3), value: draft.packed)
+        .frame(minWidth: 620, minHeight: 600)
+        .background(p.well)
         .overlay {
             if dropping {
-                RoundedRectangle(cornerRadius: 12).strokeBorder(p.accent, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
-                    .background(p.tint(p.accent), in: RoundedRectangle(cornerRadius: 12))
-                    .overlay { Text("Drop to add").font(p.ui(17, .semibold)).foregroundStyle(p.text) }
-                    .padding(8).allowsHitTesting(false)
+                ZStack {
+                    Rectangle().fill(p.well.opacity(0.8))
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(p.accent, lineWidth: 2).padding(6).shadow(color: p.accent, radius: 24)
+                    Text("Let go to add it").font(p.ui(28)).foregroundStyle(p.text)
+                }
+                .allowsHitTesting(false)
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
@@ -61,156 +66,136 @@ struct FeedbackWindow: View {
             return !files.isEmpty
         } isTargeted: { dropping = $0 }
         .quickLookPreview($preview)
-        .sheet(item: $showing) { part in PartText(part: part) { showing = nil }.environment(\.palette, p) }
+        .sheet(isPresented: $reading) { PartsText(draft: draft) { reading = false }.environment(\.palette, p) }
+        // Anything that changes the report, such as asking for the window again, goes back to writing it.
+        .onChange(of: draft.packed) { _, zip in if zip == nil { sending = nil } }
         // Closing the window mid-recording keeps what was said.
         .onDisappear { recorder.stop(); recorder.stopPlaying() }
     }
 
-    var placeholder: String {
-        switch draft.kind {
-        case .problem: return "What happened, and what did you expect?"
-        case .idea: return "What would you like it to do?"
-        case .other: return "What's on your mind?"
-        }
-    }
+    // MARK: Attachments
 
-    // MARK: Adding
-
-    var addButtons: some View {
-        HStack(spacing: 8) {
-            Button { record() } label: { Label(recorder.isRecording ? "Stop" : "Record", systemImage: recorder.isRecording ? "stop.fill" : "mic.fill") }
-                .buttonStyle(.pb).help("Say it instead of typing it, up to 10 minutes")
-            Menu {
-                Button("Part of the screen or a window…") { Task { await draft.capture(.choose) } }
-                Button("The whole screen, in 3 seconds") { Task { await draft.capture(.screens) } }
-            } label: { MenuLabel("Screenshot", icon: "camera.fill") }.pbMenu()
-            Button { chooseFiles() } label: { Label("Add files", systemImage: "paperclip") }.buttonStyle(.pb)
-            Spacer(minLength: 8)
-            Muted("or drag them in", size: 13)
-        }
-    }
-
-    var recordingRow: some View {
-        HStack(spacing: 12) {
-            Lamp(color: p.error, size: 9)
-            Text(FeedbackRecorder.time(recorder.seconds)).font(p.mono(13)).foregroundStyle(p.text)
-            HStack(alignment: .center, spacing: 3) {
-                ForEach(Array(recorder.levels.enumerated()), id: \.offset) { _, level in
-                    Capsule().fill(p.accent).frame(width: 3, height: 3 + 23 * CGFloat(level))
+    var tiles: some View {
+        GeometryReader { geo in
+            ScrollView(.horizontal) {
+                HStack(spacing: 14) {
+                    ForEach(draft.attachments) { a in
+                        AttachmentTile(attachment: a, playing: recorder.playing == a.url) {
+                            if a.kind == .recording { recorder.togglePlaying(a.url) } else { preview = a.url }
+                        } remove: { remove(a) }
+                        .transition(calm ? .opacity : .scale(scale: 0.8).combined(with: .offset(y: 26)).combined(with: .opacity))
+                    }
+                    if draft.adding > 0 { ProgressView().controlSize(.small).accessibilityLabel("Adding") }
                 }
+                .padding(.horizontal, 28)
+                // Centered while they fit, scrolling once they don't.
+                .frame(minWidth: geo.size.width, minHeight: geo.size.height)
             }
-            .frame(maxWidth: .infinity, minHeight: 28, alignment: .trailing).accessibilityHidden(true)
-            Button("Stop") { recorder.stop() }.buttonStyle(.pbPrimary)
+            .scrollIndicators(.never)
+            .animation(calm ? nil : .spring(response: 0.45, dampingFraction: 0.65), value: draft.attachments.count)
         }
-        .padding(12)
-        .background(p.well, in: RoundedRectangle(cornerRadius: p.radius + 2))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Recording")
     }
 
     func problemRow(_ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(p.error).accessibilityHidden(true)
-            Text(text).font(p.ui(13)).foregroundStyle(p.text).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
+        HStack(spacing: 10) {
+            Text(text).font(p.ui(13)).foregroundStyle(p.error).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             if recorder.isDenied { Button("Open settings") { FeedbackRecorder.openSettings() }.buttonStyle(.pbSmall) }
         }
+        .padding(.horizontal, 44).padding(.bottom, 14)
     }
 
-    var attachmentList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(draft.attachments.enumerated()), id: \.element.id) { i, a in
-                Row(divider: i > 0) {
-                    if let image = a.thumbnail {
-                        Image(nsImage: image).resizable().aspectRatio(contentMode: .fill).frame(width: 64, height: 40)
-                            .clipShape(RoundedRectangle(cornerRadius: 5)).accessibilityHidden(true)
-                    } else {
-                        IconTile(symbol: a.kind == .recording ? "waveform" : "doc", size: 34).frame(width: 64)
+    // MARK: Dock
+
+    var dock: some View {
+        ZStack {
+            HStack(spacing: 10) {
+                Menu {
+                    Button("Part of the screen or a window…") { Task { await draft.capture(.choose) } }
+                    Button("The whole screen, in 3 seconds") { Task { await draft.capture(.screens) } }
+                } label: { Image(systemName: "camera.viewfinder").font(.system(size: 18)) }
+                    .menuStyle(.button).buttonStyle(DockStyle()).menuIndicator(.hidden).fixedSize()
+                    .help("Take a screenshot").accessibilityLabel("Take a screenshot")
+                Button { chooseFiles() } label: { Image(systemName: "plus").font(.system(size: 18)) }
+                    .buttonStyle(DockStyle()).help("Add files, or drag them in").accessibilityLabel("Add files")
+                Spacer()
+                Button { send() } label: { Text("Send").font(p.ui(14, .semibold)).padding(.horizontal, 20) }
+                    .buttonStyle(DockStyle())
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(!(draft.canSend || recorder.isRecording) || draft.packing || draft.adding > 0)
+            }
+            Button { record() } label: { Image(systemName: recorder.isRecording ? "stop.fill" : "mic.fill").font(.system(size: 26, weight: .medium)) }
+                .buttonStyle(DockStyle(size: 76, fill: recorder.isRecording ? p.error : p.accent))
+                .help(recorder.isRecording ? "Stop" : "Say it, up to 10 minutes").accessibilityLabel(recorder.isRecording ? "Stop recording" : "Record")
+        }
+        .padding(.horizontal, 32).padding(.bottom, 12)
+    }
+
+    /// A light for each thing the app adds. Click one to leave it out.
+    var goesWithIt: some View {
+        HStack(spacing: 4) {
+            Muted("Goes with it:", size: 12.5)
+            ForEach(draft.parts) { part in
+                let on = !draft.leftOut.contains(part.id)
+                Button { draft.setIncluded(part.id, !on) } label: {
+                    HStack(spacing: 7) {
+                        Lamp(color: on ? p.ok : nil)
+                        Text(part.title).font(p.ui(12.5)).foregroundStyle(on ? p.text : p.muted).strikethrough(!on)
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(a.name).font(p.ui(13, .medium)).foregroundStyle(p.text).lineLimit(1).truncationMode(.middle)
-                        Muted(Self.size(a.size), size: 12)
-                    }
-                    Spacer(minLength: 8)
-                    if a.kind == .recording {
-                        Button(recorder.playing == a.url ? "Stop" : "Play") { recorder.togglePlaying(a.url) }.buttonStyle(.pbSmall)
-                    } else {
-                        Button("Look") { preview = a.url }.buttonStyle(.pbSmall).accessibilityLabel("Look at \(a.name)")
-                    }
-                    Button { remove(a) } label: { Image(systemName: "xmark") }.buttonStyle(.pbQuiet).help("Remove").accessibilityLabel("Remove \(a.name)")
+                    .padding(.horizontal, 7).frame(minHeight: 30).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(on ? "Leave it out" : "Put it back")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+            LinkButton("Read it") { reading = true }.padding(.leading, 6)
+        }
+        .fixedSize()
+        .padding(.bottom, 16)
+    }
+
+    // MARK: Ready
+
+    func ready(_ zip: URL) -> some View {
+        let bytes = FeedbackBundle.size(of: zip)
+        return VStack(spacing: 14) {
+            Text("Ready to send").font(p.ui(30)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
+            // Gmail, Outlook and iCloud all stop at 20 to 25 MB.
+            Muted(bytes > 20_000_000 ? "\(Self.size(bytes)), too big for most email. Share it another way, or save it."
+                  : "One file, \(Self.size(bytes)). Drag it anywhere, or:", size: 14)
+            HStack(spacing: 10) {
+                if Self.email != nil { Button { email(zip) } label: { action("Email") }.buttonStyle(DockStyle(fill: p.accent)) }
+                ShareLink(item: zip) { action("Share") }.buttonStyle(DockStyle(fill: Self.email == nil ? p.accent : nil))
+                Button { save(zip) } label: { action("Save") }.buttonStyle(DockStyle())
+                if let project = Self.project {
+                    Button { post(to: project) } label: { action("Post on GitHub") }.buttonStyle(DockStyle())
+                        .help("Opens a new public issue with what you wrote. The file itself isn't attached unless you drag it in.")
                 }
             }
-            if draft.adding > 0 { Row { ProgressView().controlSize(.small); Muted("Adding…", size: 13) } }
-        }
-    }
-
-    // MARK: Gathered
-
-    var gathered: some View {
-        Card {
-            SectionTitle("Included to help find the cause")
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(draft.parts) { part in
-                    HStack {
-                        CheckRow(part.title, isOn: Binding(get: { !draft.leftOut.contains(part.id) }, set: { draft.setIncluded(part.id, $0) }))
-                        Spacer(minLength: 8)
-                        Button("Read") { showing = part }.buttonStyle(.pbSmall).accessibilityLabel("Read \(part.title)")
-                    }
-                }
+            if let text = draft.problem { problemRow(text) }
+            HStack(spacing: 6) {
+                Button("Back") { sending = nil }.buttonStyle(.pbQuiet)
+                Button("Finish") { finish() }.buttonStyle(.pbQuiet).help("Clears this and closes the window")
             }
-            Muted("Your home folder's path and your account name are taken out. Names of commands, decks and devices are not.", size: 12)
         }
-    }
-
-    // MARK: Sending
-
-    var footer: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let zip = draft.packed {
-                HStack(spacing: 10) {
-                    IconTile(symbol: "doc.zipper", size: 34, color: p.ok)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Your report is ready").font(p.ui(13, .semibold)).foregroundStyle(p.text)
-                        let bytes = FeedbackBundle.size(of: zip)
-                        // Gmail, Outlook and iCloud all stop at 20 to 25 MB.
-                        Muted(bytes > 20_000_000 ? "\(Self.size(bytes)), which is too big for most email. Share it another way, or save it."
-                              : "\(Self.size(bytes)). Drag it anywhere, or:", size: 12)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .contentShape(Rectangle())
+        // Under the folded line.
+        .padding(.top, 320).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .overlay(alignment: .top) {
+            // The folded line is the file: it can be dragged out of the window.
+            Rectangle().fill(Color.clear).frame(width: 160, height: 80).contentShape(Rectangle()).padding(.top, 210)
                 .onDrag { NSItemProvider(contentsOf: zip) ?? NSItemProvider() }
-                HStack(spacing: 8) {
-                    if Self.email != nil { Button("Email it") { email(zip) }.buttonStyle(.pbPrimary) }
-                    ShareLink(item: zip) { Text("Share…") }.buttonStyle(PBButtonStyle(primary: Self.email == nil))
-                    Button("Save…") { save(zip) }.buttonStyle(.pb)
-                    if let project = Self.project {
-                        Button("Post on GitHub") { post(to: project) }.buttonStyle(.pb)
-                            .help("Opens a new public issue with what you wrote. The report itself isn't attached unless you drag it in.")
-                    }
-                    Spacer(minLength: 8)
-                    Button("Done") { finish() }.buttonStyle(.pb)
-                }
-            } else {
-                HStack(spacing: 12) {
-                    Muted("Nothing leaves this Mac until you send it. \(Self.size(draft.totalSize))", size: 12)
-                    Spacer(minLength: 8)
-                    if !draft.isEmpty { Button("Start over") { startOver() }.buttonStyle(.pbQuiet) }
-                    Button(draft.packing ? "Packing…" : "Send…") { send() }.buttonStyle(.pbPrimary)
-                        .keyboardShortcut(.return, modifiers: .command)
-                        .disabled((draft.isEmpty && !recorder.isRecording) || draft.packing || draft.adding > 0)
-                }
-            }
+                .accessibilityHidden(true)
         }
-        .padding(.horizontal, 24).padding(.vertical, 14)
-        .background(p.sidebar)
     }
+
+    private func action(_ title: String) -> some View { Text(title).font(p.ui(14, .semibold)).padding(.horizontal, 20) }
 
     func send() {
-        recorder.stop()
+        recorder.stop(); recorder.stopPlaying()
+        sending = Date()
         Task { @MainActor in
-            // With an address built in, one click opens the email. The other ways stay in the footer.
-            if let zip = await draft.pack(), Self.email != nil { email(zip) }
+            guard let zip = await draft.pack() else { sending = nil; return }
+            // With an address built in, one click opens the email. The other ways are there behind it.
+            if Self.email != nil { email(zip) }
         }
     }
 
@@ -245,21 +230,20 @@ struct FeedbackWindow: View {
     func finish() {
         recorder.stopPlaying()
         draft.startOver()
+        sending = nil
         NSApp.windows.first { $0.identifier?.rawValue.contains(Self.id) == true }?.close()
     }
 
     // MARK: Actions
 
-    func startOver() {
-        recorder.stop(); recorder.stopPlaying()
-        draft.startOver()
-        model.gatherFeedback()
-    }
-
     func record() {
         if recorder.isRecording { recorder.stop(); return }
-        let draft = self.draft
-        Task { await recorder.start(into: draft.place(for: "Recording.m4a")) { draft.adopt($0, kind: .recording) } }
+        let draft = self.draft, recorder = self.recorder
+        Task {
+            await recorder.start(into: draft.place(for: "Recording.m4a")) {
+                draft.adopt($0, kind: .recording, seconds: recorder.seconds, levels: recorder.shape(24))
+            }
+        }
     }
 
     func chooseFiles() {
@@ -279,41 +263,123 @@ struct FeedbackWindow: View {
         draft.remove(a.id)
     }
 
-    static func size(_ bytes: Int) -> String { ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file) }
+    nonisolated static func size(_ bytes: Int) -> String { ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file) }
 }
 
-/// The exact text of a gathered part.
-private struct PartText: View {
+/// A round or pill-shaped control in the feedback window.
+private struct DockStyle: ButtonStyle {
     @Environment(\.palette) var p
-    let part: Feedback.Part
+    @Environment(\.isEnabled) var enabled
+    var size: CGFloat = 46
+    /// Lit in this color, and glowing. Nil is a quiet one.
+    var fill: Color?
+    func makeBody(configuration: Configuration) -> some View {
+        Hover { hovering in
+            configuration.label
+                .foregroundStyle(fill == nil ? p.text : p.onAccent)
+                .frame(minWidth: size, minHeight: size).frame(height: size)
+                .background(fill ?? (hovering ? p.raised : p.background), in: Capsule())
+                .overlay(Capsule().strokeBorder(p.hairline))
+                .shadow(color: (fill ?? .clear).opacity(hovering ? 0.5 : 0.3), radius: size * 0.4)
+                .scaleEffect(configuration.isPressed ? 0.94 : 1)
+                .opacity(enabled ? 1 : 0.35)
+                .contentShape(Capsule())
+        }
+    }
+}
+
+/// A picture, a recording or a file, with a cross to take it off again.
+private struct AttachmentTile: View {
+    @Environment(\.palette) var p
+    let attachment: FeedbackDraft.Attachment
+    let playing: Bool
+    let open: () -> Void
+    let remove: () -> Void
+    private static let height: CGFloat = 84
+
+    var body: some View {
+        Hover { hovering in
+            Button(action: open) { content }
+                .buttonStyle(.plain)
+                .help(attachment.name)
+                .accessibilityLabel(attachment.kind == .recording ? "\(playing ? "Stop" : "Play") \(attachment.name)" : "Look at \(attachment.name)")
+                .overlay(alignment: .topTrailing) {
+                    Button(action: remove) {
+                        Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(p.text)
+                            .frame(width: 24, height: 24).background(p.raised, in: Circle()).contentShape(Circle())
+                    }
+                    .buttonStyle(.plain).opacity(hovering ? 1 : 0).offset(x: 9, y: -9).accessibilityLabel("Remove \(attachment.name)")
+                }
+                .padding(9)
+        }
+    }
+
+    @ViewBuilder var content: some View {
+        if let image = attachment.thumbnail {
+            Image(nsImage: image).resizable().aspectRatio(contentMode: .fill).frame(width: 134, height: Self.height)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.border))
+                .contentShape(Rectangle())
+        } else {
+            HStack(spacing: 10) {
+                if attachment.kind == .recording {
+                    HStack(spacing: 2) {
+                        ForEach(Array(attachment.levels.enumerated()), id: \.offset) { _, level in
+                            Capsule().fill(playing ? p.ok : p.accent).frame(width: 3, height: 4 + 40 * CGFloat(level))
+                        }
+                    }
+                    Text(FeedbackRecorder.time(attachment.seconds)).font(p.mono(12.5)).foregroundStyle(p.muted)
+                } else {
+                    Image(systemName: "doc").font(.system(size: 18)).foregroundStyle(p.muted)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(attachment.name).font(p.ui(13, .medium)).foregroundStyle(p.text).lineLimit(1).truncationMode(.middle).frame(maxWidth: 150)
+                        Muted(FeedbackWindow.size(attachment.size), size: 12)
+                    }
+                }
+            }
+            .padding(.horizontal, 16).frame(height: Self.height)
+            .background(p.background, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.hairline))
+            .contentShape(Rectangle())
+        }
+    }
+}
+
+/// The exact text of each part the app adds.
+private struct PartsText: View {
+    @Environment(\.palette) var p
+    let draft: FeedbackDraft
     let close: () -> Void
+    @State private var showing: Feedback.Part.ID = .system
     /// A stack trace runs to thousands of lines, too many to lay out at once.
     private static let most = 40_000
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                SectionTitle(part.title)
-                Spacer()
+        let text = draft.parts.first { $0.id == showing }?.text ?? ""
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                TabStrip(options: draft.parts.map(\.id), selection: $showing) { id in Feedback.Part(id, "").title }
                 Button("Copy") {
                     NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(part.text, forType: .string)
+                    NSPasteboard.general.setString(text, forType: .string)
                 }.buttonStyle(.pbSmall)
                 Button("Done", action: close).buttonStyle(.pbSmall).keyboardShortcut(.cancelAction)
             }
-            if let summary = part.id == .crash ? CrashReport.summary(ofIPS: part.text) : nil {
-                Text(summary).font(p.mono(11.5)).foregroundStyle(p.text).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-            }
             ScrollView {
-                Text(String(part.text.prefix(Self.most))).font(p.mono(11.5)).foregroundStyle(p.text).textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                VStack(alignment: .leading, spacing: 14) {
+                    if showing == .crash, let summary = CrashReport.summary(ofIPS: text) {
+                        Text(summary).font(p.mono(11.5)).foregroundStyle(p.accent).textSelection(.enabled)
+                    }
+                    Text(String(text.prefix(Self.most))).font(p.mono(11.5)).foregroundStyle(p.text).textSelection(.enabled)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .background(p.well, in: RoundedRectangle(cornerRadius: p.radius))
-            if part.text.count > Self.most { Muted("The start of it. Copy takes all of it.", size: 12) }
+            Muted("Your home folder's path and account name are taken out. Names of commands, decks and devices are not."
+                  + (text.count > Self.most ? " This is the start of it; Copy takes all of it." : ""), size: 12)
         }
         .padding(20)
-        .frame(width: 680, height: 540)
-        .background(p.background)
+        .frame(width: 700, height: 540)
+        .background(p.well)
     }
 }
 
@@ -352,23 +418,21 @@ struct SendFeedbackMenuItem: View {
     }
 }
 
-/// A plain text box that leaves dropped files to the window around it, which a TextEditor would type in as paths.
+/// Large text straight on the window. It leaves dropped files to the window around it, which a TextEditor would type in as paths.
 private struct FeedbackTextField: View {
     @Environment(\.palette) var p
     @Binding var text: String
     let placeholder: String
     let onPaste: ([URL], Data?) -> Void
     var body: some View {
-        FeedbackTextView(text: $text, font: NSFont(name: p.uiFont, size: 14 * p.textScale) ?? .systemFont(ofSize: 14 * p.textScale),
-                         color: NSColor(p.text), label: placeholder, onPaste: onPaste)
+        FeedbackTextView(text: $text, font: NSFont(name: p.uiFont, size: 30 * p.textScale) ?? .systemFont(ofSize: 30 * p.textScale),
+                         color: NSColor(p.text), caret: NSColor(p.accent), label: "What happened?", onPaste: onPaste)
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
-                    Text(placeholder).font(p.ui(14)).foregroundStyle(p.muted).padding(.leading, 13).padding(.top, 10)
+                    Text(placeholder).font(p.ui(30)).foregroundStyle(p.muted.opacity(0.6)).padding(.leading, 13).padding(.top, 10)
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
-            .background(p.well, in: RoundedRectangle(cornerRadius: p.radius))
-            .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.controlBorder))
     }
 }
 
@@ -376,6 +440,7 @@ private struct FeedbackTextView: NSViewRepresentable {
     @Binding var text: String
     var font: NSFont
     var color: NSColor
+    var caret: NSColor
     var label: String
     var onPaste: ([URL], Data?) -> Void
 
@@ -444,7 +509,7 @@ private struct FeedbackTextView: NSViewRepresentable {
         if tv.string != text { tv.string = text }
         if tv.font != font { tv.font = font }
         tv.textColor = color
-        tv.insertionPointColor = color
+        tv.insertionPointColor = caret
         tv.setAccessibilityLabel(label)
         tv.onPaste = onPaste
     }

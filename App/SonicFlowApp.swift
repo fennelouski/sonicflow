@@ -64,7 +64,8 @@ struct SonicFlowApp: App {
             Themed { FeedbackWindow() }
                 .environment(delegate.model)
         }
-        .defaultSize(width: 640, height: 760)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 820, height: 700)
 
         MenuBarExtra {
             MenuBarPopover()

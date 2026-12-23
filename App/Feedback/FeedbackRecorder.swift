@@ -10,8 +10,11 @@ final class FeedbackRecorder: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDe
 
     private(set) var isRecording = false
     private(set) var seconds: TimeInterval = 0
-    /// The last few levels, 0 to 1, newest last.
+    /// How loud it has been, 0 to 1, twelve and a half times a second, newest last. Kept after Stop until the next recording.
     private(set) var levels: [Double] = []
+    /// When the newest level came in, so the line can move smoothly between them, and when recording stopped.
+    @ObservationIgnored private(set) var lastLevel = Date.distantPast
+    private(set) var stopped: Date?
     /// The file playing now.
     private(set) var playing: URL?
     var problem: String?
@@ -45,7 +48,7 @@ final class FeedbackRecorder: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDe
             }
             recorder = r
             finished = done
-            seconds = 0; levels = []; isRecording = true
+            seconds = 0; levels = []; stopped = nil; isRecording = true
             startTimer()
         } catch { problem = "Couldn't start recording: \(error.localizedDescription)" }
     }
@@ -64,6 +67,7 @@ final class FeedbackRecorder: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDe
         guard isRecording else { return }
         timer?.invalidate(); timer = nil
         recorder = nil
+        stopped = Date()
         isRecording = false
         let done = finished
         finished = nil
@@ -76,7 +80,13 @@ final class FeedbackRecorder: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDe
         seconds = r.currentTime
         // -50 dB and below reads as silence.
         levels.append(max(0, min(1, (Double(r.averagePower(forChannel: 0)) + 50) / 50)))
-        if levels.count > 40 { levels.removeFirst(levels.count - 40) }
+        lastLevel = Date()
+    }
+
+    /// The recording's shape in `count` bars.
+    func shape(_ count: Int) -> [Double] {
+        guard !levels.isEmpty else { return Array(repeating: 0.1, count: count) }
+        return (0..<count).map { levels[$0 * levels.count / count] }
     }
 
     func togglePlaying(_ url: URL) {

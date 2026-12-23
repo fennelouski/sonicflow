@@ -15,12 +15,12 @@ final class FeedbackTests: XCTestCase {
         let opened = Date(timeIntervalSince1970: 1_800_000_000)
         let a = SessionLog(directory: dir)
         a.start("SonicFlow 0.1.0", at: opened)
-        a.record("Ran Bounce mix\nfrom a deck")
+        a.record(.passed, "Ran Bounce mix\nfrom a deck")
         // No end(): the app crashed.
         let b = SessionLog(directory: dir)
         b.start("SonicFlow 0.1.0")
         XCTAssertEqual(b.previousEndedEarly, opened)
-        XCTAssertTrue(b.previousText?.contains("  Ran Bounce mix from a deck") == true, b.previousText ?? "nil")
+        XCTAssertTrue(b.previousText?.contains("  passed  Ran Bounce mix from a deck") == true, b.previousText ?? "nil")
         XCTAssertFalse(b.text.contains("Bounce"))
         b.end()
         let c = SessionLog(directory: dir)
@@ -34,10 +34,10 @@ final class FeedbackTests: XCTestCase {
     func testSessionLogKeepsTheOpeningLineAndTheLatestEvents() throws {
         let log = SessionLog(directory: dir, limit: 20)
         log.start("here")
-        for i in 1...100 { log.record("Event \(i)") }
+        for i in 1...100 { log.record(.screen, "Event \(i)") }
         let lines = log.text.split(separator: "\n")
         XCTAssertLessThanOrEqual(lines.count, 20)
-        XCTAssertTrue(lines.first!.hasSuffix("Opened: here"))
+        XCTAssertTrue(lines.first!.hasSuffix("app  Opened here"))
         XCTAssertTrue(lines.last!.hasSuffix("Event 100"))
         XCTAssertEqual(try String(contentsOf: log.currentURL, encoding: .utf8), log.text + "\n")
     }
@@ -114,17 +114,17 @@ final class FeedbackTests: XCTestCase {
     }
 
     func testReportLeadsWithTheMessageAndListsWhatIsIncluded() {
-        let f = Feedback(kind: .problem, message: "\n  The deck froze\nwhen I pressed Record", parts: [.init(.system, "macOS 15"), .init(.crash, Self.ips)],
+        let f = Feedback(message: "\n  The deck froze\nwhen I pressed Record", parts: [.init(.system, "macOS 15"), .init(.crash, Self.ips)],
                          attachments: ["Screenshot.png"])
-        XCTAssertTrue(f.markdown.hasPrefix("# Problem\n\nThe deck froze\nwhen I pressed Record\n"), f.markdown)
+        XCTAssertTrue(f.markdown.hasPrefix("# Feedback\n\nThe deck froze\nwhen I pressed Record\n"), f.markdown)
         XCTAssertTrue(f.markdown.contains("- attachments/Screenshot.png"))
-        XCTAssertTrue(f.markdown.contains("- setup.txt: This Mac and your setup"))
+        XCTAssertTrue(f.markdown.contains("- setup.txt: Setup"))
         XCTAssertTrue(f.markdown.contains("Fatal error: Index out of range"))
         XCTAssertFalse(f.markdown.contains("session.txt"))
-        XCTAssertEqual(f.subject, "SonicFlow problem: The deck froze")
+        XCTAssertEqual(f.subject, "SonicFlow feedback: The deck froze")
         XCTAssertFalse(f.folderName.contains(":") || f.folderName.contains("/"))
-        XCTAssertTrue(Feedback(kind: .idea, message: " ").markdown.contains("Nothing written"))
-        XCTAssertEqual(Feedback(kind: .idea, message: "").subject, "SonicFlow idea")
+        XCTAssertTrue(Feedback(message: " ").markdown.contains("Nothing written"))
+        XCTAssertEqual(Feedback(message: "").subject, "SonicFlow feedback")
     }
 
     func testIssueLinkHoldsOnlyTheMessageAndVersion() throws {
@@ -133,9 +133,48 @@ final class FeedbackTests: XCTestCase {
         XCTAssertTrue(u.absoluteString.hasPrefix("https://github.com/o/r/issues/new?title="), u.absoluteString)
         XCTAssertFalse(u.absoluteString.contains("+"))
         let q = try XCTUnwrap(URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems)
-        XCTAssertEqual(q[0].value, "Problem: A & B + C?")
+        XCTAssertEqual(q[0].value, "A & B + C?")
         XCTAssertEqual(q[1].value, "A & B + C?\n\nSonicFlow \(AppInfo.version) · macOS 15.2")
         XCTAssertNil(f.issueURL(project: "", macOS: "15"))
+    }
+
+    func testThePickedMomentIsInTheReportAndNamesIt() {
+        let e = SessionLog.Event(.failed, "Bounce stems: Failed", at: Date(timeIntervalSince1970: 1_800_000_000))
+        let f = Feedback(message: "", moment: e)
+        XCTAssertTrue(f.markdown.contains("**It happened here:** 2027-01-15T08:00:00Z, Bounce stems: Failed"), f.markdown)
+        XCTAssertEqual(f.subject, "SonicFlow feedback: Bounce stems: Failed")
+        XCTAssertEqual(Feedback(message: "It broke", moment: e).subject, "SonicFlow feedback: It broke")
+    }
+
+    // MARK: Timeline
+
+    private func at(_ s: TimeInterval) -> Date { Date(timeIntervalSince1970: 1_800_000_000 + s) }
+
+    func testEventsReadBackFromTheLog() {
+        let log = SessionLog(directory: dir)
+        log.start("SonicFlow 0.1.0", at: at(0))
+        log.record(.failed, "Bounce stems: Failed, Stopped at step 4", at: at(60))
+        XCTAssertEqual(log.events, [.init(.app, "Opened SonicFlow 0.1.0", at: at(0)), .init(.failed, "Bounce stems: Failed, Stopped at step 4", at: at(60))])
+        XCTAssertEqual(SessionLog.events(in: "garbage\n\n2027-01-15T08:00:00Z  nope  x"), [])
+    }
+
+    func testTimelineKeepsFailuresOrderAndRoomToClick() {
+        var events: [SessionLog.Event] = [.init(.failed, "old", at: at(-4000)), .init(.failed, "first", at: at(0)), .init(.message, "toast", at: at(1)), .init(.started, "go", at: at(1))]
+        // A burst: twenty screens in the last twenty seconds.
+        for i in 0..<20 { events.append(.init(.screen, "s\(i)", at: at(1000 + Double(i)))) }
+        let t = SessionTimeline(events, end: at(1020), limit: 9)
+        XCTAssertEqual(t.marks.map(\.event.text), ["first"] + (12..<20).map { "s\($0)" })
+        let xs = t.marks.map(\.x)
+        for (a, b) in zip(xs, xs.dropFirst()) { XCTAssertGreaterThan(b - a, 0.05) }
+        XCTAssertGreaterThanOrEqual(xs.first!, 0); XCTAssertLessThanOrEqual(xs.last!, 1)
+        XCTAssertEqual(t.start, at(0))
+        let empty = SessionTimeline([], end: at(0))
+        XCTAssertTrue(empty.marks.isEmpty)
+        XCTAssertEqual(empty.start, at(-60))
+    }
+
+    func testAgo() {
+        XCTAssertEqual([3, 40, 130, 7300].map { SessionTimeline.ago(at(-$0), from: at(0)) }, ["Just now", "40 sec ago", "2 min ago", "2 h ago"])
     }
 
     func testFreeNames() {

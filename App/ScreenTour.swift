@@ -58,7 +58,7 @@ enum ScreenTour {
             }
             note("feedback")
             model.gatherFeedback()
-            let feedback = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 760), styleMask: [.titled], backing: .buffered, defer: false)
+            let feedback = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
             feedback.isReleasedWhenClosed = false
             feedback.contentView = NSHostingView(rootView: Themed { FeedbackWindow() }.environment(model))
             feedback.makeKeyAndOrderFront(nil)
