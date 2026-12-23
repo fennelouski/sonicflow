@@ -57,6 +57,14 @@ Options:
 """
 
 final class TerminalHost: AutomationHost, @unchecked Sendable {
+    #if os(macOS)
+    /// Versions, held keys, screenshots and saving before destructive commands work as they do in the app.
+    private let mac = MacHost()
+    func appVersion(_ bundleID: String) -> String? { mac.appVersion(bundleID) }
+    func releaseHeldInputs() { mac.releaseHeldInputs() }
+    func captureFailureScreenshot(app: String?, to url: URL) -> Bool { mac.captureFailureScreenshot(app: app, to: url) }
+    func prepareForDestructiveCommand(app: String?) async { await mac.prepareForDestructiveCommand(app: app) }
+    #endif
     /// Set once the workspace exists, so Show deck steps reach paired phones under `serve`.
     var showOnPhones: ((String, String?) throws -> String)?
     func showDeck(_ deck: String, on device: String?) async throws -> String {
@@ -126,7 +134,16 @@ if verb == "actions" {
 
 let workspace: Workspace
 let terminalHost = TerminalHost()
-do { workspace = try Workspace(root: root, host: terminalHost) } catch { fail("Can't open the library at \(root.path): \(error)") }
+do {
+    workspace = try Workspace(root: root, host: terminalHost, registerPlatformActions: { registry in
+        #if os(macOS)
+        MacActions.register(registry)
+        #endif
+    })
+} catch { fail("Can't open the library at \(root.path): \(error)") }
+#if os(macOS)
+workspace.engine.scriptRunner = JSRunner()
+#endif
 terminalHost.showOnPhones = { [unowned workspace] ref, device in try workspace.showOnPhones(ref, device: device) }
 let library = workspace.library
 
@@ -543,7 +560,12 @@ case "serve":
         watcher.setEventHandler { workspace.server?.broadcastSnapshot() }
         watcher.resume()
         signal(SIGINT) { _ in exit(0) }
+        #if os(macOS)
+        // Keeps the list of open apps current, which dispatchMain() doesn't.
+        while true { if !RunLoop.main.run(mode: .default, before: .distantFuture) { sleep(1) } }
+        #else
         dispatchMain()
+        #endif
     } catch {
         fail("Can't start the server: \(error)")
     }
