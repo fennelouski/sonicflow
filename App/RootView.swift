@@ -32,6 +32,7 @@ struct RootView: View {
         .background(palette.background)
         .tint(palette.accent)
         .overlay(alignment: .bottom) { ToastView() }
+        .overlay(alignment: .top) { CrashNotice() }
         .sheet(item: Binding(get: { model.pendingOpen.map(IdentifiedURL.init) }, set: { model.pendingOpen = $0?.url })) { item in
             ImportSheet(url: item.url).environment(\.palette, palette)
         }
@@ -44,6 +45,7 @@ struct IdentifiedURL: Identifiable { let url: URL; var id: String { url.path } }
 struct Sidebar: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
+    @Environment(\.openWindow) var openWindow
 
     var labels: Bool { model.prefs.showSidebarLabels }
 
@@ -74,6 +76,7 @@ struct Sidebar: View {
             }
             Spacer(minLength: 16)
             item(.settings); item(.troubleshooting); item(.help)
+            feedback
         }
         .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 8)
     }
@@ -83,6 +86,26 @@ struct Sidebar: View {
             GroupLabel(text).padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 4)
         } else {
             Spacer().frame(height: 14)
+        }
+    }
+
+    /// Opens its own window, so what you're giving feedback on stays in view.
+    var feedback: some View {
+        Hover { hovering in
+            Button { model.gatherFeedback(); openWindow(id: FeedbackWindow.id) } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "exclamationmark.bubble").font(.system(size: 13, weight: .medium)).frame(width: 18)
+                    if labels { Text("Send feedback").lineLimit(1); Spacer(minLength: 0) }
+                }
+                .font(p.ui(13))
+                .foregroundStyle(hovering ? p.text : p.muted)
+                .padding(.horizontal, labels ? 10 : 0)
+                .frame(maxWidth: .infinity, minHeight: p.controlHeight)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(labels ? "" : "Send feedback")
+            .accessibilityLabel("Send feedback")
         }
     }
 

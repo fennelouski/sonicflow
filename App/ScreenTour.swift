@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Core
 import Engine
 import Themes
@@ -55,6 +56,15 @@ enum ScreenTour {
                     try await picture(of: window, named: name, in: folder)
                 }
             }
+            note("feedback")
+            model.gatherFeedback()
+            let feedback = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 760), styleMask: [.titled], backing: .buffered, defer: false)
+            feedback.isReleasedWhenClosed = false
+            feedback.contentView = NSHostingView(rootView: Themed { FeedbackWindow() }.environment(model))
+            feedback.makeKeyAndOrderFront(nil)
+            // Its stack trace takes a second to gather.
+            try await Task.sleep(nanoseconds: 2_000_000_000)
+            try await picture(of: feedback, named: "feedback", in: folder)
             note("done")
             exit(0)
         } catch {

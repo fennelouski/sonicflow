@@ -18,7 +18,7 @@ The SoundFlow features a Pro Tools engineer uses every day, and where to find th
 | Surfaces on a phone or tablet | **Surfaces**, opened in the phone's browser with nothing to install |
 | Triggers | **Triggers**; **Learn** picks up the key or pad you press |
 | Store packages | **Packs**, and the pack index; store packages don't come across |
-| Need help | **Copy for help** in the script editor, and **Copy report** on a failed run |
+| Need help | **Copy for help** in the script editor, and **Report** on a failed run |
 | Session Assistant | Not built in. An AI coding agent you already use can write commands through `sonicflow-cli mcp` ([Write commands with an AI coding agent](ai-agents.md)) |
 
 ## SoundFlow scripts

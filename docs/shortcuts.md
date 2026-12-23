@@ -9,6 +9,7 @@ Keyboard shortcuts for the command palette, the panic key and the editor.
 | Ctrl-Opt-Cmd-P | Pause your keyboard shortcuts so keys reach the front app; press again to turn them back on (change it in Settings > Shortcuts) |
 | Opt-Cmd-I | UI inspector, inside SonicFlow |
 | Opt-Cmd-D | Deck window: your decks and surfaces in a Mac window |
+| Opt-Cmd-B | Send feedback, inside SonicFlow |
 | Cmd-K | Command palette, inside SonicFlow |
 | Cmd-N | New command |
 | Cmd-Shift-N | New script |

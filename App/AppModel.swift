@@ -93,7 +93,7 @@ final class AppModel {
     var prefs = Preferences.load() { didSet { if prefs != oldValue { prefs.save(); applyPreferences(old: oldValue) } } }
 
     // Navigation
-    var screen: Screen = .library
+    var screen: Screen = .library { didSet { if screen != oldValue { sessionLog.record("Opened \(screen.title)") } } }
     /// Bumped by Find Command (Command-F); the Library's search field takes focus when it changes.
     var librarySearchRequest = 0
     var selectedCommandID: String? {
@@ -159,7 +159,13 @@ final class AppModel {
     var conflicts: [SyncConflict] = []
     var learning: ((TriggerInput) -> Void)?
     var lastLearned: TriggerInput?
-    var toast: String?
+    var toast: String? { didSet { if let toast, toast != oldValue { sessionLog.record("Message: \(toast)") } } }
+    /// Screens, runs and messages since the app opened, kept on this Mac to go with feedback.
+    @ObservationIgnored private(set) lazy var sessionLog = SessionLog(directory: library.logsURL)
+    /// The feedback being written in Help > Send Feedback.
+    let feedback = FeedbackDraft()
+    /// Set at launch when the last session ended in a crash, until the person answers.
+    var crashToReport: CrashReport?
     /// A file opened from Finder or the menu, shown in the import sheet.
     var pendingOpen: URL?
     /// The pack index as last read on the Packs screen, for update badges.
@@ -276,6 +282,14 @@ final class AppModel {
     // MARK: Start-up
 
     func start() {
+        sessionLog.start("\(AppInfo.displayName) \(AppInfo.version)")
+        if let opened = sessionLog.previousEndedEarly {
+            crashToReport = CrashReport.latest(since: opened)
+            // macOS can take a few seconds to write a report, longer than it takes to open the app again.
+            if crashToReport == nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in self?.crashToReport = CrashReport.latest(since: opened) }
+            }
+        }
         // Phones can't draw SF Symbols, so the Mac draws them for the surface snapshot.
         workspace.renderSymbol = { ButtonRenderer.symbolPNG($0) }
         startTriggers()
@@ -515,6 +529,7 @@ final class AppModel {
         case .runStarted(let r):
             running.removeAll { $0.id == r.id }
             running.append(r)
+            sessionLog.record("Started \(r.commandName)\(r.dryRun ? " (dry run)" : "")\(r.trigger.map { " from \($0)" } ?? "")")
             refreshKeypadLights()
         case .stepStarted(let id, _), .stepFinished(let id, _):
             if let i = running.firstIndex(where: { $0.id == id }) {
@@ -523,6 +538,7 @@ final class AppModel {
         case .runFinished(let r):
             running.removeAll { $0.id == r.id }
             runs.insert(r, at: 0)
+            sessionLog.record("\(r.commandName): \(statusText(r.status, dry: r.dryRun)), \(r.headline)\(r.failure.map { ". \($0.message)" } ?? "")")
             if runs.count > 500 { runs.removeLast(runs.count - 500) }
             if r.status == .failed {
                 toast = "\(r.commandName): \(r.headline)"
@@ -561,6 +577,13 @@ final class AppModel {
                 self.engine.setState("command.\(r.commandID).failed", false)
             }
         }
+    }
+
+    // MARK: Feedback
+
+    /// Gets the feedback window's contents ready. Call before opening it, so its picture shows the screen in question.
+    func gatherFeedback(run: RunRecord? = nil, crash: CrashReport? = nil) {
+        feedback.gather(from: self, run: run, crash: crash)
     }
 
     // MARK: Library edits

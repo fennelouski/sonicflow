@@ -59,42 +59,7 @@ struct TroubleshootingScreen: View {
 
     var healthChecks: [Check] {
         let _ = (checksTick, model.permissionsTick)
-        var out: [Check] = []
-        let ax = Permission.accessibility.isGranted
-        out.append(Check(name: "Accessibility", status: ax ? "OK" : "Not allowed", kind: ax ? .ok : .error, fix: ax ? nil : { Permission.accessibility.request() }))
-        out.append(Check(name: "Keyboard triggers", status: model.hotkeysActive ? "OK" : "Off", kind: model.hotkeysActive ? .ok : .error,
-                         fix: model.hotkeysActive ? nil : { Permission.inputMonitoring.request(); model.startTriggers() }))
-        for daw in model.prefs.daws.isEmpty ? ["Pro Tools"] : model.prefs.daws {
-            guard let id = AppNames.bundleID(forName: daw) else { continue }
-            let installed = MacActions.installedURL(id) != nil
-            let running = MacActions.running(id) != nil
-            out.append(Check(name: daw, status: running ? "Detected" : (installed ? "Not open" : "Not installed"), kind: running ? .ok : .plain, fix: nil))
-        }
-        out.append(Check(name: "Stream Deck", status: model.streamDecks.isEmpty ? "None connected" : "OK", kind: model.streamDecks.isEmpty ? .plain : .ok, fix: nil))
-        // A phone that can't find the Mac is often macOS's Local Network permission, which apps can't read.
-        let noPhoneYet = model.prefs.surfaceServerOn && model.serverError == nil && model.connectedSurfaces.isEmpty
-        out.append(Check(name: "Surface server", status: model.prefs.surfaceServerOn ? (model.serverError == nil ? (noPhoneYet ? "On · no phone connected" : "On") : "Error") : "Off",
-                         kind: model.serverError != nil ? .error : (model.prefs.surfaceServerOn ? .ok : .plain),
-                         fix: noPhoneYet ? { Permission.open(.localNetwork) } : nil, fixLabel: "Local Network"))
-        let sync: (String, TagKind) = {
-            if !model.conflicts.isEmpty { return (SyncStatus.conflict(model.conflicts.count).label, .accent) }
-            switch model.syncStatus {
-            case .synced: return ("OK", .ok)
-            case .error: return ("Error", .error)
-            default: return (model.syncStatus.label, .plain)
-            }
-        }()
-        out.append(Check(name: "Sync", status: sync.0, kind: sync.1, fix: model.conflicts.isEmpty ? nil : { model.screen = .sync }))
-        let watcher = model.workspace.stateWatcher
-        if !watcher.current.isEmpty {
-            let paused = watcher.paused
-            out.append(Check(name: "Key lights", status: paused.isEmpty ? "OK" : "\(paused.count) can't read the menu", kind: paused.isEmpty ? .ok : .error,
-                             fix: paused.isEmpty ? nil : { model.toast = paused.map { "\($0.watch.display): \($0.reason)" }.joined(separator: "\n"); watcher.set(watcher.current) }))
-        }
-        if !model.library.loadErrors.isEmpty {
-            out.append(Check(name: "Library files", status: "\(model.library.loadErrors.count) unreadable", kind: .error, fix: { NSWorkspace.shared.open(model.library.root) }))
-        }
-        return out
+        return model.healthChecks
     }
 
     var checks: some View {
@@ -214,29 +179,8 @@ struct TroubleshootingScreen: View {
     // MARK: Report
 
     func copyReport() {
-        var lines: [String] = []
-        lines.append("\(AppInfo.displayName) \(AppInfo.version)")
-        lines.append("macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
-        lines.append("Design: \(model.prefs.design.rawValue), theme: \(model.prefs.themeID)")
-        lines.append("")
-        lines.append("Health")
-        for c in healthChecks { lines.append("  \(c.name): \(c.status)") }
-        lines.append("")
-        lines.append("Library: \(model.library.commands.count) commands, \(model.library.decks.count) decks, \(model.library.packs.count) packs, \(model.library.triggers.count) triggers")
-        for e in model.library.loadErrors { lines.append("  Unreadable: \(e.url.lastPathComponent): \(e.message)") }
-        for daw in model.prefs.daws {
-            if let id = AppNames.bundleID(forName: daw), let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id),
-               let v = Bundle(url: url)?.infoDictionary?["CFBundleShortVersionString"] as? String { lines.append("\(daw) \(v)") }
-        }
-        lines.append("")
-        lines.append("Recent failures")
-        for r in model.runs.filter({ $0.status == .failed }).prefix(10) {
-            lines.append("  \(r.startedAt.formatted()) \(r.commandName): \(r.headline). \(r.failure?.message ?? "")")
-        }
-        lines.append("")
-        lines.append("No command contents, names of people or file paths beyond the above are included.")
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+        NSPasteboard.general.setString(model.diagnosticText, forType: .string)
         model.toast = "Diagnostic report copied"
     }
 }
@@ -284,10 +228,12 @@ struct RunDetail: View {
                     Button("Run again") { model.run(run.commandID, trigger: "Troubleshooting") }.buttonStyle(.pbPrimary)
                 }
                 Menu {
+                    Button("Send feedback about this run…") { model.gatherFeedback(run: run); openWindow(id: FeedbackWindow.id) }
+                    Divider()
                     Button("Copy report") { copyReport(withCommand: false) }
                     Button("Copy report with the command's steps") { copyReport(withCommand: true) }
-                } label: { MenuLabel("Copy report") }.pbMenu()
-                    .help("Copies this run as text to paste into a bug report or a forum post. Steps can contain paths and names, so they're only included if you choose.")
+                } label: { MenuLabel("Report") }.pbMenu()
+                    .help("Send feedback with this run in it, or copy it as text to paste into a bug report or a forum post. Steps can contain paths and names, so they're only included if you choose.")
                 if let shot = run.steps.compactMap(\.screenshot).last {
                     Button("See screenshot") { NSWorkspace.shared.open(URL(fileURLWithPath: shot)) }.buttonStyle(.pb)
                 }

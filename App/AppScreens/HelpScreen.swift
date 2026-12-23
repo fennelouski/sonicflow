@@ -62,6 +62,7 @@ enum Docs {
 
 struct HelpScreen: View {
     @Environment(AppModel.self) var model
+    @Environment(\.openWindow) var openWindow
     @Environment(\.palette) var p
     @State private var query = ""
     @State private var showTour = false
@@ -132,8 +133,9 @@ struct HelpScreen: View {
                 }
                 Card {
                     SectionTitle("Something not working?")
-                    Muted("Start with the health checks. They catch most permission and connection problems.", size: 13)
+                    Muted("Start with the health checks. They catch most permission and connection problems. Or tell us: type it or say it, with screenshots and files.", size: 13)
                     HStack(spacing: 10) {
+                        Button("Send feedback") { model.gatherFeedback(); openWindow(id: FeedbackWindow.id) }.buttonStyle(.pbPrimary)
                         Button("Open troubleshooting") { model.screen = .troubleshooting }.buttonStyle(.pb)
                         // Setup again: your DAW, packs, Check my DAW and a first command. Nothing you made is removed.
                         Button("Run setup again") { model.prefs.onboarded = false }.buttonStyle(.pb)

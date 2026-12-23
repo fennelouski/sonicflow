@@ -61,6 +61,20 @@ One command can have several saved sets of answers. On the command's **Inputs** 
 
 Pack and team commands can't be changed, but you can still add your own presets to them. Their **Inputs** tab shows the command's presets, then **My presets**: add yours and click **Save my presets**. They're kept in `personal/my-presets.json`, so a pack update or team sync leaves them alone, and they aren't shared with anyone. If a pack later adds a preset with the same name or ID, the pack's wins.
 
+## Send feedback
+
+**Send feedback**, at the foot of the sidebar, in the Help menu (Option-Cmd-B) and in the menu bar window, opens a window for telling us what went wrong or what you'd like. A picture of the SonicFlow window you were in is already there; remove it if you don't want it.
+
+- **Type it or say it.** **Record** takes up to 10 minutes from your Mac's default input. macOS asks for the microphone the first time, and it's only on while you record.
+- **Show it.** **Screenshot** takes part of the screen, a window, or the whole screen after three seconds, long enough to open a menu. It needs Screen Recording. Without it, press Shift-Cmd-4 and drag the picture in.
+- **Add anything else.** Drag files and folders into the window, paste them, or use **Add files**.
+
+SonicFlow adds text that helps find the cause: versions and health checks, the screens, runs and messages since you opened it, your last failed commands, and a stack trace. **Read** shows each one in full, and unticking it leaves it out. Your home folder's path and account name are taken out of them; names of commands, decks and devices aren't. A command's own steps are never added.
+
+**Send** packs it all into one zip. SonicFlow doesn't upload it: you email, share or save it, so it goes only where you send it. **Post on GitHub**, in builds that have it, opens a public issue with just what you wrote and your version.
+
+If SonicFlow quits unexpectedly, it offers to send feedback the next time you open it, with macOS's crash report and what happened in that session.
+
 ## Step through
 
 **Step through** runs a command one step at a time. Before each step you choose Run, Skip or Stop. Use it to find which step fails, or to watch a new command the first time.
@@ -75,7 +89,9 @@ You don't need SonicFlow in front to see a failure. For 8 seconds after a comman
 
 When a step can't find its control, the run's card on **Troubleshooting** lists the closest controls that are in the window, each with **Use this one**: it points the step at that control and runs the command again from there. `sonicflow-cli run` prints them too. The **Troubleshooting** screen also has health checks for permissions, hardware, the phone server and sync, and an **update check** that dry-runs every command after you update your DAW. When an update renames a menu item or button, a pack can carry the new name in its `fixes.json`, and SonicFlow uses whichever name fits the version you have. The run log says when it did. See [Making packs](packs.md#renamed-labels).
 
-To ask for help with a run, use **Copy report** on it in the run log. It copies the run as text, with versions, each step's result and the failure, ready to paste. The command's own steps are added only if you pick **Copy report with the command's steps**, since they can hold file paths and names. `sonicflow-cli report` prints the last failed run the same way.
+To ask for help with a run, use **Report > Copy report** on it in the run log. It copies the run as text, with versions, each step's result and the failure, ready to paste. The command's own steps are added only if you pick **Copy report with the command's steps**, since they can hold file paths and names. `sonicflow-cli report` prints the last failed run the same way.
+
+**Report > Send feedback about this run** opens the feedback window with the run in it; see below.
 
 The **panic key** (Ctrl-Opt-Cmd-period by default) stops everything and releases any held keys and mouse buttons.
 

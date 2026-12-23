@@ -17,6 +17,8 @@
 	<key>NSPrincipalClass</key><string>NSApplication</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Commands that use AppleScript steps control other apps on your behalf. You're asked once per app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Records what you say when you press Record in Send Feedback. The recording stays on this Mac until you send it.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Paired phones and tablets on this network connect to this Mac to show your decks and run commands, and commands can send OSC to other devices on the network.</string>
 	<!-- The deck window loads the phone page from this Mac over loopback, plain HTTP. -->
@@ -24,6 +26,8 @@
 	<dict><key>NSAllowsLocalNetworking</key><true/></dict>
 	<!-- Set to the public repository URL at release time to turn on community links in Help. -->
 	<key>PBProjectURL</key><string></string>
+	<!-- Where Send Feedback's email goes. build-app.sh fills it in from FEEDBACK_EMAIL, so the address isn't in the source. -->
+	<key>PBFeedbackEmail</key><string></string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

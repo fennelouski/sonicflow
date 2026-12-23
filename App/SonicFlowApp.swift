@@ -19,6 +19,7 @@ struct SonicFlowApp: App {
                 Button("New Script") { _ = delegate.model.newCommand(kind: .script(source: "")); delegate.model.screen = .library }.keyboardShortcut("n", modifiers: [.command, .shift])
             }
             CommandGroup(after: .help) {
+                SendFeedbackMenuItem(model: delegate.model)
                 Button("Editor Tour") { delegate.model.startEditorTour() }
             }
             CommandGroup(after: .windowArrangement) {
@@ -58,6 +59,12 @@ struct SonicFlowApp: App {
         }
         .windowResizability(.contentSize)
         .defaultPosition(.topTrailing)
+
+        Window("Send Feedback", id: FeedbackWindow.id) {
+            Themed { FeedbackWindow() }
+                .environment(delegate.model)
+        }
+        .defaultSize(width: 640, height: 760)
 
         MenuBarExtra {
             MenuBarPopover()
@@ -138,6 +145,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationWillTerminate(_ notification: Notification) { model.sessionLog.end() }
 
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls { OpenFiles.open(url, model: model) }
