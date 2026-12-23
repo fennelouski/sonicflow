@@ -27,7 +27,7 @@ struct DecksScreen: View {
     var body: some View {
         let _ = model.libraryVersion
         HStack(spacing: 0) {
-            list.frame(width: 232)
+            list.frame(width: 232 * min(1.15, max(1, p.textScale)))
             if let deck = draft {
                 editor(deck).frame(maxWidth: .infinity)
             } else {
@@ -71,7 +71,7 @@ struct DecksScreen: View {
             HStack(spacing: 10) {
                 DeckThumbnail(deck: d)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(d.name).font(p.ui(13.5, on ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(1)
+                    Text(d.name).font(p.ui(13.5, on ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(1).minimumScaleFactor(0.75)
                     Text("\(d.rows) × \(d.columns)\(d.app.map { ", \(AppNames.display($0))" } ?? "")").font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -563,16 +563,17 @@ struct DeckKey: View {
     var body: some View {
         let bg = button?.color.map { Color(hex: $0) } ?? (button == nil ? p.background.opacity(0.6) : p.isDark ? p.raised : p.surface)
         let fg = button?.textColor.map { Color(hex: $0) } ?? p.text
-        VStack(spacing: 4) {
+        VStack(spacing: 3) {
             if let icon = button?.icon { DeckIcon(name: icon, base: model?.library.root).foregroundStyle(fg) }
-            Text(button?.label ?? "").font(p.label(13)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
+            Text(button?.label ?? "").font(p.label(13)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.65)
             if button != nil, button?.commandID == nil, button?.subDeckID == nil {
                 Text("No command").font(p.label(11)).foregroundStyle(p.error).lineLimit(1).minimumScaleFactor(0.7)
             }
             if button?.subDeckID != nil { Image(systemName: "chevron.right.2").font(.system(size: 9)).foregroundStyle(fg.opacity(0.7)) }
         }
         .padding(6)
-        .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
+        // Square whatever is on it, or nothing: the height has to stretch too, or a key shrinks to its label.
+        .frame(maxWidth: .infinity, maxHeight: .infinity).aspectRatio(1, contentMode: .fit)
         .background(bg, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.hairline))
         .shadow(color: lit ? bg.opacity(0.55) : .clear, radius: lit ? 10 : 0)
@@ -665,8 +666,8 @@ struct ButtonInspector: View {
         VStack(alignment: .leading, spacing: 4) {
             FieldLabel(title)
             HStack(spacing: 6) {
-                ColorPicker("", selection: Binding(get: { hex.wrappedValue.map { Color(hex: $0) } ?? p.surface },
-                                                   set: { hex.wrappedValue = $0.hexString }), supportsOpacity: false).labelsHidden()
+                ColorDot("Choose a color", color: Binding(get: { hex.wrappedValue.map { Color(hex: $0) } ?? p.surface },
+                                                   set: { hex.wrappedValue = $0.hexString }), size: 22)
                 if hex.wrappedValue != nil { Button("Reset") { hex.wrappedValue = nil }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent) }
             }
         }
@@ -876,8 +877,8 @@ struct StateRulesEditor: View {
     func lookRow(_ title: String, rule: Binding<StateRule>) -> some View {
         HStack {
             Text(title).font(p.ui(12)).foregroundStyle(p.muted).frame(width: 28, alignment: .leading)
-            ColorPicker("", selection: Binding(get: { rule.wrappedValue.color.map { Color(hex: $0) } ?? p.surface },
-                                               set: { rule.wrappedValue.color = $0.hexString }), supportsOpacity: false).labelsHidden()
+            ColorDot("Choose a color", color: Binding(get: { rule.wrappedValue.color.map { Color(hex: $0) } ?? p.surface },
+                                               set: { rule.wrappedValue.color = $0.hexString }), size: 22)
                 .accessibilityLabel("\(title) color")
             TextField(title == "On" ? "label while on" : "label while off (the key's own)",
                       text: Binding(get: { rule.wrappedValue.label ?? "" }, set: { rule.wrappedValue.label = $0.isEmpty ? nil : $0 }))
@@ -900,7 +901,7 @@ struct StateRulesEditor: View {
                     }
                     HStack {
                         Text("use").font(p.ui(12)).foregroundStyle(p.muted)
-                        ColorPicker("", selection: Binding(get: { rules[i].color.map { Color(hex: $0) } ?? p.surface }, set: { rules[i].color = $0.hexString }), supportsOpacity: false).labelsHidden()
+                        ColorDot("Choose a color", color: Binding(get: { rules[i].color.map { Color(hex: $0) } ?? p.surface }, set: { rules[i].color = $0.hexString }), size: 22)
                         TextField("label", text: Binding(get: { rules[i].label ?? "" }, set: { rules[i].label = $0.isEmpty ? nil : $0 })).textFieldStyle(.roundedBorder)
                         Button { rules.remove(at: i) } label: { Image(systemName: "trash") }.buttonStyle(.plain).foregroundStyle(p.muted).accessibilityLabel("Remove rule")
                     }

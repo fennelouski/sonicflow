@@ -73,16 +73,18 @@ struct TroubleshootingScreen: View {
     }
 
     var checkGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 10)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 240 * max(1, p.textScale)), spacing: 10)], spacing: 10) {
             ForEach(healthChecks) { c in
                 HStack {
-                    Text(c.name).font(p.ui(14)).foregroundStyle(p.text)
-                    Spacer()
-                    if let fix = c.fix { Button(c.fixLabel) { fix() }.buttonStyle(.pbSmall) }
-                    Tag(c.status, c.kind)
+                    Text(c.name).font(p.ui(13.5, .medium)).foregroundStyle(p.text).lineLimit(1).minimumScaleFactor(0.75)
+                    Spacer(minLength: 4)
+                    if let fix = c.fix { Button(c.fixLabel) { fix() }.buttonStyle(.pbSmall).fixedSize() }
+                    Tag(c.status, c.kind).fixedSize()
                 }
-                .padding(12).background(p.surface, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.border))
+                // One height, with a Fix button or without.
+                .padding(.horizontal, 12).frame(height: p.controlHeight + 16)
+                .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.hairline))
             }
         }
     }

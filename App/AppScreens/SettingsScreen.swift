@@ -57,8 +57,9 @@ struct AppearanceSettings: View {
                                     .overlay(Circle().strokeBorder(p.text, lineWidth: (model.prefs.accent ?? model.theme.dark.accent).uppercased() == hex ? 2 : 0))
                             }.buttonStyle(.plain).accessibilityLabel("Accent \(hex)")
                         }
-                        ColorPicker("Custom", selection: Binding(get: { Color(hex: model.prefs.accent ?? model.theme.dark.accent) },
-                                                                 set: { model.prefs.accent = $0.hexString }), supportsOpacity: false)
+                        ColorDot("Custom accent", color: Binding(get: { Color(hex: model.prefs.accent ?? model.theme.dark.accent) },
+                                                                 set: { model.prefs.accent = $0.hexString }))
+                        Text("Custom").font(p.ui(13)).foregroundStyle(p.muted)
                         if model.prefs.accent != nil { LinkButton("Theme's own") { model.prefs.accent = nil } }
                     }
                 }
@@ -79,11 +80,15 @@ struct AppearanceSettings: View {
                     ForEach(model.workspace.themes.themes) { t in
                         Button { model.prefs.themeID = t.id } label: {
                             HStack {
-                                HStack(spacing: 3) {
-                                    ForEach([t.dark.background, t.dark.surface, t.dark.accent, t.dark.text], id: \.self) { c in
-                                        RoundedRectangle(cornerRadius: 3).fill(Color(hex: c)).frame(width: 14, height: 14)
+                                // The side of the theme it opens in, outlined so a color like the card's still shows.
+                                let c = t.mode == .light ? t.light ?? t.dark : t.dark
+                                HStack(spacing: 0) {
+                                    ForEach(Array([c.background, c.surface, c.accent, c.text].enumerated()), id: \.offset) { _, hex in
+                                        Rectangle().fill(Color(hex: hex)).frame(width: 15, height: 18)
                                     }
                                 }
+                                .clipShape(RoundedRectangle(cornerRadius: 5))
+                                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(p.controlBorder))
                                 Text(t.name).font(p.ui(14)).foregroundStyle(p.text)
                                 Spacer()
                                 if model.prefs.themeID == t.id { Tag("Current theme", .ok) }

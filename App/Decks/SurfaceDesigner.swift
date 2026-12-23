@@ -110,6 +110,12 @@ struct SurfaceDesignerScreen: View {
                     TextField("Surface name", text: s.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text)
                     if layerName != "Personal" { Tag(layerName) }
                     Spacer(minLength: 0)
+                    if dirty {
+                        Button("Revert") { select(model.library.surfaces[s.wrappedValue.id]?.value) }.buttonStyle(.pb)
+                        Button("Save") { save() }.buttonStyle(.pbPrimary).keyboardShortcut("s", modifiers: .command)
+                    }
+                }
+                FlowRows {
                     Menu {
                         ForEach(SurfaceDevice.allCases, id: \.self) { d in
                             Button("\(d.display) (\(d.size.width) × \(d.size.height))") { s.wrappedValue.changeDevice(to: d) }
@@ -120,17 +126,12 @@ struct SurfaceDesignerScreen: View {
                         .help("One layout for several inserts, tracks or sends: phones choose a preset above the layout, and {{key}} in labels and command inputs takes its value.")
                     Button("Open on a device") { showLink = true }.buttonStyle(.pb)
                         .popover(isPresented: $showLink) { linkPopover }
-                    if dirty {
-                        Button("Revert") { select(model.library.surfaces[s.wrappedValue.id]?.value) }.buttonStyle(.pb)
-                        Button("Save") { save() }.buttonStyle(.pbPrimary).keyboardShortcut("s", modifiers: .command)
-                    }
                 }
                 palette
                 canvas
                 problems
             }
-            .padding(.horizontal, 36).padding(.vertical, 28)
-            Rectangle().fill(p.border).frame(width: 1)
+            .padding(.horizontal, 28).padding(.top, 14).padding(.bottom, 20)
             Group {
                 if let id = selectedID, s.wrappedValue.item(id) != nil {
                     SurfaceItemInspector(surface: s, itemID: id) { selectedID = nil }
@@ -143,7 +144,7 @@ struct SurfaceDesignerScreen: View {
                     .padding(20)
                 }
             }
-            .frame(width: 320)
+            .frame(width: 304)
             .background(p.sidebar)
         }
     }
@@ -154,13 +155,12 @@ struct SurfaceDesignerScreen: View {
     }
 
     var palette: some View {
-        HStack(spacing: 8) {
+        FlowRows(spacing: 6) {
             ForEach(SurfaceItem.Kind.allCases, id: \.self) { kind in
                 Button { add(kind) } label: {
-                    Label(kind.display, systemImage: icon(kind)).font(p.ui(13))
+                    Label(kind.display, systemImage: icon(kind)).labelStyle(.titleAndIcon)
                 }.buttonStyle(.pbSmall)
             }
-            Spacer()
             if let id = selectedID {
                 Button("Duplicate") { if let c = draft?.duplicate(id) { dirty = true; selectedID = c } }.buttonStyle(.pbSmall)
             }
@@ -220,7 +220,7 @@ struct SurfaceDesignerScreen: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Surface canvas")
         }
-        .frame(minHeight: 360)
+        .frame(minHeight: 240)
     }
 
     func itemView(_ item: SurfaceItem, k: CGFloat) -> some View {
@@ -513,7 +513,7 @@ struct SurfaceItemPreview: View {
             let fg = b.textColor.map { Color(hex: $0) } ?? p.text
             VStack(spacing: 4) {
                 if let icon = b.icon { DeckIcon(name: icon, base: model?.library.root).foregroundStyle(fg) }
-                Text(SurfaceItem.liveText(b.label, state: state)).font(p.ui(13, .semibold)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3)
+                Text(SurfaceItem.liveText(b.label, state: state)).font(p.label(13)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)
                 if let o = item.opens { Text("Opens " + (o.hasPrefix("surface:") ? "surface" : "deck")).font(p.label(11)).foregroundStyle(p.muted) }
                 else if item.commandID == nil { Text("No command").font(p.label(11)).foregroundStyle(p.error) }
             }
@@ -652,8 +652,8 @@ struct SurfaceItemInspector: View {
         VStack(alignment: .leading, spacing: 4) {
             FieldLabel(title)
             HStack(spacing: 6) {
-                ColorPicker("", selection: Binding(get: { hex.wrappedValue.map { Color(hex: $0) } ?? p.surface },
-                                                   set: { hex.wrappedValue = $0.hexString }), supportsOpacity: false).labelsHidden()
+                ColorDot("Choose a color", color: Binding(get: { hex.wrappedValue.map { Color(hex: $0) } ?? p.surface },
+                                                   set: { hex.wrappedValue = $0.hexString }), size: 22)
                 if hex.wrappedValue != nil { Button("Reset") { hex.wrappedValue = nil }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent) }
             }
         }

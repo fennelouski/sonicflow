@@ -411,7 +411,7 @@ struct ChoiceRow<T: Hashable>: View {
                 let on = o == selection
                 Hover { hovering in
                     Button { selection = o } label: {
-                        Text(label(o)).font(p.ui(12.5, on ? .semibold : .regular)).lineLimit(1)
+                        Text(label(o)).font(p.ui(12.5, on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(fills ? 0.7 : 1)
                             .foregroundStyle(on || hovering ? p.text : p.muted)
                             .padding(.horizontal, fills ? 4 : 12)
                             .frame(maxWidth: fills ? .infinity : nil, minHeight: p.controlHeight - 6)
@@ -428,6 +428,58 @@ struct ChoiceRow<T: Hashable>: View {
         .overlay(RoundedRectangle(cornerRadius: p.radius + 1).strokeBorder(p.hairline))
         .disabled(disabled)
         .opacity(disabled ? 0.45 : 1)
+    }
+}
+
+/// Lays its views out in rows, starting a new row when the next one doesn't fit.
+struct FlowRows: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let placed = place(subviews, in: proposal.width ?? .infinity)
+        return CGSize(width: placed.map(\.maxX).max() ?? 0, height: placed.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (view, frame) in zip(subviews, place(subviews, in: bounds.width)) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    /// Each view's frame. Views in a row share a centre line, and one wider than the space is held to it.
+    private func place(_ subviews: Subviews, in width: CGFloat) -> [CGRect] {
+        var frames: [CGRect] = [], row = 0, x: CGFloat = 0, y: CGFloat = 0, height: CGFloat = 0
+        func centre() { for i in row..<frames.count { frames[i].origin.y = y + (height - frames[i].height) / 2 } }
+        for view in subviews {
+            var size = view.sizeThatFits(.unspecified)
+            size.width = min(size.width, width)
+            // Half a point of slack, as rounding can hand back slightly less than was asked for.
+            if x > 0, x + size.width > width + 0.5 {
+                centre()
+                y += height + spacing; x = 0; height = 0; row = frames.count
+            }
+            frames.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + spacing
+            height = max(height, size.height)
+        }
+        centre()
+        return frames
+    }
+}
+
+/// A round color well. The Mac's own is a plain box that doesn't match any theme, so it sits unseen on top and takes the click.
+struct ColorDot: View {
+    @Environment(\.palette) var p
+    let title: String
+    @Binding var color: Color
+    var size: CGFloat = 26
+    init(_ title: String, color: Binding<Color>, size: CGFloat = 26) { self.title = title; _color = color; self.size = size }
+    var body: some View {
+        Circle().fill(color).frame(width: size, height: size)
+            .overlay(Circle().strokeBorder(p.controlBorder))
+            .overlay(ColorPicker(title, selection: $color, supportsOpacity: false).labelsHidden().opacity(0.02))
+            .clipShape(Circle())
+            .help(title)
     }
 }
 
