@@ -31,7 +31,7 @@ my-pack/
 }
 ```
 
-`permissions` lists what the pack's commands use: `shell`, `appleScript`, `network`. The app works these out from the commands themselves and warns when the manifest leaves one out. Commands that use them are reviewed once before their first run, and again whenever they change.
+`permissions` lists what the pack's commands use: `shell`, `appleScript`, `network`, and `files` for writing text files. The app works these out from the commands themselves and warns when the manifest leaves one out. Commands that use them are reviewed once before their first run, and again whenever they change.
 
 `tags` (optional) are up to 8 lowercase words, such as `mixing`, `post` or `any-daw`. The **Packs** screen shows the index's tags as filters, and searching matches them too. `sonicflow-cli lint` checks their form.
 

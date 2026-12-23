@@ -108,8 +108,48 @@ public enum PortableActions {
         r.register("files.list") { step, _ in
             let dir = try path(step, "path")
             let pattern = step["pattern"]?.stringValue ?? "*"
-            let names = try FileManager.default.contentsOfDirectory(atPath: dir).filter { Wildcard.matches(pattern, $0) }.sorted()
+            var names = try FileManager.default.contentsOfDirectory(atPath: dir)
+            if step["recursive"]?.boolValue == true {
+                // Files only, by their path under the folder. Hidden files and what's inside them stay out.
+                names = (FileManager.default.enumerator(atPath: dir)?.compactMap { $0 as? String } ?? []).filter { sub in
+                    var isDir: ObjCBool = false
+                    return !sub.split(separator: "/").contains { $0.hasPrefix(".") }
+                        && FileManager.default.fileExists(atPath: (dir as NSString).appendingPathComponent(sub), isDirectory: &isDir) && !isDir.boolValue
+                }
+            }
+            names = names.filter { Wildcard.matches(pattern, ($0 as NSString).lastPathComponent) }.sorted()
             return .array(names.map { .string((dir as NSString).appendingPathComponent($0)) })
+        }
+        r.register("files.createFolder") { step, _ in
+            let p = try path(step, "path")
+            try FileManager.default.createDirectory(atPath: p, withIntermediateDirectories: true)
+            return .string(p)
+        }
+        r.register("files.readText") { step, _ in
+            let p = try path(step, "path")
+            try ensureExists(p)
+            let size = (try FileManager.default.attributesOfItem(atPath: p)[.size] as? NSNumber)?.intValue ?? 0
+            guard size <= 20_000_000 else { throw AutomationError.actionFailed("\((p as NSString).lastPathComponent) is too big to read as text: the limit is 20 MB.") }
+            let data = try Data(contentsOf: URL(fileURLWithPath: p))
+            // UTF-8, or Latin-1 for older exports such as Pro Tools' session text.
+            guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
+                throw AutomationError.actionFailed("\((p as NSString).lastPathComponent) isn't a text file.")
+            }
+            return .string(text)
+        }
+        r.register("files.writeText") { step, _ in
+            let p = try path(step, "path")
+            guard let text = step["text"]?.stringValue else { throw AutomationError.invalidStep("Add the text to write.") }
+            let folder = (p as NSString).deletingLastPathComponent
+            if !folder.isEmpty { try ensureExists(folder) }
+            if step["append"]?.boolValue == true, let file = FileHandle(forWritingAtPath: p) {
+                defer { try? file.close() }
+                try file.seekToEnd()
+                try file.write(contentsOf: Data(text.utf8))
+            } else {
+                try Data(text.utf8).write(to: URL(fileURLWithPath: p), options: .atomic)
+            }
+            return .string(p)
         }
         r.register("files.move") { step, _ in
             let (src, dst) = try (path(step, "path"), path(step, "to"))

@@ -112,7 +112,10 @@ public enum ActionCatalog {
         .init("files.zip", group: "Files", title: "Zip", summary: "Make a zip archive", params: [P("path", "File or folder", .file, required: true), P("to", "Zip file", .file)], defaultTimeoutMs: 300000),
         .init("files.reveal", group: "Files", title: "Reveal", summary: "Show a file in Finder", params: [P("path", "File", .file, required: true)], macOnly: true),
         .init("files.exists", group: "Files", title: "Exists", summary: "True if the file is there", params: [P("path", "File", .file, required: true)], sideEffect: false),
-        .init("files.list", group: "Files", title: "List", summary: "Files in a folder, optionally matching a pattern", params: [P("path", "Folder", .file, required: true), P("pattern", "Pattern", .text, placeholder: "*.wav")], sideEffect: false),
+        .init("files.list", group: "Files", title: "List", summary: "Files in a folder, optionally matching a pattern", params: [P("path", "Folder", .file, required: true), P("pattern", "Pattern", .text, placeholder: "*.wav"), P("recursive", "Look in subfolders too", .bool)], sideEffect: false),
+        .init("files.createFolder", group: "Files", title: "Create folder", summary: "Make a folder, and any folders above it that are missing", params: [P("path", "Folder", .file, required: true)]),
+        .init("files.readText", group: "Files", title: "Read text", summary: "Read a text file into a variable", params: [P("path", "File", .file, required: true), P("saveAs", "Save as", .text)], sideEffect: false),
+        .init("files.writeText", group: "Files", title: "Write text", summary: "Write a text file, replacing what's there or adding to the end", params: [P("path", "File", .file, required: true), P("text", "Text", .multiline, required: true), P("append", "Add to the end", .bool)]),
         // System
         .init("system.shell", group: "System", title: "Shell", summary: "Run a shell command", params: [P("command", "Command", .multiline, required: true), P("cwd", "Folder", .file)], defaultTimeoutMs: 300000),
         .init("system.appleScript", group: "System", title: "AppleScript", summary: "Run an AppleScript, from text or a file", params: [P("source", "Script", .multiline), P("file", "Script file", .file)], defaultTimeoutMs: 120000),

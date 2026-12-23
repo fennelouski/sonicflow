@@ -77,20 +77,14 @@ public enum PTSL {
     static let commandIDsLower: [String: Int] = Dictionary(uniqueKeysWithValues: commandIDs.map { ($0.key.lowercased(), $0.value) })
     static let commandNames: [Int: String] = Dictionary(uniqueKeysWithValues: commandIDs.map { ($0.value, $0.key) })
 
-    /// SoundFlow's own sf.app.proTools helpers that aren't SDK command names, with what SonicFlow does.
-    /// nil: it runs (invalidate does nothing, since SonicFlow reads fresh each time).
-    public static let soundFlowHelpers: [String: String?] = [
-        "invalidate": nil,
-        "tracks": "Use proTools.tracks(), which reads them through the scripting interface.",
-        "memoryLocations": "Use sf.app.proTools.getMemoryLocations(), which returns memoryLocations.",
-        "renameTrack": "Use sf.app.proTools.renameTargetTrack({ currentName, newName }).",
-        "importAudio": "Use sf.app.proTools.import({ ... }) with the SDK's Import body, or a menu step.",
+    /// SoundFlow's own sf.app.proTools helpers, and SDK commands it answers in its own way. SoundFlowCompat.swift has each.
+    public static let soundFlowHelpers: Set<String> = [
+        "invalidate", "tracks", "memoryLocations", "hasOpenSession", "getSessionPath", "renameTrack", "setMainCounterFormat", "clearSpecial", "importAudio",
     ]
 
     /// Whether `sf.app.proTools.<name>` runs, and if not, why. nil when it runs.
     public static func soundFlowCallProblem(_ name: String) -> String? {
-        if let helper = soundFlowHelpers[name] { return helper }
-        if command(name) != nil { return nil }
+        if soundFlowHelpers.contains(name) || command(name) != nil { return nil }
         return "sf.app.proTools.\(name) isn't a Pro Tools SDK command SonicFlow knows. Run it by number with ptsl.send if your Pro Tools has it."
     }
 
@@ -269,7 +263,7 @@ extension PTSL {
             guard let o = t.objectValue, let name = o["name"]?.stringValue else { return nil }
             let attrs = o["track_attributes"]?.objectValue ?? [:]
             var type = o["type"]?.stringValue ?? ""
-            if type.hasPrefix("TT_") { type.removeFirst(3) }
+            for p in ["TT_", "TType_"] where type.hasPrefix(p) { type.removeFirst(p.count) }
             if type.hasSuffix("Track") && type.count > 5 { type.removeLast(5) }
             var r: [String: JSONValue] = [
                 "name": .string(name), "type": .string(type),

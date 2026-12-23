@@ -101,7 +101,10 @@ const mouse = {
 };
 const files = {
   exists: (path) => __call("files.exists", { path }),
-  list: (path, pattern) => __call("files.list", __clean({ path, pattern })),
+  list: (path, pattern, o) => __call("files.list", __clean({ path, pattern, recursive: (o || {}).recursive })),
+  createFolder: (path) => __call("files.createFolder", { path }),
+  readText: (path) => __call("files.readText", { path }),
+  writeText: (path, text, o) => __call("files.writeText", __clean({ path, text: String(text), append: (o || {}).append })),
   move: (path, to) => __call("files.move", { path, to }),
   copy: (path, to) => __call("files.copy", { path, to }),
   rename: (path, to) => __call("files.rename", { path, to }),

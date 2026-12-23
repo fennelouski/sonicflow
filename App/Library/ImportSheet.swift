@@ -117,6 +117,7 @@ struct PackReview: View {
         "shell": "Runs Terminal commands on this Mac",
         "appleScript": "Runs AppleScript, which can control other apps",
         "network": "Opens web addresses or sends network messages",
+        "files": "Writes text files on this Mac",
     ]
 
     var body: some View {

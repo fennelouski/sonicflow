@@ -17,6 +17,39 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 36 — Wednesday 23 December 2026
+
+Started at 20:21 UTC. `main` and `mac-testing` are unchanged.
+
+### Found
+- SoundFlow scripts posted since 2024 mostly use `sf.app.proTools.tracks` and
+  `memoryLocations`, which stopped with advice here.
+
+### Done
+- **Those scripts run:** both lists, `renameTrack`, `importAudio`,
+  `clearSpecial`, `hasOpenSession`, `isPlaying`, `trackShowByName`, regular
+  expressions in filters, file reads and writes, pickers and `frontmostApp`.
+  Sources are in `docs/research/soundflow-script-api.md`.
+- **The import names every `sf.ui.proTools` call that won't run,** checked by a
+  test against the script layer itself.
+- **File steps:** Create folder, Read text, Write text, and List in
+  subfolders. Packs that write text files are reviewed (permission `files`).
+
+### Checks
+- 453 Swift tests pass, two after their expectations were updated or a
+  mistake in the new test was fixed. The other `scripts/check.sh` steps
+  and the phone surface's browser test pass. The website's script check follows
+  the same rules.
+- The scripts ran against a stand-in, not Pro Tools. The pickers and the Finder
+  calls use AppleScript and need a Mac to try.
+
+### Next round
+1. **When a Mac is available:** build the redesign's branch, run
+   `scripts/smoke-app.sh`, and fix what it shows.
+2. **SoundFlow scripts, continued (M):** `popupMenuSelect` with `menuSelector`
+   and held keys, an element's `frame`, `trackListMenu`.
+3. **Fixture Mac app for UI automation tests (M)**, which needs the Mac.
+
 ## Round 35 — Wednesday 23 December 2026
 
 Started at 18:21 UTC. `mac-testing` is unchanged. Merged `main` (website only).
