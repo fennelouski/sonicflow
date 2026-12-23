@@ -1,7 +1,7 @@
 import Foundation
 import Engine
 #if canImport(JavaScriptCore)
-import JavaScriptCore
+@preconcurrency import JavaScriptCore
 
 /// Runs .js commands in JavaScriptCore. Each script gets a fresh context; nothing leaks between runs.
 /// The script body runs inside an async function, so top-level `await` works.

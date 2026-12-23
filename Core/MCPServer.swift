@@ -152,7 +152,7 @@ public final class MCPServer {
                 .filter { item in
                     guard !q.isEmpty else { return true }
                     let c = item.value
-                    return ([c.id, c.name, c.app ?? ""] + (c.tags ?? [])).contains { $0.lowercased().contains(q) }
+                    return ([c.id, c.name, c.app ?? ""] + c.tags).contains { $0.lowercased().contains(q) }
                 }
                 .map { item -> String in
                     let c = item.value
