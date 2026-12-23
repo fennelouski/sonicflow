@@ -92,7 +92,7 @@ When a step can't find its control, the run's card on **Troubleshooting** lists 
 
 To ask for help with a run, use **Report > Copy report** on it in the run log. It copies the run as text, with versions, each step's result and the failure, ready to paste. The command's own steps are added only if you pick **Copy report with the command's steps**, since they can hold file paths and names. `sonicflow-cli report` prints the last failed run the same way.
 
-**Report > Send feedback about this run** opens the feedback window with the run in it; see below.
+**Report > Send feedback about this run** opens the feedback window with the run in it; see below. If SonicFlow kept a picture of the app's window when the run failed, it's offered there, and added only if you click it.
 
 The **panic key** (Ctrl-Opt-Cmd-period by default) stops everything and releases any held keys and mouse buttons.
 
