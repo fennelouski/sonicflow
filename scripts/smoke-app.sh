@@ -2,6 +2,7 @@
 # Checks that the built app opens and that every screen draws. Run scripts/build-app.sh first.
 #   scripts/smoke-app.sh            saves a picture of every screen in every design to build/screens
 #   scripts/smoke-app.sh --launch   first opens the app the normal way for 15 seconds, with your own library and devices
+#   SONICFLOW_SCREENS_SIZE=900x640 scripts/smoke-app.sh   draws them at another window size (1280x720 otherwise)
 # The pictures are made on an empty library in that folder; your own library, settings and Stream Decks aren't touched.
 set -euo pipefail
 cd "$(dirname "$0")/.."
