@@ -122,11 +122,10 @@ struct HelpScreen: View {
             HStack(alignment: .top, spacing: 16) {
                 Card {
                     SectionTitle("Community")
-                    Muted("Ask a question on GitHub Discussions, report a bug, browse community packs and the compatibility table by DAW version. Links open once the project's public repository is set in the build.", size: 13)
+                    Muted("Ask a question on GitHub Discussions, browse community packs and the compatibility table by DAW version. Links open once the project's public repository is set in the build.", size: 13)
                     if let base = Bundle.main.object(forInfoDictionaryKey: "PBProjectURL") as? String, !base.isEmpty, let url = URL(string: base) {
                         HStack {
                             LinkButton("Discussions") { NSWorkspace.shared.open(url.appendingPathComponent("discussions")) }
-                            LinkButton("Report a bug") { NSWorkspace.shared.open(url.appendingPathComponent("issues/new")) }
                             LinkButton("Community packs") { NSWorkspace.shared.open(url.appendingPathComponent("tree/main/Packs")) }
                         }
                     }

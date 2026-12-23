@@ -22,7 +22,6 @@ struct FeedbackWindow: View {
 
     /// Set in Info.plist when the app is built, so the address isn't in the source. Empty shows Share and Save only.
     static var email: String? { setting("PBFeedbackEmail") }
-    static var project: String? { setting("PBProjectURL") }
     private static func setting(_ key: String) -> String? {
         (Bundle.main.object(forInfoDictionaryKey: key) as? String).flatMap { $0.isEmpty ? nil : $0 }
     }
@@ -166,10 +165,6 @@ struct FeedbackWindow: View {
                 if Self.email != nil { Button { email(zip) } label: { action("Email") }.buttonStyle(DockStyle(fill: p.accent)) }
                 ShareLink(item: zip) { action("Share") }.buttonStyle(DockStyle(fill: Self.email == nil ? p.accent : nil))
                 Button { save(zip) } label: { action("Save") }.buttonStyle(DockStyle())
-                if let project = Self.project {
-                    Button { post(to: project) } label: { action("Post on GitHub") }.buttonStyle(DockStyle())
-                        .help("Opens a new public issue with what you wrote. The file itself isn't attached unless you drag it in.")
-                }
             }
             if let text = draft.problem { problemRow(text) }
             HStack(spacing: 6) {
@@ -220,11 +215,6 @@ struct FeedbackWindow: View {
             try FileManager.default.copyItem(at: zip, to: to)
             NSWorkspace.shared.activateFileViewerSelecting([to])
         } catch { draft.problem = "Couldn't save the report: \(error.localizedDescription)" }
-    }
-
-    func post(to project: String) {
-        let v = ProcessInfo.processInfo.operatingSystemVersion
-        if let url = draft.feedback.issueURL(project: project, macOS: "\(v.majorVersion).\(v.minorVersion)") { NSWorkspace.shared.open(url) }
     }
 
     func finish() {

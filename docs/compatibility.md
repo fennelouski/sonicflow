@@ -29,4 +29,4 @@ When an app renames a menu item or control, a pack's `fixes.json` maps the old n
 - Pro Tools <2024.10: “multichannel plugin” is “multichannel plug-in”. Pro Tools before 2024.10 spells it plug-in.
 - Pro Tools <2024.10: “multi-mono plugin” is “multi-mono plug-in”. Pro Tools before 2024.10 spells it plug-in.
 
-Something not working with your version? Copy the run's report from the run log and include your app's version.
+Something not working with your version? Pick **Report > Send feedback about this run** on it in Troubleshooting.

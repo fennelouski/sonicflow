@@ -233,7 +233,7 @@ struct RunDetail: View {
                     Button("Copy report") { copyReport(withCommand: false) }
                     Button("Copy report with the command's steps") { copyReport(withCommand: true) }
                 } label: { MenuLabel("Report") }.pbMenu()
-                    .help("Send feedback with this run in it, or copy it as text to paste into a bug report or a forum post. Steps can contain paths and names, so they're only included if you choose.")
+                    .help("Send feedback with this run in it, or copy it as text to paste somewhere else. Steps can contain paths and names, so they're only included if you choose.")
                 if let shot = run.steps.compactMap(\.screenshot).last {
                     Button("See screenshot") { NSWorkspace.shared.open(URL(fileURLWithPath: shot)) }.buttonStyle(.pb)
                 }

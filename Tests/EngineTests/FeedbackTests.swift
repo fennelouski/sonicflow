@@ -127,17 +127,6 @@ final class FeedbackTests: XCTestCase {
         XCTAssertEqual(Feedback(message: "").subject, "SonicFlow feedback")
     }
 
-    func testIssueLinkHoldsOnlyTheMessageAndVersion() throws {
-        let f = Feedback(message: "A & B + C?", parts: [.init(.session, "secret screen")])
-        let u = try XCTUnwrap(f.issueURL(project: "https://github.com/o/r/", macOS: "15.2"))
-        XCTAssertTrue(u.absoluteString.hasPrefix("https://github.com/o/r/issues/new?title="), u.absoluteString)
-        XCTAssertFalse(u.absoluteString.contains("+"))
-        let q = try XCTUnwrap(URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems)
-        XCTAssertEqual(q[0].value, "A & B + C?")
-        XCTAssertEqual(q[1].value, "A & B + C?\n\nSonicFlow \(AppInfo.version) · macOS 15.2")
-        XCTAssertNil(f.issueURL(project: "", macOS: "15"))
-    }
-
     func testThePickedMomentIsInTheReportAndNamesIt() {
         let e = SessionLog.Event(.failed, "Bounce stems: Failed", at: Date(timeIntervalSince1970: 1_800_000_000))
         let f = Feedback(message: "", moment: e)

@@ -73,20 +73,6 @@ public struct Feedback: Sendable {
         return out.joined(separator: "\n") + "\n"
     }
 
-    /// A new issue on the project's page, already filled in. Issues are public, so it holds only what they wrote and
-    /// the version; the person adds the zip there if they want to.
-    public func issueURL(project: String, macOS: String) -> URL? {
-        guard var c = URLComponents(string: project), c.scheme == "https", c.host != nil else { return nil }
-        c.path = (c.path.hasSuffix("/") ? String(c.path.dropLast()) : c.path) + "/issues/new"
-        // Browsers and GitHub refuse very long addresses.
-        let said = message.count > 3000 ? message.prefix(3000) + "…" : message[...]
-        c.queryItems = [URLQueryItem(name: "title", value: headline ?? "Feedback"),
-                        URLQueryItem(name: "body", value: "\(said)\n\n\(AppInfo.displayName) \(AppInfo.version) · macOS \(macOS)")]
-        // URLComponents leaves + alone, and servers read it as a space.
-        c.percentEncodedQuery = c.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-        return c.url
-    }
-
     /// Takes the person's home folder and account name out of text the app gathered, and the IDs macOS puts in crash
     /// reports that could tell one Mac from another. What they write and the files they add are left as they are.
     public static func redact(_ text: String, home: String = NSHomeDirectory()) -> String {
