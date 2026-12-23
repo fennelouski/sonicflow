@@ -53,6 +53,10 @@ enum ScreenTour {
                         model.selectedCommandID = model.library.commands.keys.sorted().first
                     }
                     window.setContentSize(size)
+                    // The pack list comes from the website: give it a few seconds, or draw what an offline Mac shows.
+                    if screen == .packs {
+                        for _ in 0..<20 where model.packIndex == nil { try await Task.sleep(nanoseconds: 250_000_000) }
+                    }
                     try await picture(of: window, named: name, in: folder)
                 }
             }

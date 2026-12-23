@@ -200,24 +200,30 @@ public enum StepDescriber {
         let a = step.action
         func s(_ k: String) -> String { step[k]?.stringValue ?? "" }
         let t = step.target
-        let tl = (t?.label ?? t?.identifier ?? "") + (t?.within.map { " in \($0)" } ?? "")
+        let within = t?.within.map { " in \($0)" } ?? ""
+        let title = t?.label ?? t?.identifier ?? ""
+        // What the step acts on: "button OK", or for a control with no title, "text field 2 in New Tracks".
+        let kind = Target.friendlyRole(t?.role)
+        let untitled = kind + ((t?.index).map { $0 > 0 ? " \($0 + 1)" : "" } ?? "") + (within.isEmpty ? t?.window.map { " in \($0)" } ?? "" : within)
+        let what = title.isEmpty ? untitled : "\(kind) \(title)\(within)"
+        let tl = title.isEmpty ? untitled : title + within
         switch a {
         case "menu.click": return "Menu. " + (step["path"]?.arrayValue?.compactMap(\.stringValue).joined(separator: ", ") ?? "")
         case "menu.isEnabled": return "Check menu " + (step["path"]?.arrayValue?.compactMap(\.stringValue).joined(separator: ", ") ?? "")
         case "wait.window": return "Wait for window \(s("title"))"
         case "wait.noDialog": return "Wait until no dialogs are open"
-        case "wait.element": return "Wait for \(Target.friendlyRole(t?.role)) \(tl)"
-        case "wait.elementGone": return "Wait for \(Target.friendlyRole(t?.role)) \(tl) to close"
+        case "wait.element": return "Wait for \(what)"
+        case "wait.elementGone": return "Wait for \(what) to close"
         case "wait.time": return "Wait \(step["ms"]?.intValue ?? 0) ms"
         case "wait.condition": return "Wait until condition"
         case "ui.click":
             let held = step["modifiers"]?.stringValue.map { KeyChord.modifiers(parsing: $0) } ?? []
             let mods = held.sorted().map(\.symbol).joined(separator: "-")
-            return (mods.isEmpty ? "Click" : "\(mods)-click") + " \(Target.friendlyRole(t?.role)) \(tl)"
-        case "ui.doubleClick": return "Double-click \(Target.friendlyRole(t?.role)) \(tl)"
+            return (mods.isEmpty ? "Click" : "\(mods)-click") + " \(what)"
+        case "ui.doubleClick": return "Double-click \(what)"
         case "ui.rightClick":
             let item = step["item"]?.arrayValue?.compactMap(\.stringValue) ?? step["item"]?.stringValue.map { [$0] } ?? []
-            return "Right-click \(Target.friendlyRole(t?.role)) \(tl)" + (item.isEmpty ? "" : ", then choose \(item.joined(separator: " > "))")
+            return "Right-click \(what)" + (item.isEmpty ? "" : ", then choose \(item.joined(separator: " > "))")
         case "ui.setValue":
             let v = step["value"]?.arrayValue?.compactMap(\.stringValue).joined(separator: " > ") ?? s("value")
             return "Set \(tl) to \(v)"

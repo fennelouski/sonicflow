@@ -273,6 +273,9 @@ final class RunnerTests: XCTestCase {
     func testListValuesAreDescribed() {
         XCTAssertEqual(StepDescriber.describe(Step(action: "ui.setValue", ["target": ["label": "Bounce Source"], "value": ["bus", "Drums"]])),
                        "Set Bounce Source to bus > Drums")
+        let field = JSONValue.object(["role": "textField", "window": "New Tracks", "index": 1])
+        XCTAssertEqual(StepDescriber.describe(Step(action: "ui.setValue", ["target": field, "value": "Vox"])), "Set text field 2 in New Tracks to Vox")
+        XCTAssertEqual(StepDescriber.describe(Step(action: "ui.click", ["target": field])), "Click text field 2 in New Tracks")
         let right = StepDescriber.describe(Step(action: "ui.rightClick", ["target": ["role": "button", "label": "Insert Assignment C"], "item": ["Freeze Up To This Insert"]]))
         XCTAssertTrue(right.hasSuffix("Insert Assignment C, then choose Freeze Up To This Insert"), right)
     }

@@ -356,7 +356,8 @@ public enum MacActions {
     static func setValue(_ node: AXNode, _ value: JSONValue, ctx: RunContext) async throws {
         let role = node.role ?? ""
         switch role {
-        case kAXPopUpButtonRole, kAXMenuButtonRole, kAXButtonRole where value.arrayValue != nil:
+        case kAXPopUpButtonRole, kAXMenuButtonRole,
+             kAXButtonRole where value.arrayValue != nil:
             // A list of names walks submenus, such as ["plug-in", "EQ", "EQ3 7-Band"]. Some apps use a plain button
             // that opens a menu, such as Pro Tools' insert selectors; those take a list too.
             let path = value.arrayValue?.compactMap(\.stringValue) ?? [value.stringValue ?? "\(value)"]

@@ -17,6 +17,29 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 37 — Wednesday 23 December 2026
+
+Started at 21:38 UTC, when the owner's Mac Studio connected. Pull requests 1,
+2 and 5 were merged to `main` at the owner's request. New work is on
+`claude/v1-rounds-2`.
+
+### Found
+- **First full build of the redesign on a Mac:** no compile errors, 453 tests
+  pass, and `scripts/smoke-app.sh` draws all 49 pictures without a crash
+  (macOS 26.6.2, Xcode 27.3).
+- Layout problems at 1280 × 720 went to the redesign.
+
+### Done
+- Steps on controls with no title name the control in the Library and run log.
+- Browsing packs shows that the list is loading, and the screen tour waits for
+  it. A compiler warning in `MacActions.swift` is cleared.
+
+### Next round
+1. **On the Mac:** the feedback window, the install page's commands, then
+   SonicFlow's commands against the installed audio apps in throwaway sessions.
+2. **SoundFlow scripts, continued (M):** `popupMenuSelect` with `menuSelector`
+   and held keys, an element's `frame`, `trackListMenu`.
+
 ## Round 36 — Wednesday 23 December 2026
 
 Started at 20:21 UTC. `main` and `mac-testing` are unchanged.
