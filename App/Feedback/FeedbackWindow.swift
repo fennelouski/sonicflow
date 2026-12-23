@@ -75,6 +75,7 @@ struct FeedbackWindow: View {
                         } remove: { remove(a) }
                         .transition(calm ? .opacity : .scale(scale: 0.8).combined(with: .offset(y: 26)).combined(with: .opacity))
                     }
+                    if let offer = draft.offer { OfferTile(offer: offer) { draft.takeOffer() } }
                     if draft.adding > 0 { ProgressView().controlSize(.small).accessibilityLabel("Adding") }
                 }
                 .padding(.horizontal, 28)
@@ -282,6 +283,7 @@ private struct AttachmentTile: View {
     @ViewBuilder var content: some View {
         if let image = attachment.thumbnail {
             Image(nsImage: image).resizable().aspectRatio(contentMode: .fill).frame(width: 134, height: Self.height)
+                .overlay(alignment: .bottom) { PictureName((attachment.name as NSString).deletingPathExtension) }
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.border))
                 .contentShape(Rectangle())
@@ -297,7 +299,7 @@ private struct AttachmentTile: View {
                 } else {
                     Image(systemName: "doc").font(.system(size: 18)).foregroundStyle(p.muted)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(attachment.name).font(p.ui(13, .medium)).foregroundStyle(p.text).lineLimit(1).truncationMode(.middle).frame(maxWidth: 150)
+                        Text(attachment.name).font(p.ui(13, .medium)).foregroundStyle(p.text).lineLimit(1).truncationMode(.middle).frame(maxWidth: 150, alignment: .leading)
                         Muted(FeedbackWindow.size(attachment.size), size: 12)
                     }
                 }
@@ -307,6 +309,40 @@ private struct AttachmentTile: View {
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.hairline))
             .contentShape(Rectangle())
         }
+    }
+}
+
+/// What a picture is of, along its foot.
+private struct PictureName: View {
+    @Environment(\.palette) var p
+    let name: String
+    init(_ name: String) { self.name = name }
+    var body: some View {
+        Text(name).font(p.ui(11.5, .medium)).foregroundStyle(p.text).lineLimit(1).truncationMode(.middle)
+            .padding(.horizontal, 8).frame(width: 134, height: 24).background(p.well.opacity(0.85))
+    }
+}
+
+/// The picture saved when the run failed: faint, and not in the report until it's clicked.
+private struct OfferTile: View {
+    @Environment(\.palette) var p
+    let offer: FeedbackDraft.Offer
+    let add: () -> Void
+    var body: some View {
+        Button(action: add) {
+            HStack(spacing: 12) {
+                Image(nsImage: offer.thumbnail).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: 110, maxHeight: 64).opacity(0.7)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Add this picture?").font(p.ui(13, .medium)).foregroundStyle(p.text)
+                    Muted(offer.app.map { "\($0) when it failed" } ?? "Your screen when it failed", size: 12)
+                }
+            }
+            .padding(.horizontal, 14).frame(height: 84)
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.controlBorder, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(9)
     }
 }
 
@@ -448,6 +484,7 @@ private struct FeedbackTextView: NSViewRepresentable {
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
         scroll.drawsBackground = false
         let tv = TextView()
         tv.isRichText = false
