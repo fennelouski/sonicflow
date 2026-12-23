@@ -12,7 +12,7 @@ open /Applications/SonicFlow.app
 
 Move it to Applications before you open it, because permissions you give a copy elsewhere don't follow it when it moves. To install a newer build, quit SonicFlow and delete the old copy first.
 
-The app has been built on a Mac (Apple silicon, macOS 26) and its 384 engine tests pass there, but newer changes to `App/` haven't all been compiled on a Mac yet, so a build from the latest `main` may need a small fix; please open an issue or a pull request with what you find.
+The clone and build steps above were last run on 23 December 2026, on a Mac Studio (Apple silicon, macOS 26, Swift 6.4, Node 22), where they took about two minutes. An earlier build's engine tests pass on a Mac too. If a newer `main` doesn't build, a pull request with the fix is welcome.
 
 The build script builds the phone and tablet app, builds the Mac app in release mode, copies in the starter packs and help, and signs it for this Mac. To sign for distribution, set `SIGN_ID` to your Developer ID, or use `scripts/release-app.sh` below.
 
