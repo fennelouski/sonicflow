@@ -382,6 +382,8 @@ struct PBTextField: View {
                 .textFieldStyle(.plain)
                 .font(mono ? p.mono(12.5) : p.ui(13))
                 .foregroundStyle(p.text)
+                // Its own height, or the Mac's field can draw its text above the middle.
+                .fixedSize(horizontal: false, vertical: true)
                 .focused($editing)
         }
         .padding(.horizontal, 10)
