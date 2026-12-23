@@ -22,6 +22,14 @@ cd Surfaces && npm ci && npm run build
 
 To bundle the IBM Plex fonts, put their `.ttf` or `.otf` files in `third_party/fonts` first. Without them the app uses the system font.
 
+## Check that the app opens
+
+```
+scripts/smoke-app.sh
+```
+
+This opens the built app on an empty library, goes through setup and every screen in all four designs, and saves a picture of each to `build/screens`. If the app crashes, it says which screen did it and prints the crash report. It doesn't touch your own library, settings or Stream Decks, and needs no permissions. The macOS job on GitHub runs it with `--launch`, which also opens the app the normal way for 15 seconds first; that does use your own library and devices.
+
 ## The first run on a real Mac
 
 Much of SonicFlow has only been built and tested on Linux, and the pack commands were written from each DAW's documentation. Before calling them working, record what each DAW actually shows:

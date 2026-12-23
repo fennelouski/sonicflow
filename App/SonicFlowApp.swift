@@ -122,6 +122,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var observers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if ScreenTour.isOn {
+            Fonts.registerBundled(extra: [])
+            Task { await ScreenTour.run(model) }
+            return
+        }
         Fonts.registerBundled(extra: [BrandKits.folder(model).appendingPathComponent("fonts")])
         model.applyBrandKit()
         model.start()

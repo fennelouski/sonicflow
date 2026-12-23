@@ -1,0 +1,88 @@
+import AppKit
+import Core
+import Engine
+import Themes
+
+/// Opens every screen in every design and saves a picture of each, then quits. For checking a build, not for people:
+///   SONICFLOW_SCREENS=/tmp/screens build/SonicFlow.app/Contents/MacOS/SonicFlow
+/// It works on an empty library inside that folder, never reads or saves settings, and leaves the keyboard, MIDI and
+/// Stream Decks alone, so it can run beside a SonicFlow in use. `scripts/smoke-app.sh` runs it and checks the result.
+enum ScreenTour {
+    /// Where the pictures go, or nil when the app was opened normally.
+    static let folder: URL? = ProcessInfo.processInfo.environment["SONICFLOW_SCREENS"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
+
+    static var isOn: Bool { folder != nil }
+
+    /// Every screen has to work at this size.
+    static let size = NSSize(width: 1280, height: 720)
+
+    @MainActor
+    static func run(_ model: AppModel) async {
+        guard let folder else { return }
+        // Written before each screen opens, so after a crash the last line names the screen that did it.
+        var log = ""
+        func note(_ line: String) {
+            log += line + "\n"
+            try? log.write(to: folder.appendingPathComponent("tour.log"), atomically: true, encoding: .utf8)
+        }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            note("waiting for the main window")
+            let window = try await mainWindow()
+            window.setContentSize(size)
+
+            note("setup")
+            try await picture(of: window, named: "setup", in: folder)
+
+            note("installing the Pro Tools pack")
+            guard let pack = model.bundledPacks().first(where: { $0.lastPathComponent.contains("pro-tools") }) else {
+                throw Problem(message: "No Pro Tools pack in the app bundle.")
+            }
+            try PackIO.install(try await PackIO.preview(pack, library: model.library), into: model.library)
+            model.reload()
+
+            model.prefs.onboarded = true
+            for design in Design.allCases {
+                model.prefs.design = design
+                for screen in Screen.allCases {
+                    let name = "\(design.rawValue)-\(screen.rawValue)"
+                    note(name)
+                    model.screen = screen
+                    if screen == .library, model.selectedCommandID == nil {
+                        model.selectedCommandID = model.library.commands.keys.sorted().first
+                    }
+                    window.setContentSize(size)
+                    try await picture(of: window, named: name, in: folder)
+                }
+            }
+            note("done")
+            exit(0)
+        } catch {
+            note("failed: \((error as? Problem)?.message ?? error.localizedDescription)")
+            exit(1)
+        }
+    }
+
+    private struct Problem: Error { let message: String }
+
+    @MainActor
+    private static func mainWindow() async throws -> NSWindow {
+        for _ in 0..<60 {
+            if let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true && $0.contentView != nil }) { return w }
+            try await Task.sleep(nanoseconds: 250_000_000)
+        }
+        throw Problem(message: "The main window didn't open within 15 seconds. Windows: \(NSApp.windows.map { $0.identifier?.rawValue ?? "unnamed" })")
+    }
+
+    /// Draws the window's own views, which needs no Screen Recording permission.
+    @MainActor
+    private static func picture(of window: NSWindow, named name: String, in folder: URL) async throws {
+        try await Task.sleep(nanoseconds: 700_000_000)
+        guard let view = window.contentView, let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+            throw Problem(message: "Couldn't draw \(name).")
+        }
+        view.cacheDisplay(in: view.bounds, to: image)
+        guard let png = image.representation(using: .png, properties: [:]) else { throw Problem(message: "Couldn't save \(name).") }
+        try png.write(to: folder.appendingPathComponent("\(name).png"))
+    }
+}

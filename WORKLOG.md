@@ -2,7 +2,8 @@
 
 Running log of scheduled work rounds, newest first. Each round picks up the
 "Next round" list from the one before. Rounds ran every 2 hours (every 5 hours until 13 December, 09:12 UTC) until
-Wednesday 16 December 2026, 10:00 UTC (11:00 Amsterdam). Round 32 was the last; the schedule has ended.
+Wednesday 16 December 2026, 10:00 UTC (11:00 Amsterdam). A second run of rounds, every 2 hours, started on
+23 December 2026 and ends on 24 December at 20:21 UTC. Its work is on the branch `claude/v1-rounds`.
 
 The repository is public at https://github.com/fennelouski/sonicflow (since 15 December 2026). Each round merges the Mac agent's `mac-testing` branch, if there is one, and pushes `main` at the end.
 
@@ -11,6 +12,42 @@ for everyone, forever. There are no paid tiers, plans, trials, add-ons or
 paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
+
+## Round 33 — Wednesday 23 December 2026
+
+Started at 14:21 UTC. `mac-testing` is still at `9f85aff`, already merged.
+
+### Found
+- **GitHub has never built the app.** All 46 CI runs ended in seconds with
+  "The job was not started because your account is locked due to a billing
+  issue." Only the account's owner can clear that.
+- **The Mac job would have failed anyway:** it asked for `macos-14`, which
+  GitHub retired on 2 November 2026.
+
+### Done
+- **CI on `macos-26`** with the runner's own Xcode, in place of `macos-14`
+  and Xcode 15.4.
+- **`scripts/smoke-app.sh`** opens the built app, goes through setup and all
+  12 screens in all 4 designs, and saves 49 pictures. A crash names its screen
+  and prints the crash report. The app side is `App/ScreenTour.swift`, on only
+  when `SONICFLOW_SCREENS` is set; it uses its own library and saves no
+  settings. CI runs it and keeps the pictures.
+- **Read through the App and Mac changes since `9f85aff`** (about 1,200 added
+  lines that no Mac has compiled), looking for compile errors, and found none.
+  That is a reading, not a build.
+
+### Checks
+- `swift build` ok; `swift test` 437 tests, 0 failures. In the plain
+  `swift:6.0` image, 5 tests fail until `zip` is installed; CI installs it.
+- 646 pack files lint clean; Surfaces build. The changed App files pass
+  `swiftc -parse`. `smoke-app.sh` was tried with stand-in programs for a clean
+  finish and a crash, not with the real app.
+
+### Next round
+1. **Pro Tools answers first in setup (M)**, from round 32's list.
+2. If GitHub is unlocked: fix whatever the first Mac build and tour show.
+3. **Fixture Mac app for UI automation tests**, which the PRD asks for (M).
+4. **Track bank deck (M)** and **one status box on the site (S)**.
 
 ## Round 32, the last scheduled round — Wednesday 16 December 2026
 
