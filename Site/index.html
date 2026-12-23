@@ -5,201 +5,153 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{APP_NAME}}: free Pro Tools, Logic and Stream Deck automation for Mac</title>
 <meta name="description" content="Macros and button decks, on Stream Deck and phones, for Pro Tools, Logic Pro, Ableton Live, Cubase, iZotope RX and every other Mac app. {{FREE_SHORT}} No subscription, no account, works offline.">
+<meta name="theme-color" content="#0B1116">
 {{META}}<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{{ROOT}}styles.css">
+<link rel="stylesheet" href="{{ROOT}}home.css">
+<script>
+// The moving version needs WebGL and a visitor who hasn't asked for less motion. Everyone else gets still pictures.
+if (!matchMedia('(prefers-reduced-motion:reduce)').matches && window.WebGL2RenderingContext) document.documentElement.classList.add('live');
+// Sections that used to be on this page.
+{
+  const moved = { features: 'features', 'works-with': 'features', teams: 'features', 'help-test': 'features', 'pro-tools': 'features', 'logic-pro': 'features', 'ableton-live': 'features', cubase: 'features', 'izotope-rx': 'features', switch: 'switching', faq: 'faq' }[location.hash.slice(1)];
+  if (moved) location.replace(moved + '.html' + location.hash);
+}
+</script>
 </head>
 <body>
-<div class="r">
+<div class="r home">
 <a class="skip" href="#main">Skip to content</a>
 {{HEADER}}
+<canvas id="stage" aria-hidden="true"></canvas>
 <main id="main">
-<section class="hero wrap" style="padding:72px 24px 56px;display:flex;flex-wrap:wrap;gap:48px;align-items:center">
-<div class="k" style="flex:1 1 420px;gap:20px">
-<div class="m">{{EYEBROW}}</div>
-<h1 style="font-size:60px;line-height:1.02;letter-spacing:-.02em">Studio automation you own.</h1>
-<p class="s" style="font-size:19px;max-width:500px">Ready-made commands and decks for Pro Tools, Logic Pro, Ableton Live, Cubase, Nuendo and iZotope RX, and an editor to make your own for any Mac app. Run them from your keyboard, a Stream Deck or your phone. In Pro Tools, many work through Avid's own scripting SDK, with nothing clicked, whatever window is in front.</p>
-{{STATUS}}
-<div class="w" id="download"><a class="b p" href="{{DOWNLOAD_HREF}}" style="min-height:52px;font-size:16px">{{DOWNLOAD_LABEL}}</a><a class="b" href="check.html" style="min-height:52px;font-size:16px">Check a SoundFlow script</a><!--if:project--><a class="b" href="{{PROJECT_URL}}" style="min-height:52px;font-size:16px">View on GitHub</a><!--/if--></div>
-<p class="m">{{DOWNLOAD_DETAILS}}</p>
+
+<section class="ch" data-ch="hero" style="--run:150vh"><div class="pin">
+<img class="still" src="story/hero.jpg" width="1200" height="900" alt="A twelve-key button deck on a wooden shelf, its keys labelled Print mix, Print stems, Save as next version and other Pro Tools jobs">
+<div class="say">
+<h1>Every repeat job in your session, on one key</h1>
+<p>{{APP_NAME}} is a free Mac app that runs Pro Tools, Logic Pro, Ableton Live and the rest of your studio from a Stream Deck, your phone or the keyboard.</p>
+<div class="acts" id="download"><a class="b p" href="{{DOWNLOAD_HREF}}">{{DOWNLOAD_LABEL}}</a><a class="b" href="check.html">Check a SoundFlow script</a></div>
+<p class="fine">{{STATUS}}</p>
+</div></div></section>
+
+<section class="ch" data-ch="apps" style="--run:330vh"><div class="pin">
+<img class="still" src="story/apps.jpg" loading="lazy" width="1200" height="900" alt="The same deck, now showing Logic Pro jobs such as New audio track, Cycle on or off and Count-in on or off">
+<div class="say">
+<h2>The deck follows the app in front</h2>
+<p>Click into Logic and the keys become Logic’s. Click back to Pro Tools and they change back.</p>
+<ul class="apps"><li data-cap>Pro Tools <span>{{PT_COUNT}}</span></li><li data-cap>Logic Pro <span>{{LOGIC_COUNT}} commands</span></li><li data-cap>Ableton Live <span>{{LIVE_COUNT}} commands</span></li></ul>
+</div></div></section>
+
+<section class="ch" data-ch="press" style="--run:230vh"><div class="pin">
+<img class="still" src="story/press.jpg" loading="lazy" width="1200" height="900" alt="Close on the Save as next version key, pressed and lit amber">
+<div class="say">
+<h2>Press Save as next version</h2>
+<p>This is a real command from the Pro Tools pack. Keep scrolling and it runs, one step at a time.</p>
+</div></div></section>
+
+<section class="ch" data-ch="rack" style="--run:680vh"><div class="pin">
+<img class="still" src="story/rack.jpg" loading="lazy" width="1200" height="900" alt="A studio rack where each unit is one step of the command: Menu, Wait, Read, Next number, Type and Click, joined by patch cables that light as the signal passes">
+<div class="say">
+<h2>Six steps you’ll never click again</h2>
+<div class="caps">
+<div class="cap" data-cap><h3>It opens File > Save As</h3><p>The same menu you’d open, found by name, so it doesn’t matter where the window is.</p></div>
+<div class="cap" data-cap><h3>It waits for the name field</h3><p>For up to three seconds, and it moves on the moment the field is there. No guessed pauses.</p></div>
+<div class="cap" data-cap><h3>It reads the name</h3><p>Mix v12. Whatever a step reads, the steps after it can use.</p></div>
+<div class="cap" data-cap><h3>It works out the next one</h3><p>Mix v13. Next number is a ready-made step, so there’s no code to write.</p></div>
+<div class="cap" data-cap><h3>It types it in</h3><p>Then it reads the field back, to be sure the new name took.</p></div>
+<div class="cap" data-cap><h3>It clicks Save</h3><p>The old version stays where it was, and you’re already working in the new one.</p></div>
 </div>
-<figure style="flex:1 1 420px;margin:0;display:flex;flex-direction:column;gap:8px">
-<div aria-hidden="true" style="background:#1B1D20;border:1px solid #33373D;border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
-<div class="key" style="background:#F2A93B;border-color:#F2A93B;color:#141517;font-weight:600"><svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 9v4h10V9"/><path d="M8 2v8M5 5l3-3 3 3"/></svg>Print mix</div>
-<div class="key"><svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="6" width="10" height="7" rx="1"/><path d="M4.5 4h7M6 2h4"/></svg>Print stems</div>
-<div class="key"><svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="5" width="8" height="8" rx="1"/><path d="M6 3h7v7"/></svg>Alt versions</div>
-<div class="key"><svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14V8M8 8L4 3M8 8l4-5M2.5 4.5L4 3l1.5 1.5M10.5 4.5L12 3l1.5 1.5"/></svg>Route to bus</div>
-<div class="key"><svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 100 12c1 0 1.5-.7 1.2-1.5-.4-1 .3-1.8 1.3-1.8H12a2 2 0 002-2A6 6 0 008 2z"/><circle cx="5" cy="7" r=".8"/><circle cx="8" cy="5" r=".8"/><circle cx="11" cy="7" r=".8"/></svg>Color palette</div>
-<div class="key"><svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3v5a2 2 0 002 2h8M10 7l3 3-3 3"/></svg>Add send</div>
-<div class="key" style="border-color:#4FD1B5;color:#4FD1B5"><svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 7V6a2 2 0 012-2h7M10 2l2 2-2 2M13 9v1a2 2 0 01-2 2H4M6 14l-2-2 2-2"/></svg>Loop on</div>
-<div class="key"><svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4l3 12H3z"/><path d="M8 10l3-6"/></svg>Click off</div>
-<div class="key"><svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 14V2M4 3h8l-2 3 2 3H4"/></svg>Marker</div>
-<div class="key"><svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l7-7M11 2v3M9.5 3.5h3M13 7v2M12 8h2"/></svg>Send to RX</div>
-<div class="key"><svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1"/><path d="M3 11V3a1 1 0 011-1h6"/></svg>Save copy</div>
-<div class="key"><svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l6 5-6 5z"/><path d="M11 3v10M14 3v10"/></svg>Play or stop</div>
+</div></div></section>
+
+<section class="ch" data-ch="log" style="--run:300vh"><div class="pin">
+<img class="still" src="story/log.jpg" loading="lazy" width="1200" height="900" alt="A run log stopped at the first step, with the message: It couldn’t find the menu item File > Save As">
+<div class="say">
+<h2>If a step breaks, you’ll know which one</h2>
+<div class="caps">
+<div class="cap" data-cap><h3>Every run is logged</h3><p>Step by step, on your Mac. Dry run checks a command the same way, without clicking anything.</p></div>
+<div class="cap" data-cap><h3>Say an update renames a menu</h3><p>The command stops there. The log names the step and what it was looking for, in plain words.</p></div>
 </div>
-<figcaption class="s" style="font-size:13px">The Mixing deck from the Pro Tools starter pack, drawn from its deck file rather than a screenshot: the app builds on a Mac but hasn't been tried with a DAW yet. <a href="packs.html">See every command</a>.</figcaption>
-</figure>
+</div></div></section>
+
+<section class="ch" data-ch="phone" style="--run:420vh"><div class="pin">
+<img class="still" src="story/phone.jpg" loading="lazy" width="1200" height="900" alt="A phone on a wooden shelf showing the Mixing deck: Print mix, Print stems, Alt versions, Route to bus and more">
+<div class="say">
+<h2>Your phone is a deck too</h2>
+<div class="caps">
+<div class="cap" data-cap><h3>Scan a code to connect</h3><p>Your decks open in the browser of any phone or tablet. Nothing to install, and it all stays on your Wi-Fi.</p></div>
+<div class="cap" data-cap><h3>Lay out your own</h3><p>Put big transport keys where your thumb is, or add faders that read in dB.</p></div>
+<div class="cap" data-cap><h3>See the session on it</h3><p>Lists fill with your markers and tracks. Tap one to jump there.</p></div>
+</div>
+<p class="fine">The phone screens are captured from our tests. The deck and rack are drawn, with labels from the real pack.</p>
+</div></div></section>
+
+<div class="day">
+<section class="band">
+<h2>Build your own without code</h2>
+<p>Search for an action, add it as a step, and point at the button you want on screen. When you’d rather write it, every macro can become a script.</p>
+<div class="two">
+<div><h3>As steps</h3><ol class="steps"><li>Click File > Save As...</li><li>Wait for Save As: <span>up to 3 seconds</span></li><li>Read Save As: <span>into name</span></li><li>Next number <span>of name</span></li><li>Set Save As: <span>to name</span></li><li>Click Save</li></ol></div>
+<div><h3>As a script</h3><pre tabindex="0" aria-label="The command as JavaScript"><code><i>const</i> daw = app(<b>"com.avid.ProTools"</b>);
+<i>await</i> daw.menu(<b>"File"</b>, <b>"Save As..."</b>).click();
+
+<i>const</i> field = daw.textField(<b>"Save As:"</b>);
+<i>await</i> field.wait();
+<i>const</i> name = <i>await</i> field.get();
+<i>await</i> field.set(name.replace(/\d+$/, (n) => +n + 1));
+
+<i>await</i> daw.button(<b>"Save"</b>).click();</code></pre></div>
+</div>
 </section>
 
-<section style="border-top:1px solid #33373D;border-bottom:1px solid #33373D;background:#1B1D20" aria-label="Promises">
-<ul class="w wrap" style="padding:22px 24px;gap:32px;justify-content:space-between;list-style:none;margin:0 auto">
-<li class="m" style="color:#F2F3F4">Free forever, no tiers</li><li class="m" style="color:#F2F3F4">No account</li><li class="m" style="color:#F2F3F4">Works offline</li><li class="m" style="color:#F2F3F4">No telemetry</li><li class="m" style="color:#F2F3F4">Your files on your disk</li>
+<section class="starts"><div class="band">
+<h2>Start a command with</h2>
+<ul><li>a key on your keyboard</li><li>a Stream Deck button</li><li>a foot pedal</li><li>a pad on your MIDI controller</li><li>your phone</li><li>a bounce landing in a folder</li><li>2:00 in the morning</li></ul>
+<p>Print the mix overnight, then rename and zip it when the file lands.</p>
+</div></section>
+
+<section class="band">
+<h2>Start with commands that are already written</h2>
+<p>Starter packs put decks on your keys the first time you open the app. Change anything in them, or make your own.</p>
+<ul class="packs">
+<li>{{LOGIC_COUNT}} <strong>Logic Pro</strong><span>Comping, track stacks, cycle, bounce in place and plug-ins by name.</span></li>
+<li>{{PT_NUMBER}} <strong>Pro Tools</strong><span>Printing, versions, routing, inserts and markers. Many go through Avid’s own scripting SDK, with nothing clicked.</span></li>
+<li>{{LIVE_COUNT}} <strong>Ableton Live</strong><span>Session and Arrangement, clips, launch quantization and devices by name.</span></li>
+<li>{{RX_COUNT}} <strong>iZotope RX</strong><span>De-click, De-hum, Repair Assistant and the round trip back to your DAW.</span></li>
+<li>{{CUBASE_COUNT}} <strong>Cubase and Nuendo</strong><span>Transport, markers, editing and saving new versions.</span></li>
 </ul>
+<p style="margin-top:28px"><a href="packs.html">See every command</a> or <a href="features.html">read about every feature</a>. For any other Mac app, build commands from its own menus and buttons.</p>
 </section>
 
-<section id="works-with" class="k wrap" style="padding:40px 24px 0;gap:12px" aria-label="Works with">
-<div class="m">Works with</div>
-<div class="tablewrap"><table class="compare">
-<caption class="s">What each starter pack is written for. None has been run against the real app yet.</caption>
-<thead><tr><th scope="col">App</th><th scope="col">Versions</th><th scope="col">How {{APP_NAME}} drives it</th></tr></thead>
-<tbody>
-<tr><th scope="row">Pro Tools</th><td>2023.3 and later for the SDK; Track Pin from 2026.4</td><td>Avid's scripting SDK, plus menus, buttons and keys. {{PT_COUNT}}</td></tr>
-<tr><th scope="row">Logic Pro</th><td>11, 12 and 13</td><td>Menus and default key commands. {{LOGIC_COUNT}} commands</td></tr>
-<tr><th scope="row">Ableton Live</th><td>12, and 11 for most</td><td>Menus and keys, and AbletonOSC for keys and faders that follow Live. {{LIVE_COUNT}} commands</td></tr>
-<tr><th scope="row">Cubase and Nuendo</th><td>Any version</td><td>Steinberg's default key commands and menus</td></tr>
-<tr><th scope="row">iZotope RX</th><td>RX 10, 11 and 12, Standard or Advanced</td><td>Menus, keys and RX Connect</td></tr>
-<tr><th scope="row">Any other Mac app</th><td>macOS 14 or later</td><td>Its menus, buttons and keys, from the editor</td></tr>
-<tr><th scope="row">Stream Deck</th><td>MK.2, XL, Mini, +, Neo, Pedal, Modules</td><td>Directly over USB, with Elgato's app closed</td></tr>
-</tbody></table></div>
-</section>
-
-<section class="wrap" style="padding:40px 24px 0" aria-label="How it works">
-<ol class="w" style="gap:16px;list-style:none;margin:0;padding:0">
-<li class="c k" style="flex:1 1 240px;padding:18px;gap:6px"><div class="m">1</div><p class="s" style="color:#F2F3F4">Pick your DAW in setup. Its starter pack installs, and its deck shows on your Stream Deck or phone.</p></li>
-<li class="c k" style="flex:1 1 240px;padding:18px;gap:6px"><div class="m">2</div><p class="s" style="color:#F2F3F4">Dry-run it: it looks for every menu item and button the pack uses, without clicking anything, and lists any it can't find. Steps behind a dialog are checked once the dialog is open.</p></li>
-<li class="c k" style="flex:1 1 240px;padding:18px;gap:6px"><div class="m">3</div><p class="s" style="color:#F2F3F4">Make your own: setup builds a two-step macro with you and puts it on a key, a Stream Deck or your phone. The editor adds more steps.</p></li>
-</ol>
-</section>
-
-<section id="features" class="k wrap" style="padding:72px 24px">
-<div class="k" style="gap:8px;margin-bottom:12px"><div class="m">What it does</div><h2 class="big">One key for the jobs you repeat</h2></div>
-<div class="w" style="gap:16px">
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Build macros without code</h3><p class="s">Search for an action, with help and an example for each, add it as a step, and point at the button or menu you want on screen. Dry run checks that every step can find what it needs without clicking anything, and Step through runs one step at a time so you can see where it stops. Steps can ask for a value, repeat, branch, work out simple sums such as tempo + 1, pass results to later steps, and say in your words what went wrong. A short tour builds your first macro with you, and commands you're working on stay open as tabs that keep unsaved changes. The tour and tabs haven't been tried on a Mac yet.</p></div>
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Control any Mac app</h3><p class="s">Clicks menus, buttons and fields in your DAW and other Mac apps through macOS Accessibility. Plug-ins that draw their own controls can only be reached by screen position, which is less reliable.</p></div>
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Trigger from keys, pads and events</h3><p class="s">Keyboard, Stream Deck, MIDI, OSC, a phone, a finished bounce landing in a folder, a time of night, or the Mac waking and your controllers reconnecting.</p></div>
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Decks that follow you</h3><p class="s">Decks change with the app and window in front. Keys show a symbol, an emoji or a picture, picked from a grid or pasted, even an app's own icon. They open sub-decks with a Back key, and each DAW starter has an All commands deck that reaches every command in a few presses. Keys light while their command runs or while the app shows it on, such as Loop Playback, and turn red when it fails. Reading the app's state is built but hasn't been tried on a Mac yet. On a Stream Deck +, the dials run commands as you turn them. Stream Deck support is written from the device protocol and hasn't been tried on real hardware yet.</p></div>
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Script when you want to</h3><p class="s">Full JavaScript with colours, line numbers, suggestions as you type, a hint line that shows what each call takes, and a check that marks typos such as <code>keys.pres</code> on their line before you run. Click a line number for a breakpoint and a run pauses there, so you can look at the session before a big edit. After a run, each line shows whether its step passed or failed, and the console lists every step and log line, each a click from its line, and a tour walks through writing, checking and dry-running a first script. Any macro can become a script, any step can be copied as a script line, and your AppleScripts import as steps or whole. The editor hasn't been tried on a Mac yet.</p></div>
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Ask your AI coding agent</h3><p class="s">Commands and decks are plain files on your Mac. Add {{APP_NAME}}'s built-in MCP server to Claude Code, Cursor or another coding agent and ask for a command in words: it reads your library and the action reference, writes the command, checks it and dry-runs it. It can't press a key or click anything, each save keeps the version before, and your own agent is the only AI involved. <a href="docs/ai-agents.html">How to set it up</a>.</p></div>
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Jobs that run overnight</h3><p class="s">Print a mix at 2:00, then rename and zip the bounce when it lands in a folder. Schedule and folder triggers are built; they haven't been tried against a real DAW yet.</p></div>
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Know why it failed</h3><p class="s">Every run is logged step by step, with a plain message when something breaks, and a screenshot if you allow Screen Recording. After a DAW update, one check looks for every menu item and control your commands use, without clicking anything, and lists the ones it can't find.</p></div>
-</div>
-<div class="c k" id="pro-tools" style="padding:22px;gap:8px;margin-top:16px;border-left:3px solid #F2A93B;scroll-margin-top:80px"><h3 style="font-size:16px;font-weight:600"><a href="#pro-tools" style="color:inherit;text-decoration:none">In the Pro Tools starter pack</a></h3><p class="s">{{PT_COUNT}}, by job:</p>
-<ul class="s" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
-<li><strong style="color:#F2F3F4">Through Avid's scripting SDK</strong>, with nothing clicked: toggle solo or mute by name (VCA masters too), unsolo all, unmute all, show all tracks, select tracks by name, loop playback (its key lights at once), add a named marker and go to one by name, rename the selected track, session info, and export selected clips to the session. <a href="docs/pro-tools-sdk.html">How it works</a>.</li>
-<li><strong style="color:#F2F3F4">Delivery:</strong> print the mix and stems, alt versions, save as the next version (Mix v12 becomes Mix v13), and select unused clips.</li>
-<li><strong style="color:#F2F3F4">Tracks and mixing:</strong> new tracks and auxes, sends and routing, mute, solo and record on selected tracks, move tracks to a new folder, freeze, and commit with your settings or up to an insert.</li>
-<li><strong style="color:#F2F3F4">Plug-ins:</strong> put any plug-in on the selected track by name, however your insert menu is organised, open or bypass inserts 1 to 10, copy inserts to other tracks, and AudioSuite reverse and normalize.</li>
-<li><strong style="color:#F2F3F4">Editing:</strong> clip edits and clip gain, markers and memory locations by name (on a deck, a phone list, Next and Previous), loop and click (whose keys light while they're on), zoom and nudge (1 frame, 1 second or 100 ms), edit modes and tools, track height and view, window configurations, and hide floating windows.</li>
-</ul>
-<p class="s">Decks for tracking, editing, mixing, delivery, inserts, plug-ins, tools, the session, the SDK, the Stream Deck&nbsp;+ and the Stream Deck Pedal, and phone layouts for tracking, inserts, and scrolling lists of the session's markers and tracks. Not yet run against a real Pro Tools. <a href="packs.html">See every command</a>.</p><p class="s"><strong>Needs:</strong> menus in English; Function and Details tool tips on (Settings &gt; Display); Inserts A-E shown in the Edit window for the insert commands. <a href="docs/getting-started-pro-tools.html">First ten minutes</a>.</p></div>
-{{DAW_PACKS}}
-{{CHECKED}}
-</section>
-
-<section style="background:#1B1D20;border-top:1px solid #33373D;border-bottom:1px solid #33373D">
-<div class="wrap" style="padding:72px 24px;display:flex;flex-wrap:wrap;gap:48px;align-items:center">
-<figure style="flex:0 1 240px;margin:0 auto;display:flex;flex-direction:column;gap:10px"><img src="phone-deck.png" width="240" height="519" alt="The phone page showing the Mixing deck: twelve keys such as Print mix, Print stems and Route to bus, with transport buttons and tabs for Deck, Mixer, Search and Macs" style="width:240px;max-width:100%;height:auto;border:1px solid #33373D;border-radius:28px;background:#141517"><figcaption class="s" style="font-size:13px">The Pro Tools pack's Mixing deck in a phone's browser, captured by our end-to-end test.</figcaption></figure>
-<figure style="flex:0 1 240px;margin:0 auto;display:flex;flex-direction:column;gap:10px"><img src="phone-surface.png" width="240" height="519" alt="The phone page showing the Pro Tools tracking surface: eight large keys such as Play or stop, Record arm selected, Loop on and Click off, and a wide Mixing deck key" style="width:240px;max-width:100%;height:auto;border:1px solid #33373D;border-radius:28px;background:#141517"><figcaption class="s" style="font-size:13px">A surface laid out in the designer: the Pro Tools pack's tracking layout, from the same test. On a Mac the keys show SF Symbols.</figcaption></figure>
-<figure style="flex:0 1 240px;margin:0 auto;display:flex;flex-direction:column;gap:10px"><img src="phone-lists.png" width="240" height="519" loading="lazy" alt="The phone page showing a layout of two scrolling lists: Live's markers Intro, Verse and Chorus, and its tracks, with Track 3 lit as the selected one, plus Previous, Add or delete and Next keys" style="width:240px;max-width:100%;height:auto;border:1px solid #33373D;border-radius:28px;background:#141517"><figcaption class="s" style="font-size:13px">Lists from live state: the Live over OSC pack's markers and tracks, filled from AbletonOSC replies that the same test plays back. Tapping a row moves Live's playhead or selects the track.</figcaption></figure>
-<div class="k" style="flex:1 1 420px;gap:16px"><div class="m">Phone and tablet</div><h2 class="big">The spare iPad becomes a button deck</h2><p class="s" style="font-size:17px">Scan a code and your decks, search and transport show up in the browser, along with pages you lay out yourself: buttons, faders that read in dB or pan, labels that show live values such as the take number, and lists of your session's markers or tracks that you tap to jump or select. Nothing to install and no plan to buy. Everything stays on your Wi-Fi. Your browser warns about the certificate the first time; Connections shows its fingerprint so you can check it.</p></div>
+<section class="band" style="padding-top:0">
+<h2>It’s yours, and it stays that way</h2>
+<div class="facts">
+<div><h3>Free forever, no tiers</h3><p>Every feature is in the one free version, team sharing included.</p></div>
+<div><h3>No account</h3><p>Nothing to sign in to, and no limit on how many Macs you use.</p></div>
+<div><h3>Works offline</h3><p>Once it’s on your Mac, your commands never need the internet.</p></div>
+<div><h3>No telemetry</h3><p>Nothing about you or your work is sent anywhere. <a href="privacy.html">Privacy</a></p></div>
+<div><h3>Your files on your disk</h3><p>Commands and decks are plain files you can read, copy and back up.</p></div>
+<div><h3>{{LICENSE_WORD}}</h3><p>{{FREE_ANSWER}}<!--if:project--> <a href="{{PROJECT_URL}}">View on GitHub</a><!--/if--></p></div>
 </div>
 </section>
 
-<section id="switch" style="background:#1B1D20;border-top:1px solid #33373D;border-bottom:1px solid #33373D">
-<div class="k wrap" style="padding:72px 24px;gap:28px">
-<div class="k" style="gap:8px"><div class="m">Coming from SoundFlow?</div><h2 class="big">Bring your scripts, keep your Stream Deck</h2><p class="s" style="font-size:17px;max-width:680px">Short SoundFlow scripts that use menus, buttons, keys and waits are built to run unchanged; the common Pro Tools track helpers (track names, selection, mute and solo) are covered too; scripts that call Avid's Pro Tools SDK by command name run too; the import lists every line that won't run before you save. AppleScripts import too, with common lines turned into steps you can dry-run. You rebuild decks by hand on the same grid size, and on Triggers, Learn picks up the key or pad you used before. <a href="check.html">Check a script now</a> or <a href="docs/migration.html">read the migration guide</a>.</p></div>
-<div class="tablewrap"><table class="compare">
-<caption class="s">How the two compare, from SoundFlow's own pricing and docs as of December 2026. Plans change, so <a href="https://soundflow.org/pricing/personal">check theirs</a> for current details.</caption>
-<thead><tr><th scope="col"></th><th scope="col">SoundFlow</th><th scope="col">{{APP_NAME}}</th></tr></thead>
-<tbody>
-<tr><th scope="row">Price</th><td>Free plan, which in Pro Tools 2025.10 and later runs its 1,700+ Pro Tools commands from your own keys, MIDI and OSC. Paid plans $10 to $20 a month plus VAT, with a 30-day free trial</td><td>Free for everyone, forever: no paid tiers, no trial, no account</td></tr>
-<tr><th scope="row">Account</th><td>Required</td><td>None</td></tr>
-<tr><th scope="row">Internet</th><td>Must be online when you open it; offline mode is read-only. Their Facility edition works offline. Behind a firewall or VPN it needs their Cloud Proxy, $499 a year per facility</td><td>Not needed</td></tr>
-<tr><th scope="row">Runs inside Pro Tools</th><td>Yes, Pro Tools 2025.10 and later, on Mac and Windows, through its own extension rather than macOS Accessibility</td><td>No, it drives Pro Tools from outside</td></tr>
-<tr><th scope="row">Ready-made commands</th><td>1,700+ Pro Tools, 1,400+ Logic Pro (with icons and a deck of 60+ sub-decks), 850+ Ableton Live (public beta) and 900+ Sibelius commands; the Logic Pro and Ableton Live sets need Pro; Cubase and Nuendo supported; plus a store of community packages, some paid; installing from the store needs Pro, Business or Enterprise</td><td>{{PACK_COUNTS}}, not yet run against real DAWs, each with an All commands deck whose sub-decks reach every command; packs from any index, free</td></tr>
-<tr><th scope="row">Release</th><td>Shipping</td><td>Pre-release: builds and passes its tests on a Mac, not yet tried with a DAW</td></tr>
-<tr><th scope="row">Source code</th><td>Closed</td><td>{{SOURCE_ROW}}</td></tr>
-</tbody></table></div>
-<p class="s" style="max-width:680px"><strong>Stay with SoundFlow if</strong> you need Windows, its panels inside Pro Tools, Session Assistant, its store of packages and its forum, or a shipped product with support today.</p>
-<details class="more-compare"><summary>The full comparison: 15 more rows, from Stream Deck and triggers to scripts and the AI assistant</summary>
-<div class="tablewrap"><table class="compare">
-<caption class="s">The rest of the comparison, from the same sources.</caption>
-<thead><tr><th scope="col"></th><th scope="col">SoundFlow</th><th scope="col">{{APP_NAME}}</th></tr></thead>
-<tbody>
-<tr><th scope="row">Macs per account</th><td>One Mac connected at a time; more is a paid add-on</td><td>No limit; there's no account</td></tr>
-<tr><th scope="row">Team sharing</th><td>Business plan, $249 per user a year; one owner publishes, members update by hand, triggers and My Presets aren't shared</td><td>Included, through a shared folder or git</td></tr>
-<tr><th scope="row">Platforms</th><td>macOS 12, 13, 14.4 and later, and 15.1 and later; they advise against macOS 26 and 27 for now. On Windows, only the panels inside Pro Tools 2025.10 and later; no custom macros, scripts, Stream Deck or phones there</td><td>macOS 14 or later</td></tr>
-<tr><th scope="row">Stream Deck and phones</th><td>iOS and Android app, decks up to 30 × 30 keys, and dynamic decks whose keys come from data, which their staff say need SoundFlow's Developer Program; their glossary says the tablet app needs Pro. Stream Deck original, MK.2, Mini, XL, +, Pedal, the 5 × 3 Module and Neo (basic: no touch display); not Studio, + XL or the other Modules. Plan tier: see their plans</td><td>Original, MK.2, XL, Mini, +, Pedal and the 6-, 15- and 32-key Modules, written from the device protocol and not yet tried on hardware. Phones and tablets use a browser page on your Wi-Fi, with nothing to install. A deck's keys can come from a list, such as the tracks in your Pro Tools session or Live set, with More to page on and the selected track's key lit</td></tr>
-<tr><th scope="row">Triggers</th><td>Keyboard, MIDI, OSC, HID keypads such as X-Keys (no key lights found in their docs or forum), app, window, system and Stream Deck connection; Eucon and voice; an option to ignore single-key shortcuts while typing, which their staff call a legacy feature</td><td>Keyboard, MIDI (pads, faders and endless encoders), OSC, Stream Deck, phone, app or window, a file landing, a time, the Mac waking, a Stream Deck, MIDI device or phone connecting; X-keys XK-24, XK-60 and XK-80 keypads and the X-keys foot pedal, whose keys light when they have a trigger, flash while it runs, and show both colours while their deck key is lit, such as Loop on, written from P.I. Engineering's documentation and not yet tried on one; no other HID keypads or Eucon yet. Voice through macOS Voice Control, which presses a command's shortcut, offline (<a href="docs/voice-control.html">how</a>; not yet tried). Single-key shortcuts type as usual in any text field, with no setting to remember</td></tr>
-<tr><th scope="row">One command, many presets</th><td>Command templates with presets; triggers go on presets</td><td>Presets on any macro or script; triggers on the command or any preset</td></tr>
-<tr><th scope="row">Building commands</th><td>Macro editor with an action search, Pick for on-screen controls, return values you drag into later actions, Repeat N Times and If actions (app, menu item, file, global state), Copy as JavaScript and Convert to Script; script editor with code completion, inline errors, search in code and a version history with preview; Command Templates with typed properties</td><td>Macro editor with an action search that shows help and an example for each action, Pick on screen and a UI inspector, Dry run and Step through, Make a script copy and Copy as script; script editor with colours, line numbers, suggestions (option names inside <code>{ }</code> too), help on hover, Check marks on the line, breakpoints, each line's pass or fail from the last run, a console that links to lines, find and Go to line, and Copy for help; saved versions you can compare with now before restoring; search inside steps and code; inputs with presets</td></tr>
-<tr><th scope="row">Counting and sums</th><td>Forum answers for counters, +1 and version numbers use JavaScript; we found no macro action for sums</td><td>A Calculate step in the macro editor (+ − × ÷, round, min, max, clamp, pad to digits) and a Next number step (Mix v12 becomes Mix v13); scripts for more</td></tr>
-<tr><th scope="row">When a command fails</th><td>The Need help button (F1) posts the macro or script to their forum; Help/Issue sends logs to their support; weekly Zoom hangout</td><td>The run log names the step that stopped, what it looked for and why, with a screenshot if you allow it; a step can say in your words what went wrong; Copy report, or Copy for help on a script, puts the run on the clipboard to share anywhere; a check after a DAW update lists anything it can't find; no forum yet</td></tr>
-<tr><th scope="row">Touch surface designer</th><td>Free-layout designer with buttons, faders, XY pads, text fields, tables (which their staff say need developer access) and images, templates and presets, and scriptable state; on iOS, Android and the Mac screen; needs Pro</td><td>Buttons, faders, XY pads, text fields, labels, images and groups on a grid, for phones and tablets, in the phone's browser. Labels show live values, faders read in dB, pan or 0 to 127, can move from where they are so a touch never jumps, or spring back for jog, buttons can open another deck or surface, and presets let one layout serve Insert A to E or several tracks. Lists show rows from live state, such as the session's markers or tracks, and a tap runs a command with that row, with the selected row lit. Packs can include them, and the Mac shows them in its Deck window. Free</td></tr>
-<tr><th scope="row">Your own macros and scripts</th><td>See SoundFlow's plans for which tier</td><td>Included</td></tr>
-<tr><th scope="row">SoundFlow scripts</th><td>Yes</td><td>Scripts using menus, buttons, keys, waits, track selection, AudioSuite by name, the selection and counters, nudge and grid, loops over the clips in a selection or on a track, one track at a time, and surface state; inserts and sends, tools and edit modes, confirmation dialogs, and Avid's SDK calls</td></tr>
-<tr><th scope="row">Commands and decks made by scripts</th><td>Their staff say meta commands, Dynamic Decks and Surfaces are reserved for their Developer Program (<a href="https://forum.soundflow.org/-19459">forum, December 2026</a>)</td><td>Decks and phone lists whose keys and rows come from live state, which any script or step can set. There's no script call for making commands yet; commands are plain JSON files in your library folder</td></tr>
-<tr><th scope="row">Pro Tools scripting SDK</th><td>Yes</td><td>Yes, built in: select, mute, solo and arm tracks by name, or send any SDK command, from steps or scripts. <a href="docs/pro-tools-sdk.html">How it works</a>; not yet tried in Pro Tools</td></tr>
-<tr><th scope="row">AI assistant</th><td>Session Assistant in Pro Tools 2025.10 and later, typed or spoken; free starter credits, then an AI plan</td><td>No assistant of its own. <code>sonicflow-cli mcp</code> lets an AI coding agent you already use, such as Claude Code or Cursor, list, read, write, lint and dry-run commands in your library; nothing it does presses a key</td></tr>
-</tbody></table></div>
-</details>
-<p class="s" style="font-size:12px">Checked on 15 December 2026 against <a href="https://soundflow.org/pricing/personal">soundflow.org/pricing/personal</a>, <a href="https://soundflow.org/changelog">soundflow.org/changelog</a>, <a href="https://soundflow.org/docs/glossary">soundflow.org/docs/glossary</a>, <a href="https://soundflow.org/docs/how-to/custom-commands/command-templates">command templates</a> and <a href="https://soundflow.org/integrations/pro-tools">soundflow.org/integrations/pro-tools</a>, <a href="https://soundflow.org/store/pkg/cs-control">a paid store package</a>, <a href="https://soundflow.org/docs/getting-started/install-soundflow/system-requirements">system requirements</a>, <a href="https://soundflow.org/integrations/logic-pro">Logic Pro</a> and <a href="https://soundflow.org/integrations/ableton-live">Ableton Live</a> integrations, <a href="https://soundflow.org/docs/getting-started/session-assistant">Session Assistant</a>, <a href="https://soundflow.org/docs/licensing/offline">offline licensing</a>, <a href="https://soundflow.org/docs/decks/mobile-devices">mobile devices</a>, <a href="https://soundflow.org/pricing/business">Business pricing</a>, <a href="https://soundflow.org/docs/macros/create-your-first-macro">making a macro</a>, <a href="https://soundflow.org/docs/macros/advanced-macro-editing">advanced macro editing</a>, forum answers on <a href="https://forum.soundflow.org/-8997">counters</a>, <a href="https://forum.soundflow.org/-11541">version numbers</a>, <a href="https://forum.soundflow.org/-15095">tables</a>, <a href="https://forum.soundflow.org/-11170">dynamic decks</a> and <a href="https://forum.soundflow.org/-1710">X-keys lights</a>, <a href="https://soundflow.org/docs/how-to/custom-commands/using-code-completion">code completion</a>, <a href="https://soundflow.org/docs/help">getting help</a> and <a href="https://soundflow.org">soundflow.org</a>.</p>
-<p class="s" style="font-size:12px">SoundFlow is a trademark of its owner. {{APP_NAME}} is an independent project, not affiliated with or endorsed by SoundFlow or Avid.</p>
-</div>
+<section class="band split" style="padding-top:0">
+<h2>Coming from SoundFlow?</h2>
+<div><p>Paste a script and see which lines will run before you install anything. Common menu, button, key and track calls are built to work unchanged. Decks are rebuilt by hand, on the same grid.</p>
+<div class="acts" style="margin-top:28px"><a class="b" href="check.html">Check a script</a><a class="b" href="switching.html">Compare the two</a></div></div>
 </section>
 
-<section id="teams" class="k wrap" style="padding:72px 24px">
-<div class="k" style="gap:8px;margin-bottom:12px"><div class="m">For studios and teams</div><h2 class="big">Same commands and decks in every room</h2></div>
-<div class="w" style="gap:16px">
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Shared libraries, no accounts</h3><p class="s">Sync commands and decks through a folder you already share (Dropbox, iCloud Drive, a server) or a git repository, with reviews and conflicts you settle by choosing. Shortcuts and MIDI mappings stay on each Mac, because hardware differs by room.</p></div>
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Your brand on it</h3><p class="s">Add your name, logo, colors and default decks with a brand kit. No rebuild.</p></div>
-<div class="c k" style="flex:1 1 300px;padding:22px;gap:8px"><h3 style="font-size:16px;font-weight:600">Four designs, any theme</h3><p class="s">Console, Studio, Minimal and Touch. Restyle every color, font and button.</p></div>
+<section class="end"><img src="story/press.jpg" loading="lazy" width="1200" height="900" alt=""><div class="band">
+<h2>{{CTA_TITLE}}</h2>
+<p>{{CTA_TEXT}}</p>
+<div class="acts"><a class="b p" href="{{DOWNLOAD_HREF}}">{{DOWNLOAD_LABEL}}</a><a class="b" href="features.html#help-test">Help test it</a><a class="b" href="faq.html">Read the FAQ</a></div>
+<p class="fine" style="margin-top:24px">{{DOWNLOAD_DETAILS}}</p>
+</div></section>
 </div>
-</section>
-
-<section id="help-test" class="k wrap" style="padding:0 24px 72px;gap:16px">
-<div class="k" style="gap:8px;margin-bottom:4px"><div class="m">Help test it</div><h2 class="big">Try the first build on your Mac</h2><p class="s" style="font-size:17px;max-width:680px">It builds and passes its tests on a Mac, but no one has run it with Pro Tools, Logic Pro, Live or a Stream Deck yet. If you have a Mac and a session you can spare, this is the most useful thing you can do for it.</p></div>
-<ol class="w" style="gap:16px;list-style:none;margin:0;padding:0">
-<li class="c k" style="flex:1 1 220px;padding:18px;gap:6px"><div class="m">1</div><p class="s" style="color:#F2F3F4"><a href="docs/building.html">Build it</a>: macOS 14 or later, Xcode 15.3 or later and Node 18 or later.</p></li>
-<li class="c k" style="flex:1 1 220px;padding:18px;gap:6px"><div class="m">2</div><p class="s" style="color:#F2F3F4">Open a throwaway session with a few tracks and a plug-in, and run <code>sonicflow-cli probe all</code>. It opens menus and windows, records their names and closes them. It changes nothing.</p></li>
-<li class="c k" style="flex:1 1 220px;padding:18px;gap:6px"><div class="m">3</div><p class="s" style="color:#F2F3F4">Dry-run your DAW's starter pack in the Library and note what it can't find.</p></li>
-<li class="c k" style="flex:1 1 220px;padding:18px;gap:6px"><div class="m">4</div><p class="s" style="color:#F2F3F4">Report what failed, with the probe's Markdown<!--if:project-->, in <a href="{{PROJECT_URL}}/issues">an issue on GitHub</a><!--/if-->. Leave out sessions, audio and anything private.</p></li>
-</ol>
-<p class="s"><a href="docs/building.html#the-first-run-on-a-real-mac">More on the first run</a>, and <a href="docs/known-issues.html">what we expect to go wrong</a>.</p>
-</section>
-
-<section id="faq" class="k wrap" style="padding:0 24px 72px;gap:16px">
-<div class="k" style="gap:8px;margin-bottom:4px"><div class="m">Questions</div><h2 class="big">Before you install</h2></div>
-<div class="faq">
-<details><summary>Does it work with Pro Tools?</summary><p class="s">Two ways, and a command can use both. Through Avid's Pro Tools Scripting SDK (Pro Tools 2023.3 and later), it selects, mutes, solos and renames tracks, sets markers and loop playback, exports clips and prints the mix directly, with nothing clicked and whatever window is in front. For everything the SDK doesn't cover, such as plug-ins, sends and Track Pin, it uses Pro Tools' menus, buttons and keys, the way you do. It doesn't run inside Pro Tools. The starter commands are written for recent Pro Tools versions set to English and haven't been run against a real Pro Tools yet. When an update renames a menu item, packs can carry the new name so commands keep working on both versions, and adding a plug-in works whether your version says plug-in or plugin (2024.10 and later).</p></details>
-<details><summary>What settings does my DAW need?</summary><p class="s">Menus set to English. SoundFlow also asks Pro Tools users to turn on Function and Details tool tips and to turn off "Displays have separate Spaces" in macOS; we expect the same here but haven't tested it on a Mac yet. See <a href="docs/known-issues.html">known issues</a> and the getting-started pages for <a href="docs/getting-started-pro-tools.html">Pro Tools</a>, <a href="docs/getting-started-logic.html">Logic Pro</a> and <a href="docs/getting-started-live.html">Ableton Live</a>.</p></details>
-<details><summary>What permissions does it ask for, and why?</summary><p class="s">Accessibility, to click buttons and read menus in other apps. Automation, asked once per app the first time a command talks to it. Input Monitoring, only if you use keyboard shortcuts. Screen Recording, only if you want a screenshot when a step fails. Local Network, only if you pair a phone or tablet, or a command sends OSC to another computer or device on your network (OSC to apps on the same Mac, like Live, doesn't need it). Setup explains each one and opens the right page in System Settings.</p></details>
-<details><summary>Which Stream Decks work?</summary><p class="s">Written for the original, MK.2 (including the model with scissor keys), XL, Mini, Stream Deck +, Neo, Pedal and the 6-, 15- and 32-key Modules, but not yet tried on real hardware. The first Stream Deck from 2017, the Mini and the 6-key Module run commands but don't show key images yet. The Neo's eight keys work; its two touch keys and info bar aren't used yet. There's no Studio or Stream Deck + XL support yet. On a Stream Deck +, a dial can also run a command when held, and swiping the strip turns pages of dials. The Pedal's three pedals work like a three-key deck, such as play, record and punch. {{APP_NAME}} talks to the device directly, so quit Elgato's Stream Deck app first: only one app can drive it at a time.</p></details>
-<details><summary>Does it work with Logic Pro and Ableton Live?</summary><p class="s">It's built to. The starter packs have {{LOGIC_COUNT}} Logic Pro and {{LIVE_COUNT}} Ableton Live commands, with decks, and neither has been run against the real app yet. Each can add a plug-in by name: Logic through Mix > Search and Add Plug-in (11.1 and later), Live through the browser's search. Most of them press each app's default key commands, so if you've changed one, change the step to match; Check my DAW says which commands it can't check for you. On Logic Pro 11, a few (such as Autopunch and Quick Swipe Comping) need Settings > Advanced > Enable Complete Features; Logic 12 always has them. Where a key changed between versions, the command presses the one your version uses: track zoom moved in Logic 12.3, and Smart Controls, Flex and Loop regions in Logic 13. The Live pack is written for Live 12; on Live 11, Follow uses Live 11's key, and commands Live 11 doesn't have, such as the Metronome key, say they need Live 12. It works from outside, as it does with Pro Tools. For keys and faders that follow Live, a second pack works through AbletonOSC, a free control surface script you add to Live. Menus must be in English.</p></details>
-<details><summary>Do I need to know how to code?</summary><p class="s">No. The starter packs work as they are, and a macro is a list of steps you pick from a search, pointing at buttons on screen. Dry run tells you whether every step can find what it needs before anything is clicked. Scripts are there when you want loops and logic, and any macro can be turned into one to learn from.</p></details>
-<details><summary>Does it work with iZotope RX?</summary><p class="s">It's built to. The iZotope RX starter pack opens and renders RX's modules, such as De-click, De-hum and Voice De-noise, opens Repair Assistant and Find Similar, and sends RX Connect clips back to your DAW. It works with RX 10, 11 or 12, Standard or Advanced, whichever is installed; RX Elements has no Audio Editor to drive. From Pro Tools, Send to RX opens RX Connect however your AudioSuite menu is organised, and Render RX Connect finishes the round trip. The keys come from iZotope's manual and none has been run against a real RX yet.</p></details>
-<details><summary>Has anyone used it yet?</summary><p class="s">Not with a real DAW yet, so there are no reviews, quotes or customer logos here. It has been built on a Mac, where its engine tests pass, but not yet launched there. <a href="#help-test">You can help test it</a>. What is checked on every build: the engine's automated tests, a lint of every pack file, and the phone page in a real browser, which is where the phone pictures on this page come from. For the first run on a Mac, a probe records every menu item and the windows the commands depend on in Pro Tools, Logic Pro and Live, so wrong names can be found and fixed in one pass. <a href="changelog.html">See what's built</a> and what's still untested.</p></details>
-<details><summary>Does it work with Cubase, Nuendo or another DAW?</summary><p class="s">Cubase and Nuendo have starter packs: transport, markers, editing and saving from Steinberg's default key commands, with decks. They recognise any version, so Cubase 16, or a version that isn't out yet, needs no update. Neither has been run in Cubase or Nuendo yet. For any other Mac app, such as Studio One or Reaper, the editor builds commands from its menus, buttons and keys. See <a href="docs/getting-started-cubase.html">Getting started with Cubase and Nuendo</a>.</p></details>
-<details><summary>Can I bring my SoundFlow commands?</summary><p class="s">Paste a SoundFlow script into {{APP_NAME}} and common calls (menus, buttons, windows, keys, waits, dialogs, track selection, the edit selection and counters, nudge and grid, memory locations, loops over the clips in a selection or on a track, surface state, inserts and sends, tools and edit modes, confirmation dialogs, and opening and rendering AudioSuite plug-ins) are built to run unchanged. None has been tried on a Mac yet. Calls to Avid's Pro Tools SDK (sf.app.proTools) by command name run too, and the import names SoundFlow's own helpers, such as renameTrack, with what to use instead. Before you add it, the import lists any line that won't run yet and what to use instead. AppleScripts import directly. See <a href="docs/soundflow-scripts.html">SoundFlow scripts</a>.</p></details>
-<details><summary>Can I keep SoundFlow installed?</summary><p class="s">Yes. Pro Tools 2025.10 and later installs SoundFlow with it, and {{APP_NAME}} doesn't touch it. Two things to know. Only one app can drive a Stream Deck at a time. SoundFlow drives them on its paid plans and trial, not on SoundFlow Free, the plan that comes with Pro Tools, so if it's using your Stream Decks, quit it before {{APP_NAME}} takes them; {{APP_NAME}} says so when it's open. And if both apps have a shortcut on the same keys, both may run, so give each its own keys. We haven't tried the two side by side on a Mac yet.</p></details>
-<details><summary>What happens to my SoundFlow store packages and decks?</summary><p class="s">{{APP_NAME}} can't install packages from SoundFlow's store, and it can't read SoundFlow's decks. Scripts you wrote yourself paste in, and the import lists any line that won't run. For store packages, look for a {{APP_NAME}} pack that does the same job, or ask the package's author for the script. Decks are rebuilt by hand on the same grid size, starting from the starter packs' decks if you like, and Triggers' Learn picks up the keys and pads you used before. The <a href="docs/migration.html">migration guide</a> goes step by step.</p></details>
-<details><summary>Can it print a mix or pin a track in Pro Tools?</summary><p class="s">Print mix fills in the Bounce Mix window for you, and Print mix (SDK) prints the mix through Avid's scripting SDK with no window at all, as a 24-bit WAV or AIFF at the session's sample rate, and tells you when it's done (Pro Tools 2023.3 and later). Three commands use Track Pin, new in Pro Tools 2026.4: pin or unpin the selected track, pin a track by name, and pin and replace. None has been run in a real Pro Tools yet.</p></details>
-<details><summary>How do I remove it?</summary><p class="s">Quit it and drag it to the Trash; its login item goes with it. To remove your commands, decks and settings too, delete <code>~/Library/Application Support/SonicFlow</code> and <code>~/Library/Preferences/com.nathanfennel.SonicFlow.plist</code>. There's no account to close and nothing on a server of ours. <a href="docs/user-guide.html#removing-sonicflow">The user guide</a> has the details.</p></details>
-<details><summary>Does it run on Windows?</summary><p class="s">No. It's a Mac app for macOS 14 or later, and it drives other apps through macOS Accessibility, which Windows doesn't have.</p></details>
-<details><summary>How do teams share without accounts?</summary><p class="s">Point every Mac at the same shared folder, such as Dropbox, iCloud Drive or a file server, or at a git repository. Changes sync as files, with your name on them, and editors review changes before they reach everyone.</p></details>
-<details><summary>Does it send anything anywhere?</summary><p class="s">Nothing about you or your work. There is no account, analytics or telemetry. It only contacts this website, or another pack index you choose, when you open Browse packs. Read the <a href="privacy.html">privacy page</a> for that and for what your own team sync and phones do.</p></details>
-<details><summary>Is it really free?</summary><p class="s">Yes, for everyone, forever. There are no paid tiers, no trial and no account to make: every feature, team sharing and sync included, is in the one free version. {{FREE_ANSWER}}</p></details>
-</div>
-</section>
-
-<section class="wrap" style="padding:0 24px 72px">
-<div class="c" style="padding:44px 28px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;border-color:#F2A93B">
-<div class="k g" style="min-width:260px;gap:8px"><h2 style="font-size:30px;font-weight:700">{{CTA_TITLE}}</h2><p class="s" style="font-size:17px">{{CTA_TEXT}}</p></div>
-<a class="b p" href="{{DOWNLOAD_HREF}}" style="min-height:52px;font-size:16px">{{DOWNLOAD_LABEL}}</a>
-</div>
-</section>
 </main>
 {{FOOTER}}
 </div>
+<script type="application/json" id="decks">{{DECKS}}</script>
+<script type="module" src="story/story.js" onerror="document.documentElement.classList.remove('live')"></script>
 </body>
 </html>
