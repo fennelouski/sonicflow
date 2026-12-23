@@ -77,6 +77,9 @@ background-image:radial-gradient(circle at 16px 16px,#6F7F8B 6px,transparent 7px
 /* Help */
 .fixes{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px clamp(24px,4vw,64px);margin-top:48px;align-items:start}
 .fixes h3{font-size:22px;font-weight:600;margin-bottom:8px!important}
+.sendit{margin-top:64px;padding-top:36px;border-top:1px solid #C3CED6}
+.sendit h3{font-size:clamp(24px,2.200vw,34px);font-weight:700;letter-spacing:-.015em;margin-bottom:10px!important}
+.home .sendit p{font-size:clamp(17px,1.35vw,21px)}
 .fixes pre{padding:20px 24px;border-radius:14px}
 .fixes .term .b{margin-top:10px}
 .home .top{background:none}
