@@ -97,6 +97,13 @@ enum ScreenTour {
     @MainActor
     private static func picture(of window: NSWindow, named name: String, in folder: URL) async throws {
         try await Task.sleep(nanoseconds: 700_000_000)
+        // The Mac puts the insertion point in a new screen's first text field, and a picture taken as it does can show
+        // that field's text half moved. Nothing is being typed, so take it out and let the field settle.
+        if window.firstResponder is NSText {
+            window.makeFirstResponder(nil)
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        window.contentView?.layoutSubtreeIfNeeded()
         guard let view = window.contentView, let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
             throw Problem(message: "Couldn't draw \(name).")
         }
