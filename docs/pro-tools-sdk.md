@@ -73,17 +73,19 @@ const s = sf.app.proTools.getSessionName();   // s.sessionName
 
 SonicFlow knows every SDK command by name, from `CreateSession` (0) to `WriteSelectedTranscriptionToJSONFile` (159), so calls such as `getSessionPath`, `exportClipsAsFiles` and `selectAllClipsOnTrack` are sent as they are. Whether one works depends on your Pro Tools version; none has been tried in a real Pro Tools yet.
 
-A few `sf.app.proTools` names are SoundFlow's own helpers, not SDK commands:
+These are SoundFlow's own names on `sf.app.proTools`, or take SoundFlow's own arguments. They run too:
 
 | SoundFlow | In SonicFlow |
 |---|---|
 | `invalidate()` | Does nothing. SonicFlow reads fresh every time. |
-| `tracks` | Use `proTools.tracks()`. |
-| `memoryLocations` | Use `sf.app.proTools.getMemoryLocations()`, which returns `memoryLocations`. |
-| `renameTrack` | Use `sf.app.proTools.renameTargetTrack({ currentName, newName })`. |
-| `importAudio` | Use `sf.app.proTools.import({ ... })` with the SDK's Import body, or a menu step. |
+| `tracks.allItems` | Every track, with `name`, `type` (`"Audio"`, `"RoutingFolder"` …), `format` (`"TFStereo"`), `color`, `parentFolderName`, and `isSelected`, `isHidden`, `isInactive`, `isMuted`, `isSoloed`, `isRecordEnabled`, `isOpen` and the SDK's other states as true or false. |
+| `memoryLocations.allItems` | Every memory location, with `number`, `name`, `startTime`, `trackName` and the SDK's other fields. Reading `startTimeInSamples` switches the main counter to Samples for a moment, then back. |
+| `getSessionPath().sessionPath` | The session file's path. |
+| `hasOpenSession` | True while Pro Tools answers with an open session. |
+| `renameTrack({ oldName, newName })`, `clearSpecial({ automationData })`, `setMainCounterFormat({ value })` | The SDK's RenameTargetTrack, ClearSpecial and SetMainCounterFormat. |
+| `importAudio({ sourcePaths, audioFileHandling, location, destination })` | The SDK's Import, for audio. `location: "Spot"` isn't supported. |
 
-When you paste a SoundFlow script, the import names any of these, and any name that isn't an SDK command, before you save.
+When you paste a SoundFlow script, the import names any call that is neither of these nor an SDK command, before you save.
 
 ## From a terminal
 

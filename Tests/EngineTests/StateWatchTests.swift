@@ -84,7 +84,7 @@ final class StateWatchTests: XCTestCase {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Packs/pro-tools-starter/pack.json")
         let m = try JSONDecoder().decode(PackManifest.self, from: Data(contentsOf: url))
-        XCTAssertEqual(Set((m.stateWatches ?? []).map(\.key)), ["protools.loop", "protools.click"])
+        XCTAssertEqual(Set((m.stateWatches ?? []).map(\.key)), ["protools.loop", "protools.click", "protools.mixTracks"]) // the last is the track banks' list
         XCTAssertTrue(StateWatch.problems(m.stateWatches ?? []).isEmpty)
     }
 

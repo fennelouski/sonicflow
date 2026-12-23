@@ -31,7 +31,7 @@ my-pack/
 }
 ```
 
-`permissions` lists what the pack's commands use: `shell`, `appleScript`, `network`. The app works these out from the commands themselves and warns when the manifest leaves one out. Commands that use them are reviewed once before their first run, and again whenever they change.
+`permissions` lists what the pack's commands use: `shell`, `appleScript`, `network`, and `files` for writing text files. The app works these out from the commands themselves and warns when the manifest leaves one out. Commands that use them are reviewed once before their first run, and again whenever they change.
 
 `tags` (optional) are up to 8 lowercase words, such as `mixing`, `post` or `any-daw`. The **Packs** screen shows the index's tags as filters, and searching matches them too. `sonicflow-cli lint` checks their form.
 
@@ -56,6 +56,30 @@ A pack can keep state keys up to date from the app's menus, so its keys can show
 ```
 
 While that app is in front, SonicFlow reads whether each menu item is ticked about once a second and sets the key to `true` or `false`. Nothing is clicked. A key's state rule then lights it: `{"key": "protools.loop", "equals": true, "label": "Loop is on", "color": "#1F3B35"}`. The first rule that matches wins, so put a command's `running` rule first. A watch that can't read its menu three times in a row stops until the packs reload; Troubleshooting lists it under **Key lights**. Keys may use letters, digits, dots, dashes and underscores, and `command.` and `surface.` are SonicFlow's own. `sonicflow-cli lint` checks each watch. When two packs watch the same key, the first pack by ID keeps it.
+
+A watch can also hold what a read-only action answers. Give it `action` and `params` in place of `menu`:
+
+```json
+{ "key": "protools.mixTracks", "app": "com.avid.ProTools", "action": "ptsl.tracks", "params": { "only": "Mix" } }
+```
+
+SonicFlow asks about every two seconds, while that app is in front and either a Stream Deck shows a deck that uses the key or a phone is connected. It asks again as soon as a command finishes. After three misses in a row the list empties, and SonicFlow tries again every ten seconds. `lint` refuses an action that changes anything.
+
+### A bank of keys per item
+
+A deck whose keys come from a `list` can give each item a column of keys with `parts`, such as a track's solo, mute and record arm:
+
+```json
+"list": {
+  "stateKey": "protools.mixTracks", "commandID": "pt-sdk-toggle-solo", "inputs": { "track": "{{itemTitle}}" },
+  "parts": [
+    { "commandID": "pt-sdk-toggle-solo", "icon": "sf:s.circle", "litBy": "soloed", "litColor": "#5A4A0C" },
+    { "commandID": "pt-sdk-toggle-arm", "icon": "sf:record.circle", "litBy": "armed", "onlyIf": "armable" }
+  ]
+}
+```
+
+`litBy` is the item's field that lights the key, and `onlyIf` is one that must be true for the key to be there. Items fill the columns whose top keys are free. Previous and More go on free keys elsewhere, or More takes the last column when there are none.
 
 ### State reported over OSC
 

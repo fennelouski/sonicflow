@@ -1338,6 +1338,9 @@ pro_tools += [
         {"action": "ptsl.trackState", "tracks": "{{picked.itemTitle}}", "state": "Solo", "value": "Toggle"}],
         tags=["mixing", "sdk"], desc="Lists the session's tracks, read from Pro Tools' scripting interface, and solos or unsolos the one you pick. Nothing to type and nothing clicked in Pro Tools.",
         requires={"appVersion": ">=2023.12"}),
+    cmd("pt-sdk-toggle-arm", "Toggle record arm by name", [{"action": "ptsl.trackState", "tracks": "{{track}}", "state": "Record arm", "value": "Toggle"}],
+        tags=["tracking", "sdk"], desc="Arm or disarm an audio, instrument or MIDI track for recording by name, through Pro Tools' scripting interface.",
+        inputs=[{"key": "track", "type": "text", "prompt": "Track name", "default": "Lead Vox"}], requires={"appVersion": ">=2023.12"}),
     cmd("pt-sdk-toggle-mute", "Toggle mute by name", [{"action": "ptsl.trackState", "tracks": "{{track}}", "state": "Mute", "value": "Toggle"}],
         tags=["mixing", "sdk"], desc="Mute or unmute a track by name, VCA masters included, through Pro Tools' scripting interface.",
         inputs=[SDK_TRACK], requires={"appVersion": ">=2023.12"}),
@@ -1482,13 +1485,29 @@ decks.append(("9e-sdk", relabel(deck("pt-sdk", "Pro Tools SDK", ["Unsolo all", "
                         "Session info": "info.circle", "Export selected clips to the session": "square.and.arrow.up", "Print mix (SDK)": "waveform",
                         "Refresh markers (SDK)": "arrow.clockwise"})))
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.24.0",
+# Track banks: a column per track, with its own solo, mute and record arm, lit as Pro Tools has them.
+BANK = {"stateKey": "protools.mixTracks", "commandID": "pt-sdk-toggle-solo", "inputs": {"track": "{{itemTitle}}"},
+        "emptyLabel": "Open a session in Pro Tools",
+        "parts": [
+            {"commandID": "pt-sdk-toggle-solo", "icon": "sf:s.circle", "litBy": "soloed", "litColor": "#5A4A0C", "litTextColor": "#FFD84A"},
+            {"commandID": "pt-sdk-toggle-mute", "icon": "sf:m.circle", "litBy": "muted", "litColor": "#4A2A12", "litTextColor": "#FF9A4A"},
+            {"commandID": "pt-sdk-toggle-arm", "icon": "sf:r.circle", "litBy": "recordArmed", "litColor": "#4A1F1F", "litTextColor": "#FF8A80", "onlyIf": "armable"}]}
+BANK_LABELS = {"Unmute all (SDK)": "Unmute all"}
+BANK_ICONS = {"Unsolo all": "s.circle", "Unmute all (SDK)": "speaker.wave.2"}
+decks.append(("9f-track-bank", dict(relabel(deck("pt-track-bank", "Track bank", [None] * 9 + ["Unsolo all"] + [None] * 4 + ["Unmute all (SDK)"], rows=3, columns=5),
+                                            BANK_LABELS, BANK_ICONS), list=BANK)))
+decks.append(("9g-track-bank-xl", dict(relabel(deck("pt-track-bank-xl", "Track bank XL", [None] * 26 + ["Unsolo all", "Unmute all (SDK)", "Marker", "Loop playback on or off (SDK)", "Undo", "Play or stop"], rows=4, columns=8),
+                                               dict(BANK_LABELS, **{"Loop playback on or off (SDK)": "Loop"}), dict(BANK_ICONS, **{"Loop playback on or off (SDK)": "repeat"})), list=BANK)))
+
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.25.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
-        {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"}],
+        {"key": "protools.click", "app": PT, "menu": ["Options", "Click"], "label": "Click is on"},
+        {"key": "protools.mixTracks", "app": PT, "menu": [], "action": "ptsl.tracks", "params": {"only": "Mix"}, "label": "The session's tracks, with solo, mute and record arm"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.25.0", "date": "2026-12-23", "notes": ["Track bank and Track bank XL decks: a column of keys per track with its own solo, mute and record arm, lit as Pro Tools has them, four tracks at a time on a 15-key Stream Deck and eight on an XL. They follow changes made in Pro Tools within about two seconds. Needs Pro Tools 2023.12 or later.", "Toggle record arm by name.", "Toggle solo, mute and record arm take a track name with a comma in it. Not yet tried in Pro Tools."]},
         {"version": "1.24.0", "date": "2026-12-16", "notes": ["Print mix (SDK) bounces the mix through Pro Tools' scripting interface, with no Bounce Mix window: interleaved 24-bit WAV or AIFF at the session's sample rate, named after the session, offline if you like. It takes the Select tracks key's place on the Pro Tools SDK deck. Not yet tried in Pro Tools.", "The Pro Tools SDK deck's keys now run their commands: in 1.21.0 to 1.23.0 they had labels and icons but no command.", "Pin or unpin selected track, Pin track by name and Pin and replace, for Pro Tools 2026.4 and later, from the track name's right-click menu. Not yet tried in Pro Tools."]},
         {"version": "1.23.0", "date": "2026-12-15", "notes": ["Solo a track from a list: pick from the session's tracks, read through Pro Tools' scripting interface, on the Pro Tools SDK deck. Not yet tried in Pro Tools."]},
         {"version": "1.22.0", "date": "2026-12-15", "notes": ["Through Pro Tools' scripting interface: Export selected clips to the session (WAV or AIFF into Bounced Files), Rename selected track, Add marker named, Go to marker by name, Refresh markers without opening Memory Locations, Session info (copied and shown on a key), Loop playback on or off with its key lit at once, Unmute all and Show all tracks. Not yet tried in Pro Tools."]},

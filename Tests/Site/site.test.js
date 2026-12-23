@@ -47,6 +47,7 @@ try {
   assert(site.pages['faq.html'].includes('Yes, for everyone, forever') && index.includes('Free forever, no tiers'), 'free forever is stated');
   assert(index.includes('Pre-release.') && index.includes('Not released yet') && !index.includes('Download for Mac'), 'pre-release wording');
   assert(!index.includes('open source under'), 'no open-source claim without a repository');
+  assert(!site.pages['install.html'] && !index.includes('install.html'), 'nothing to install before the source is public');
   assert(site.pages['packs.html'].includes('<title>Packs ·'), 'packs page title');
   assert(/<summary>\d+ commands<\/summary>/.test(site.pages['packs.html']) && site.pages['packs.html'].includes('<strong>Open insert 1</strong>'), 'packs page lists every command, scripts included');
   // The script check carries the app's import rules and gives the same answers.
@@ -54,9 +55,9 @@ try {
     const html = site.pages['check.html'];
     const js = /<script>\n([\s\S]*?)<\/script>/.exec(html)[1].split('const esc =')[0];
     const sandbox = {}; vm.createContext(sandbox); vm.runInContext(js + ';this.RULES = RULES; this.checkScript = checkScript;', sandbox);
-    const lines = sandbox.checkScript(sandbox.RULES, 'sf.ui.proTools.appActivateMainWindow();\nsf.ui.proTools.trackShowByName(); // .trackOpenPlugin()\nsf.ui.proTools.waitForNoModals();\nsf.soundflow.runCommand({ commandId: "x" });\nsf.ui.proTools.trackDeselectAll();');
-    assert.strictEqual(JSON.stringify(lines.map((l) => l.line)), '[2,4]', JSON.stringify(lines));
-    assert(lines[0].note.startsWith('trackShowByName: '));
+    const lines = sandbox.checkScript(sandbox.RULES, 'sf.ui.proTools.appActivateMainWindow();\nsf.ui.proTools.colorsSelect(); // .trackOpenPlugin()\nsf.ui.proTools.waitForNoModals();\nsf.soundflow.runCommand({ commandId: "x" });\nsf.ui.proTools.trackDeselectAll();\nsf.ui.proTools.trackMakeCoffee();');
+    assert.strictEqual(JSON.stringify(lines.map((l) => l.line)), '[2,4,6]', JSON.stringify(lines));
+    assert(lines[0].note.startsWith('colorsSelect: ') && lines[2].note.startsWith('sf.ui.proTools.trackMakeCoffee isn\'t supported'));
     assert(html.includes('nothing you paste is sent anywhere'), 'script check says it stays in the page');
     assert(site.pages['index.html'].includes('href="check.html"'), 'home page links the script check');
   }
@@ -150,15 +151,23 @@ try {
   // Source only: a repository but no download yet.
   site = build({ projectURL: 'https://example.org/sonicflow', downloadURL: '', license: 'MIT' });
   checkLinks(site);
-  assert(site.pages['index.html'].includes('Build it for your Mac') && site.pages['index.html'].includes('href="docs/building.html"'), 'build link with a repository but no download');
+  assert(site.pages['index.html'].includes('<a class="b p" href="install.html">Install SonicFlow</a>'), 'install link with a repository but no download');
   assert(!site.pages['index.html'].includes('Download for Mac'), 'no download button without a download');
+  {
+    const home = site.pages['index.html'], install = site.pages['install.html'];
+    assert(home.includes('id="install"') && !home.includes('Not released yet'), 'the home page leads to installing it');
+    for (const html of [home, install]) assert(!/feedback|\/issues/i.test(html), 'feedback is given in the app, not on the site');
+    assert(install.includes('git clone https://example.org/sonicflow.git') && install.includes('href="docs/building.html"') && !install.includes('Download for Mac'), 'the install page builds from source');
+    assert(site.pages['docs/index.html'].includes('href="../install.html">Install</a>'), 'the header button goes to the install page everywhere');
+  }
 
   // At release.
   site = build({ projectURL: 'https://example.org/sonicflow', downloadURL: 'https://example.org/SonicFlow.dmg', license: 'MIT', notarized: true });
   checkLinks(site);
   assert(site.pages['index.html'].includes('View on GitHub'));
   assert(site.pages['index.html'].includes('href="https://example.org/SonicFlow.dmg"'));
-  assert(site.pages['index.html'].includes('Download for Mac'));
+  assert(site.pages['index.html'].includes('Download for Mac') );
+  assert(site.pages['install.html'].includes('href="https://example.org/SonicFlow.dmg"') && !site.pages['install.html'].includes('scripts/build-app.sh &&'), 'the install page starts with the download');
   assert(site.pages['index.html'].includes('open source under the MIT license'));
   assert(site.pages['index.html'].includes('Signed and notarized by Apple'));
 

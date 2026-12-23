@@ -26,7 +26,7 @@ function run(source, results = {}, input = {}) {
   vm.runInContext(`var input = ${JSON.stringify(input)};`, sandbox);
   vm.runInContext(compat, sandbox);
   sandbox.__src = `return (async () => {\n${source}\n})();`;
-  return vm.runInContext('(new Function(__src))()', sandbox).then(() => ({ calls, logs, state }), (e) => { e.calls = calls; e.logs = logs; throw e; });
+  return vm.runInContext('(new Function(__src))()', sandbox).then(() => ({ calls, logs, state }), (e) => { if (e instanceof Object) { e.calls = calls; e.logs = logs; } throw e; });
 }
 
 (async () => {
@@ -525,12 +525,129 @@ function run(source, results = {}, input = {}) {
     { action: 'ptsl.send', command: 'setTrackMuteState', body: { trackNames: ['Nope'], enabled: true } },
   ]);
   assert.deepStrictEqual(r.logs, ['info: Song 1 true', "info: false Pro Tools couldn't find that track."]);
-  await assert.rejects(run('sf.app.proTools.tracks.invalidate();'), /proTools\.tracks\(\)/);
-  await assert.rejects(run('const a = sf.app.proTools.memoryLocations.allItems;'), /getMemoryLocations/);
   r = await run('sf.app.proTools.invalidate(); log(sf.app.proTools.getSessionPath().sessionPath);',
     { 'ptsl.send': () => ({ session_path: '/Sessions/Song 1' }) });
-  assert.deepStrictEqual(r.calls, [{ action: 'ptsl.send', command: 'getSessionPath', body: {} }], 'invalidate sends nothing');
+  assert.deepStrictEqual(r.calls, [{ action: 'ptsl.send', command: 'GetSessionPath', body: {} }], 'invalidate sends nothing');
   assert.deepStrictEqual(r.logs, ['info: /Sessions/Song 1']);
+
+  // SoundFlow's own lists and helpers on sf.app.proTools, as current forum scripts use them. A stand-in Pro Tools
+  // answers with either set of Avid's enum names, and leaves out attributes that are false.
+  const session = (counter) => {
+    const sent = [];
+    return { sent, 'ptsl.send': (p) => {
+      sent.push([p.command, p.body]);
+      if (p.command === 'GetTrackList') return { track_list: [
+        { name: 'Vox', type: 'AudioTrack', format: 'TF_Stereo', color: '#ff112233', parent_folder_name: 'Band', track_attributes: { is_selected: 'SetExplicitly', is_muted: true, is_hidden: 'None' } },
+        { name: 'Gtr', type: 'TType_Audio', format: 'TFormat_Mono', track_attributes: { is_hidden: 'SetImplicitly' } },
+        { name: 'Band', type: 'TT_RoutingFolder', format: 'TF_Stereo', track_attributes: { is_open: true } }] };
+      if (p.command === 'GetMainCounterFormat') return { current_setting: counter.now };
+      if (p.command === 'SetMainCounterFormat') { counter.now = p.body.time_scale; return {}; }
+      if (p.command === 'GetMemoryLocations') return { memory_locations: [
+        { number: 1, name: 'Verse', start_time: counter.now === 'Samples' ? '48000' : '01:00:01:00', track_name: 'Markers' },
+        { number: 7, name: 'Chorus', start_time: counter.now === 'Samples' ? '96000' : '01:00:02:00' }] };
+      if (p.command === 'GetSessionPath') return { session_path: { path: '/S/Song 1/Song 1.ptx' } };
+      if (p.command === 'GetSessionName') return new Error('No session is open.');
+      return {};
+    } };
+  };
+  let answers = session({ now: 'TimeCode' });
+  r = await run(`
+    const tracks = sf.app.proTools.tracks.invalidate().allItems;
+    log(tracks.filter((t) => t.type === "Audio").map((t) => t.name).join());
+    log(tracks.filter((t) => t.type.endsWith("Folder") && t.isOpen).map((t) => t.name).join());
+    log(tracks.filter((t) => !t.isHidden && t.isSelected).map((t) => t.name).join(), tracks[0].isMuted, tracks[1].isMuted);
+    log(tracks[0].format, tracks[1].format, tracks[0].parentFolderName);
+    const p = sf.app.proTools.getSessionPath().sessionPath;
+    log(p.split("/").pop(), p.path, sf.app.proTools.hasOpenSession);
+  `, answers);
+  assert.deepStrictEqual(r.logs, ['info: Vox,Gtr', 'info: Band', 'info: Vox true false', 'info: TFStereo TFMono Band', 'info: Song 1.ptx /S/Song 1/Song 1.ptx false']);
+  // "Go to the closest marker", from the forum: samples need the main counter, which goes back afterwards.
+  answers = session({ now: 'TimeCode' });
+  r = await run(`
+    const near = sf.app.proTools.memoryLocations.invalidate().allItems.map((m) => ({ number: m.number, name: m.name, d: Math.abs(m.startTimeInSamples - 90000) })).sort((a, b) => a.d - b.d);
+    log(near[0].name);
+    sf.app.proTools.selectMemoryLocation({ number: near[0].number });
+  `, answers);
+  assert.deepStrictEqual(r.logs, ['info: Chorus']);
+  assert.deepStrictEqual(answers.sent.map((c) => c[0]), ['GetMemoryLocations', 'GetMainCounterFormat', 'SetMainCounterFormat', 'GetMemoryLocations', 'SetMainCounterFormat', 'selectMemoryLocation']);
+  assert.deepStrictEqual(answers.sent[4][1], { time_scale: 'TimeCode' });
+  answers = session({ now: 'Samples' });
+  await run(`
+    sf.app.proTools.renameTrack({ oldName: "Vox", newName: "Lead" });
+    sf.app.proTools.setMainCounterFormat({ value: "TimeCode" });
+    sf.app.proTools.clearSpecial({ automationData: "AllAutomation" });
+    sf.app.proTools.importAudio({ sourcePaths: ["/a.wav"], audioFileHandling: "CopyAudio", location: "SessionStart", destination: "NewTrack" }, "Import of audio files failed.");
+    sf.ui.proTools.trackShowByName({ names: ["Gtr"] });
+    sf.ui.proTools.trackVisibilityHideSelected();
+  `, answers);
+  assert.deepStrictEqual(answers.sent, [
+    ['RenameTargetTrack', { current_name: 'Vox', new_name: 'Lead' }],
+    ['SetMainCounterFormat', { time_scale: 'TimeCode' }],
+    ['ClearSpecial', { automation_data_option: 'All_Automation' }],
+    ['Import', { import_type: 'Audio', audio_data: { file_list: ['/a.wav'], audio_operations: 'CopyAudio', audio_destination: 'MD_NewTrack', audio_location: 'ML_SessionStart' } }],
+    ['setTrackHiddenState', { trackNames: ['Gtr'], enabled: false }],
+    ['GetTrackList', answers.sent[5][1]],
+    ['setTrackHiddenState', { trackNames: ['Vox'], enabled: true }]]);
+  await assert.rejects(run('sf.app.proTools.importAudio({ sourcePaths: ["/a.wav"] }, "Import failed.");', { 'ptsl.send': new Error('no') }), /^Error: Import failed\.$/);
+  r = await run('log(sf.ui.proTools.isPlaying);', { 'ptsl.send': { current_setting: 'TState_TransportPlaying' } });
+  assert.deepStrictEqual(r.logs, ['info: true']);
+  r = await run('log(sf.ui.proTools.isPlaying);', { 'ptsl.send': { current_setting: 'TS_TransportStopped' } });
+  assert.deepStrictEqual(r.logs, ['info: false']);
+  await assert.rejects(run('sf.ui.proTools.trackMakeCoffee();'), /sf\.ui\.proTools\.trackMakeCoffee isn't supported/);
+
+  // Regular expressions and a second text filter list the controls, then check each one.
+  const found = [{ role: 'AXButton', title: 'Bus 1' }, { role: 'AXButton', title: 'Bus 12' }, { role: 'AXButton', title: 'Out 12' }];
+  r = await run(`
+    const b = sf.ui.proTools.mainWindow.buttons;
+    b.whoseTitle.matches(/^bus \\d\\d$/i).first.elementClick();
+    log(b.whoseTitle.startsWith("Bus").whoseTitle.endsWith("2").first.title.value, b.whoseTitle.matches(/^X/g).first.exists);
+  `, { 'ui.list': found });
+  assert.deepStrictEqual(r.calls.find((c) => c.action === 'ui.click').target, { role: 'button', index: 1 });
+  assert.deepStrictEqual(r.logs, ['info: Bus 12 false']);
+  await assert.rejects(run('sf.ui.proTools.mainWindow.buttons.whoseTitle.matches(/^X/).first.elementClick();', { 'ui.list': found }), /No control matches title \/\^X\//);
+  await assert.rejects(run('sf.ui.proTools.mainWindow.buttons.whoseTitle.matches(/^X/).first.elementWaitFor({ timeout: 1 });', { 'ui.list': found }), /No control matched title/);
+  const open = { 'window.list': ['Reverb', 'Mix: Song 1', 'Bounce Mix'] };
+  r = await run(`
+    const w = sf.ui.proTools.windows.whoseTitle.matches(/^Bounce/).first;
+    w.elementWaitFor();
+    w.buttons.whoseTitle.is("Bounce").first.elementClick();
+    log(sf.ui.proTools.mainWindow.title.invalidate().value, sf.ui.proTools.focusedWindow.title.value);
+    sf.ui.proTools.dialogWaitForManual({ dialogTitle: "Bounce Mix", timeout: -1 }).dialog.buttons.whoseTitle.is("Cancel").first.elementClick();
+  `, open);
+  assert.deepStrictEqual(r.logs, ['info: Mix: Song 1 Reverb']);
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.click').map((c) => c.target.window), ['Bounce Mix', 'Bounce Mix']);
+  assert.strictEqual(r.calls.find((c) => c.action === 'wait.window').timeoutMs, 86400000);
+  r = await run('sf.ui.proTools.mainWindow.popupButtons.first.popupMenuSelect({ menuPath: ["A"], isOption: true });');
+  assert.match(r.logs[0], /warn: .*can't hold Option/);
+
+  // Files: JSON keeps between runs, lists look in subfolders, and scripts that move or copy give both paths.
+  r = await run(`
+    sf.file.writeJson({ path: "~/a.json", json: { rate: 48 } });
+    log(sf.file.readJson({ path: "~/a.json" }).json.rate, sf.file.readText({ path: "~/a.json" }).text.length);
+    sf.file.directoryCreate({ path: "/x/Drums" });
+    sf.file.move({ sourcePath: "/x/a.wav", destinationPath: "/x/Drums/a.wav" });
+    log(sf.file.directoryGetFiles({ path: "/x", searchPattern: "*.wav", isRecursive: true }).paths.length);
+  `, { 'files.readText': '{"rate":48}', 'files.list': ['/x/Drums/a.wav'] });
+  assert.deepStrictEqual(r.logs, ['info: 48 11', 'info: 1']);
+  assert.deepStrictEqual(r.calls.filter((c) => c.action !== 'files.readText'), [
+    { action: 'files.writeText', path: '~/a.json', text: '{\n  "rate": 48\n}' },
+    { action: 'files.createFolder', path: '/x/Drums' },
+    { action: 'files.move', path: '/x/a.wav', to: '/x/Drums/a.wav' },
+    { action: 'files.list', path: '/x', pattern: '*.wav', recursive: true }]);
+  await assert.rejects(run('sf.file.readJson({ path: "a" });', { 'files.readText': '{oops' }), /isn't valid JSON/);
+
+  // Pickers: text from the script is quoted, a trailing slash goes, and Cancel stops the script quietly.
+  r = await run('log(sf.interaction.selectFolder({ prompt: \'Pick "one" \\\\ now\' }).path);', { 'system.appleScript': '/Users/x/Stems/' });
+  assert.deepStrictEqual(r.logs, ['info: /Users/x/Stems']);
+  assert.ok(r.calls[0].source.includes('choose folder with prompt "Pick \\"one\\" \\\\ now"'), r.calls[0].source);
+  await run('sf.interaction.selectFile();', { 'system.appleScript': new Error('execution error: User canceled. (-128)') }).then(() => assert.fail(), (e) => assert.strictEqual(e, 0));
+  r = await run('log(sf.interaction.selectFromList({ items: ["44.1", "48"], prompt: "Rate" }).list[0]); log(sf.interaction.selectFromList({ items: ["A", "B"], allowMultipleSelections: true }).list.length);',
+    { 'input.choose': '48', 'system.appleScript': 'A\nB' });
+  assert.deepStrictEqual(r.logs, ['info: 48', 'info: 2']);
+  r = await run('sf.ui.frontmostApp.menuClick({ menuPath: ["File", "Save"] }); log(sf.ui.finder.firstSelectedPath, sf.system.newGuid().guid.length);',
+    { 'system.appleScript': (p) => (/frontmost/.test(p.source) ? 'com.apple.TextEdit' : '/Users/x/a.wav\n/Users/x/b.wav') });
+  assert.strictEqual(r.calls.find((c) => c.action === 'menu.click').app, 'com.apple.TextEdit');
+  assert.deepStrictEqual(r.logs, ['info: /Users/x/a.wav 36']);
 
   // The SonicFlow API still works alongside, and confirm works with await too.
   r = await run('if (await confirm("Go?")) await app("com.apple.finder").activate();', { 'input.confirm': new Error('No') });

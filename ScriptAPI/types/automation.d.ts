@@ -124,7 +124,10 @@ declare const mouse: {
 
 declare const files: {
   exists(path: string): Promise<boolean>;
-  list(folder: string, pattern?: string): Promise<string[]>;
+  list(folder: string, pattern?: string, options?: { recursive?: boolean }): Promise<string[]>;
+  createFolder(path: string): Promise<string>;
+  readText(path: string): Promise<string>;
+  writeText(path: string, text: string, options?: { append?: boolean }): Promise<string>;
   move(path: string, to: string): Promise<string>;
   copy(path: string, to: string): Promise<string>;
   rename(path: string, newName: string): Promise<string>;

@@ -55,7 +55,8 @@ final class PTSLTests: XCTestCase {
         for c in PTSL.commands { XCTAssertEqual(PTSL.commandIDs[c.name], c.id, c.name) }
         XCTAssertNil(PTSL.soundFlowCallProblem("invalidate"))
         XCTAssertNil(PTSL.soundFlowCallProblem("getSessionSampleRate"))
-        XCTAssertNotNil(PTSL.soundFlowCallProblem("memoryLocations"))
+        XCTAssertNil(PTSL.soundFlowCallProblem("memoryLocations"))
+        XCTAssertNotNil(PTSL.soundFlowCallProblem("makeCoffee"))
     }
 
     func testSessionInfoInPlainWords() {

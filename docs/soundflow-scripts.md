@@ -39,7 +39,13 @@ The import picks the app from the script's first `sf.ui.proTools`, `sf.ui.logic`
 | `sf.interaction.displayDialog`, `popupSearch`, `popupText`, `notify` | `input.prompt`, `input.choose`, `input.confirm`, `system.notify` |
 | `sf.system.exec({ commandLine })`, `execAppleScript({ script })` | `system.shell`, `system.appleScript` (reviewed once, like any shell or AppleScript step) |
 | `sf.clipboard.getText()`, `setText()` | the clipboard steps |
-| `sf.file.exists`, `directoryExists`, `directoryGetFiles`, `open` | `files.exists`, `files.list`, `system.openURL` |
+| `sf.file.exists`, `directoryExists`, `directoryGetFiles` (with `isRecursive`), `directoryCreate`, `readText`, `writeText`, `readJson`, `writeJson`, `copy`, `move`, `open` | the file steps and `system.openURL`. A script from a pack that writes text files is reviewed once, like a shell step |
+| `sf.interaction.selectFile`, `selectFolder`, `selectFromList` | macOS's own pickers, or `input.choose` when only one item can be picked. Cancel stops the script. Not yet tried on a Mac |
+| `sf.app.proTools…` | Pro Tools' scripting interface, with `tracks.allItems` and `memoryLocations.allItems`: see [Pro Tools' scripting interface](pro-tools-sdk.md) |
+| `.matches(/…/)`, and two text filters on one collection | the controls are listed, then each is checked |
+| `isPlaying`, `trackShowByName`, `trackVisibilityHideSelected`, `mainWindow.sessionPath` | Pro Tools' scripting interface, 2023.12 or later for showing and hiding |
+| `dialogWaitForManual`, `newMemoryLocationDialog`, `trackGetVisibleTracks`, `trackGetSelectedTracks`, `trackOutputSelect`, `mainWindow.title` | a window, the tracks, or the track's output pop-up |
+| `sf.ui.frontmostApp`, `sf.ui.finder.selectedPaths`, `firstSelectedPath`, `sf.system.newGuid()`, `sf.app.launch({ path })` | the app in front, the files selected in Finder, a new ID, and opening an app by its path |
 | `sf.mouse.setPosition`, `sf.mouse.click` | `mouse.move`, `mouse.click` |
 | Pro Tools tracks: `visibleTrackNames`, `trackNames`, `visibleTrackHeaders`, `selectedTrackNames`, `selectedTrack`, `selectedTrackHeaders`, `selectedTrackCount`, and `selectedTracks` with `names`, `count`, `trackHeaders` and `firstTrack` | `ui.list` of the Edit window's track headers, and of the Track List rows titled "Selected. …". `trackNames` only lists tracks that aren't hidden |
 | `trackGetByName({ name })` → `{ track }`, `trackSelectByName({ names, deselectOthers })`, `trackSetMuteByName`, `trackSetSoloByName({ trackNames, targetValue })`, `trackDeselectAll()` | the track's header; deselecting Option-clicks the first selected name; selecting Command-clicks each name after the first; `track.trackSelect()`, `titleButton`, `muteButton`, `soloButton`, `isMuted`, `isSoloed` |
@@ -60,12 +66,12 @@ Every action also takes `onError: "Continue"`, an error callback or an error mes
 
 ## Not yet
 
-- **Some Pro Tools track helpers:** `trackShowByName`. `trackOpenPlugin` isn't a SoundFlow call; open a plug-in with `trackInsertToggleShow`. `trackScrollToView` uses Track > Scroll to Track, typing the track's name. A track has to be on screen to be selected, muted or soloed. The track helpers that are supported haven't been run against Pro Tools yet; they use control titles collected from public SoundFlow scripts and may need label fixes.
-- **Other Pro Tools helpers:** `audioSuiteSetOptions`, `colorsSelect` and `isPlaying`. Of `selectionGetInfo`'s fields only `isEmpty` is read. Use window lookups and menu steps.
+- **Some Pro Tools track helpers:** `trackOpenPlugin` isn't a SoundFlow call; open a plug-in with `trackInsertToggleShow`. `trackScrollToView` uses Track > Scroll to Track, typing the track's name. A track has to be on screen to be selected, muted or soloed. The track helpers that are supported haven't been run against Pro Tools yet; they use control titles collected from public SoundFlow scripts and may need label fixes.
+- **Other Pro Tools helpers:** `audioSuiteSetOptions` and `colorsSelect`. Of `selectionGetInfo`'s fields only `isEmpty` is read. Use window lookups and menu steps.
 - **Other gaps:**
-  - Filters by `matches`, and two text filters on one collection. (`whoseValue` works, alone or with one title filter.)
-  - `menuSelector` and `sf.ui.frontmostApp`.
-  - Recursive file listing, and `sf.file` reads and writes.
+  - `popupMenuSelect` with Option, Shift or Command held changes only the one control, and says so in the run log.
+  - `menuSelector`.
+  - `sf.file.readXml`, `delete` and `copyToClipboard`.
 - **Looking inside a control found without a title:** `mainWindow.groups.first.buttons…` stops with advice, because SonicFlow can't tell which group is first the way SoundFlow does. Filter the outer control by title or description first, such as `groups.whoseTitle.is("Vocal - Audio Track ").first.buttons…`. Looking inside the second or later item of `allItems` stops the same way. The import lists these lines.
 
 All of these fail with a plain message naming the call.
