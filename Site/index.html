@@ -152,6 +152,6 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches && window.WebGL2Rende
 {{FOOTER}}
 </div>
 <script type="application/json" id="decks">{{DECKS}}</script>
-<script type="module" src="story/story.js"></script>
+<script type="module" src="story/story.js" onerror="document.documentElement.classList.remove('live')"></script>
 </body>
 </html>
