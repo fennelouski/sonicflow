@@ -3,7 +3,8 @@
 #   scripts/build-app.sh            release build into build/SonicFlow.app, ad-hoc signed
 #   SIGN_ID="Developer ID Application: …" scripts/build-app.sh   sign for distribution
 #   BUNDLE_ID=com.example.SonicFlowTest APP_NAME="SonicFlow Test" scripts/build-app.sh   a test copy that macOS keeps
-#                                   apart from your own SonicFlow, with its own permissions and preferences
+#                                   apart from your own SonicFlow, with its own permissions and preferences.
+#                                   Start it with SONICFLOW_LIBRARY=/some/folder to keep it off your own library too.
 #   scripts/release-app.sh          sign, notarize and zip a release (see docs/building.md)
 set -euo pipefail
 cd "$(dirname "$0")/.."

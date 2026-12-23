@@ -53,7 +53,7 @@ Commands:
   compatibility [packs dir]  Print the compatibility table for a folder of packs (default: ./Packs)
 
 Options:
-  --library <path>           Library folder (default: \(Library.defaultRoot.path))
+  --library <path>           Library folder (default: \(Library.defaultRoot.path)), or set SONICFLOW_LIBRARY
 """
 
 final class TerminalHost: AutomationHost, @unchecked Sendable {
