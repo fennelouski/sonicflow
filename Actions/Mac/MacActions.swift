@@ -200,18 +200,22 @@ public enum MacActions {
                 guard let f = node.frame else { throw AutomationError.actionFailed("The control has no position on screen.") }
                 let x = step["offsetX"]?.doubleValue.map { f.minX + $0 } ?? f.midX
                 let y = step["offsetY"]?.doubleValue.map { f.minY + $0 } ?? f.midY
-                if let id = step["app"]?.stringValue ?? ctx.command.app, let app = running(id) { try await bringForward(app, ctx: ctx) }
+                try await forward(step, ctx)
                 SyntheticInput.click(at: CGPoint(x: x, y: y), modifiers: held)
                 return .bool(true)
             }
             if !node.perform(kAXPressAction) {
+                // A click lands on whatever is on top there, so the app comes forward first, here and below.
+                try await forward(step, ctx)
                 SyntheticInput.click(at: try center(node))
             }
             return .bool(true)
         }
         r.register("ui.doubleClick") { step, ctx in
             let node = try await resolve(step, ctx)
-            if !ctx.dryRun { SyntheticInput.click(at: try center(node), count: 2) }
+            if ctx.dryRun { return .bool(true) }
+            try await forward(step, ctx)
+            SyntheticInput.click(at: try center(node), count: 2)
             return .bool(true)
         }
         r.register("ui.rightClick") { step, ctx in
@@ -219,15 +223,10 @@ public enum MacActions {
             // An item (a title, or a path into submenus) is chosen from the context menu that opens.
             let item = step["item"].map { $0.arrayValue?.compactMap(\.stringValue) ?? [$0.stringValue].compactMap { $0 } } ?? []
             if ctx.dryRun { return .bool(true) }
-            let held = try await heldKeys(step, ctx)
-            if !node.perform(kAXShowMenuAction) { SyntheticInput.click(at: try center(node), button: .right) }
-            guard !item.isEmpty else { return .bool(true) }
-            let (app, _) = try appNode(step, ctx)
-            // An open context menu is the app's own child (see ui.dump's @menu).
-            guard let menu = try await ctx.poll(intervalMs: 50, timeoutMs: 1500, { app.children.first { $0.role == kAXMenuRole } }) else {
-                throw AutomationError.actionFailed("Right-clicking \(node.summary) didn't open a menu.")
-            }
-            var level = menu.children
+            let held = heldKeys(step)
+            try await forward(step, ctx)
+            if item.isEmpty { try rightClick(node); return .bool(true) }
+            var level = try await contextMenu(of: node, in: try appNode(step, ctx).0, ctx: ctx).children
             for (i, name) in item.enumerated() {
                 guard let hit = AXFinder.menuItem(name, in: level), hit.isEnabled else {
                     _ = try? SyntheticInput.press(KeyChord("escape"))
@@ -246,14 +245,14 @@ public enum MacActions {
             let node = try await resolve(step, ctx)
             let value = step["value"] ?? .null
             if ctx.dryRun { return value }
-            try await setValue(node, value, holding: try await heldKeys(step, ctx), ctx: ctx)
+            try await setValue(node, value, holding: heldKeys(step), ctx: ctx) { try await forward(step, ctx) }
             return value
         }
         r.register("ui.select") { step, ctx in
             let node = try await resolve(step, ctx)
             if ctx.dryRun { return step["value"] ?? .null }
             if let v = step["value"], v != .null {
-                try await setValue(node, v, ctx: ctx)
+                try await setValue(node, v, ctx: ctx) { try await forward(step, ctx) }
             } else if !node.set(kAXSelectedAttribute, kCFBooleanTrue) {
                 node.perform(kAXPressAction)
             }
@@ -263,6 +262,7 @@ public enum MacActions {
             guard let name = step["name"]?.stringValue, !name.isEmpty else { throw AutomationError.invalidStep("Add the name of the item to find.") }
             let node = try await resolve(step, ctx)
             if ctx.dryRun { return .null }
+            try await forward(step, ctx)
             let path = try await popUpFind(node, name: name, width: step["width"]?.stringValue,
                                            prefer: step["prefer"]?.arrayValue?.compactMap(\.stringValue), ctx: ctx)
             try await answerChangeDialog(step, ctx)
@@ -270,7 +270,9 @@ public enum MacActions {
         }
         r.register("ui.popUpItems") { step, ctx in
             let node = try await resolve(step, ctx)
-            return .array(try await popUpItems(node, depth: step["depth"]?.intValue ?? 4, limit: step["limit"]?.intValue ?? 3000, ctx: ctx))
+            let context = step["rightClick"]?.boolValue == true ? try appNode(step, ctx).0 : nil
+            try await forward(step, ctx)
+            return .array(try await popUpItems(node, contextMenuIn: context, depth: step["depth"]?.intValue ?? 4, limit: step["limit"]?.intValue ?? 3000, ctx: ctx))
         }
         r.register("ui.getValue") { step, ctx in
             let node = try await resolve(step, ctx)
@@ -380,7 +382,9 @@ public enum MacActions {
 
     /// Sets a control the way a person would: pick from a pop-up, tick a box, type in a field, move a slider.
     /// `holding` keeps keys down while a pop-up menu's item is chosen, such as Option to change every track in Pro Tools.
-    static func setValue(_ node: AXNode, _ value: JSONValue, holding held: Set<KeyChord.Modifier> = [], ctx: RunContext) async throws {
+    /// `forward` brings the app to the front. It's only called when keys or clicks are needed, so a box can be ticked in the background.
+    static func setValue(_ node: AXNode, _ value: JSONValue, holding held: Set<KeyChord.Modifier> = [], ctx: RunContext,
+                         forward: () async throws -> Void) async throws {
         let role = node.role ?? ""
         switch role {
         case kAXPopUpButtonRole, kAXMenuButtonRole,
@@ -391,6 +395,7 @@ public enum MacActions {
             guard let wanted = path.last else { throw AutomationError.invalidStep("Choose an item for the pop-up menu.") }
             // With keys held, choosing the same item again still matters: it can change the other tracks.
             if held.isEmpty, path.count == 1, AXFinder.labelMatches(wanted, node) || node.value.stringValue?.caseInsensitiveCompare(wanted) == .orderedSame { return }
+            try await forward()
             guard node.perform(kAXPressAction) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
             func close() {
                 SyntheticInput.releaseAll()
@@ -431,6 +436,7 @@ public enum MacActions {
             node.set(kAXFocusedAttribute, kCFBooleanTrue)
             if !node.set(kAXValueAttribute, text as CFString) {
                 // Fields that refuse AXValue still take typed text.
+                try await forward()
                 SyntheticInput.click(at: try center(node))
                 try SyntheticInput.press(KeyChord("a", [.cmd]))
                 SyntheticInput.type(text)
@@ -441,25 +447,40 @@ public enum MacActions {
 
     static func menuItems(in parent: AXNode) -> [AXNode] { parent.children.filter { $0.role == kAXMenuRole }.flatMap(\.children) }
 
-    /// The step's held keys. They go to whichever app is in front, so the step's app comes forward first.
-    static func heldKeys(_ step: Step, _ ctx: RunContext) async throws -> Set<KeyChord.Modifier> {
-        let held = step["modifiers"]?.stringValue.map { KeyChord.modifiers(parsing: $0) } ?? []
-        if !held.isEmpty { try await bringForward(try appNode(step, ctx).1, ctx: ctx) }
-        return held
+    static func heldKeys(_ step: Step) -> Set<KeyChord.Modifier> {
+        step["modifiers"]?.stringValue.map { KeyChord.modifiers(parsing: $0) } ?? []
     }
 
-    /// Opens a pop-up menu, reads its items and submenus, and closes it. Items that only open a submenu aren't listed.
-    static func popUpItems(_ node: AXNode, depth: Int, limit: Int, ctx: RunContext) async throws -> [JSONValue] {
-        guard node.perform(kAXPressAction) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
+    static func rightClick(_ node: AXNode) throws {
+        if !node.perform(kAXShowMenuAction) { SyntheticInput.click(at: try center(node), button: .right) }
+    }
+
+    /// Right-clicks a control and gives the menu that opens, which is the app's own child (see ui.dump's @menu).
+    static func contextMenu(of node: AXNode, in app: AXNode, ctx: RunContext) async throws -> AXNode {
+        try rightClick(node)
+        guard let menu = try await ctx.poll(intervalMs: 50, timeoutMs: 1500, { app.children.first { $0.role == kAXMenuRole } }) else {
+            throw AutomationError.actionFailed("Right-clicking \(node.summary) didn't open a menu.")
+        }
+        return menu
+    }
+
+    /// Opens a pop-up menu, or with `contextMenuIn` the control's right-click menu, reads its items and submenus, and
+    /// closes it. Items that only open a submenu aren't listed.
+    static func popUpItems(_ node: AXNode, contextMenuIn app: AXNode? = nil, depth: Int, limit: Int, ctx: RunContext) async throws -> [JSONValue] {
+        var context: AXNode?
+        if let app { context = try await contextMenu(of: node, in: app, ctx: ctx) } else {
+            guard node.perform(kAXPressAction) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
+        }
+        func top() -> [AXNode] { context?.children ?? menuItems(in: node) }
         var open = 1
         // Escape closes one level at a time.
         defer { for _ in 0..<open { _ = try? SyntheticInput.press(KeyChord("escape")); usleep(30_000) } }
-        guard try await ctx.poll(intervalMs: 40, timeoutMs: 2000, { menuItems(in: node).isEmpty ? nil : true }) != nil else {
-            throw AutomationError.actionFailed("The pop-up menu opened with nothing in it.")
+        guard try await ctx.poll(intervalMs: 40, timeoutMs: 2000, { top().isEmpty ? nil : true }) != nil else {
+            throw AutomationError.actionFailed("The menu opened with nothing in it.")
         }
         var out: [JSONValue] = []
-        func read(_ parent: AXNode, _ path: [String]) async throws {
-            for item in menuItems(in: parent) {
+        func read(_ items: [AXNode], _ path: [String]) async throws {
+            for item in items {
                 try ctx.checkCancelled()
                 guard out.count < limit, let title = item.title, !title.isEmpty else { continue }
                 let here = path + [title]
@@ -470,7 +491,7 @@ public enum MacActions {
                         _ = try await ctx.poll(intervalMs: 40, timeoutMs: 400) { menuItems(in: item).isEmpty ? nil : true }
                         open = max(open, here.count + 1)
                     }
-                    if !menuItems(in: item).isEmpty { try await read(item, here); continue }
+                    if !menuItems(in: item).isEmpty { try await read(menuItems(in: item), here); continue }
                 }
                 var o: [String: JSONValue] = ["path": .array(here.map(JSONValue.string))]
                 if item.string(kAXMenuItemMarkCharAttribute)?.isEmpty == false { o["checked"] = .bool(true) }
@@ -478,7 +499,7 @@ public enum MacActions {
                 out.append(.object(o))
             }
         }
-        try await read(node, [])
+        try await read(top(), [])
         return out
     }
 

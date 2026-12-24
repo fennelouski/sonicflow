@@ -188,6 +188,7 @@ Example: List the outputs in a track's output pop-up, saved as `outputs`, to cho
 | Setting | Kind | |
 |---|---|---|
 | `target` | control target | Control, required |
+| `rightClick` | true/false | Its right-click menu |
 | `depth` | number | Levels |
 | `limit` | number | Most items |
 | `saveAs` | text | Save as |
@@ -615,6 +616,16 @@ Example: Rename Mix.wav to `{{name}} {{date}}.wav`.
 |---|---|---|
 | `path` | path | File, required |
 | `to` | text | New name, required |
+
+### `files.trash` Move to Trash (Mac app)
+
+Move a file or folder to the Trash, where it can be put back. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
+
+Example: Clear yesterday's test bounce after checking that the new one exists.
+
+| Setting | Kind | |
+|---|---|---|
+| `path` | path | File or folder, required |
 
 ### `files.zip` Zip
 

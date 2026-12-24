@@ -479,6 +479,17 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(run.status, .passed, run.failure?.message ?? "")
         XCTAssertEqual(r.all.count, 1)
         XCTAssertTrue(r.all[0].hasPrefix("one\ntwo é\ncafé \(log) \(dir)/a/old.txt ["), r.all[0])
+        #if os(macOS)
+        // A file moved to the Trash is gone from its folder, and one that isn't there is an error.
+        let trash = Command(id: "T", name: "t", steps: [Step(action: "files.trash", ["path": .string(log), "saveAs": "put"])])
+        var t = await makeEngine([trash]).0.run(trash, options: RunOptions(returnVariables: true))
+        XCTAssertEqual(t.status, .passed, t.steps.first?.message ?? "")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: log))
+        if let put = t.variables?["put"]?.stringValue { XCTAssertTrue(FileManager.default.fileExists(atPath: put), put); try? FileManager.default.removeItem(atPath: put) }
+        t = await makeEngine([trash]).0.run(trash)
+        XCTAssertEqual(t.status, .failed)
+        #endif
+
         let lost = Command(id: "D", name: "y", steps: [Step(action: "files.writeText", ["path": .string(dir + "/none/x.txt"), "text": "x"])])
         let (second, _, _) = makeEngine([lost])
         let failed = await second.run(commandID: "D")

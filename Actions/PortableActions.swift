@@ -158,6 +158,15 @@ public enum PortableActions {
             try FileManager.default.moveItem(atPath: src, toPath: dest)
             return .string(dest)
         }
+        #if os(macOS)
+        r.register("files.trash") { step, _ in
+            let src = try path(step, "path")
+            try ensureExists(src)
+            var put: NSURL?
+            try FileManager.default.trashItem(at: URL(fileURLWithPath: src), resultingItemURL: &put)
+            return .string(put?.path ?? "")
+        }
+        #endif
         r.register("files.copy") { step, _ in
             let (src, dst) = try (path(step, "path"), path(step, "to"))
             try ensureExists(src)

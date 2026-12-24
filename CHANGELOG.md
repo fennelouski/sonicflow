@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Every click and menu goes to the right app.** Double-clicks, right-clicks, pop-up menus and typing into a field now bring the command's app to the front first, as key steps already did. Before, a click could land on a window lying over the app, and the Escape that closes a menu could reach another app.
+- **Right-click menus in SoundFlow scripts.** `popupMenuSelect` with a `menuSelector` and `popupMenuFetchAllItems` work with `isRightClick`, and List pop-up menu can read a control's right-click menu. Not yet tried in a real app.
+- **New step: Move to Trash.** SoundFlow's `sf.file.delete` uses it, so a wrong path can be put back. A pack that uses it is reviewed before its first run.
 - **A dry run says what a shortcut is for.** With the app open, each step that presses keys names the menu item its shortcut belongs to, such as "In Logic Pro's menus, Cmd S is File > Save", or says that no menu shows it. `sonicflow-cli check-shortcuts` compares a whole pack or library with an app's menus, and List menu items can list only the items with a shortcut. No key is pressed. Not yet tried in a real app.
 - **Fixed: `sonicflow-cli to-script`, `report` and `compatibility` ignored what you gave them.** `to-script` always asked for a command ID, `report` always showed the last failed run, and `compatibility` always read `./Packs`.
 - **The first start no longer waits on the network.** SonicFlow asked the network for the Mac's name, and on a first start macOS held that until its local network prompt was answered, which took 36 seconds in a test with `sonicflow-cli`. It now reads the name from the Mac's own settings.

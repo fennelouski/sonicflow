@@ -113,6 +113,7 @@ final class SoundFlowScriptTests: XCTestCase {
         XCTAssertEqual(Command(name: "v", kind: .script(source: "__osa('beep');")).sensitivePermissions, ["appleScript"], "the pickers' own helper")
         let write = Command(name: "z", kind: .script(source: "sf.file.writeJson({ path: 'a', json: 1 });"))
         XCTAssertEqual(write.sensitivePermissions, ["files"])
+        XCTAssertEqual(Command(name: "t", steps: [Step(action: "files.trash", ["path": "a"])]).sensitivePermissions, ["files"])
         XCTAssertEqual(Command(name: "w", steps: [Step(action: "files.writeText", ["path": "a", "text": "b"])]).sensitivePermissions, ["files"])
     }
 }

@@ -38,6 +38,12 @@ work is on `claude/v1-rounds-3`.
   and shortcuts in the menu probes. Not yet tried in a real app.
 - `to-script`, `report` and `compatibility` read their arguments again.
 
+- 02:21 UTC round: double-clicks, right-clicks, pop-up menus and typed fields
+  bring the app to the front before they send a click or a key. Found by
+  reading every place that does. `menuSelector` and `popupMenuFetchAllItems` on
+  right-click menus, and `files.trash`, which `sf.file.delete` uses. Not yet
+  tried in a real app.
+
 ### Next round
 1. **On the Mac, once Accessibility is on:** the menu probes and
    `check-shortcuts` for Logic Pro and RX, then the starter commands in
