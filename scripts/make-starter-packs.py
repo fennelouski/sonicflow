@@ -1260,7 +1260,7 @@ for _label, _icon in {'Arm arrangement record': 'record.circle.fill', 'Automatio
 for _label, _icon in {
     "Add marker named (SDK)": "flag", "Go to marker by name (SDK)": "arrow.right.to.line", "Refresh markers": "arrow.clockwise",
     "Refresh markers (SDK)": "arrow.clockwise", "Refresh track names": "arrow.clockwise", "Rename selected track": "character.cursor.ibeam",
-    "Render RX Connect": "waveform.badge.magnifyingglass", "Select tracks by name": "magnifyingglass", "Select track": "cursorarrow",
+    "Render RX Connect": "waveform", "Select tracks by name": "magnifyingglass", "Select track": "cursorarrow",
     "Set nudge": "slider.horizontal.3", "Show all tracks (SDK)": "eye", "Pin and replace": "pin", "Pin or unpin selected track": "pin",
     "Pin track by name": "pin", "Print mix (SDK)": "waveform", "Solo a track from a list": "list.bullet", "Toggle mute by name": "speaker.slash",
     "Toggle solo by name": "s.circle", "Unmute all (SDK)": "speaker.wave.2", "Unsolo all": "s.circle",

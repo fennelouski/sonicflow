@@ -168,7 +168,7 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "icon": "sf:waveform.badge.magnifyingglass",
+      "icon": "sf:waveform",
       "commandID": "pt-render-rx"
     },
     {
