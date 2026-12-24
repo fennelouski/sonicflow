@@ -318,11 +318,11 @@ struct StreamDeckRow: View {
                 Muted(caption, size: 13)
                 HStack(spacing: 8) {
                     Image(systemName: "sun.min").foregroundStyle(p.muted).accessibilityHidden(true)
-                    Slider(value: Binding(
+                    PBSlider("Brightness", value: Binding(
                         get: { Double(StreamDeckSetup.brightness(model.prefs.streamDeckBrightness[device.id])) },
                         set: { model.setBrightness(Int($0), for: device) }),
                         in: Double(StreamDeckSetup.brightnessRange.lowerBound)...Double(StreamDeckSetup.brightnessRange.upperBound), step: 5)
-                        .frame(maxWidth: 220).accessibilityLabel("Brightness")
+                        .frame(maxWidth: 220)
                     Image(systemName: "sun.max").foregroundStyle(p.muted).accessibilityHidden(true)
                 }
             }

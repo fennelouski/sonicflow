@@ -452,6 +452,17 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(run.failure?.message, "The shell command exited with code 3. It said: nope")
     }
 
+    /// A command that ends right after it writes must not lose what it wrote.
+    func testShellKeepsOutputWrittenJustBeforeExit() async throws {
+        let short = try await withThrowingTaskGroup(of: String.self) { group in
+            for i in 0..<400 { group.addTask { try await Shell.run("/bin/sh", ["-c", "echo line \(i)"]) } }
+            var bad = 0
+            for try await out in group where !out.hasPrefix("line ") { bad += 1 }
+            return bad
+        }
+        XCTAssertEqual(short, 0, "of 400 commands lost their output")
+    }
+
     func testMissingFileMessage() async {
         let c = Command(id: "C", name: "x", steps: [Step(action: "files.move", ["path": "/nonexistent/x.wav", "to": "/tmp"])])
         let (engine, _, _) = makeEngine([c])

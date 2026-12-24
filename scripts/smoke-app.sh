@@ -3,13 +3,16 @@
 #   scripts/smoke-app.sh            saves a picture of every screen in every design to build/screens
 #   scripts/smoke-app.sh --launch   first opens the app the normal way for 15 seconds, with your own library and devices
 #   SONICFLOW_SCREENS_SIZE=900x640 scripts/smoke-app.sh   draws them at another window size (1280x720 otherwise)
+#   SONICFLOW_SCREENS_MODE=light scripts/smoke-app.sh     draws them in light colors
+# It fails if a text field has the wrong height for its font. That happens rarely, so to look harder, run the app itself:
+#   SONICFLOW_SCREENS=/tmp/fields SONICFLOW_SCREENS_ROUNDS=12 build/SonicFlow.app/Contents/MacOS/SonicFlow   (two minutes, no pictures)
 # The pictures are made on an empty library in that folder; your own library, settings and Stream Decks aren't touched.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 APP="$PWD/build/SonicFlow.app/Contents/MacOS/SonicFlow"
 OUT="$PWD/build/screens"
-# Setup, 4 designs of 12 screens, then Send Feedback.
-EXPECTED=50
+# Setup, 4 designs of 12 screens, the Library with its line dragged, then Send Feedback.
+EXPECTED=51
 [ -x "$APP" ] || { echo "No app at $APP. Run scripts/build-app.sh first."; exit 1; }
 
 crash_report() {

@@ -66,6 +66,31 @@ final class ThemesTests: XCTestCase {
         XCTAssertEqual(store.themes.count, 7)
     }
 
+    func testPickedAccentsReadInLightMode() {
+        for theme in ThemeStore.builtins where theme.hasLight {
+            for accent in ["#F2A93B", "#4FD1B5", "#7FB2FF", "#FF9B8C", "#C9A2FF", "#FFFFFF", "#000000"] {
+                var t = theme
+                t.setAccent(accent)
+                XCTAssertTrue(Contrast.check(t.light!).isEmpty, "\(theme.name) with \(accent)")
+                XCTAssertGreaterThanOrEqual(Contrast.ratio(t.light!.accent, t.light!.sidebar)!, 4.5)
+                XCTAssertEqual(t.dark.accent, accent, "Dark mode keeps the color as picked")
+                XCTAssertGreaterThanOrEqual(Contrast.ratio(t.dark.onAccent, t.dark.accent)!, 4.5)
+            }
+        }
+        // One that already reads is left alone, and so is a theme given something that isn't a color.
+        var t = ThemeStore.defaultTheme
+        t.setAccent("#1D5BB8")
+        XCTAssertEqual(t.light?.accent, "#1D5BB8")
+        t.setAccent("nonsense")
+        XCTAssertEqual(t.light?.accent, "#1D5BB8")
+    }
+
+    func testDefaultThemeHasLightColors() {
+        var t = ThemeStore.defaultTheme
+        t.mode = .light
+        XCTAssertEqual(t.palette(darkAppearance: true).background, "#F2F5F7")
+    }
+
     func testPaletteForMode() {
         let studio = ThemeStore.builtins.first { $0.id == "studio-light" }!
         XCTAssertEqual(studio.mode, .auto)

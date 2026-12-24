@@ -10,7 +10,7 @@ import Actions
 /// Console layout for the library: list on the left, the selected command on the right.
 struct LibraryScreen: View {
     var body: some View {
-        GeometryReader { geo in LibraryColumns(ideal: min(340, max(250, geo.size.width * 0.3))) }
+        GeometryReader { geo in LibraryColumns(ideal: LibraryColumns.ideal(in: geo.size.width)) }
     }
 }
 
@@ -20,6 +20,9 @@ struct LibraryColumns: View {
     @Environment(\.palette) var p
     /// The list's width until the line is dragged.
     let ideal: CGFloat
+    /// The list's width in the Library screen, before any dragging.
+    static func ideal(in width: CGFloat) -> CGFloat { min(340, max(250, width * 0.3)) }
+
     @State private var dragged: CGFloat?
     @State private var start: CGFloat?
 
@@ -57,7 +60,7 @@ struct LibraryList: View {
     @State private var pastingSoundFlow = false
     /// Search inside commands' steps and scripts, not just their names.
     @State private var inCode = false
-    @FocusState private var searchFocused: Bool
+    @State private var searchFocused = false
 
     func move(_ by: Int, in items: [LibraryItem<Command>], _ scroller: ScrollViewProxy) {
         guard !items.isEmpty else { return }
@@ -130,8 +133,7 @@ struct LibraryList: View {
                 .pbMenu()
             }
             VStack(alignment: .leading, spacing: 6) {
-                PBTextField(inCode ? "Such as Bounce Mix" : "Search \(model.library.commands.count) commands", text: $query, icon: "magnifyingglass")
-                    .focused($searchFocused)
+                PBTextField(inCode ? "Such as Bounce Mix" : "Search \(model.library.commands.count) commands", text: $query, icon: "magnifyingglass", focused: $searchFocused)
                     .onChange(of: model.librarySearchRequest) { searchFocused = true }
                     .accessibilityLabel("Search commands")
                 CheckRow("Look inside steps and code", isOn: $inCode)
@@ -526,7 +528,7 @@ struct CommandEditor: View {
         VStack(alignment: .leading, spacing: 6) {
             if layer != .personal { GroupLabel(layerLabel) }
             HStack(spacing: 8) {
-                TextField("Name", text: $command.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text).disabled(locked)
+                ThemedField("Name", text: $command.name, size: 22, weight: .semibold).disabled(locked)
                 Button { command.favorite.toggle(); save() } label: {
                     Image(systemName: command.favorite ? "star.fill" : "star").foregroundStyle(command.favorite ? p.accent : p.muted)
                 }

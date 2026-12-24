@@ -74,6 +74,7 @@ struct PacksScreen: View {
                             }
                         }.padding(.top, 4)
                     }
+                    .disclosureGroupStyle(PBDisclosure())
                     .font(p.ui(12)).foregroundStyle(p.muted)
                 }
             }

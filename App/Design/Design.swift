@@ -17,6 +17,8 @@ struct Palette: Equatable {
     var selected = Color(hex: "#2E3B48")
     /// Text fields, segmented controls and the body a deck's keys sit in.
     var well = Color(hex: "#0B1014")
+    /// Text fields: cut in like a well in dark themes, and white paper in light ones, where a gray field looks switched off.
+    var field = Color(hex: "#0B1014")
     /// Edges of cards and floating panels: drawn in light themes and with Increase Contrast, where tone alone is faint.
     var hairline = Color.clear
     /// Outlines of fields, checkboxes and choices: 3:1 against background and surface (WCAG 1.4.11).
@@ -55,6 +57,7 @@ struct Palette: Equatable {
         raised = Color(hex: dark ? Contrast.mix(p.surface, p.text, 0.07) : Contrast.mix(p.sidebar, p.text, 0.055))
         selected = dark ? raised : surface
         well = Color(hex: dark ? Contrast.mix(p.sidebar, "#000000", 0.3) : p.sidebar)
+        field = dark ? well : surface
         hairline = dark && !increasedContrast ? .clear : border
         radius = CGFloat(min(theme.effectiveCornerRadius, 22))
         spacing = CGFloat(theme.spacing)
@@ -88,6 +91,14 @@ struct Palette: Equatable {
 }
 
 extension Palette {
+    /// The text font as an AppKit font, for text fields.
+    func nsUI(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSFont {
+        let s = size * textScale
+        guard Fonts.available(uiFont) else { return .systemFont(ofSize: s, weight: weight) }
+        let traits: [NSFontDescriptor.TraitKey: Any] = [.weight: weight.rawValue]
+        return NSFont(descriptor: NSFontDescriptor(fontAttributes: [.family: uiFont, .traits: traits]), size: s) ?? .systemFont(ofSize: s, weight: weight)
+    }
+
     /// The mono font as an AppKit font, for text views.
     func nsMono(_ size: CGFloat) -> NSFont {
         let s = size * textScale
@@ -371,25 +382,63 @@ struct PBTextField: View {
     var mono = false
     /// An SF Symbol inside the field, such as a magnifying glass.
     var icon: String?
-    @FocusState private var editing: Bool
-    init(_ placeholder: String, text: Binding<String>, mono: Bool = false, icon: String? = nil) {
-        self.placeholder = placeholder; _text = text; self.mono = mono; self.icon = icon
+    /// Follows the field's focus, and moves it into the field when set to true.
+    var focused: Binding<Bool>?
+    /// Runs on Return.
+    var onSubmit: (() -> Void)?
+    @State private var editing = false
+    init(_ placeholder: String, text: Binding<String>, mono: Bool = false, icon: String? = nil, focused: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil) {
+        self.placeholder = placeholder; _text = text; self.mono = mono; self.icon = icon; self.focused = focused; self.onSubmit = onSubmit
     }
+    private var isEditing: Bool { focused?.wrappedValue ?? editing }
     var body: some View {
         HStack(spacing: 8) {
             if let icon { Image(systemName: icon).font(.system(size: 12, weight: .medium)).foregroundStyle(p.muted).accessibilityHidden(true) }
-            TextField(placeholder, text: $text)
-                .textFieldStyle(.plain)
-                .font(mono ? p.mono(12.5) : p.ui(13))
-                .foregroundStyle(p.text)
-                // Its own height, or the Mac's field can draw its text above the middle.
-                .fixedSize(horizontal: false, vertical: true)
-                .focused($editing)
+            ThemedField(placeholder, text: $text, size: mono ? 12.5 : 13, mono: mono, focused: focused ?? $editing, onSubmit: onSubmit)
         }
         .padding(.horizontal, 10)
         .frame(minHeight: p.controlHeight)
-        .background(p.well, in: RoundedRectangle(cornerRadius: p.radius))
-        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(editing ? p.accent : p.controlBorder, lineWidth: editing ? 1.5 : 1))
+        .background(p.field, in: RoundedRectangle(cornerRadius: p.radius))
+        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(isEditing ? p.accent : p.controlBorder, lineWidth: isEditing ? 1.5 : 1))
+    }
+}
+
+/// A disclosure row whose arrow follows the theme; the Mac's own is too pale on light panels.
+struct PBDisclosure: DisclosureGroupStyle {
+    @Environment(\.palette) var p
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { withAnimation(.easeOut(duration: 0.15)) { configuration.isExpanded.toggle() } } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
+                        .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0)).accessibilityHidden(true)
+                    configuration.label
+                }
+                .foregroundStyle(p.muted).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(configuration.isExpanded ? "Expanded" : "Collapsed")
+            if configuration.isExpanded { configuration.content }
+        }
+    }
+}
+
+/// A slider set in a well, so its white handle shows on white cards too. Values snap to `step`, without the Mac's row of marks.
+struct PBSlider: View {
+    @Environment(\.palette) var p
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    init(_ title: String, value: Binding<Double>, in range: ClosedRange<Double>, step: Double) {
+        self.title = title; _value = value; self.range = range; self.step = step
+    }
+    var body: some View {
+        Slider(value: Binding(get: { value }, set: { value = min(range.upperBound, max(range.lowerBound, ($0 / step).rounded() * step)) }), in: range)
+            .labelsHidden().tint(p.accent)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(p.isDark ? p.well : p.raised, in: Capsule())
+            .accessibilityLabel(title)
     }
 }
 

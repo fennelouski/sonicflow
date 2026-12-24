@@ -10,7 +10,8 @@ public struct FeedbackSender: Sendable {
     /// Where reports go. The service is in `Feedback/`; a fork that wants its own reports changes this.
     public static let service = URL(string: "https://jfwxtcofrkbwqlopycaa.supabase.co/functions/v1/report")!
 
-    /// The service's limits, checked here first so nobody waits for an upload that will be refused.
+    /// The service's limits, checked here first so nobody waits for an upload that will be refused. They're a little over
+    /// the round numbers people are told, as the Mac counts a megabyte as 1,000,000 bytes.
     public static let maxFile = 25 * 1_048_576, maxTotal = 60 * 1_048_576, maxFiles = 12
 
     public enum Problem: Error, Equatable {
@@ -32,13 +33,14 @@ public struct FeedbackSender: Sendable {
 
     /// Why these files can't go, or nil.
     public static func tooMuch(_ files: [FeedbackReport.File]) -> String? {
-        func size(_ n: Int) -> String { "\(Int((Double(n) / 1_048_576).rounded(.up))) MB" }
+        // Counted like the window and Finder do.
+        func size(_ n: Int) -> String { ByteCountFormatter.string(fromByteCount: Int64(n), countStyle: .file) }
         if let big = files.filter({ $0.bytes > maxFile }).max(by: { $0.bytes < $1.bytes }) {
-            return "\(big.name) is \(size(big.bytes)), and \(size(maxFile)) is the most for one file. Take it off to send the rest."
+            return "\(big.name) is \(size(big.bytes)), and \(maxFile / 1_048_576) MB is the most for one file. Take it off to send the rest."
         }
         if files.count > maxFiles { return "That's \(files.count) files, and \(maxFiles) is the most. Take some off, or put them in a folder and add that." }
         let total = files.reduce(0) { $0 + $1.bytes }
-        return total > maxTotal ? "That's \(size(total)) of files, and \(size(maxTotal)) is the most. Take something off to send the rest." : nil
+        return total > maxTotal ? "That's \(size(total)) of files, and \(maxTotal / 1_048_576) MB is the most. Take something off to send the rest." : nil
     }
 
     /// `files` are in the same order as `report.files`. `progress` goes from 0 to 1.

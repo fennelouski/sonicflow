@@ -325,12 +325,12 @@ public enum Shell {
         p.standardOutput = pipe
         p.standardError = pipe
         let buffer = OutputBuffer()
-        pipe.fileHandleForReading.readabilityHandler = { h in buffer.append(h.availableData) }
+        pipe.fileHandleForReading.readabilityHandler = { h in buffer.append { h.availableData } }
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (cont: CheckedContinuation<String, Error>) in
                 p.terminationHandler = { proc in
                     pipe.fileHandleForReading.readabilityHandler = nil
-                    buffer.append((try? pipe.fileHandleForReading.readToEnd()) ?? Data())
+                    buffer.append { (try? pipe.fileHandleForReading.readToEnd()) ?? Data() }
                     let out = buffer.string
                     if proc.terminationStatus == 0 { cont.resume(returning: out) }
                     else if proc.terminationReason == .uncaughtSignal { cont.resume(throwing: AutomationError.stoppedByPanic) }
@@ -346,7 +346,9 @@ public enum Shell {
     final class OutputBuffer: @unchecked Sendable {
         private var data = Data()
         private let lock = NSLock()
-        func append(_ d: Data) { lock.lock(); data.append(d); lock.unlock() }
+        /// Reads inside the lock: otherwise the process can end, and the output be handed over, while the last piece has
+        /// been taken from the pipe but not yet added.
+        func append(_ read: () -> Data) { lock.lock(); data.append(read()); lock.unlock() }
         var string: String { lock.lock(); defer { lock.unlock() }; return String(decoding: data, as: UTF8.self) }
     }
 }
