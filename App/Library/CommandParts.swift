@@ -254,6 +254,7 @@ struct ScriptConsole: View {
 // MARK: Inputs
 
 struct InputsEditor: View {
+    @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     @Binding var inputs: [CommandInput]
     @Binding var presets: [CommandPreset]

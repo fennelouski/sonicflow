@@ -814,6 +814,7 @@ struct CommandPicker: View {
 
 /// Edits one Stream Deck + dial: its touch strip label and a command for each way it moves.
 struct DialInspector: View {
+    @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     @Binding var deck: Deck
     let index: Int
