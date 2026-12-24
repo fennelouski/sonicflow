@@ -78,8 +78,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-consolidate-time-scene",
-      "icon": "sf:scissors"
+      "icon": "sf:rectangle.compress.vertical",
+      "commandID": "live-consolidate-time-scene"
     },
     {
       "id": "live-all-editing-1-5",
@@ -93,8 +93,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-drums-midi",
-      "icon": "sf:scissors"
+      "icon": "sf:pianokeys",
+      "commandID": "live-drums-midi"
     },
     {
       "id": "live-all-editing-1-6",
@@ -108,8 +108,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-harmony-midi",
-      "icon": "sf:scissors"
+      "icon": "sf:pianokeys",
+      "commandID": "live-harmony-midi"
     },
     {
       "id": "live-all-editing-1-7",
@@ -123,8 +123,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-melody-midi",
-      "icon": "sf:scissors"
+      "icon": "sf:pianokeys",
+      "commandID": "live-melody-midi"
     },
     {
       "id": "live-all-editing-1-8",
@@ -138,8 +138,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-copy-time",
-      "icon": "sf:scissors"
+      "icon": "sf:doc.on.doc",
+      "commandID": "live-copy-time"
     },
     {
       "id": "live-all-editing-1-9",

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Color icons.** Screens, cards and empty lists have 3D color icons (Microsoft's Fluent Emoji, MIT). Commands, steps and deck keys have bright tiles whose color says what they do: red records, green plays, pink edits, blue sets levels, saves and finds. Stream Deck keys and phones show the same tiles, unless a key has a color of its own. Packs and the Devices list show each app's own icon when it's on this Mac.
+- **Color icons.** Screens, cards and empty lists have 3D color icons (Microsoft's Fluent Emoji, MIT). Commands, steps and deck keys have bright tiles whose color says what they do: red records, green plays, pink edits, blue sets levels, saves and finds. Stream Deck keys and phones show the same tiles, unless a key has a color of its own. 20 Pro Tools and 10 Ableton Live commands that all showed scissors or a fader have icons of their own. Packs and the Devices list show each app's own icon when it's on this Mac.
 - **`sf.file.copyToClipboard` in SoundFlow scripts.** It puts the file itself on the clipboard, to paste in Finder or an audio app. Not yet tried on a Mac. Importing a script that uses `sf.file.delete` no longer says that it isn't supported.
 - **Choosing Quit, or a button that closes its app, isn't reported as a failure** when the app is gone before it answers.
 - **A button that opens a dialog or menu is pressed once, without a long wait.** macOS can hold a press until the dialog or menu it opens has closed, then report an error after 6 seconds. SonicFlow took that for a press that didn't work, so it clicked again or stopped the command. It now waits up to a second, or 0.3 for a menu, and counts the press as done. Not yet tried in a real app.

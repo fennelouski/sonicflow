@@ -108,8 +108,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-slice-midi",
-      "icon": "sf:scissors"
+      "icon": "sf:pianokeys",
+      "commandID": "live-slice-midi"
     },
     {
       "id": "live-all-editing-4-7",
@@ -183,8 +183,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-undo-history",
-      "icon": "sf:scissors"
+      "icon": "sf:clock.arrow.circlepath",
+      "commandID": "live-undo-history"
     },
     {
       "id": "live-all-editing-4-12",
@@ -198,8 +198,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "live-unlink-tracks",
-      "icon": "sf:scissors"
+      "icon": "sf:link",
+      "commandID": "live-unlink-tracks"
     },
     {
       "id": "live-all-editing-4-more",

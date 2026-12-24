@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-sdk-add-marker",
-      "icon": "sf:scissors"
+      "icon": "sf:flag",
+      "commandID": "pt-sdk-add-marker"
     },
     {
       "id": "pt-all-editing-1-1",
@@ -153,8 +153,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-sdk-go-to-marker",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.right.to.line",
+      "commandID": "pt-sdk-go-to-marker"
     },
     {
       "id": "pt-all-editing-1-10",

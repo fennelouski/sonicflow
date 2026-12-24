@@ -177,6 +177,10 @@ struct BrandingScreen: View {
         }
     }
 
+    static let previewKeys = [(label: "Record", icon: "record.circle"), (label: "Bounce", icon: "waveform"), (label: "Print", icon: "doc.on.doc"),
+                              (label: "Upload", icon: "square.and.arrow.up"), (label: "Mix", icon: "slider.vertical.3"),
+                              (label: "Stems", icon: "square.stack.3d.up"), (label: "Notes", icon: "pencil"), (label: "Save", icon: "square.and.arrow.down")]
+
     var preview: some View {
         let theme = draftTheme
         let pal = Palette(theme: theme, darkAppearance: true)
@@ -188,8 +192,13 @@ struct BrandingScreen: View {
                     Text("\(kit.displayName.isEmpty ? "[STUDIO NAME]" : kit.displayName) Control").font(pal.ui(14, .bold)).foregroundStyle(pal.text)
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-                    ForEach(["Record", "Bounce", "Print", "Upload", "Mix", "Stems", "Notes", "Save"], id: \.self) { l in
-                        Text(l).font(pal.ui(12, .semibold)).frame(maxWidth: .infinity, minHeight: 44)
+                    ForEach(Self.previewKeys, id: \.label) { l, icon in
+                        VStack(spacing: 5) {
+                            // As on a deck: a key with a color of its own has a plain icon.
+                            if l == "Record" { Image(systemName: icon).font(.system(size: 18, weight: .semibold)).frame(height: 26) } else { IconTile(symbol: icon, size: 26) }
+                            Text(l).font(pal.ui(12, .semibold))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 66)
                             .foregroundStyle(l == "Record" ? pal.onAccent : pal.text)
                             .background(l == "Record" ? pal.accent : pal.surface, in: RoundedRectangle(cornerRadius: pal.radius))
                             .overlay(RoundedRectangle(cornerRadius: pal.radius).strokeBorder(pal.border))

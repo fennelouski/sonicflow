@@ -419,20 +419,26 @@ public enum ButtonRenderer {
         let para = NSMutableParagraphStyle()
         para.alignment = .center
         para.lineBreakMode = .byWordWrapping
-        let attrs: [NSAttributedString.Key: Any] = [
+        var attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: s * (image == nil ? 0.17 : 0.14), weight: .semibold),
             .foregroundColor: fg,
             .paragraphStyle: para,
         ]
-        let text = NSAttributedString(string: label, attributes: attrs)
-        let bounds = text.boundingRect(with: CGSize(width: s * 0.9, height: s), options: [.usesLineFragmentOrigin])
+        var text = NSAttributedString(string: label, attributes: attrs)
+        var bounds = text.boundingRect(with: CGSize(width: s * 0.9, height: s), options: [.usesLineFragmentOrigin])
+        if image != nil, bounds.height > s * 0.38 {
+            // Three lines or more under an icon: smaller, so the end isn't cut off.
+            attrs[.font] = NSFont.systemFont(ofSize: s * 0.115, weight: .semibold)
+            text = NSAttributedString(string: label, attributes: attrs)
+            bounds = text.boundingRect(with: CGSize(width: s * 0.9, height: s), options: [.usesLineFragmentOrigin])
+        }
         if let image {
             // Icon in the upper part, label underneath; the icon alone is centred.
             var box = label.isEmpty ? s * 0.5 : s * 0.38
             var bottom = label.isEmpty ? (s - box) / 2 : s * 0.52
             if let hue {
-                let side = label.isEmpty ? s * 0.62 : s * 0.44
-                let tile = CGRect(x: (s - side) / 2, y: label.isEmpty ? (s - side) / 2 : s * 0.49, width: side, height: side)
+                let side = label.isEmpty ? s * 0.62 : s * 0.42
+                let tile = CGRect(x: (s - side) / 2, y: label.isEmpty ? (s - side) / 2 : s * 0.5, width: side, height: side)
                 if let top = NSColor(cgColor: color(hue.top)), let low = NSColor(cgColor: color(hue.bottom)) {
                     NSGradient(starting: low, ending: top)?.draw(in: NSBezierPath(roundedRect: tile, xRadius: side * 0.28, yRadius: side * 0.28), angle: 90)
                 }
@@ -444,7 +450,10 @@ public enum ButtonRenderer {
             let top = hue != nil || label.isEmpty ? bottom + (box - h) / 2 : bottom
             image.draw(in: CGRect(x: (s - w) / 2, y: top, width: w, height: h))
             if !label.isEmpty {
-                text.draw(with: CGRect(x: s * 0.05, y: s * 0.08, width: s * 0.9, height: min(bounds.height, s * 0.4)), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+                // In the middle of the room under the icon, whether it's one line or three.
+                let room = CGRect(x: s * 0.05, y: s * 0.04, width: s * 0.9, height: s * 0.44)
+                let h = min(bounds.height, room.height)
+                text.draw(with: CGRect(x: room.minX, y: room.midY - h / 2, width: room.width, height: h), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
             }
         } else {
             text.draw(with: CGRect(x: s * 0.05, y: (s - bounds.height) / 2, width: s * 0.9, height: bounds.height), options: [.usesLineFragmentOrigin])

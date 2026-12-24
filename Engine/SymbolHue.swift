@@ -62,7 +62,7 @@ public enum SymbolHue: String, CaseIterable, Sendable {
         // Time and silence.
         "metronome": .orange, "timer": .orange, "clock": .orange, "speaker.slash": .orange, "hand": .orange, "graduationcap": .orange,
         // Marks.
-        "flag": .amber, "star": .amber, "bolt": .amber, "bell": .amber, "folder": .amber, "lock": .amber, "lightbulb": .amber,
+        "flag": .amber, "star": .amber, "bolt": .amber, "bell": .amber, "folder": .amber, "lock": .amber, "lightbulb": .amber, "pin": .amber,
         // Cutting and drawing.
         "scissors": .pink, "crop": .pink, "bandage": .pink, "pencil": .pink, "line": .pink, "point": .pink, "mouth": .pink,
         "textformat": .pink, "character": .pink,

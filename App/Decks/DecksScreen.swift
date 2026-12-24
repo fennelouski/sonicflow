@@ -590,14 +590,27 @@ struct DeckKey: View {
         let fg = button?.textColor.map { Color(hex: $0) } ?? p.text
         // Square whatever is on it, or nothing: what's on the key is laid over the square and has no say in its size.
         Color.clear.aspectRatio(1, contentMode: .fit).overlay {
-            VStack(spacing: 3) {
-                if let icon = button?.icon { KeyIcon(name: icon, base: model?.library.root, tile: button?.color == nil).foregroundStyle(fg) }
-                Text(button?.label ?? "").font(p.label(13)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.65)
-                if button != nil, button?.commandID == nil, button?.subDeckID == nil {
-                    Text("No command").font(p.label(11)).foregroundStyle(p.error).lineLimit(1).minimumScaleFactor(0.7)
+            GeometryReader { g in
+                // Icon and label shrink with the key, so labels on a small deck still wrap to two lines of one size.
+                let side = g.size.width, small = min(1, side / 88)
+                let label = button?.label ?? ""
+                VStack(spacing: 2) {
+                    if let icon = button?.icon {
+                        KeyIcon(name: icon, base: model?.library.root, tile: button?.color == nil, size: 30 * small).foregroundStyle(fg)
+                            .padding(.top, label.isEmpty ? 0 : side * 0.04)
+                    }
+                    // The label sits in the middle of what's left, so icons line up across keys however long the labels are.
+                    if !label.isEmpty {
+                        Text(label).font(p.label(13 * small)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3)
+                            .minimumScaleFactor(0.65).frame(maxHeight: .infinity)
+                    }
+                    if button != nil, button?.commandID == nil, button?.subDeckID == nil {
+                        Text("No command").font(p.label(11)).foregroundStyle(p.error).lineLimit(1).minimumScaleFactor(0.7)
+                    }
                 }
+                .padding(5)
+                .frame(width: side, height: g.size.height)
             }
-            .padding(6)
         }
         .background(bg, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.hairline))
