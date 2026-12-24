@@ -5,9 +5,9 @@ SonicFlow drives Logic Pro from outside, through its menus and key commands. The
 ## Before you start
 
 - **Menus in English.** Commands find menu items by their English names.
-- **Default key commands.** Most Logic commands press Logic's default key commands. To see yours, open Logic Pro > Key Commands > Edit Assignments (Option-K). If you changed a key, change the step to match. **Logic keeps your keys when you update it**, so a Mac that had an older Logic can have older keys. Where that went wrong in Logic 13, the pack uses the menu, or reads the key your Logic has saved.
+- **Default key commands.** About 30 commands choose Logic's menu item, so your own key commands don't matter to them. The others press Logic's default key commands. **Logic keeps your keys when you update it**, so a Mac that had an older Logic can have older keys. Track zoom, Clear or recall solo and Loop regions have no menu item, so SonicFlow reads the key your Logic has for them. To see yours, open Logic Pro > Key Commands > Edit Assignments (Option-K). If you changed a key, change the step to match.
 - **Logic 11: Enable Complete Features** (Settings > Advanced). A Simplified Mode button in the control bar means it's off. Without it, Logic hides Autopunch, Quick Swipe Comping, track stacks and changing key commands, and the commands for them do nothing. Logic 12 always has every feature.
-- **Logic 12.3 and 13.** Some default keys moved: track zoom went to Option-Command in 12.3, and Smart Controls (Y), Flex (F) and Loop regions (Control-L) changed in 13, if you use the new version's own keys. The pack reads your Logic version and presses the key that version uses; Show Browser is offered on 13 only, and Toggle track zoom before 12.3 only.
+- **Logic 12.3 and 13.** Some default keys moved: track zoom went to Option-Command in 12.3, and Smart Controls (Y) and Flex (F) changed in 13. The pack reads your Logic version and presses the key that version uses; Show Browser is offered on 13 only, and Toggle track zoom before 12.3 only.
 
 ## Your first ten minutes
 

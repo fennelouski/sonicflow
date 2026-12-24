@@ -10,7 +10,11 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "shift+cmd+d"
+      "key": "shift+cmd+d",
+      "menu": [
+        "Track",
+        "Create Track Stack..."
+      ]
     }
   ],
   "onError": "stop"

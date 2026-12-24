@@ -10,7 +10,11 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "shift+cmd+u"
+      "key": "shift+cmd+u",
+      "menu": [
+        "Track",
+        "Flatten Stack"
+      ]
     }
   ],
   "onError": "stop",

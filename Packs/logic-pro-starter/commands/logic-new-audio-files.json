@@ -10,7 +10,12 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "opt+cmd+f"
+      "key": "opt+cmd+f",
+      "menu": [
+        "Edit",
+        "Convert",
+        "Audio Regions to New Audio Files"
+      ]
     }
   ],
   "onError": "stop",

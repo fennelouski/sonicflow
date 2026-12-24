@@ -34,9 +34,12 @@ const __held = (opts) => {
   const held = [opts.isShift && "shift", opts.isCommand && "cmd", opts.isOption && "opt", opts.isControl && "ctrl"].filter((x) => x);
   return held.length ? { modifiers: held.join("+") } : {};
 };
+// A piece of text as SoundFlow gives a control's title, role and so on: { value }, refreshed by invalidate().
+const __text = (v) => ({ get value() { const x = typeof v === "function" ? v() : v; return x === undefined || x === null ? "" : String(x); }, invalidate() { return this; } });
 // A pop-up menu's items as SoundFlow gives them to menuSelector and in popupMenuFetchAllItems().menuItems.
 const __menuItems = (found) => (found || []).map((i) => ({ path: i.path, names: i.path, Path: i.path, Names: i.path, title: i.path[i.path.length - 1],
-  isMenuChecked: i.checked === true, isEnabled: i.enabled !== false, toString() { return this.path.join(" > "); } }));
+  isMenuChecked: i.checked === true, isEnabled: i.enabled !== false,
+  element: { isMenuChecked: i.checked === true, isEnabled: i.enabled !== false, title: __text(i.path[i.path.length - 1]) }, toString() { return this.path.join(" > "); } }));
 const __pattern = (kind, s) => ({ is: s, startsWith: s + "*", endsWith: "*" + s, contains: "*" + s + "*" })[kind];
 const __wild = (p, s) => new RegExp("^" + p.split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$", "i").test(s || "");
 // SoundFlow's click options as a real mouse click: held keys, and a point measured from the top-left corner.
@@ -50,7 +53,8 @@ const __mouse = (opts) => {
 const __roles = { buttons: "button", checkBoxes: "checkBox", comboBoxes: "comboBox", popupButtons: "popUpButton", radioButtons: "radioButton",
   sliders: "slider", faders: "slider", textFields: "textField", textAreas: "textArea", menuItems: "menuItem", groups: "group",
   tables: "table", scrollAreas: "scrollArea", scrollBars: "scrollBar", tabGroups: "tabGroup", splitGroups: "splitGroup",
-  radioGroups: "radioGroup", sheets: "sheet", children: null };
+  radioGroups: "radioGroup", sheets: "sheet", outlines: "outline", rows: "row", cells: "cell", columns: "column",
+  staticTexts: "staticText", images: "image", children: null };
 
 class SfQuery {
   constructor(collection, field) { this.collection = collection; this.field = field; }
@@ -68,11 +72,13 @@ class SfQuery {
 }
 
 class SfCollection {
-  constructor(owner, role, label, windows, value, tests) { this.owner = owner; this.role = role; this.label = label; this.windows = windows; this.value = value; this.tests = tests || []; }
+  // `any` is set for `children`, which holds controls of every role.
+  constructor(owner, role, label, windows, value, tests, any) { Object.assign(this, { owner, role, label, windows, value, tests: tests || [], any: any === true }); }
+  _with(o) { return Object.assign(new SfCollection(this.owner, this.role, this.label, this.windows, this.value, this.tests, this.any), o); }
   // Filters a target can't hold, such as a regular expression or a second text filter: list the controls, then check each.
   _test(field, ok, text) {
     if (field === "role") __sfFail("Regular-expression filters on whoseRole", "Use whoseRole.is.");
-    return new SfCollection(this.owner, this.role, this.label, this.windows, this.value, this.tests.concat({ field, ok, text }));
+    return this._with({ tests: this.tests.concat({ field, ok, text }) });
   }
   _passes(info) {
     const text = { title: info.title || info.label, description: info.label || info.title, label: info.label || info.title, value: info.value };
@@ -80,15 +86,15 @@ class SfCollection {
   }
   get _wanted() { return this.tests.map((t) => `${t.field} ${t.text}`).join(" and "); }
   _filter(field, pattern) {
-    if (field === "role") return new SfCollection(this.owner, pattern.replace(/^AX/, ""), this.label, this.windows, this.value, this.tests);
+    if (field === "role") return this._with({ role: pattern.replace(/^AX/, "") });
     // A value filter goes in the target's value, so it combines with one title filter.
     if (field === "value") {
       if (this.windows) __sfFail("whoseValue on windows", "Filter windows by title.");
       if (this.value !== undefined) __sfFail("Two value filters on one collection");
-      return new SfCollection(this.owner, this.role, this.label, this.windows, pattern, this.tests);
+      return this._with({ value: pattern });
     }
     if (this.label !== undefined) return this._test(field, (s) => __wild(pattern, s), pattern);
-    return new SfCollection(this.owner, this.role, pattern, this.windows, this.value, this.tests);
+    return this._with({ label: pattern });
   }
   get whoseTitle() { return new SfQuery(this, "title"); }
   get whoseDescription() { return new SfQuery(this, "description"); }
@@ -97,20 +103,24 @@ class SfCollection {
   get whoseFullRole() { return new SfQuery(this, "role"); }
   get whoseValue() { return new SfQuery(this, "value"); }
   get first() { return !this.tests.length ? this._first : this.windows ? new SfMatchedWindow(this) : new SfMatched(this); }
-  get _first() {
+  get _first() { return this._target(false); }
+  // With `own`, only the controls directly inside the owner, which `within` can't say.
+  _target(own) {
     if (this.windows) return new SfWindow(this.owner.app, this.label);
     const t = {};
     if (this.role) t.role = this.role;
     if (this.label !== undefined) t.label = this.label;
     if (this.value !== undefined) t.value = this.value;
     if (this.owner.windowTitle !== undefined) t.window = this.owner.windowTitle;
-    // Children of an element are searched inside it, not across the whole window.
+    // Children of an element are searched inside it, not across the whole window: one named control goes in `within`,
+    // and anything harder to name (an untitled one, an item of allItems, a section inside a strip) goes in `inside`.
     if (this.owner instanceof SfElement) {
-      const o = this.owner.target, inside = o.label !== undefined ? o.label : o.within;
-      // Searching the whole window instead could press the right button on the wrong track, so refuse.
-      if (inside === undefined) __sfFail("Looking inside a control found without a title", 'Find it by title first, such as groups.whoseTitle.is("Vocal - Audio Track ").first.');
-      if (o.index) __sfFail("Looking inside the second or later item of allItems", "Find that control by its own title instead.");
-      t.within = inside;
+      const { window, ref, ...o } = this.owner.target;
+      if (!own && Object.keys(o).every((k) => k === "role" || k === "label") && o.label !== undefined && !ref) t.within = o.label;
+      else {
+        const { inside, ...last } = o;
+        t.inside = (inside || []).concat(__clean(Object.assign(last, { ref })));
+      }
     }
     return new SfElement(this.owner.app, t);
   }
@@ -118,9 +128,11 @@ class SfCollection {
   get exists() { return this.first.exists; }
   get allItems() {
     if (!this.windows) {
-      const base = this._first.target;
-      const found = __sync("ui.list", { app: this.owner.app, target: base }) || [];
-      return found.map((info, i) => new SfElement(this.owner.app, Object.assign({}, base, { index: i }), info)).filter((e) => this._passes(e.info));
+      // `children` are the control's own, as in SoundFlow, not everything further down.
+      const base = this._target(this.any).target;
+      if (this.any) base.direct = true;
+      const found = __sync("ui.list", { app: this.owner.app, target: base, refs: true }) || [];
+      return found.map(({ ref, ...info }, i) => new SfElement(this.owner.app, __clean(Object.assign({}, base, { index: i, ref })), info)).filter((e) => this._passes(e.info));
     }
     const titles = __sync("window.list", { app: this.owner.app }) || [];
     return titles.filter((t) => (this.label === undefined || __wild(this.label, t)) && this._passes({ title: t })).map((t) => new SfWindow(this.owner.app, t));
@@ -142,7 +154,7 @@ class SfNode {
   getFirstOf(role) { return this.childrenByRole(role).first; }
 }
 for (const [name, role] of Object.entries(__roles)) {
-  Object.defineProperty(SfNode.prototype, name, { get() { return new SfCollection(this, role); } });
+  Object.defineProperty(SfNode.prototype, name, { get() { return new SfCollection(this, role, undefined, undefined, undefined, undefined, role === null); } });
 }
 
 class SfElement extends SfNode {
@@ -206,12 +218,22 @@ class SfElement extends SfNode {
       invalidate() { return this; },
     };
   }
-  get title() { const t = this.info ? (this.info.title || this.info.label) : this.target.label; return { value: t, invalidate() { return this; } }; }
+  // What the control says now, or "" when it isn't there. A control asked for by its exact name has that name.
+  _read(field) { try { return this._details()[field]; } catch (e) { return ""; } }
+  get title() {
+    return __text(() => {
+      if (this.info) return this.info.title || this.info.label;
+      const l = this.target.label;
+      return l !== undefined && !/[*?]/.test(l) ? l : this._read("title") || this._read("label");
+    });
+  }
+  get description() { return __text(() => (this.info ? this.info.label : this._read("label"))); }
+  get role() { return __text(() => (this.info ? this.info.role : this._read("role"))); }
   get isCheckBoxChecked() { const v = __sync("ui.getValue", this._p()); return v === true || v === 1 || v === "1"; }
   // Position and state now, for this control among those its target matches.
   _details() {
-    const t = Object.assign({}, this.target), i = t.index || 0;
-    delete t.index;
+    const t = Object.assign({}, this.target), i = t.ref ? 0 : t.index || 0;
+    if (!t.ref) delete t.index;
     const found = (__sync("ui.list", { app: this.app, target: t, details: true }) || [])[i];
     if (!found) throw new Error(`No control matches ${t.label || t.role || "this"}.`);
     return found;
@@ -230,7 +252,16 @@ class SfWindow extends SfNode {
   constructor(app, title) { super(app, title); this.titlePattern = title; }
   _titles() { return __sync("window.list", { app: this.app }) || []; }
   get exists() { return this.titlePattern === undefined ? this._titles().length > 0 : this._titles().some((t) => __wild(this.titlePattern, t)); }
-  get title() { const t = this.titlePattern; return { value: t, invalidate() { return this; } }; }
+  get title() {
+    return __text(() => {
+      const p = this.titlePattern;
+      return p !== undefined && !/[*?]/.test(p) ? p : (this._titles().find((t) => p === undefined || __wild(p, t)) || "");
+    });
+  }
+  // On screen, from the top-left corner of the main display, as for a control.
+  get frame() { return new SfElement(this.app, __clean({ role: "window", window: this.titlePattern })).frame; }
+  get position() { const f = this.frame; return { x: f.x, y: f.y }; }
+  get role() { return __text("AXWindow"); }
   elementWaitFor(o, second) {
     return __act(o, second, (opts) => {
       const timeout = __ms(opts.timeout || undefined, 5000);
@@ -386,9 +417,11 @@ const __ptName = (title) => { const t = String(title || "").trim(), i = t.lastIn
 const __ptOn = (v) => String(v === null || v === undefined ? "" : v).startsWith("on state");
 
 class SfTrack extends SfElement {
-  constructor(app, name) { super(app, { role: "group", label: __ptHeader(name), window: __ptEdit }); this.name = String(name); }
+  constructor(app, name, window) { super(app, { role: "group", label: __ptHeader(name), window: window || __ptEdit }); this.name = String(name); }
   get normalizedTrackName() { return this.name; }
-  _part(t) { return new SfElement(this.app, Object.assign({ window: __ptEdit, within: this.target.label }, t)); }
+  // The header's whole title, such as "Vocal - Audio Track ", which the track's strip in the Mix window has too.
+  get longName() { return this._read("title") || ""; }
+  _part(t) { return new SfElement(this.app, Object.assign({ window: this.target.window, within: this.target.label }, t)); }
   get titleButton() { return this._part({ role: "popUpButton" }); }
   get muteButton() { return this._part({ role: "button", label: "Mute" }); }
   get soloButton() { return this._part({ role: "button", label: "Solo" }); }
@@ -408,6 +441,13 @@ class SfTrack extends SfElement {
   }
   get isMuted() { return __ptOn(__sync("ui.getValue", this.muteButton._p())); }
   get isSoloed() { return __ptOn(__sync("ui.getValue", this.soloButton._p())); }
+  // Presses the button only when the track isn't already as asked.
+  _press(label, targetValue) {
+    const want = targetValue || "Toggle", b = this._part({ role: "button", label });
+    if (want === "Toggle" || (want === "Enable") !== __ptOn(__sync("ui.getValue", b._p()))) __sync("ui.click", b._p());
+  }
+  trackSetMute(o, second) { return __act(o, second, (opts) => this._press("Mute", opts.targetValue)); }
+  trackSetSolo(o, second) { return __act(o, second, (opts) => this._press("Solo", opts.targetValue)); }
   // Pressing the name opens Rename, so select with a real click near its top-left corner.
   trackSelect(o, second) { return this.titleButton.mouseClickElement(Object.assign({ relativePosition: { x: 5, y: 5 } }, o || {}), second); }
   // Track > Scroll to Track asks for a name or number, then scrolls the Edit window to it.
@@ -446,7 +486,8 @@ class SfTrack extends SfElement {
       for (const name of tracks) {
         const selector = new SfTrack(this.app, name)._part({ role: "button", label: `${kind} selector ${slot}` });
         if (opts.skipWhenValueIs !== undefined && String(__sync("ui.getValue", selector._p()) || "") === String(opts.skipWhenValueIs)) continue;
-        __sync("ui.popUpFind", selector._p({ name: path[path.length - 1], replace: true }));
+        // The path goes along, since one name can be in the menu as both a multichannel and a multi-mono plug-in.
+        __sync("ui.popUpFind", selector._p(Object.assign({ name: path[path.length - 1], replace: true }, path.length > 1 ? { path } : {})));
       }
     });
   }
@@ -455,9 +496,23 @@ class SfTrack extends SfElement {
     return __act(o, second, (opts) => {
       const b = this._part({ role: "button", label: `Insert Assignment ${this._slot(opts.insertNumber, "trackInsertToggleShow's insertNumber")}` });
       const want = opts.targetValue || "Toggle";
-      if (want !== "Toggle" && /open/.test(b.value.value) === (want === "Enable")) return;
+      // The front plug-in window, by its own title.
+      const front = () => [].concat(__sync("window.list", { app: this.app }) || []).find((t) => /^Plug-?in: /i.test(String(t)));
+      if (want !== "Toggle" && /open/.test(b.value.value) === (want === "Enable")) return want === "Enable" ? { window: new SfWindow(this.app, front()) } : {};
       __sync("ui.click", b._p());
-      if (opts.waitForInsertWindow && want !== "Disable") __sync("wait.time", { ms: 300 });
+      if (!opts.waitForInsertWindow || want === "Disable") return {};
+      __sync("wait.time", { ms: 300 });
+      __waitUntil(__ms(opts.timeout || undefined, 5000), "No plug-in window opened", () => front() !== undefined);
+      return { window: new SfWindow(this.app, front()) };
+    });
+  }
+  // Active or inactive: Pro Tools' Command-Control-click on the insert.
+  trackInsertToggleActive(o, second) {
+    return __act(o, second, (opts) => {
+      const slot = this._slot(opts.insertNumber, "trackInsertToggleActive's insertNumber"), want = opts.targetValue || "Toggle";
+      const inactive = () => /^inactive/i.test(String(__sync("ui.getValue", this._part({ role: "button", label: `Insert selector ${slot}` })._p()) || ""));
+      if (want !== "Toggle" && inactive() !== (want === "Enable")) return;
+      __sync("ui.click", this._part({ role: "button", label: `Insert Assignment ${slot}` })._p({ mouse: true, modifiers: "cmd+ctrl" }));
     });
   }
   trackInsertToggleBypass(o, second) {
@@ -478,6 +533,7 @@ class SfProToolsWindow extends SfFrontWindow {
 
 class SfProTools extends SfApp {
   get mainWindow() { return new SfProToolsWindow(this.app); }
+  get mixWindow() { return new SfWindow(this.app, "Mix: *"); }
   get isPlaying() { return /Transport(Playing|Recording)/.test(String(__sdkProTools.getTransportState().currentSetting)); }
   _trackSet(names) {
     const headers = names.map((n) => new SfTrack(this.app, n));
@@ -536,9 +592,13 @@ class SfProTools extends SfApp {
   get selectedTrack() { const n = this.selectedTrackNames[0]; return n === undefined ? null : new SfTrack(this.app, n); }
   get selectedTrackCount() { return this.selectedTrackNames.length; }
   trackGetByName(o) {
-    if ((o || {}).makeVisible) this._hide([String(o.name)], false);
-    const t = new SfTrack(this.app, (o || {}).name);
-    return { track: t.exists ? t : null };
+    const name = String((o || {}).name);
+    // The Edit window, or the Mix window when that's the one that's open.
+    const find = () => [__ptEdit, "Mix: *"].map((w) => new SfTrack(this.app, name, w)).find((t) => t.exists);
+    let t = find();
+    if (!t && (o || {}).makeVisible) { this._hide([name], false); t = find(); }
+    if (!t) log.warn(`Pro Tools shows no track called ${name}.`);
+    return { track: t || null };
   }
   trackSelectByName(o, second) {
     return __act(o, second, (opts) => {
@@ -549,10 +609,7 @@ class SfProTools extends SfApp {
   }
   _setByName(button, opts) {
     const want = opts.targetValue || "Toggle";
-    for (const n of (opts.trackNames || opts.names || []).map(String)) {
-      const t = new SfTrack(this.app, n), on = button === "Mute" ? t.isMuted : t.isSoloed;
-      if (want === "Toggle" || (want === "Enable") !== on) __sync("ui.click", t._part({ role: "button", label: button })._p());
-    }
+    for (const n of (opts.trackNames || opts.names || []).map(String)) new SfTrack(this.app, n)._press(button, want);
   }
   // Option-clicking a selected track's name deselects every track.
   trackDeselectAll(o, second) {
@@ -813,7 +870,11 @@ const __sdkTracks = () => (__sdkSend("GetTrackList", {
   if (t.format !== undefined) out.format = "TF" + __sdkWord(t.format, /^(TF|TFormat)_/);
   // Pro Tools leaves out what's false, so scripts still get true or false for the usual ones.
   for (const k of ["isSelected", "isHidden", "isInactive", "isMuted", "isSoloed", "isRecordEnabled", "isInputMonitoringOn", "isFrozen", "isLocked", "isOpen"]) out[k] = false;
-  for (const [k, v] of Object.entries(__camelKeys(attributes || {}))) out[k] = __sdkOn(v);
+  // Each state twice: isSelected as true or false, and selectedState as Pro Tools says it, such as SetExplicitly.
+  for (const [k, v] of Object.entries(__camelKeys(attributes || {}))) {
+    out[k] = __sdkOn(v);
+    if (/^is[A-Z]/.test(k) && typeof v === "string") out[k[2].toLowerCase() + k.slice(3) + "State"] = __sdkWord(v, /^(TAState|TAS)_/);
+  }
   return out;
 });
 const __sdkMarkers = () => {
@@ -940,14 +1001,23 @@ const sf = {
   interaction: {
     displayDialog: (o, second) => __act(o, second, (opts) => {
       const question = opts.prompt || opts.title || "";
-      if (opts.defaultAnswer !== undefined) {
-        const text = __sync("input.prompt", { prompt: question, default: String(opts.defaultAnswer), saveAs: "answer" });
-        return { button: (opts.buttons && opts.defaultButton) || "OK", text: text === null || text === undefined ? "" : String(text), gaveUp: false };
+      // Older scripts read the answer as Button and Text.
+      const answer = (button, text) => ({ button, text: text || "", Button: button, Text: text || "", gaveUp: false });
+      try {
+        if (opts.defaultAnswer !== undefined) {
+          const text = __sync("input.prompt", { prompt: question, default: String(opts.defaultAnswer), saveAs: "answer" });
+          const go = (opts.buttons || []).filter((b) => b !== opts.cancelButton && b !== "Cancel");
+          return answer(opts.defaultButton || go[go.length - 1] || "OK", text === null || text === undefined ? "" : String(text));
+        }
+        const buttons = (opts.buttons || []).filter((b) => b !== opts.cancelButton);
+        if (buttons.length > 1) return answer(__sync("input.choose", { prompt: question, options: buttons, saveAs: "choice" }));
+        __sync("input.confirm", { prompt: question });
+        return answer(buttons[0] || "OK");
+      } catch (e) {
+        // Cancel stops the script, unless it asked to go on and look at the answer itself.
+        if (opts.onCancel !== "Continue" || !/^You cancelled/.test(e.message)) throw e;
+        return Object.assign(answer(opts.cancelButton || "Cancel"), { userCancelled: true });
       }
-      const buttons = (opts.buttons || []).filter((b) => b !== opts.cancelButton);
-      if (buttons.length > 1) return { button: __sync("input.choose", { prompt: question, options: buttons, saveAs: "choice" }), text: "", gaveUp: false };
-      __sync("input.confirm", { prompt: question });
-      return { button: buttons[0] || "OK", text: "", gaveUp: false };
     }),
     notify: (o, second) => __act(o, second, (opts) => {
       const p = { message: [opts.subTitle, opts.message].filter((x) => x).join(" ") || opts.title || "" };
@@ -1014,6 +1084,13 @@ const sf = {
     }),
   },
   mouse: {
+    getPosition: (o, second) => __act(o, second, () => ({ position: __sync("mouse.position", {}) })),
+    // With isOption and the like, the keys stay down until the button is up, as Pro Tools needs to copy instead of move.
+    simulateDrag: (o, second) => __act(o, second, (opts) => {
+      const a = opts.startPosition, b = opts.endPosition;
+      if (!a || !b) throw new Error("simulateDrag needs a startPosition and an endPosition.");
+      __sync("mouse.drag", Object.assign({ fromX: a.x, fromY: a.y, toX: b.x, toY: b.y }, __held(opts)));
+    }),
     setPosition: (o, second) => __act(o, second, (opts) => { __sync("mouse.move", { x: opts.position.x, y: opts.position.y }); }),
     click: (o, second) => __act(o, second, (opts) => {
       const p = { x: opts.position.x, y: opts.position.y };

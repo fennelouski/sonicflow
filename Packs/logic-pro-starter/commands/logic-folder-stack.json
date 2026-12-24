@@ -10,7 +10,7 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "shift+cmd+f",
+      "key": "shift+cmd+h",
       "appVersions": "<13"
     },
     {

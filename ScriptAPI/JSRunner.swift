@@ -40,8 +40,10 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
 
     static func describe(_ e: JSValue?) -> String {
         guard let e else { return "Script error" }
-        let msg = e.objectForKeyedSubscript("message")?.toString() ?? e.toString() ?? "Script error"
-        if let line = e.objectForKeyedSubscript("line")?.toInt32(), line > 1 { return "\(msg) (line \(line - 1))" }
+        // Scripts often throw plain text, which has no message of its own.
+        let held = e.isObject ? e.objectForKeyedSubscript("message") : nil
+        let msg = held.flatMap { $0.isUndefined || $0.isNull ? nil : $0.toString() } ?? e.toString() ?? "Script error"
+        if e.isObject, let line = e.objectForKeyedSubscript("line")?.toInt32(), line > 1 { return "\(msg) (line \(line - 1))" }
         return msg
     }
 

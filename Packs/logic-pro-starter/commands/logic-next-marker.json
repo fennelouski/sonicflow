@@ -11,7 +11,12 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "opt+."
+      "key": "opt+.",
+      "menu": [
+        "Navigate",
+        "Go To",
+        "Next Marker"
+      ]
     }
   ],
   "onError": "stop",

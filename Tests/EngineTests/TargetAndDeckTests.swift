@@ -50,6 +50,25 @@ final class TargetAndDeckTests: XCTestCase {
                        "Cmd-click button Mute in Vocal - * Track")
     }
 
+    func testInsideFollowsOneContainerAfterAnother() throws {
+        let matches: (Target, Node) -> Bool = { t, n in t.label.map { Wildcard.matches($0, n.title) } ?? true }
+        func find(_ t: Target) -> [Node] {
+            TreeSearch.descend(from: window, steps: t.inside ?? [], children: { $0.kids }, matches: matches)
+                .map { TreeSearch.below($0, t, children: { $0.kids }, matches: matches) } ?? []
+        }
+        let selector = Target(label: "Insert selector A", inside: [Target(label: "Vocal*"), Target(label: "Inserts A-E")])
+        XCTAssertEqual(find(selector).count, 1)
+        XCTAssertTrue(find(Target(label: "Insert selector A", inside: [Target(label: "Bass*"), Target(label: "Inserts A-E")])).isEmpty, "not another track's")
+        XCTAssertTrue(find(Target(label: "Mute", inside: [Target(label: "* Track ", index: 1)]))[0] === window.kids[2].kids[2], "the second track")
+        XCTAssertTrue(find(Target(label: "Mute", inside: [Target(label: "* Track ", index: 5)])).isEmpty)
+        XCTAssertEqual(find(Target(inside: [Target(label: "Vocal*")], direct: true)).map(\.title), ["Track name", "Inserts A-E", "Mute"], "its own, not deeper")
+        XCTAssertEqual(find(Target(label: "Mute", direct: true)).count, 1, "directly in the window")
+        XCTAssertFalse(find(Target(label: "Vocal*", inside: [Target(label: "Vocal*")])).contains { $0 === window.kids[2] }, "a container isn't inside itself")
+        XCTAssertEqual(Target(role: "button", label: "Insert selector A", inside: [Target(role: "group", label: "Inserts A-E", within: "Vocal - * Track")]).plainDescription,
+                       "the Insert selector A button in the Inserts A-E group in Vocal - * Track")
+        XCTAssertEqual(Target(json: selector.toJSON()), selector)
+    }
+
     func testModifierNames() {
         XCTAssertEqual(KeyChord.modifiers(parsing: "shift+cmd"), [.shift, .cmd])
         XCTAssertEqual(KeyChord.modifiers(parsing: "⌘⌥"), [.cmd, .opt])

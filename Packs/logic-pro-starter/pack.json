@@ -3,7 +3,7 @@
   "id": "logic-pro-starter",
   "name": "Logic Pro starter",
   "app": "com.apple.logic10",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "author": "SonicFlow",
   "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
   "permissions": [],
@@ -14,10 +14,22 @@
   ],
   "changes": [
     {
+      "version": "1.13.0",
+      "date": "2026-12-24",
+      "notes": [
+        "Most commands run in Logic Pro 13.0.1. Track zoom, Clear or recall solo and Loop regions, which have no menu item, press the key your Logic has for them.",
+        "Fixed: Insert plug-in didn't find its menu item, and Load patch by name didn't load the patch. Create folder stack uses the Track menu in Logic 13.",
+        "Time signature stops on Logic 13, where its key can turn every track off."
+      ]
+    },
+    {
       "version": "1.12.0",
       "date": "2026-12-24",
       "notes": [
-        "Tried in Logic Pro 13.0.1, on a Mac whose keys came from an older Logic. Logic keeps your keys when you update it, so some 13 defaults did something else there. Go to left and right locator, Create group, New track with same content, Find track, Split at locators and Create folder stack now use Logic 13's menus. Track zoom, Clear or recall solo and Loop regions press the key your Logic has for them. Fixed: Insert plug-in didn't find its menu item, Load patch by name didn't load, and Save track as patch clicked the channel strip. Time signature stops on Logic 13, where its key can turn every track off."
+        "Checked against Logic Pro 13.0.1's own menus and key commands. 31 commands, such as Find track, Split at locators and Next marker, choose Logic's menu item and only press the key when there is none, so a changed or older set of key commands can't make them do something else.",
+        "Fixed: Create folder stack (Shift-Command-H) and Loop regions (L, in every version). In Logic 13, Loop regions converted loops to regions.",
+        "Buffer size finds its pop-up, which Logic leaves without a name, and Save track as patch right-clicks the track's header instead of the channel strip in the inspector. Not yet tried again in Logic.",
+        "Icons of their own for the patch commands, Show Library and Open mixer window."
       ]
     },
     {

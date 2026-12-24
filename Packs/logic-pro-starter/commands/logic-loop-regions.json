@@ -11,16 +11,9 @@
     {
       "action": "keys.press",
       "key": "l",
-      "appVersions": "<13",
-      "logicKey": "111"
-    },
-    {
-      "action": "keys.press",
-      "key": "ctrl+l",
-      "appVersions": ">=13",
       "logicKey": "111"
     }
   ],
   "onError": "stop",
-  "description": "Turns looping on or off for the selected regions: L before Logic Pro 13, Control-L in 13. Presses the key your Logic has for it, or Apple's default if you never changed or carried over your keys."
+  "description": "Turns looping on or off for the selected regions. Presses the key your Logic has for it, or Apple's default if you never changed or carried over your keys."
 }

@@ -11,18 +11,13 @@
     {
       "action": "keys.press",
       "key": "opt+shift+cmd+d",
-      "appVersions": "<13"
-    },
-    {
-      "action": "menu.click",
-      "path": [
+      "menu": [
         "Track",
         "Other",
         "New Track With Duplicate Settings and Content"
-      ],
-      "appVersions": ">=13"
+      ]
     }
   ],
   "onError": "stop",
-  "description": "A new track with the selected track's settings and regions. Uses the menu in Logic Pro 13, so it works whatever your keys are."
+  "description": "A new track with the selected track's settings and regions. From Apple's Logic Pro key commands (U.S. preset)."
 }

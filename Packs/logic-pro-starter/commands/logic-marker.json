@@ -10,7 +10,11 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "opt+'"
+      "key": "opt+'",
+      "menu": [
+        "Navigate",
+        "Create Marker"
+      ]
     }
   ],
   "onError": "stop"

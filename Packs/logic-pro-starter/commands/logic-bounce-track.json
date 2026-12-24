@@ -10,7 +10,12 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "ctrl+cmd+b"
+      "key": "ctrl+cmd+b",
+      "menu": [
+        "File",
+        "Bounce",
+        "Tracks in Place..."
+      ]
     }
   ],
   "onError": "stop"

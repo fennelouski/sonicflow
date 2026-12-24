@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-load-patch",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:magnifyingglass",
+      "commandID": "logic-load-patch"
     },
     {
       "id": "logic-all-mixing-2-1",
@@ -48,8 +48,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-next-patch",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:chevron.right",
+      "commandID": "logic-next-patch"
     },
     {
       "id": "logic-all-mixing-2-3",
@@ -63,8 +63,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-mixer-window",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:macwindow.on.rectangle",
+      "commandID": "logic-mixer-window"
     },
     {
       "id": "logic-all-mixing-2-4",
@@ -108,8 +108,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-previous-patch",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:chevron.left",
+      "commandID": "logic-previous-patch"
     },
     {
       "id": "logic-all-mixing-2-7",
@@ -123,8 +123,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-save-patch",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:square.and.arrow.down",
+      "commandID": "logic-save-patch"
     },
     {
       "id": "logic-all-mixing-2-8",
@@ -168,8 +168,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "logic-library",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:sidebar.left",
+      "commandID": "logic-library"
     },
     {
       "id": "logic-all-mixing-2-11",

@@ -11,17 +11,12 @@
     {
       "action": "keys.press",
       "key": "ctrl+cmd+g",
-      "appVersions": "<13"
-    },
-    {
-      "action": "menu.click",
-      "path": [
+      "menu": [
         "Mix",
         "Create Group"
-      ],
-      "appVersions": ">=13"
+      ]
     }
   ],
   "onError": "stop",
-  "description": "Makes a group of the selected tracks. Uses the menu in Logic Pro 13, so it works whatever your keys are."
+  "description": "Makes a group of the selected tracks. From Apple's Logic Pro key commands (U.S. preset)."
 }

@@ -86,6 +86,36 @@ public enum SyntheticInput {
         post(key: k, down: true, flags: f, pid: pid)
         usleep(8_000)
         post(key: k, down: false, flags: f, pid: pid)
+        if pid == nil, !chord.modifiers.isEmpty { letGoOfModifiers() }
+    }
+
+    private static let modifierKeys: [(flag: CGEventFlags, keys: [CGKeyCode])] = [
+        (.maskCommand, [CGKeyCode(kVK_Command), CGKeyCode(kVK_RightCommand)]), (.maskShift, [CGKeyCode(kVK_Shift), CGKeyCode(kVK_RightShift)]),
+        (.maskAlternate, [CGKeyCode(kVK_Option), CGKeyCode(kVK_RightOption)]), (.maskControl, [CGKeyCode(kVK_Control), CGKeyCode(kVK_RightControl)]),
+    ]
+
+    private static var lastLetGo = Date.distantPast
+
+    /// Lets go of modifier keys and waits until the app has heard about it, before choosing a menu item. Logic Pro 13.0.1
+    /// needed more than 15 ms.
+    static func settleModifiers() {
+        letGoOfModifiers()
+        let left = 0.06 + lock.withLock { lastLetGo }.timeIntervalSinceNow
+        if left > 0 { usleep(useconds_t(left * 1_000_000)) }
+    }
+
+    /// Lets go of modifier keys macOS still counts as down, except ones a step holds. A shortcut leaves its own that way,
+    /// and so does a person who starts a command with one. It matters to menus: in Logic, choosing an item with Control
+    /// down opens Key Commands for it instead.
+    static func letGoOfModifiers() {
+        let kept = lock.withLock { held }
+        let down = CGEventSource.flagsState(.combinedSessionState).intersection([.maskCommand, .maskShift, .maskAlternate, .maskControl])
+        var left = down
+        for (flag, keys) in modifierKeys where left.contains(flag) && kept.isDisjoint(with: keys) {
+            left.remove(flag)
+            post(key: keys[0], down: false, flags: left, pid: nil)
+        }
+        if left != down { lock.withLock { lastLetGo = Date() } }
     }
 
     public static func hold(_ chord: KeyChord) throws {
@@ -156,17 +186,25 @@ public enum SyntheticInput {
         CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
     }
 
-    public static func drag(from a: CGPoint, to b: CGPoint, steps: Int = 20) {
+    /// Presses, moves in steps and lets go. The short waits at both ends give an app time to pick the thing up and to see where it's dropped.
+    public static func drag(from a: CGPoint, to b: CGPoint, steps: Int = 20, modifiers: Set<KeyChord.Modifier> = []) {
+        func send(_ type: CGEventType, _ p: CGPoint) {
+            guard let e = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: p, mouseButton: .left) else { return }
+            if !modifiers.isEmpty { e.flags = flags(modifiers) }
+            e.post(tap: .cghidEventTap)
+        }
         move(to: a)
-        CGEvent(mouseEventSource: source, mouseType: .leftMouseDown, mouseCursorPosition: a, mouseButton: .left)?.post(tap: .cghidEventTap)
+        send(.leftMouseDown, a)
         lock.lock(); heldMouse = true; lock.unlock()
+        usleep(60_000)
         for i in 1...steps {
             let t = CGFloat(i) / CGFloat(steps)
-            let p = CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
-            CGEvent(mouseEventSource: source, mouseType: .leftMouseDragged, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+            send(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
             usleep(8_000)
         }
-        CGEvent(mouseEventSource: source, mouseType: .leftMouseUp, mouseCursorPosition: b, mouseButton: .left)?.post(tap: .cghidEventTap)
+        usleep(60_000)
+        send(.leftMouseUp, b)
+        usleep(20_000)
         lock.lock(); heldMouse = false; lock.unlock()
     }
 

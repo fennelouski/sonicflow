@@ -209,6 +209,7 @@ Example: Put EQ3 7-Band on insert A in Pro Tools, wherever your plug-in menu kee
 |---|---|---|
 | `target` | control target | Control, required |
 | `name` | text | Item name, required, e.g. `EQ3 7-Band` |
+| `path` | menu path | Exact path, tried first |
 | `width` | mono / stereo | Width |
 | `replace` | true/false | Replace a plug-in already there |
 | `saveAs` | text | Save path as |
@@ -357,13 +358,14 @@ Example: Get the titles of open plug-in windows, then close each one with For ea
 
 ### `keys.press` Press (Mac app)
 
-Press a key or shortcut, such as cmd+s. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
+Press a key or shortcut, such as cmd+s. With a menu item, choose that instead when the app has it, so a changed key command can't do something else. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
 
 Example: cmd+s to save, or opt+cmd+b to open Bounce Mix.
 
 | Setting | Kind | |
 |---|---|---|
 | `key` | key combo | Shortcut, required |
+| `menu` | menu path | Menu item to use first |
 | `logicKey` | text | Logic command number |
 | `app` | bundle ID | Send to app |
 
@@ -428,6 +430,17 @@ Example: Drag a clip a fixed distance in a window that has no menu for it.
 | `toY` | number | To Y |
 | `relativeTo` | screen / window | Relative to |
 | `window` | text | Window title |
+| `modifiers` | text | Hold keys, e.g. `opt` |
+
+### `mouse.position` Position (Mac app, read-only)
+
+Where the pointer is, as x and y from the top-left corner of the main display. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Remember where the pointer was, saved as `was`, and move it back to `{{was.x}}`, `{{was.y}}` after a drag.
+
+| Setting | Kind | |
+|---|---|---|
+| `saveAs` | text | Save as |
 
 ### `mouse.move` Move (Mac app)
 

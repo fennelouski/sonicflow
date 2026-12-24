@@ -24,6 +24,10 @@ final class MenuShortcutsTests: XCTestCase {
         XCTAssertEqual(chord("⎋", 2), "opt+cmd+escape", "what Force Quit reports")
         XCTAssertEqual(chord("⌫"), "cmd+delete")
         XCTAssertNil(chord(nil))
+        XCTAssertEqual(chord("F", 4 | 8 | 16).flatMap(KeyChord.init(parsing:)), KeyChord("f", [.ctrl, .fn]))
+        let fill = [MenuShortcut(path: ["Window", "Fill"], key: chord("F", 4 | 8 | 16)!), MenuShortcut(path: ["Window", "Left"], key: chord("\u{F702}", 4 | 8 | 16)!)]
+        XCTAssertTrue(MenuShortcuts.items(for: KeyChord("f", [.ctrl]), in: fill).isEmpty, "the Globe key makes it another shortcut")
+        XCTAssertEqual(MenuShortcuts.items(for: KeyChord("left", [.ctrl]), in: fill).count, 1)
     }
 
     func testEveryGlyphAndCharacterIsAKeyAStepCanPress() {
@@ -71,6 +75,20 @@ final class MenuShortcutsTests: XCTestCase {
         XCTAssertEqual(r.steps.map(\.status), [.dry, .dry])
         XCTAssertEqual(r.steps[0].message, "In Logic Pro's menus, Cmd D is Track > New Track With Duplicate Settings.")
         XCTAssertEqual(r.steps[1].message, "Opt K isn't in Logic Pro's menus, so only pressing it shows what it does.")
+    }
+
+    func testAKeyStepCanNameItsMenuItem() async {
+        let step = Step(json: .object(["action": "keys.press", "key": "opt+cmd+t", "menu": .array(["Edit", "Split", "Regions at Locators"])]))
+        XCTAssertEqual(MenuShortcuts.menu(of: step), ["Edit", "Split", "Regions at Locators"])
+        XCTAssertEqual(MenuShortcuts.menu(of: Step(json: .object(["action": "keys.press", "key": "a", "menu": "Edit > Copy"]))), ["Edit", "Copy"])
+        XCTAssertEqual(MenuShortcuts.menu(of: Step(json: .object(["action": "keys.press", "key": "a", "menu": ""]))), [])
+        XCTAssertEqual(StepDescriber.describe(step), "Choose Edit > Split > Regions at Locators, or press opt+cmd+t")
+        let c = Command(id: "s", name: "Split", app: "com.apple.logic10", steps: [step])
+        XCTAssertTrue(MenuShortcuts.pressed(by: c).isEmpty, "the key only stands in for the menu item")
+        let (engine, _, host) = makeEngine([c])
+        host.menus = menus
+        let r = await engine.run(c, options: RunOptions(dryRun: true))
+        XCTAssertEqual(r.steps[0].message, "Chooses Edit > Split > Regions at Locators if Logic Pro has it, and presses Opt Cmd T if not.")
     }
 
     func testProbeReportsRoundTrip() throws {

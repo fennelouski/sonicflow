@@ -10,7 +10,12 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "opt+shift+'"
+      "key": "opt+shift+'",
+      "menu": [
+        "Navigate",
+        "Other",
+        "Create Marker for Region/Marquee Selection"
+      ]
     }
   ],
   "onError": "stop",

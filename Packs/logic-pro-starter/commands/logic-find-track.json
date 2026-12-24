@@ -12,17 +12,12 @@
     {
       "action": "keys.press",
       "key": "ctrl+cmd+t",
-      "appVersions": "<13"
-    },
-    {
-      "action": "menu.click",
-      "path": [
+      "menu": [
         "Track",
-        "Search and Select Track*"
-      ],
-      "appVersions": ">=13"
+        "Search and Select Track..."
+      ]
     }
   ],
   "onError": "stop",
-  "description": "Search and select a track by name. Uses the menu in Logic Pro 13, so it works whatever your keys are."
+  "description": "Search and select a track by name. From Apple's Logic Pro key commands (U.S. preset)."
 }

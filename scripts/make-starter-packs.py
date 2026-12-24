@@ -785,18 +785,13 @@ logic_fixes = [{"app": LOGIC, "versions": "<12", "from": "Bounce or Join", "to":
 APPLE = "From Apple's Logic Pro key commands (U.S. preset)."
 OWN_KEY = "Presses the key your Logic has for it, or Apple's default if you never changed or carried over your keys."
 def ak(id, name, k, tags, desc=None): return lk(id, name, k, tags, (desc + " " if desc else "") + APPLE)
-# Logic keeps your keys when it's updated, so on a Mac that had an older Logic a 13 default can be missing or do something
-# else: Control-Command-T was still Split at Locators on 13.0.1. From 13 these use the menu item, which has no such problem.
-def mk(id, name, k, path, tags, desc=None):
-    return cmd(id, name, [dict(key(k), appVersions="<13"), dict(menu(*path), appVersions=">=13")], app=LOGIC, tags=tags,
-               desc=(desc + " " if desc else "") + "Uses the menu in Logic Pro 13, so it works whatever your keys are.")
 logic += [
     ak("logic-play-from-selection", "Play from selection", "shift+space", ["transport"]),
     ak("logic-rewind", "Rewind", ",", ["transport"]),
     ak("logic-forward", "Forward", ".", ["transport"]),
     ak("logic-go-to-start", "Go to beginning", "return", ["transport"]),
-    mk("logic-left-locator", "Go to left locator", "ctrl+shift+,", ("Navigate", "Go To", "Left Locator"), ["transport"]),
-    mk("logic-right-locator", "Go to right locator", "ctrl+shift+.", ("Navigate", "Go To", "Right Locator"), ["transport"]),
+    ak("logic-left-locator", "Go to left locator", "ctrl+shift+,", ["transport"]),
+    ak("logic-right-locator", "Go to right locator", "ctrl+shift+.", ["transport"]),
     ak("logic-cycle-to-selection", "Set cycle to selection", "u", ["editing", "transport"], "Sets the cycle area to the selected regions and turns cycle on."),
     ak("logic-autopunch", "Autopunch on or off", "ctrl+opt+cmd+p", ["tracking"]),
     ak("logic-capture-recording", "Capture as recording", "shift+r", ["tracking"], "Keeps what you just played while Logic wasn't recording."),
@@ -820,7 +815,7 @@ logic += [
     ak("logic-show-automation", "Show automation", "a", ["mixing"]),
     ak("logic-automation-off-read", "Automation off or read", "ctrl+cmd+o", ["mixing"], "Toggles the selected tracks between Off and Read."),
     ak("logic-automation-latch-read", "Automation latch or read", "ctrl+cmd+a", ["mixing"], "Toggles the selected tracks between Latch and Read."),
-    mk("logic-create-group", "Create group", "ctrl+cmd+g", ("Mix", "Create Group"), ["mixing"], "Makes a group of the selected tracks."),
+    ak("logic-create-group", "Create group", "ctrl+cmd+g", ["mixing"], "Makes a group of the selected tracks."),
     ak("logic-groups-on-off", "Groups on or off", "shift+g", ["mixing"]),
     ak("logic-redo", "Redo", "shift+cmd+z", ["editing"]),
     ak("logic-copy-channel-strip", "Copy channel strip setting", "opt+cmd+c", ["mixing"]),
@@ -828,15 +823,15 @@ logic += [
     ak("logic-next-channel-strip", "Next channel strip setting", "shift+]", ["mixing"]),
     ak("logic-previous-channel-strip", "Previous channel strip setting", "shift+[", ["mixing"]),
     ak("logic-new-midi-track", "New external MIDI track", "opt+cmd+x", ["tracking"]),
-    mk("logic-new-track-duplicate", "New track with same content", "opt+shift+cmd+d", ("Track", "Other", "New Track With Duplicate Settings and Content"), ["tracking"], "A new track with the selected track's settings and regions."),
+    ak("logic-new-track-duplicate", "New track with same content", "opt+shift+cmd+d", ["tracking"], "A new track with the selected track's settings and regions."),
     ak("logic-delete-track", "Delete track", "cmd+delete", ["editing"], "Deletes the selected tracks. Undo brings them back."),
-    mk("logic-find-track", "Find track", "ctrl+cmd+t", ("Track", "Search and Select Track*"), ["editing", "mixing"], "Search and select a track by name."),
+    ak("logic-find-track", "Find track", "ctrl+cmd+t", ["editing", "mixing"], "Search and select a track by name."),
     ak("logic-rename-track", "Rename track", "shift+return", ["tracking", "editing"]),
     ak("logic-hide-selected", "Hide selected tracks", "ctrl+h", ["editing"]),
     ak("logic-hide-view", "Hidden tracks on or off", "h", ["editing"]),
     ak("logic-unhide-all", "Unhide all tracks", "ctrl+shift+h", ["editing"]),
     ak("logic-track-on-off", "Track on or off", "opt+m", ["mixing"], "Turns the selected track off to free the CPU, or back on."),
-    cmd("logic-folder-stack", "Create folder stack", [dict(key("shift+cmd+f"), appVersions="<13"),
+    cmd("logic-folder-stack", "Create folder stack", [dict(key("shift+cmd+h"), appVersions="<13"),
         dict(menu("Track", "Create Track Stack*"), appVersions=">=13"),
         {"action": "ui.click", "target": {"role": "radioButton", "label": "Folder stack"}, "appVersions": ">=13"},
         {"action": "ui.click", "target": {"role": "button", "label": "Create"}, "appVersions": ">=13"}], app=LOGIC, tags=["mixing"],
@@ -849,7 +844,7 @@ logic += [
     ak("logic-waveform-shorter", "Waveform zoom out", "cmd+-", ["editing"]),
     ak("logic-select-following", "Select all following", "shift+f", ["editing"]),
     ak("logic-select-in-locators", "Select inside locators", "shift+l", ["editing"]),
-    mk("logic-split-at-locators", "Split at locators", "opt+cmd+t", ("Edit", "Split", "Regions at Locators"), ["editing"], "Splits regions at the locators or the marquee selection."),
+    ak("logic-split-at-locators", "Split at locators", "opt+cmd+t", ["editing"], "Splits regions at the locators or the marquee selection."),
     ak("logic-mute-regions", "Mute regions", "ctrl+m", ["editing"]),
     ak("logic-reverse", "Reverse on or off", "ctrl+shift+r", ["editing"]),
     ak("logic-dequantize", "Dequantize", "opt+cmd+q", ["editing"]),
@@ -890,7 +885,7 @@ logic += [
 # Apple says Apply "reloads the audio driver with any adjustments made to settings in this window" (Logic Pro User
 # Guide, Audio Devices settings). The tab's control type and whether Apply turns on are for the logic-audio-settings probe.
 logic.append(cmd("logic-buffer-size", "Buffer size", [
-        {"action": "flow.try", "steps": [menu("Logic Pro", "Settings", "Audio*")], "catch": [key("cmd+,")]},
+        {"action": "flow.try", "steps": [menu("Logic Pro", "Settings", "Audio...")], "catch": [key("cmd+,")]},
         {"action": "wait.window", "title": "*", "timeoutMs": 3000},
         {"action": "wait.time", "ms": 400},
         {"action": "flow.try", "steps": [{"action": "ui.click", "target": {"label": "Devices"}}], "catch": []},
@@ -996,9 +991,10 @@ logic += [
     cmd("logic-track-zoom-toggle", "Toggle track zoom", [key("ctrl+opt+cmd+z")], app=LOGIC, tags=["editing"],
         desc="Zooms the selected track in or back out, before Logic Pro 12.3. From 12.3 Apple lists Option-Command-Z for both this and "
              "Undo History, so it isn't offered there until that's tried. " + APPLE, requires={"appVersion": "<12.3"}),
-    # Loop on/off became Control-L in 13; before 13, Control-L converts loops to regions, so it's never pressed there.
-    vk("logic-loop-regions", "Loop regions on or off", [("<13", "l"), (">=13", "ctrl+l")], ["editing"],
-       "Turns looping on or off for the selected regions: L before Logic Pro 13, Control-L in 13. " + OWN_KEY, own="111"),
+    # L in every version. Apple's 13.0 table gives Control-L, but in 13.0.1 that's Edit > Convert > Loops to Regions, both
+    # in the menus and in the U.S. key commands that come with the app.
+    cmd("logic-loop-regions", "Loop regions on or off", [dict(key("l"), logicKey="111")], app=LOGIC, tags=["editing"],
+        desc="Turns looping on or off for the selected regions. " + OWN_KEY),
 ]
 
 # Logic starter 1.10: patches. Before 13 they're in the Library (Y); 13 moved them to the Browser (B), where Command-F
@@ -1033,6 +1029,37 @@ logic += [
              "Logic Pro 13; before 13, use the Library's Save button. " + LOGIC13,
         inputs=[{"key": "track", "type": "text", "prompt": "Track name, as its header shows it (* for any characters)", "default": "Audio 1"}]),
 ]
+
+# Menu items that do what a key command does, as Logic Pro 13.0.1's menus name them (read on a Mac, 24 December 2026).
+# People change key commands, and sets carried over from an older Logic keep the old keys, so the menu item goes first and
+# the key is for a Logic without it. Commands that also act on notes in an editor keep their key: the menus mean regions.
+LOGIC_MENUS = {
+    "logic-bounce": "File > Bounce > Project or Section...", "logic-bounce-regions": "File > Bounce > Regions in Place...",
+    "logic-bounce-track": "File > Bounce > Tracks in Place...", "logic-export-tracks": "File > Export > All Tracks as Audio Files...",
+    "logic-import-audio": "File > Import > Audio File...",
+    "logic-split-at-locators": "Edit > Split > Regions at Locators", "logic-new-audio-files": "Edit > Convert > Audio Regions to New Audio Files",
+    "logic-new-tracks": "Track > New Tracks...", "logic-new-audio-track": "Track > New Audio Track",
+    "logic-new-instrument-track": "Track > New Software Instrument Track", "logic-new-midi-track": "Track > New External MIDI Track",
+    "logic-duplicate-track": "Track > Other > New Track With Duplicate Settings",
+    "logic-new-track-duplicate": "Track > Other > New Track With Duplicate Settings and Content",
+    "logic-rename-track": "Track > Rename Track", "logic-delete-track": "Track > Delete Track", "logic-find-track": "Track > Search and Select Track...",
+    "logic-track-stack": "Track > Create Track Stack...", "logic-flatten-stack": "Track > Flatten Stack",
+    "logic-hide-selected": "Track > Hide Selected Track*", "logic-hide-view": "Track > Toggle Hide View", "logic-unhide-all": "Track > Unhide All Tracks",
+    "logic-left-locator": "Navigate > Go To > Left Locator", "logic-right-locator": "Navigate > Go To > Right Locator",
+    "logic-next-marker": "Navigate > Go To > Next Marker", "logic-previous-marker": "Navigate > Go To > Previous Marker",
+    "logic-marker": "Navigate > Create Marker", "logic-marker-from-selection": "Navigate > Other > Create Marker for Region/Marquee Selection",
+    "logic-rename-marker": "Navigate > Rename Marker", "logic-delete-marker": "Navigate > Delete Marker at Playhead Position",
+    "logic-create-group": "Mix > Create Group", "logic-groups-on-off": "Mix > Groups Active",
+}
+for _c in logic:
+    if _path := LOGIC_MENUS.pop(_c["id"], None):
+        assert [s["action"] for s in _c["steps"]] == ["keys.press"], _c["id"]
+        _c["steps"][0]["menu"] = _path.split(" > ")
+assert not LOGIC_MENUS, LOGIC_MENUS
+
+for _label, _icon in {"Load patch by name": "magnifyingglass", "Next patch": "chevron.right", "Previous patch": "chevron.left",
+                      "Save track as patch": "square.and.arrow.down", "Show Library": "sidebar.left", "Open mixer window": "macwindow.on.rectangle"}.items():
+    ICONS.setdefault(_label, _icon)
 
 logic_decks = [
     ("1-tracking", deck("logic-tracking", "Tracking", ["New audio track", "New instrument track", "Record enable track", "Record",
@@ -1625,10 +1652,18 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.12.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.13.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.12.0", "date": "2026-12-24", "notes": ["Tried in Logic Pro 13.0.1, on a Mac whose keys came from an older Logic. Logic keeps your keys when you update it, so some 13 defaults did something else there. Go to left and right locator, Create group, New track with same content, Find track, Split at locators and Create folder stack now use Logic 13's menus. Track zoom, Clear or recall solo and Loop regions press the key your Logic has for them. Fixed: Insert plug-in didn't find its menu item, Load patch by name didn't load, and Save track as patch clicked the channel strip. Time signature stops on Logic 13, where its key can turn every track off."]},
+      "changes": [{"version": "1.13.0", "date": "2026-12-24", "notes": [
+                      "Most commands run in Logic Pro 13.0.1. Track zoom, Clear or recall solo and Loop regions, which have no menu item, press the key your Logic has for them.",
+                      "Fixed: Insert plug-in didn't find its menu item, and Load patch by name didn't load the patch. Create folder stack uses the Track menu in Logic 13.",
+                      "Time signature stops on Logic 13, where its key can turn every track off."]},
+                  {"version": "1.12.0", "date": "2026-12-24", "notes": [
+                      "Checked against Logic Pro 13.0.1's own menus and key commands. 31 commands, such as Find track, Split at locators and Next marker, choose Logic's menu item and only press the key when there is none, so a changed or older set of key commands can't make them do something else.",
+                      "Fixed: Create folder stack (Shift-Command-H) and Loop regions (L, in every version). In Logic 13, Loop regions converted loops to regions.",
+                      "Buffer size finds its pop-up, which Logic leaves without a name, and Save track as patch right-clicks the track's header instead of the channel strip in the inspector. Not yet tried again in Logic.",
+                      "Icons of their own for the patch commands, Show Library and Open mixer window."]},
                   {"version": "1.11.0", "date": "2026-12-15", "notes": ["Next patch and Previous patch press ] and [. Load patch by name chooses Name Contains in Logic 13's Browser search, since Return there searches by description (Sounds like), and Save track as patch chooses Save as Patch by its exact name. Not yet tried in Logic."]},
                   {"version": "1.10.0", "date": "2026-12-15", "notes": ["Show Library opens the patch Library (Y before Logic Pro 13; the Browser, B, in 13). In Logic 13, Load patch by name searches the Browser and loads the first match on the selected track, and Save track as patch right-clicks the track's header. Not yet tried in Logic."]},
                   {"version": "1.9.0", "date": "2026-12-15", "notes": ["Track zoom in, out and reset, Reset zoom on all tracks, and Loop regions on or off press the right key for your Logic Pro: track zoom moved to Option-Command in 12.3, and Loop regions to Control-L in 13. Toggle track zoom is offered before 12.3 only. Not yet tried in Logic Pro."]},

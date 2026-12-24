@@ -9,7 +9,7 @@ Which apps each starter pack drives, and the renamed menu items and controls it 
 | Ableton Live over OSC | Ableton Live | 1.4.0 | 28 | 0 | Not yet |
 | Ableton Live starter | Ableton Live | 1.10.0 | 93 | 0 | Not yet |
 | Cubase starter | Cubase | 1.0.0 | 35 | 0 | Not yet |
-| Logic Pro starter | Logic Pro | 1.12.0 | 134 | 1 | Not yet |
+| Logic Pro starter | Logic Pro | 1.13.0 | 134 | 1 | Not yet |
 | Nuendo starter | Nuendo | 1.0.0 | 35 | 0 | Not yet |
 | Pro Tools starter | Pro Tools | 1.28.0 | 132 | 3 | Not yet |
 | iZotope RX starter | iZotope RX | 1.1.0 | 75 | 0 | Not yet |
