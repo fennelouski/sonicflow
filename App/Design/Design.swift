@@ -91,6 +91,14 @@ struct Palette: Equatable {
 }
 
 extension Palette {
+    /// The text font as an AppKit font, for text fields.
+    func nsUI(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSFont {
+        let s = size * textScale
+        guard Fonts.available(uiFont) else { return .systemFont(ofSize: s, weight: weight) }
+        let traits: [NSFontDescriptor.TraitKey: Any] = [.weight: weight.rawValue]
+        return NSFont(descriptor: NSFontDescriptor(fontAttributes: [.family: uiFont, .traits: traits]), size: s) ?? .systemFont(ofSize: s, weight: weight)
+    }
+
     /// The mono font as an AppKit font, for text views.
     func nsMono(_ size: CGFloat) -> NSFont {
         let s = size * textScale
@@ -374,139 +382,24 @@ struct PBTextField: View {
     var mono = false
     /// An SF Symbol inside the field, such as a magnifying glass.
     var icon: String?
-    @FocusState private var editing: Bool
-    init(_ placeholder: String, text: Binding<String>, mono: Bool = false, icon: String? = nil) {
-        self.placeholder = placeholder; _text = text; self.mono = mono; self.icon = icon
+    /// Follows the field's focus, and moves it into the field when set to true.
+    var focused: Binding<Bool>?
+    /// Runs on Return.
+    var onSubmit: (() -> Void)?
+    @State private var editing = false
+    init(_ placeholder: String, text: Binding<String>, mono: Bool = false, icon: String? = nil, focused: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil) {
+        self.placeholder = placeholder; _text = text; self.mono = mono; self.icon = icon; self.focused = focused; self.onSubmit = onSubmit
     }
+    private var isEditing: Bool { focused?.wrappedValue ?? editing }
     var body: some View {
         HStack(spacing: 8) {
             if let icon { Image(systemName: icon).font(.system(size: 12, weight: .medium)).foregroundStyle(p.muted).accessibilityHidden(true) }
-            TextField("", text: $text)
-                .textFieldStyle(.plain)
-                .foregroundStyle(p.text)
-                .fieldFont(mono ? 12.5 : 13, mono: mono)
-                .focused($editing)
-                .hint(placeholder, shown: text.isEmpty, font: mono ? p.mono(12.5) : p.ui(13))
+            ThemedField(placeholder, text: $text, size: mono ? 12.5 : 13, mono: mono, focused: focused ?? $editing, onSubmit: onSubmit)
         }
         .padding(.horizontal, 10)
         .frame(minHeight: p.controlHeight)
         .background(p.field, in: RoundedRectangle(cornerRadius: p.radius))
-        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(editing ? p.accent : p.controlBorder, lineWidth: editing ? 1.5 : 1))
-    }
-}
-
-/// A text field's font, and the height that goes with it. Now and then a SwiftUI field keeps the height of a field
-/// shown before it, on another screen and in another font, which cuts its text or draws it too high. Neither
-/// `fixedSize` nor a set height on the field prevents that, so FieldHeight corrects the Mac's own field behind it.
-private struct FieldFont: ViewModifier {
-    @Environment(\.palette) var p
-    let size: CGFloat
-    let weight: Font.Weight
-    let mono: Bool
-
-    func body(content: Content) -> some View {
-        let height = Self.height(name: mono ? p.monoFont : p.uiFont, size: size * p.textScale, mono: mono)
-        content.font(mono ? p.mono(size, weight) : p.ui(size, weight))
-            .frame(height: height)
-            .background(FieldHeight(height: height))
-    }
-
-    /// The height a field's own cell asks for in this font.
-    static func height(name: String, size: CGFloat, mono: Bool) -> CGFloat {
-        let cell = NSTextFieldCell(textCell: "Ag")
-        cell.font = NSFont(name: name, size: size) ?? (mono ? .monospacedSystemFont(ofSize: size, weight: .regular) : .systemFont(ofSize: size))
-        return ceil(cell.cellSize.height)
-    }
-}
-
-/// Sits behind a text field and puts the Mac's field back to `height`, centered, whenever it gets another one.
-private struct FieldHeight: NSViewRepresentable {
-    let height: CGFloat
-
-    final class Keeper: NSView {
-        var height: CGFloat = 0
-        private weak var field: NSTextField?
-        private var watch: NSObjectProtocol?
-
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
-        override func layout() { super.layout(); keep() }
-        override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); keep() }
-
-        /// The field can appear, or get its frame, just after this view does: look again on the next turns of the run loop.
-        func keep(tries: Int = 8) {
-            guard window != nil else { return letGo() }
-            correct()
-            guard tries > 0 else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
-                guard let self else { return }
-                if self.field == nil { self.keep(tries: tries - 1) } else { self.correct() }
-            }
-        }
-
-        private func letGo() {
-            if let watch { NotificationCenter.default.removeObserver(watch) }
-            watch = nil
-            field = nil
-        }
-
-        private var middle: NSPoint { convert(NSPoint(x: bounds.midX, y: bounds.midY), to: nil) }
-
-        private func isMine(_ f: NSTextField) -> Bool {
-            guard f.window === window, f.isEditable || !f.isEnabled else { return false }
-            return f.convert(f.bounds, to: nil).insetBy(dx: -1, dy: -4).contains(middle)
-        }
-
-        private func find(in v: NSView) -> NSTextField? {
-            if let f = v as? NSTextField, isMine(f) { return f }
-            for s in v.subviews { if let f = find(in: s) { return f } }
-            return nil
-        }
-
-        private func correct() {
-            if let f = field, !isMine(f) { letGo() }
-            if field == nil, let root = window?.contentView, let f = find(in: root) {
-                field = f
-                f.postsFrameChangedNotifications = true
-                watch = NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: f, queue: nil) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.correct() }
-                }
-            }
-            guard let f = field, let parent = f.superview, height > 0, abs(f.frame.height - height) > 0.5 else { return }
-            let y = parent.convert(middle, from: nil).y
-            f.frame = NSRect(x: f.frame.minX, y: y - height / 2, width: f.frame.width, height: height)
-            f.needsLayout = true
-            f.needsDisplay = true
-        }
-    }
-
-    func makeNSView(context: Context) -> Keeper { Keeper() }
-    func updateNSView(_ view: Keeper, context: Context) { view.height = height; view.keep() }
-}
-
-extension View {
-    /// The font and height of a text field in one of the theme's fonts. Use it in place of `font` on every plain TextField.
-    func fieldFont(_ size: CGFloat, _ weight: Font.Weight = .regular, mono: Bool = false) -> some View {
-        modifier(FieldFont(size: size, weight: weight, mono: mono))
-    }
-
-    /// A text field's hint in the theme's own color. The Mac draws a field's built-in one in a gray too pale to read
-    /// on white, whatever color it's given, so give the field itself an empty title.
-    func hint(_ text: String, shown: Bool, font: Font) -> some View { modifier(FieldHint(text: text, shown: shown, font: font)) }
-}
-
-private struct FieldHint: ViewModifier {
-    @Environment(\.palette) var p
-    let text: String
-    let shown: Bool
-    let font: Font
-    func body(content: Content) -> some View {
-        content
-            .overlay(alignment: .leading) {
-                if shown {
-                    Text(text).font(font).foregroundStyle(p.muted).lineLimit(1).allowsHitTesting(false).accessibilityHidden(true)
-                }
-            }
-            .accessibilityLabel(text)
+        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(isEditing ? p.accent : p.controlBorder, lineWidth: isEditing ? 1.5 : 1))
     }
 }
 

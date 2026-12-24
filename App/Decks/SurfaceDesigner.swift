@@ -135,7 +135,7 @@ struct SurfaceDesignerScreen: View {
             VStack(alignment: .leading, spacing: 14) {
                 if compact { listMenu }
                 HStack(spacing: 8) {
-                    TextField("Surface name", text: s.name).textFieldStyle(.plain).foregroundStyle(p.text).fieldFont(22, .semibold)
+                    ThemedField("Surface name", text: s.name, size: 22, weight: .semibold)
                     if !compact, layerName != "Personal" { Tag(layerName) }
                     Spacer(minLength: 0)
                     if dirty {
@@ -759,8 +759,7 @@ struct SurfacePresetsEditor: View {
             HStack(spacing: 8) {
                 Button("Add preset") { surface.addPreset() }.buttonStyle(.pbSmall)
                 if !surface.presets.isEmpty {
-                    PBTextField("New key, such as slot", text: $newKey, mono: true).frame(width: 170)
-                        .onSubmit(addKey)
+                    PBTextField("New key, such as slot", text: $newKey, mono: true, onSubmit: addKey).frame(width: 170)
                     Button("Add key", action: addKey).buttonStyle(.pbSmall)
                         .disabled(newKey.trimmingCharacters(in: .whitespaces).isEmpty || keys.contains(newKey.trimmingCharacters(in: .whitespaces)))
                 }

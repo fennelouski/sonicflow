@@ -210,7 +210,7 @@ private struct PaletteContent: View {
     var close: () -> Void
     @State private var query = ""
     @State private var index = 0
-    @FocusState private var focused: Bool
+    @State private var focused = false
 
     var results: [Command] {
         if query.isEmpty { return model.recentCommands(limit: 8) + model.library.sortedCommands.filter { c in !model.recentCommands(limit: 8).contains { $0.id == c.id } }.prefix(8) }
@@ -230,11 +230,15 @@ private struct PaletteContent: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .medium)).foregroundStyle(p.accent)
-                TextField("", text: $query)
-                    .textFieldStyle(.plain).foregroundStyle(p.text).fieldFont(18)
-                    .focused($focused)
-                    .hint("Run a command", shown: query.isEmpty, font: p.ui(18))
-                    .onSubmit { runSelected(list) }
+                ThemedField("Run a command", text: $query, size: 18, focused: $focused, onSubmit: { runSelected(list) }, onKey: { key in
+                    switch key {
+                    case #selector(NSResponder.moveDown(_:)): index = min(index + 1, max(list.count - 1, 0))
+                    case #selector(NSResponder.moveUp(_:)): index = max(index - 1, 0)
+                    case #selector(NSResponder.cancelOperation(_:)): close()
+                    default: return false
+                    }
+                    return true
+                })
                     .onChange(of: query) { index = 0 }
             }
             .padding(.horizontal, 20).frame(height: 58)
