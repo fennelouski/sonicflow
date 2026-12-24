@@ -139,8 +139,10 @@ public struct RunRecord: Codable, Hashable, Sendable, Identifiable {
         switch status {
         case .failed:
             if failure?.stepIndex == "0" { return "Didn't start" }
+            // A script's steps aren't known beforehand, so there's no total to count to.
+            if totalSteps == 0 { return steps.isEmpty ? "Stopped" : "Stopped after \(StepCount.text(steps.count))" }
             return "Stopped at step \(failure?.stepIndex ?? "?") of \(totalSteps)"
-        case .passedWithErrors: return "\(totalSteps) steps, some failed"
+        case .passedWithErrors: return "\(StepCount.text(totalSteps == 0 ? steps.count : totalSteps)), some failed"
         case .stopped: return "Ended early"
         case .cancelled: return "Cancelled"
         case .queued: return "Waiting"
@@ -148,9 +150,13 @@ public struct RunRecord: Codable, Hashable, Sendable, Identifiable {
         case .passed:
             let retried = steps.filter { $0.attempts > 1 }
             if let r = retried.first { return "Retried step \(r.index) \(r.attempts - 1 == 1 ? "once" : "\(r.attempts - 1) times")" }
-            return "\(totalSteps) steps"
+            return totalSteps == 0 && steps.isEmpty ? "Done" : StepCount.text(totalSteps == 0 ? steps.count : totalSteps)
         }
     }
+}
+
+enum StepCount {
+    static func text(_ n: Int) -> String { n == 1 ? "1 step" : "\(n) steps" }
 }
 
 public enum EngineEvent: Sendable {

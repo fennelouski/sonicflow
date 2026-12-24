@@ -145,7 +145,8 @@ final class ServerTests: XCTestCase {
 
     func testUnpairedSocketIsRejected() throws {
         let server = SurfaceServer(pairing: PairingStore(url: nil), webRoot: FileManager.default.temporaryDirectory)
-        server.backend = FakeBackend()
+        let backend = FakeBackend()  // The server only holds it weakly.
+        server.backend = backend
         let listener = SocketListener(port: 0) { server.handle($0) }
         try listener.start(bindAddress: "127.0.0.1")
         defer { listener.stop() }

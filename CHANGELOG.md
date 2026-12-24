@@ -5,6 +5,7 @@
 - **More SoundFlow scripts run.** New: muting and soloing one track (`trackSetMute`, `trackSetSolo`), the Mix window and its channel strips, making an insert active or inactive, dragging with Option held, the mouse position, tables, outlines and rows, a control's role, a window's place on screen, and `selectedState` and the like on Pro Tools tracks. Not yet tried in Pro Tools.
 - **Fixed: a section inside a channel strip could belong to another track.** A script that went two levels deep, such as strip, then Inserts A-E, then a button, only kept the last level. Every level counts now.
 - **Fixed: `throw "some text"` in a script showed "undefined"** instead of the text.
+- **A script's run no longer says "Stopped at step 1 of 0".** Its steps aren't known beforehand, so it says how many ran.
 - **The import names more calls that won't run,** such as unknown ones on a track or under `sf.mouse`.
 - **A plug-in path in a script says which plug-in is meant** when the menu has the name twice, such as multichannel and multi-mono.
 - **Rows without a name are found by the text in them,** such as a folder in a file dialog's sidebar.
