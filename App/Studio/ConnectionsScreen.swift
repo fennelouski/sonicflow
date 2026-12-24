@@ -23,7 +23,7 @@ struct ConnectionsScreen: View {
     ]
 
     var body: some View {
-        Page(eyebrow: nil, title: "Devices") {
+        Page(eyebrow: nil, title: "Devices", art: .keys) {
             Button("Scan again") { model.rescanHardware() }.buttonStyle(.pb)
         } content: {
             hardware
@@ -39,16 +39,16 @@ struct ConnectionsScreen: View {
 
     var hardware: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionTitle("Hardware").padding(.bottom, 8)
+            SectionTitle("Hardware", art: .plug).padding(.bottom, 8)
             ElgatoNotice()
             if model.streamDecks.isEmpty {
-                Row { Muted("No Stream Deck found. Plug one in and it shows up here. Close the Elgato app first: only one app can use a Stream Deck at a time.") }
+                Row { ArtIcon(.decks, size: 26); Muted("No Stream Deck found. Plug one in and it shows up here. Close the Elgato app first: only one app can use a Stream Deck at a time.") }
             }
             ForEach(model.streamDecks) { d in StreamDeckRow(device: d, showDeck: true) }
             // X-keys keypads and the foot pedal, by model. Their keys are set on Triggers, with Learn.
             ForEach(Array(model.keypads.enumerated()), id: \.offset) { _, name in
                 Row {
-                    Image(systemName: name.hasSuffix("foot pedal") ? "shoeprints.fill" : "keyboard").foregroundStyle(p.muted)
+                    ArtIcon(name.hasSuffix("foot pedal") ? .shoe : .keyboard, size: 26)
                     Text(name).font(p.ui(14)).foregroundStyle(p.text)
                     Spacer()
                     let set = XKeysModel.model(named: name).map { XKeysLights.bound(model.library.triggers, model: $0).count } ?? 0
@@ -65,7 +65,7 @@ struct ConnectionsScreen: View {
     var midi: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                SectionTitle("MIDI controllers")
+                SectionTitle("MIDI controllers", art: .keys)
                 Spacer()
                 if model.learning != nil {
                     Tag("Listening", .accent)
@@ -75,7 +75,7 @@ struct ConnectionsScreen: View {
                 }
             }.padding(.bottom, 8)
             if model.learning != nil { Row { Muted("Press any pad to learn it.") } }
-            if model.midiDevices.isEmpty { Row { Muted("No MIDI controllers found.") } }
+            if model.midiDevices.isEmpty { Row { ArtIcon(.keys, size: 26); Muted("No MIDI controllers found.") } }
             ForEach(model.midiDevices, id: \.self) { name in
                 Row {
                     Text(name).font(p.ui(14)).foregroundStyle(p.text)
@@ -103,7 +103,7 @@ struct ConnectionsScreen: View {
         return Card {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    SectionTitle("OSC")
+                    SectionTitle("OSC", art: .antenna)
                     Muted(model.prefs.oscOn ? "Listening on UDP port \(model.prefs.oscPort). Send /sonicflow/run with a command ID." : "Listening is off", size: 13)
                 }
                 Spacer()
@@ -124,9 +124,10 @@ struct ConnectionsScreen: View {
         let _ = automationTick
         let list = Self.knownApps.map(\.bundle) + extraApps
         return VStack(alignment: .leading, spacing: 0) {
-            SectionTitle("Apps").padding(.bottom, 8)
+            SectionTitle("Apps", art: .laptop).padding(.bottom, 8)
             ForEach(list, id: \.self) { bundle in
                 Row {
+                    AppIcon(bundleID: bundle, size: 34, fades: true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(AppNames.display(bundle)).font(p.ui(14, .semibold)).foregroundStyle(p.text)
                         Muted(Self.knownApps.first { $0.bundle == bundle }?.how ?? "Works through UI control", size: 13)
@@ -136,6 +137,7 @@ struct ConnectionsScreen: View {
                 }
             }
             Row {
+                ArtIcon(.puzzle, size: 29).frame(width: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Any other Mac app").font(p.ui(14, .semibold)).foregroundStyle(p.text)
                     Muted("Works through UI control", size: 13)
@@ -181,15 +183,17 @@ struct ConnectionsScreen: View {
 
     var later: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack { SectionTitle("Delivery and AI"); Tag("Later version") }.padding(.bottom, 8)
+            HStack { SectionTitle("Delivery and AI", art: .rocket); Tag("Later version") }.padding(.bottom, 8)
             ForEach(["Dropbox", "Google Drive", "Frame.io"], id: \.self) { s in
                 Row {
+                    ArtIcon(s == "Frame.io" ? .clapper : .cloud, size: 26)
                     Text(s).font(p.ui(14)).foregroundStyle(p.text)
                     Spacer()
                     Button("Connect") {}.buttonStyle(.pbSmall).disabled(true)
                 }
             }
             Row {
+                ArtIcon(.robot, size: 26)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Assistant").font(p.ui(14)).foregroundStyle(p.text)
                     Muted("Local model on this Mac", size: 13)
@@ -213,7 +217,7 @@ struct PhonesSection: View {
         let _ = model.permissionsTick
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                SectionTitle("Phones and tablets")
+                SectionTitle("Phones and tablets", art: .phone)
                 Spacer()
                 if model.prefs.surfaceServerOn {
                     Button("Stop sharing") { model.prefs.surfaceServerOn = false }.buttonStyle(.pbSmall)
@@ -224,10 +228,11 @@ struct PhonesSection: View {
             PairingCard()
             let devices = model.workspace.pairing.devices
             if devices.isEmpty && model.pairingCode == nil {
-                Row { Muted("No phones or tablets paired. Pair one to run commands and see your decks from anywhere in the room.") }
+                Row { ArtIcon(.phone, size: 26); Muted("No phones or tablets paired. Pair one to run commands and see your decks from anywhere in the room.") }
             }
             ForEach(devices) { d in
                 Row {
+                    ArtIcon(.phone, size: 30)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(d.name).font(p.ui(14, .semibold)).foregroundStyle(p.text)
                         Muted("Paired. Can run commands and read state." + (d.lastSeen.map { " Last seen \($0.formatted(.relative(presentation: .named)))." } ?? ""), size: 13)

@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Engine
 import Themes
 
 /// Colors and type from the active theme. Defaults are the Console Amber tokens from the design.
@@ -163,10 +164,14 @@ struct PageTitle: View {
     @Environment(\.palette) var p
     let eyebrow: String?
     let title: String
+    var art: Art?
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if let eyebrow { GroupLabel(eyebrow) }
-            Text(title).font(p.ui(22, .semibold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
+        HStack(spacing: 10) {
+            if let art { ArtIcon(art, size: 30 * p.textScale) }
+            VStack(alignment: .leading, spacing: 2) {
+                if let eyebrow { GroupLabel(eyebrow) }
+                Text(title).font(p.ui(22, .semibold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
+            }
         }
     }
 }
@@ -174,8 +179,14 @@ struct PageTitle: View {
 struct SectionTitle: View {
     @Environment(\.palette) var p
     let text: String
-    init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(p.ui(15, .semibold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader) }
+    var art: Art?
+    init(_ text: String, art: Art? = nil) { self.text = text; self.art = art }
+    var body: some View {
+        HStack(spacing: 8) {
+            if let art { ArtIcon(art, size: 22 * p.textScale) }
+            Text(text).font(p.ui(15, .semibold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
+        }
+    }
 }
 
 struct Muted: View {
@@ -231,26 +242,33 @@ struct KeyCap: View {
     }
 }
 
-/// An icon on a small tile: a command in a list, or a step on its signal line.
+/// A symbol on a small bright tile, in the color its SymbolHue gives it: a command in a list, a deck key, or a step on
+/// its signal line.
 struct IconTile: View {
     @Environment(\.palette) var p
     let symbol: String
     var size: CGFloat = 28
-    /// The icon's color, over a tint of itself. Nil is a quiet tile.
+    /// A state's color, over a tint of itself, in place of the symbol's own.
     var color: Color?
     /// Filled with the color, and glowing: happening now.
     var live = false
     var body: some View {
         Image(systemName: symbol).font(.system(size: size * 0.48, weight: .medium))
-            .foregroundStyle(live ? p.onAccent : color ?? p.muted)
+            .foregroundStyle(live ? p.onAccent : color ?? .white)
             .frame(width: size, height: size)
             .background {
                 let shape = RoundedRectangle(cornerRadius: size * 0.28)
                 // An opaque base, so the signal line behind doesn't show through a tint.
                 shape.fill(p.surface)
-                if let color { shape.fill(live ? color : p.tint(color)) }
+                if let color {
+                    shape.fill(live ? color : p.tint(color))
+                } else {
+                    shape.fill(SymbolHue.of(symbol).gradient)
+                    // Light catching the top edge.
+                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center), lineWidth: 1)
+                }
             }
-            .shadow(color: live ? (color ?? .clear).opacity(0.45) : .clear, radius: live ? 9 : 0)
+            .shadow(color: live ? (color ?? .clear).opacity(0.45) : color == nil ? .black.opacity(0.22) : .clear, radius: live ? 9 : 1, y: live ? 0 : 0.5)
             .accessibilityHidden(true)
     }
 }
@@ -602,13 +620,14 @@ struct Page<Actions: View, Content: View>: View {
     @Environment(\.palette) var p
     let eyebrow: String?
     let title: String
+    var art: Art?
     @ViewBuilder var actions: Actions
     @ViewBuilder var content: Content
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20 * p.spacing) {
                 HStack(alignment: .center, spacing: 8) {
-                    PageTitle(eyebrow: eyebrow, title: title)
+                    PageTitle(eyebrow: eyebrow, title: title, art: art)
                     Spacer(minLength: 12)
                     actions
                 }
@@ -623,7 +642,7 @@ struct Page<Actions: View, Content: View>: View {
 }
 
 extension Page where Actions == EmptyView {
-    init(eyebrow: String?, title: String, @ViewBuilder content: () -> Content) {
-        self.init(eyebrow: eyebrow, title: title, actions: { EmptyView() }, content: content)
+    init(eyebrow: String?, title: String, art: Art? = nil, @ViewBuilder content: () -> Content) {
+        self.init(eyebrow: eyebrow, title: title, art: art, actions: { EmptyView() }, content: content)
     }
 }

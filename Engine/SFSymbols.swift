@@ -16,7 +16,7 @@ public enum SFSymbols {
     "arrow.up.left.and.arrow.down.right", "arrow.clockwise", "arrow.uturn.backward", "arrow.uturn.forward", "backward.end.fill", "bandage", "bell", "bolt",
     "character.cursor.ibeam", "checkmark", "chevron.left", "chevron.right", "crop", "cursorarrow.rays", "doc.on.doc", "eye", "eye.slash",
     "flag", "folder", "folder.fill", "forward.end.fill", "gearshape", "grid", "hand.point.up.left", "hand.raised", "headphones",
-    "line.diagonal", "link", "list.bullet", "lock", "lock.open", "magnifyingglass", "metronome", "mic", "mic.fill", "minus", "music.note",
+    "line.diagonal", "link", "pin", "cursorarrow", "list.bullet", "lock", "lock.open", "magnifyingglass", "metronome", "mic", "mic.fill", "minus", "music.note",
     "music.note.list", "paintpalette", "pause", "pause.fill", "pencil", "pianokeys", "play", "play.fill", "playpause", "plus",
     "plus.square.on.square", "record.circle", "record.circle.fill", "rectangle.2.swap", "rectangle.compress.vertical", "repeat",
     "s.circle", "scissors", "scope", "shuffle", "slider.horizontal.3", "slider.vertical.3", "speaker.slash", "speaker.slash.fill",

@@ -128,6 +128,8 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
     /// Pictures for keys' icons, by icon name: `data:` URLs of SF Symbols drawn on the Mac and of image
     /// files in the library. Phones can't draw SF Symbols or read the Mac's files themselves.
     public var icons: [String: String]?
+    /// The tile behind each SF Symbol on a key without a color of its own: a gradient's top and bottom color.
+    public var iconTiles: [String: [String]]?
     /// Surfaces made in the designer. Phones show each as a tab beside the decks.
     public var surfaces: [SurfaceView]?
     /// The app being worked in: the last one in front that has decks, by bundle ID. Phones show its decks, and decks
@@ -136,9 +138,9 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
 
     public init(macName: String, room: String? = nil, appName: String = AppInfo.displayName, decks: [DeckView] = [], activeDeckID: String? = nil,
                 running: [Running] = [], transport: Bool = true, mixer: [Channel] = [], theme: [String: String] = [:], icons: [String: String]? = nil,
-                surfaces: [SurfaceView]? = nil, workingApp: String? = nil) {
+                iconTiles: [String: [String]]? = nil, surfaces: [SurfaceView]? = nil, workingApp: String? = nil) {
         self.macName = macName; self.room = room; self.appName = appName; self.decks = decks; self.activeDeckID = activeDeckID
-        self.running = running; self.transport = transport; self.mixer = mixer; self.theme = theme; self.icons = icons
+        self.running = running; self.transport = transport; self.mixer = mixer; self.theme = theme; self.icons = icons; self.iconTiles = iconTiles
         self.surfaces = surfaces; self.workingApp = workingApp
     }
 }

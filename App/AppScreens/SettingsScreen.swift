@@ -11,13 +11,25 @@ struct SettingsScreen: View {
     @Environment(\.palette) var p
     @State private var tab: Tab = .appearance
 
-    enum Tab: String, CaseIterable { case appearance = "Appearance", devices = "Devices", permissions = "Permissions", shortcuts = "Shortcuts", updates = "Updates", privacy = "Privacy" }
+    enum Tab: String, CaseIterable { case appearance = "Appearance", devices = "Devices", permissions = "Permissions", shortcuts = "Shortcuts", updates = "Updates", privacy = "Privacy"
+        var art: Art {
+            switch self {
+            case .appearance: return .palette
+            case .devices: return .decks
+            case .permissions: return .key
+            case .shortcuts: return .keyboard
+            case .updates: return .sync
+            case .privacy: return .lock
+            }
+        }
+    }
 
     var body: some View {
-        Page(eyebrow: nil, title: "Settings") {
+        Page(eyebrow: nil, title: "Settings", art: .gear) {
             HStack(spacing: 4) {
                 ForEach(Tab.allCases, id: \.self) { t in
-                    Button(t.rawValue) { tab = t }.buttonStyle(SelectableStyle(selected: tab == t))
+                    Button { tab = t } label: { HStack(spacing: 7) { ArtIcon(t.art, size: 18); Text(t.rawValue) } }
+                        .buttonStyle(SelectableStyle(selected: tab == t))
                 }
             }
             switch tab {
@@ -80,7 +92,7 @@ struct AppearanceSettings: View {
             .disabled(themeLocked)
             VStack(spacing: 16) {
                 Card {
-                    HStack { SectionTitle("Themes"); if themeLocked { Tag("Locked") } }
+                    HStack { SectionTitle("Themes", art: .palette); if themeLocked { Tag("Locked") } }
                     ForEach(model.workspace.themes.themes) { t in
                         Button { model.prefs.themeID = t.id } label: {
                             HStack {
@@ -107,7 +119,7 @@ struct AppearanceSettings: View {
                     Muted("A theme is one JSON file. Share it on its own or inside a pack.", size: 13)
                 }
                 Card {
-                    SectionTitle("Layout")
+                    SectionTitle("Layout", art: .tools)
                     CheckRow("Show sidebar labels", isOn: $model.prefs.showSidebarLabels)
                     CheckRow("Switch decks when I change apps", isOn: $model.prefs.switchDecksWithApp)
                     CheckRow("Click sounds on surfaces", isOn: $model.prefs.clickSounds)
@@ -163,7 +175,7 @@ struct DeviceSettings: View {
         @Bindable var model = model
         HStack(alignment: .top, spacing: 16) {
             Card {
-                SectionTitle("This Mac")
+                SectionTitle("This Mac", art: .laptop)
                 FieldLabel("Room name")
                 PBTextField("Room A", text: $model.prefs.roomName)
                 Muted("Shown on paired phones, and available to commands as {{room}}.", size: 13)
@@ -186,12 +198,12 @@ struct DeviceSettings: View {
                 Muted("Paths and names that differ per Mac. Commands read them as {{name}}.", size: 13)
             }
             Card {
-                SectionTitle("Stream Deck")
+                SectionTitle("Stream Deck", art: .decks)
                 ElgatoNotice()
                 if model.streamDecks.isEmpty { Muted("No Stream Deck connected.", size: 13) }
                 ForEach(model.streamDecks) { d in StreamDeckRow(device: d) }
                 Muted("Names, brightness and the deck each one starts on are kept for this Mac.", size: 13)
-                SectionTitle("Phones and tablets")
+                SectionTitle("Phones and tablets", art: .phone)
                 FieldLabel("Port")
                 TextField("8443", value: $model.prefs.surfacePort, format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 100)
                 CheckRow("Share decks with paired phones", isOn: $model.prefs.surfaceServerOn)
@@ -295,7 +307,7 @@ struct UpdateSettings: View {
                 }
             }
             Card {
-                SectionTitle("Updated your DAW?")
+                SectionTitle("Updated your DAW?", art: .search)
                 Muted("Test every command in dry mode and get a list of the ones that need attention.", size: 13)
                 Button("Run update check") { model.screen = .troubleshooting; NotificationCenter.default.post(name: .runUpdateCheck, object: nil) }.buttonStyle(.pbPrimary)
             }
@@ -310,7 +322,7 @@ struct PrivacySettings: View {
     var body: some View {
         VStack(spacing: 16) {
             Card {
-                SectionTitle("Nothing leaves this Mac")
+                SectionTitle("Nothing leaves this Mac", art: .lock)
                 Muted("No account, no analytics, and no crash report is ever sent by itself. Commands, run logs and screenshots stay in your library folder. Feedback goes only when you press Send, and you can read all of it first. Team libraries sync only through the folder or repository you chose.", size: 14)
                 HStack {
                     Button("Show library folder") { NSWorkspace.shared.activateFileViewerSelecting([model.library.root]) }.buttonStyle(.pb)
@@ -320,7 +332,7 @@ struct PrivacySettings: View {
                 Muted("Failure screenshots are only taken when Screen Recording is allowed, and are kept with the run log.", size: 13)
             }
             Card {
-                SectionTitle("AI coding agents")
+                SectionTitle("AI coding agents", art: .robot)
                 Muted("An agent such as Claude Code or Cursor can list, read, write, check and dry-run your commands through SonicFlow's MCP server. It can't press keys or click in your apps, and each save keeps the version before it in History. What the agent reads goes wherever that agent sends it, usually its own company's servers. Add it in Claude Code with:", size: 13)
                 Text(Self.agentSetupLine).font(p.mono(12)).foregroundStyle(p.text).textSelection(.enabled)
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)

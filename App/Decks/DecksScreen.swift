@@ -57,7 +57,7 @@ struct DecksScreen: View {
     var list: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                PageTitle(eyebrow: nil, title: "Decks")
+                PageTitle(eyebrow: nil, title: "Decks", art: .decks)
                 Spacer()
                 Button { newDeck() } label: { Image(systemName: "plus") }.buttonStyle(.pbSmall).accessibilityLabel("New deck")
             }.padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 12)
@@ -549,7 +549,7 @@ struct DeckThumbnail: View {
                 HStack(spacing: gap) {
                     ForEach(0..<max(deck.columns, 1), id: \.self) { column in
                         let b = deck.button(at: row * deck.columns + column)
-                        RoundedRectangle(cornerRadius: 1).fill(b == nil ? p.border : b?.color.map { Color(hex: $0) } ?? p.muted)
+                        RoundedRectangle(cornerRadius: 1).fill(b == nil ? p.border : b?.color.map { Color(hex: $0) } ?? b?.icon.map { Color(hex: SymbolHue.of($0).top) } ?? p.muted)
                             .frame(width: max(side, 1.5), height: max(side, 1.5))
                     }
                 }
@@ -590,18 +590,34 @@ struct DeckKey: View {
         let fg = button?.textColor.map { Color(hex: $0) } ?? p.text
         // Square whatever is on it, or nothing: what's on the key is laid over the square and has no say in its size.
         Color.clear.aspectRatio(1, contentMode: .fit).overlay {
-            VStack(spacing: 3) {
-                if let icon = button?.icon { DeckIcon(name: icon, base: model?.library.root).foregroundStyle(fg) }
-                Text(button?.label ?? "").font(p.label(13)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.65)
-                if button != nil, button?.commandID == nil, button?.subDeckID == nil {
-                    Text("No command").font(p.label(11)).foregroundStyle(p.error).lineLimit(1).minimumScaleFactor(0.7)
+            GeometryReader { g in
+                // Icon and label shrink with the key, so labels on a small deck still wrap to two lines of one size.
+                let side = g.size.width, small = min(1, side / 88)
+                let label = button?.label ?? ""
+                VStack(spacing: 2) {
+                    if let icon = button?.icon {
+                        KeyIcon(name: icon, base: model?.library.root, tile: button?.color == nil, size: 30 * small).foregroundStyle(fg)
+                            .padding(.top, label.isEmpty ? 0 : side * 0.04)
+                    }
+                    // The label sits in the middle of what's left, so icons line up across keys however long the labels are.
+                    if !label.isEmpty {
+                        Text(label).font(p.label(13 * small)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3)
+                            .minimumScaleFactor(0.65).frame(maxHeight: .infinity)
+                    }
+                    if button != nil, button?.commandID == nil, button?.subDeckID == nil {
+                        Text("No command").font(p.label(11)).foregroundStyle(p.error).lineLimit(1).minimumScaleFactor(0.7)
+                    }
                 }
-                if button?.subDeckID != nil { Image(systemName: "chevron.right.2").font(.system(size: 9)).foregroundStyle(fg.opacity(0.7)) }
+                .padding(5)
+                .frame(width: side, height: g.size.height)
             }
-            .padding(6)
         }
         .background(bg, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.hairline))
+        // It opens a deck: in the corner, where the label keeps its room.
+        .overlay(alignment: .topTrailing) {
+            if button?.subDeckID != nil { Image(systemName: "chevron.right.2").font(.system(size: 9, weight: .semibold)).foregroundStyle(fg.opacity(0.7)).padding(7) }
+        }
         .shadow(color: lit ? bg.opacity(0.55) : .clear, radius: lit ? 10 : 0)
         // Outside the key, so it shows on a key of any color.
         .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(selected ? p.accent : .clear, lineWidth: 2).padding(-4))
@@ -610,6 +626,18 @@ struct DeckKey: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(button?.label ?? "Empty key")
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// A key's icon. A symbol on a key without a color of its own sits on a tile in the symbol's color, as it does on the
+/// Stream Deck and on phones; on a colored key it takes the key's text color.
+struct KeyIcon: View {
+    let name: String
+    var base: URL?
+    var tile = true
+    var size: CGFloat = 30
+    var body: some View {
+        if tile, name.hasPrefix("sf:") { IconTile(symbol: String(name.dropFirst(3)), size: size) } else { DeckIcon(name: name, base: base, size: size * 0.8) }
     }
 }
 

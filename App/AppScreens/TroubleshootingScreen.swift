@@ -22,7 +22,7 @@ struct TroubleshootingScreen: View {
     }
 
     var body: some View {
-        Page(eyebrow: nil, title: "Troubleshooting") {
+        Page(eyebrow: nil, title: "Troubleshooting", art: .stethoscope) {
             Button("Copy diagnostic report") { copyReport() }.buttonStyle(.pb)
             Button("Run all checks") { checksTick += 1; model.permissionsTick += 1; model.syncNow() }.buttonStyle(.pbPrimary)
         } content: {
@@ -76,6 +76,7 @@ struct TroubleshootingScreen: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 260 * max(1, p.textScale)), spacing: 10)], spacing: 10) {
             ForEach(healthChecks) { c in
                 HStack {
+                    if let app = AppNames.bundleID(forName: c.name) { AppIcon(bundleID: app, size: 24, fades: true) } else { ArtIcon(Self.art(c.name), size: 22) }
                     Text(c.name).font(p.ui(13.5, .medium)).foregroundStyle(p.text).lineLimit(1).minimumScaleFactor(0.75)
                     Spacer(minLength: 4)
                     if let fix = c.fix { Button(c.fixLabel) { fix() }.buttonStyle(.pbSmall).fixedSize() }
@@ -86,6 +87,19 @@ struct TroubleshootingScreen: View {
                 .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.hairline))
             }
+        }
+    }
+
+    static func art(_ check: String) -> Art {
+        switch check {
+        case "Accessibility": return .key
+        case "Keyboard triggers": return .keyboard
+        case "Stream Deck": return .decks
+        case "Surface server": return .phone
+        case "Sync": return .sync
+        case "Key lights": return .idea
+        case "Library files": return .folder
+        default: return .gear
         }
     }
 
@@ -101,12 +115,12 @@ struct TroubleshootingScreen: View {
         }.prefix(100)
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                SectionTitle("Recent runs")
+                SectionTitle("Recent runs", art: .clock)
                 Spacer()
                 Picker("Filter", selection: $filter) { ForEach(RunFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                     .labelsHidden().frame(width: 100)
             }.padding(.bottom, 8)
-            if runs.isEmpty { Row { Muted("No runs yet.") } }
+            if runs.isEmpty { Row { ArtIcon(.clock, size: 26); Muted("No runs yet.") } }
             ForEach(Array(runs)) { r in
                 Button { selectedRunID = r.id } label: {
                     Row(selected: selectedRunID == r.id) {
@@ -126,7 +140,7 @@ struct TroubleshootingScreen: View {
 
     var updateCard: some View {
         Card {
-            SectionTitle("Updated your DAW?")
+            SectionTitle("Updated your DAW?", art: .search)
             Muted("Test every command in dry mode and get a list of the ones that need attention.", size: 13)
             if let u = updateCheck {
                 if !u.finished {
@@ -168,7 +182,7 @@ struct TroubleshootingScreen: View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    SectionTitle("Panic key")
+                    SectionTitle("Panic key", art: .stop)
                     Muted("\(KeyChord(parsing: model.prefs.panicKey)?.display ?? model.prefs.panicKey) stops every running command and releases held keys.", size: 13)
                 }
                 FlowRows {

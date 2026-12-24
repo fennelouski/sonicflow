@@ -123,7 +123,7 @@ struct PackReview: View {
     var body: some View {
         if let preview {
             let m = preview.manifest
-            PageTitle(eyebrow: "Pack" + (m.author.map { " by \($0)" } ?? ""), title: m.name)
+            PageTitle(eyebrow: "Pack" + (m.author.map { " by \($0)" } ?? ""), title: m.name, art: Art.forApp(m.app))
             if let d = m.description { Muted(d) }
             HStack(spacing: 8) {
                 Tag("Version \(m.version)")
@@ -134,7 +134,7 @@ struct PackReview: View {
             }
             if !preview.permissions.isEmpty {
                 Card(highlight: p.accent) {
-                    SectionTitle("This pack can")
+                    SectionTitle("This pack can", art: .key)
                     ForEach(preview.permissions.sorted(), id: \.self) { perm in
                         Text("• " + (Self.permissionText[perm] ?? perm)).font(p.ui(14)).foregroundStyle(p.text)
                     }
@@ -207,7 +207,7 @@ struct ThemeImport: View {
     var body: some View {
         if let t = theme {
             let warnings = Contrast.check(t)
-            PageTitle(eyebrow: "Theme", title: t.name)
+            PageTitle(eyebrow: "Theme", title: t.name, art: .palette)
             HStack(spacing: 4) {
                 ForEach([t.dark.background, t.dark.surface, t.dark.border, t.dark.accent, t.dark.text], id: \.self) { c in
                     RoundedRectangle(cornerRadius: 4).fill(Color(hex: c)).frame(width: 36, height: 36)
@@ -254,7 +254,7 @@ struct InviteImport: View {
 
     var body: some View {
         if let i = invite {
-            PageTitle(eyebrow: "Team invite", title: "Join \(i.team)")
+            PageTitle(eyebrow: "Team invite", title: "Join \(i.team)", art: .handshake)
             Muted("\(i.invitedBy.map { "\($0) invited you" } ?? "You're invited") as \(i.role.rawValue). The library syncs through \(i.method == .git ? "a git repository" : "a shared folder").")
             if let path = i.path { Text(path).font(p.mono(13)).foregroundStyle(p.muted) }
             if let remote = i.gitRemote { Text(remote).font(p.mono(13)).foregroundStyle(p.muted) }
