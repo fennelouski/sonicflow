@@ -35,6 +35,7 @@ public enum ActionExamples {
         "keys.release": "Release the shift key held by an earlier step.",
         "mouse.click": "Click a spot in a window that has no readable control, as a last resort.",
         "mouse.drag": "Drag a clip a fixed distance in a window that has no menu for it.",
+        "mouse.position": "Remember where the pointer was, saved as `was`, and move it back to `{{was.x}}`, `{{was.y}}` after a drag.",
         "mouse.move": "Move the pointer out of the way so a tool tip doesn't cover a control.",
         "mouse.scroll": "Scroll the Edit window down three lines.",
         "wait.window": "Wait for the Bounce window to open after choosing File > Bounce Mix….",

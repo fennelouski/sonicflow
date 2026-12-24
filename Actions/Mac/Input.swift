@@ -156,17 +156,25 @@ public enum SyntheticInput {
         CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
     }
 
-    public static func drag(from a: CGPoint, to b: CGPoint, steps: Int = 20) {
+    /// Presses, moves in steps and lets go. The short waits at both ends give an app time to pick the thing up and to see where it's dropped.
+    public static func drag(from a: CGPoint, to b: CGPoint, steps: Int = 20, modifiers: Set<KeyChord.Modifier> = []) {
+        func send(_ type: CGEventType, _ p: CGPoint) {
+            guard let e = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: p, mouseButton: .left) else { return }
+            if !modifiers.isEmpty { e.flags = flags(modifiers) }
+            e.post(tap: .cghidEventTap)
+        }
         move(to: a)
-        CGEvent(mouseEventSource: source, mouseType: .leftMouseDown, mouseCursorPosition: a, mouseButton: .left)?.post(tap: .cghidEventTap)
+        send(.leftMouseDown, a)
         lock.lock(); heldMouse = true; lock.unlock()
+        usleep(60_000)
         for i in 1...steps {
             let t = CGFloat(i) / CGFloat(steps)
-            let p = CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
-            CGEvent(mouseEventSource: source, mouseType: .leftMouseDragged, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+            send(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
             usleep(8_000)
         }
-        CGEvent(mouseEventSource: source, mouseType: .leftMouseUp, mouseCursorPosition: b, mouseButton: .left)?.post(tap: .cghidEventTap)
+        usleep(60_000)
+        send(.leftMouseUp, b)
+        usleep(20_000)
         lock.lock(); heldMouse = false; lock.unlock()
     }
 

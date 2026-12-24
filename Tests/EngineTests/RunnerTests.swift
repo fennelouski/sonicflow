@@ -517,4 +517,30 @@ final class RunnerTests: XCTestCase {
         let ok = await engine.run(commandID: "C", options: RunOptions(reviewed: true))
         XCTAssertEqual(ok.status, .passed)
     }
+
+    func testAKeyIsntTypedIntoAFieldSomeoneIsEditing() async {
+        // Pressing goes through the Mac's handler; this one asks the same question first.
+        func run(_ steps: [Step], editing: Bool = true) async -> RunRecord {
+            let c = Command(id: "k", name: "Project settings", app: "com.apple.logic10", steps: steps)
+            let (engine, _, _) = makeEngine([c]) { registry, _ in
+                registry.register("ui.click") { _, _ in .bool(true) }
+                registry.register("app.activate") { _, _ in .bool(true) }
+                registry.register("keys.press") { step, ctx in
+                    let chord = KeyChord(parsing: step["key"]?.stringValue ?? "")!
+                    if let problem = ctx.typingProblem(chord, app: "Logic Pro", isEditing: { editing }) { throw AutomationError.actionFailed(problem) }
+                    return .bool(true)
+                }
+            }
+            return await engine.run(c)
+        }
+        func press(_ k: String) -> Step { Step(action: "keys.press", ["key": .string(k)]) }
+        let click = Step(action: "ui.click", ["target": .object(["role": "textField"])]), activate = Step(action: "app.activate", [:])
+        var r = await run([activate, press("opt+p")])
+        XCTAssertEqual(r.status, .failed)
+        XCTAssertTrue(r.steps[1].message?.contains("text field in Logic Pro") ?? false, "\(r.steps)")
+        r = await run([press("opt+p")], editing: false); XCTAssertEqual(r.status, .passed)
+        r = await run([press("cmd+s")]); XCTAssertEqual(r.status, .passed, "Command keys don't type")
+        r = await run([press("return")]); XCTAssertEqual(r.status, .passed, "Return ends the edit")
+        r = await run([click, press("a")]); XCTAssertEqual(r.status, .passed, "the command put the cursor there itself")
+    }
 }

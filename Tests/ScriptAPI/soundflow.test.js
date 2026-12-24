@@ -150,11 +150,71 @@ function run(source, results = {}, input = {}) {
     { action: 'keys.press', app: pt, key: 'return' },
     { action: 'wait.noDialog', app: pt, timeoutMs: 3000 },
   ]);
-  // Looking inside a titled control scopes the search; inside an untitled one stops rather than search the whole window.
-  r = await run('sf.ui.proTools.mainWindow.groups.whoseTitle.is("Bass - Audio Track ").first.buttons.whoseTitle.is("Solo").first.elementClick();');
-  assert.deepStrictEqual(r.calls[0].target, { role: 'button', label: 'Solo', within: 'Bass - Audio Track ' });
-  await assert.rejects(run('sf.ui.proTools.mainWindow.groups.first.buttons.whoseTitle.is("Solo").first.elementClick();'), /found without a title isn't supported/);
-  await assert.rejects(run('sf.ui.proTools.mainWindow.groups.whoseTitle.endsWith("Track ").allItems[1].buttons.first.elementClick();', { 'ui.list': [{}, {}] }), /second or later item/);
+  // Looking inside a titled control scopes the search with `within`; anything harder to name goes in `inside`.
+  const main = 'sf.ui.proTools.mainWindow';
+  const targetOf = async (code, results) => (await run(code, results)).calls.pop().target;
+  assert.deepStrictEqual(await targetOf(`${main}.groups.whoseTitle.is("Bass - Audio Track ").first.buttons.whoseTitle.is("Solo").first.elementClick();`),
+    { role: 'button', label: 'Solo', within: 'Bass - Audio Track ' });
+  assert.deepStrictEqual(await targetOf(`${main}.groups.first.buttons.whoseTitle.is("Solo").first.elementClick();`),
+    { role: 'button', label: 'Solo', inside: [{ role: 'group' }] });
+  // A section inside one track's strip keeps the track: every strip has a section by that name.
+  assert.deepStrictEqual(await targetOf(`sf.ui.proTools.mixWindow.groups.whoseTitle.is("Bass - Audio Track ").first.groups.whoseTitle.is("Sends A-E").first
+      .buttons.whoseTitle.is("Send selector B").first.elementClick();`),
+    { role: 'button', label: 'Send selector B', window: 'Mix: *', inside: [{ role: 'group', label: 'Sends A-E', within: 'Bass - Audio Track ' }] });
+  // An item of allItems is named by its ref, and by its place when that has gone.
+  assert.deepStrictEqual(await targetOf(`${main}.groups.whoseTitle.endsWith("Track ").allItems[1].buttons.first.elementClick();`, { 'ui.list': [{ ref: 'c1' }, { ref: 'c2' }] }),
+    { role: 'button', inside: [{ role: 'group', label: '*Track ', index: 1, ref: 'c2' }] });
+  // Tables by row and cell; `children` are the control's own; each control's text is read when asked for.
+  r = await run(`
+    const table = sf.ui.proTools.windows.whoseTitle.is("Things").first.tables.whoseTitle.is("List").first;
+    const row = table.children.whoseRole.is("AXRow").allItems[1], cell = row.children.whoseRole.is("AXCell").allItems[2];
+    log(row.role.value, cell.textFields.first.title.value, cell.frame.w, cell.role.invalidate().value);
+  `, { 'ui.list': (p) => (p.target.role === 'textField' ? [{ title: 'Kick bus' }] : p.details ? [{ frame: { x: 1, y: 2, w: 30, h: 4 } }]
+    : [0, 1, 2].map((i) => ({ ref: `${p.target.role}${i}`, role: p.target.role === 'Row' ? 'AXRow' : 'AXCell' }))) });
+  assert.deepStrictEqual(r.logs, ['info: AXRow Kick bus 30 AXCell']);
+  const list = { role: 'table', label: 'List' }, rowsAt = { role: 'Row', window: 'Things', inside: [list], direct: true };
+  assert.deepStrictEqual(r.calls.filter((c) => c.refs).map((c) => c.target), [rowsAt,
+    { role: 'Cell', window: 'Things', inside: [list, { role: 'Row', direct: true, index: 1, ref: 'Row1' }], direct: true }]);
+  // A window found by part of its title gives its whole title, and its place on screen.
+  r = await run(`const w = sf.ui.proTools.windows.whoseTitle.startsWith("Plug-in:").first; log(w.title.invalidate().value, w.frame.w);`,
+    { 'window.list': ['Edit: Song', 'Plug-in: Bass'], 'ui.list': [{ frame: { x: 0, y: 0, w: 640, h: 480 } }] });
+  assert.deepStrictEqual(r.logs, ['info: Plug-in: Bass 640']);
+  assert.deepStrictEqual(r.calls.pop().target, { role: 'window', window: 'Plug-in:*' });
+
+  // trackSetMute and trackSetSolo press only when needed; makeVisible shows a hidden track, and leaves a shown one alone.
+  const shown = { 'ui.getValue': 'on state', 'ui.exists': (p) => p.target.window === edit };
+  r = await run(`const t = sf.ui.proTools.trackGetByName({ name: "Bass", makeVisible: true }).track;
+    t.trackSetMute({ targetValue: "Enable" }); t.trackSetMute({ targetValue: "Disable" }); t.trackSetSolo({ targetValue: "Toggle" });`, shown);
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'ui.click').map((c) => c.target.label), ['Mute', 'Solo']);
+  assert(!r.calls.some((c) => c.action === 'ptsl.send'));
+  // With only the Mix window open, the track's strip there is used.
+  r = await run(`sf.ui.proTools.trackGetByName({ name: "Bass" }).track.trackSetMute({ targetValue: "Toggle" });`, { 'ui.exists': (p) => p.target.window === 'Mix: *' });
+  assert.deepStrictEqual(r.calls.pop().target, { role: 'button', label: 'Mute', window: 'Mix: *', within: 'Bass - * Track' });
+  r = await run(`log(sf.ui.proTools.trackGetByName({ name: "Nope", makeVisible: true }).track);`, { 'ui.exists': false });
+  assert.deepStrictEqual(r.logs, ['warn: Pro Tools shows no track called Nope.', 'info: null']);
+
+  // Inserts: the window that opened comes back, Command-Control-click switches active, and a path goes along with the name.
+  let opened = false;
+  r = await run(`const t = sf.ui.proTools.trackGetByName({ name: "Bass" }).track;
+    log(t.trackInsertToggleShow({ insertNumber: 1, targetValue: "Enable", waitForInsertWindow: true }).window.title.value);
+    t.trackInsertToggleActive({ insertNumber: 2 });
+    t.trackInsertOrSendSelect({ insertOrSend: "Insert", pluginNumber: 3, pluginPath: ["multichannel plug-in", "EQ", "EQ3 7-Band"] });`,
+    { 'ui.getValue': 'closed', 'ui.click': () => { opened = true; return true; }, 'window.list': () => (opened ? ['Plugin: Bass', 'Edit: Song'] : ['Edit: Song']) });
+  assert.deepStrictEqual(r.logs, ['info: Plugin: Bass']);
+  assert.deepStrictEqual(r.calls.filter((c) => c.modifiers).map((c) => [c.target.label, c.modifiers]), [['Insert Assignment B', 'cmd+ctrl']]);
+  assert.deepStrictEqual(r.calls.pop().path, ['multichannel plug-in', 'EQ', 'EQ3 7-Band']);
+
+  // The mouse, dialogs that go on after Cancel, and older scripts' Button and Text.
+  r = await run(`const was = sf.mouse.getPosition().position;
+    sf.mouse.simulateDrag({ startPosition: { x: 1, y: 2 }, endPosition: { x: 3, y: 4 }, isOption: true });
+    sf.mouse.setPosition({ position: was });
+    const a = sf.interaction.displayDialog({ prompt: "Name?", buttons: ["Cancel", "OK"], defaultAnswer: "" });
+    log(a.Button, a.Text);
+    log(sf.interaction.displayDialog({ prompt: "Go?", buttons: ["Cancel", "Go"], cancelButton: "Cancel", onCancel: "Continue" }).button);`,
+    { 'mouse.position': { x: 9, y: 8 }, 'input.prompt': '7', 'input.confirm': new Error('You cancelled the prompt.') });
+  assert.deepStrictEqual(r.calls.slice(0, 3), [{ action: 'mouse.position' }, { action: 'mouse.drag', fromX: 1, fromY: 2, toX: 3, toY: 4, modifiers: 'opt' }, { action: 'mouse.move', x: 9, y: 8 }]);
+  assert.deepStrictEqual(r.logs, ['info: OK 7', 'info: Cancel']);
+
   // The Pro Tools pack's insert commands use these helpers.
   const insert3 = fs.readFileSync(path.join(__dirname, '../../Packs/pro-tools-starter/commands/pt-open-insert-3.js'), 'utf8').replace(/^\/\* @command[\s\S]*?\*\/\n/, '');
   r = await run(insert3, { 'ui.list': lists });
@@ -187,7 +247,7 @@ function run(source, results = {}, input = {}) {
   ]);
   await assert.rejects(run(eq3, { 'ui.list': lists, 'ui.getValue': 'open' }), /Inserts A to E are all used on Lead Vox/);
   r = await run('log(sf.ui.proTools.trackGetByName({ name: "Gone" }).track);', { 'ui.exists': false });
-  assert.deepStrictEqual(r.logs, ['info: null']);
+  assert.deepStrictEqual(r.logs, ['warn: Pro Tools shows no track called Gone.', 'info: null']);
   // allItems on controls lists matches; each item targets its own match by index. Submenu paths pass as a list.
   r = await run(`
     const inserts = sf.ui.proTools.mainWindow.popupButtons.whoseDescription.startsWith("Insert selector").allItems;

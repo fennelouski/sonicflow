@@ -114,9 +114,9 @@ public struct Probe: Identifiable, Sendable {
         make("logic-audio-settings", "Logic Pro audio settings", logic, [
             "Settings > Audio > Devices: the I/O Buffer Size pop-up and whether changing it needs Apply."], """
             [{"action": "app.activate"},
-             {"action": "keys.press", "key": "cmd+,"},
+             {"action": "menu.click", "path": ["Logic Pro", "Settings", "Audio..."]},
              {"action": "wait.time", "ms": 1200},
-             {"action": "ui.dump", "window": "*", "depth": 9, "saveAs": "settingsWindows"},
+             {"action": "ui.dump", "window": "Settings", "depth": 9, "saveAs": "settingsWindows"},
              {"action": "keys.press", "key": "cmd+w"}]
             """),
         make("logic-inspector", "Logic Pro inspector and track header", logic, [
@@ -125,7 +125,7 @@ public struct Probe: Identifiable, Sendable {
             [{"action": "app.activate"},
              {"action": "ui.dump", "window": "*", "depth": 10, "limit": 4000, "saveAs": "mainWindow"},
              {"action": "flow.try", "steps": [
-                {"action": "ui.rightClick", "target": {"label": "Audio 1"}, "timeoutMs": 1500},
+                {"action": "ui.rightClick", "target": {"label": "Track * “Audio 1”", "within": "Tracks header"}, "timeoutMs": 1500},
                 {"action": "wait.time", "ms": 400},
                 {"action": "ui.dump", "window": "@menu", "depth": 4, "limit": 400, "saveAs": "trackHeaderMenu"},
                 {"action": "keys.press", "key": "escape"}]}]

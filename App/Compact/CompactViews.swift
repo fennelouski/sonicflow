@@ -408,7 +408,7 @@ struct RunningRow: View {
             ProgressRing(value: Double(done) / Double(max(run.totalSteps, 1)))
             VStack(alignment: .leading, spacing: 2) {
                 Text(run.commandName).font(p.ui(14, .semibold)).foregroundStyle(p.text).lineLimit(1)
-                Text("Step \(min(done + 1, run.totalSteps)) of \(run.totalSteps).\(current.map { " \($0.summary)." } ?? "")")
+                Text("Step \(run.totalSteps == 0 ? "\(max(done, 1))" : "\(min(done + 1, run.totalSteps)) of \(run.totalSteps)").\(current.map { " \($0.summary)." } ?? "")")
                     .font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
             }
             Spacer()

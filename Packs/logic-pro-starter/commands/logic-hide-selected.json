@@ -10,7 +10,11 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "ctrl+h"
+      "key": "ctrl+h",
+      "menu": [
+        "Track",
+        "Hide/Show Selected Tracks"
+      ]
     }
   ],
   "onError": "stop",

@@ -528,7 +528,7 @@ extension Workspace: SurfaceBackend {
         })
         let running = engine.runningRecords.map { r in
             SurfaceSnapshot.Running(runID: r.id, name: r.commandName,
-                                    detail: r.status == .queued ? "Waiting" : "Step \(r.steps.filter { $0.status != .pending }.count) of \(r.totalSteps)")
+                                    detail: r.status == .queued ? "Waiting" : r.totalSteps == 0 ? "Step \(r.steps.count)" : "Step \(r.steps.filter { $0.status != .pending }.count) of \(r.totalSteps)")
         }
         let theme = themes.theme(surfaceThemeID) ?? ThemeStore.defaultTheme
         let p = theme.dark

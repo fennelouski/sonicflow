@@ -10,7 +10,12 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "opt+cmd+t"
+      "key": "opt+cmd+t",
+      "menu": [
+        "Edit",
+        "Split",
+        "Regions at Locators"
+      ]
     }
   ],
   "onError": "stop",

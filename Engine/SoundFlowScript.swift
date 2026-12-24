@@ -15,22 +15,42 @@ public enum SoundFlowScript {
     /// Everything on sf.ui.proTools that runs. SoundFlowScriptTests checks it against SoundFlowCompat.swift.
     static let proToolsNames: Set<String> = [
         "app", "appActivate", "appActivateMainWindow", "appEnsureIsRunning", "appEnsureIsRunningAndActive", "appWaitForActive",
-        "audioSuiteOpenPlugin", "bundleID", "buttons", "checkBoxes", "children", "childrenByRole", "clipDoForEachClip",
-        "clipDoForEachClipInTrack", "clipDoForEachSelectedClip", "comboBoxes", "confirmationButtonDialog", "confirmationDialog",
+        "audioSuiteOpenPlugin", "bundleID", "buttons", "cells", "checkBoxes", "children", "childrenByRole", "clipDoForEachClip",
+        "clipDoForEachClipInTrack", "clipDoForEachSelectedClip", "columns", "comboBoxes", "confirmationButtonDialog", "confirmationDialog",
         "dialogWaitForManual", "editModeSet", "faders", "firstAudioSuiteWindow", "floatingWindows", "focusedWindow",
         "getAudioSuiteWindow", "getCurrentTimecode", "getFirstOf", "getFirstWithDescription", "getFirstWithDescriptionContaining",
         "getFirstWithLabel", "getFirstWithTitle", "getFirstWithTitleContaining", "getFloatingWindowWithTitle",
-        "getFloatingWindowWithTitleStartingWith", "getMenuItem", "getWindowWithTitleStartingWith", "gridSet", "groups",
+        "getFloatingWindowWithTitleStartingWith", "getMenuItem", "getWindowWithTitleStartingWith", "gridSet", "groups", "images",
         "invalidate", "isPlaying", "isRunning", "mainCounterDoWithValue", "mainCounterSetValue", "mainWindow",
         "memoryLocationsCreate", "memoryLocationsEnsureWindow", "memoryLocationsGoto", "memoryLocationsGotoDelta",
-        "memoryLocationsShowWindow", "memoryLocationsWindow", "menuClick", "menuItems", "newMemoryLocationDialog", "nudgeSet",
-        "popupButtons", "radioButtons", "radioGroups", "refreshMenuItems", "scrollAreas", "scrollBars", "selectedTrack",
+        "memoryLocationsShowWindow", "memoryLocationsWindow", "menuClick", "menuItems", "mixWindow", "newMemoryLocationDialog", "nudgeSet", "outlines",
+        "popupButtons", "radioButtons", "radioGroups", "refreshMenuItems", "rows", "scrollAreas", "scrollBars", "selectedTrack",
         "selectedTrackCount", "selectedTrackHeaders", "selectedTrackNames", "selectedTracks", "selectionDoStartAndEndOfSelection",
         "selectionGet", "selectionGetInSamples", "selectionGetInfo", "selectionSet", "selectionSetInSamples",
-        "selectionSetTimecode", "sfx", "sheets", "sliders", "splitGroups", "tabGroups", "tables", "textAreas", "textFields",
+        "selectionSetTimecode", "sfx", "sheets", "sliders", "splitGroups", "staticTexts", "tabGroups", "tables", "textAreas", "textFields",
         "toolsSelect", "trackDeselectAll", "trackGetByName", "trackGetSelectedTracks", "trackGetVisibleTracks", "trackListMenu", "trackNames", "trackOpenListPopupMenu",
         "trackSelectByName", "trackSetMuteByName", "trackSetSoloByName", "trackShowByName", "trackVisibilityHideSelected",
         "visibleTrackHeaders", "visibleTrackNames", "waitForNoModals", "windows",
+    ]
+
+    /// What a control, window or track can be told to do, by name. SoundFlowScriptTests checks it against SoundFlowCompat.swift.
+    static let controlCalls: Set<String> = [
+        "audioSuiteRender", "audioSuiteSetOptions", "checkboxSet", "elementClick", "elementRaise", "elementSetTextAreaValue",
+        "elementSetTextFieldWithAreaValue", "elementWaitFor", "mouseClickElement", "popupMenuFetchAllItems", "popupMenuSelect",
+        "trackInsertOrSendSelect", "trackInsertToggleActive", "trackInsertToggleBypass", "trackInsertToggleShow", "trackOutputSelect",
+        "trackScrollToView", "trackSelect", "trackSetMute", "trackSetSolo", "windowClose",
+    ]
+
+    /// The calls in each part of `sf`, such as sf.mouse.click. SoundFlowScriptTests checks it against SoundFlowCompat.swift.
+    static let partCalls: [String: Set<String>] = [
+        "keyboard": ["press", "type"],
+        "interaction": ["displayDialog", "notify", "popupSearch", "selectFile", "selectFolder", "selectFromList", "popupText"],
+        "system": ["newGuid", "exec", "execAppleScript"],
+        "clipboard": ["getText", "setText"],
+        "file": ["exists", "directoryExists", "directoryGetFiles", "directoryCreate", "readText", "readJson", "writeText", "writeJson",
+                 "copy", "move", "delete", "open", "copyToClipboard"],
+        "mouse": ["getPosition", "simulateDrag", "setPosition", "click"],
+        "engine": ["checkForCancellation", "runInBackground"],
     ]
 
     /// Things in a script that won't run, one line each, with line numbers. Empty when everything is covered.
@@ -40,8 +60,6 @@ public enum SoundFlowScript {
             (#"sf\.file\.(readLines|readXml)\b"#,
              "This file call isn't supported yet. Use sf.system.exec with a shell command."),
             (#"sf\.midi\.|sf\.osc\."#, "SoundFlow's MIDI and OSC calls aren't supported. Use SonicFlow's midi and osc script functions."),
-            (#"\.(buttons|checkBoxes|comboBoxes|popupButtons|radioButtons|sliders|textFields|textAreas|groups|tables|scrollAreas|children|splitGroups|tabGroups)\.first\.(buttons|checkBoxes|comboBoxes|popupButtons|radioButtons|sliders|textFields|textAreas|groups|tables|scrollAreas|children|splitGroups|tabGroups|getFirst|childrenByRole)"#,
-             "This looks inside a control found without a title. Filter it with whoseTitle or whoseDescription first, so SonicFlow knows which one."),
             (#"sf\.surfaces\.get"#, "sf.surfaces.get names a SoundFlow surface. After saving, change it to your SonicFlow surface's ID; the part after the last colon is used. setState keys become surface.<id>.<key>, for labels to show."),
             (#"sf\.devices\.mobile"#, "Phones go by the name they were paired with in SonicFlow, not SoundFlow's device ID. After saving, check the name."),
             (#"sf\.soundflow\.runCommand"#, "runCommand names a SoundFlow command ID. After saving, change it to the ID of the SonicFlow command it should run."),
@@ -59,6 +77,15 @@ public enum SoundFlowScript {
             for name in names(after: #"sf\.ui\.proTools"#, in: code) where !proToolsNames.contains(name) && missing[name] == nil {
                 notes.append("sf.ui.proTools.\(name) isn't supported yet. Use menuClick, a window lookup or a keyboard step instead.")
             }
+            for name in names(after: #"(?<!sf\.ui\.proTools)(?<!sf\.app\.proTools)"#, call: #"(?:track|element|popup|mouse|window|checkbox|slider|audioSuite)[A-Z]\w*"#, in: code)
+            where !controlCalls.contains(name) && missing[name] == nil && !proToolsNames.contains(name) {
+                notes.append("\(name) isn't supported yet. Click or set the control itself instead.")
+            }
+            for (part, known) in partCalls.sorted(by: { $0.key < $1.key }) {
+                for name in names(after: "\\bsf\\.\(part)", in: code) where !known.contains(name) && !["readLines", "readXml"].contains(name) {
+                    notes.append("sf.\(part).\(name) isn't supported yet.")
+                }
+            }
             out += notes.map { "Line \(i + 1): \($0)" }
         }
         return out
@@ -67,8 +94,9 @@ public enum SoundFlowScript {
     /// The names after sf.app.proTools. on a line, in order, each once.
     static func sdkCalls(_ code: String) -> [String] { names(after: #"sf\.app\.proTools"#, in: code) }
 
-    static func names(after prefix: String, in code: String) -> [String] {
-        guard let re = try? NSRegularExpression(pattern: prefix + #"\.([A-Za-z_][A-Za-z0-9_]*)"#) else { return [] }
+    /// With `call`, only names of that shape that are called.
+    static func names(after prefix: String, call: String? = nil, in code: String) -> [String] {
+        guard let re = try? NSRegularExpression(pattern: prefix + (call.map { #"\.(\#($0))\s*\("# } ?? #"\.([A-Za-z_][A-Za-z0-9_]*)"#)) else { return [] }
         var out: [String] = []
         for m in re.matches(in: code, range: NSRange(code.startIndex..., in: code)) {
             if let r = Range(m.range(at: 1), in: code), !out.contains(String(code[r])) { out.append(String(code[r])) }

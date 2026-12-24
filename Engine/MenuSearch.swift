@@ -88,6 +88,18 @@ public enum MenuSearch {
         return .notFound(nearest: nearest(splitWidth(name).name, in: names))
     }
 
+    /// A path walked title by title, as the menu spells it, or nil when a level doesn't have the next one. For a path
+    /// that says which of several items with one name is meant, such as the multichannel plug-in, not the multi-mono one.
+    public static func follow(_ path: [String], children: ([String]) async throws -> [Item]) async rethrows -> [String]? {
+        var here: [String] = []
+        for (i, name) in path.enumerated() {
+            let items = try await children(here)
+            guard let hit = MenuMatch.pick(name, in: items.map(\.title)), items[hit].hasSubmenu == (i < path.count - 1) else { return nil }
+            here.append(items[hit].title)
+        }
+        return here.isEmpty ? nil : here
+    }
+
     /// Up to three names close to `name`: its letters in order (FuzzyMatch), or sharing its first word, such as
     /// "EQ3 7-Band" for "EQ7".
     static func nearest(_ name: String, in names: [String]) -> [String] {

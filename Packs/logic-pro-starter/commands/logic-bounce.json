@@ -10,7 +10,12 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "cmd+b"
+      "key": "cmd+b",
+      "menu": [
+        "File",
+        "Bounce",
+        "Project or Section..."
+      ]
     }
   ],
   "onError": "stop",

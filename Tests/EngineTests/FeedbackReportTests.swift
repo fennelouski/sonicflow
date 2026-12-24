@@ -22,6 +22,20 @@ final class FeedbackReportTests: XCTestCase {
 
     func object(_ r: FeedbackReport) throws -> [String: Any] { try XCTUnwrap(JSONSerialization.jsonObject(with: r.json()) as? [String: Any]) }
 
+    func testHeadlineOfAScriptHasNoTotal() {
+        func run(_ status: RunRecord.Status, steps: Int, total: Int) -> String {
+            let step = StepRecord(index: "1", action: "wait.time", summary: "", status: .passed, durationMs: 0, attempts: 1,
+                                  matchedTarget: nil, message: nil, suggestion: nil, screenshot: nil)
+            return RunRecord(id: "R", commandID: "C", commandName: "C", trigger: "", dryRun: false, startedAt: Date(), finishedAt: Date(), status: status,
+                             steps: Array(repeating: step, count: steps), totalSteps: total, failure: .init(stepIndex: "1", message: "", suggestion: ""), messages: []).headline
+        }
+        XCTAssertEqual(run(.failed, steps: 0, total: 0), "Stopped")
+        XCTAssertEqual(run(.failed, steps: 12, total: 0), "Stopped after 12 steps")
+        XCTAssertEqual(run(.failed, steps: 1, total: 4), "Stopped at step 1 of 4")
+        XCTAssertEqual(run(.passed, steps: 1, total: 0), "1 step")
+        XCTAssertEqual(run(.passed, steps: 0, total: 0), "Done")
+    }
+
     func testAFailedCommandIsFoundFromTheMomentPicked() throws {
         let f = Feedback(message: " It stopped\n", moment: facts.events[1], parts: everything)
         let ticket = FeedbackReport.Ticket()
