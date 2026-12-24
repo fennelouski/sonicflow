@@ -21,6 +21,8 @@ final class SoundFlowScriptTests: XCTestCase {
                        ["Line 1: sf.ui.proTools.trackMakeCoffee isn't supported yet. Use menuClick, a window lookup or a keyboard step instead."])
         XCTAssertTrue(SoundFlowScript.report("w.popupButtons.whoseValue.endsWith(' Samples').first;").isEmpty, "whoseValue is supported now")
         XCTAssertTrue(SoundFlowScript.report("sf.ui.proTools.menuClick({ menuPath: ['File', 'Save'] });").isEmpty)
+        XCTAssertTrue(SoundFlowScript.report("sf.file.delete({ path: 'a' }); sf.file.copyToClipboard({ path: 'b' });").isEmpty)
+        XCTAssertEqual(SoundFlowScript.report("sf.file.readXml({ path: 'a' });").count, 1)
         XCTAssertEqual(SoundFlowScript.report("w.groups.first.buttons.whoseTitle.is('Solo').first.elementClick();").count, 1)
         XCTAssertTrue(SoundFlowScript.report("w.groups.whoseTitle.is('Bass').first.buttons.whoseTitle.is('Solo').first;").isEmpty)
         let run = SoundFlowScript.report("sf.soundflow.runCommand({ commandId: 'user:ckxyz:abc' });")

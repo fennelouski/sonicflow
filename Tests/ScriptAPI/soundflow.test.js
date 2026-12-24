@@ -670,6 +670,12 @@ function run(source, results = {}, input = {}) {
     { action: 'files.move', path: '/x/a.wav', to: '/x/Drums/a.wav' },
     { action: 'files.list', path: '/x', pattern: '*.wav', recursive: true }]);
   await assert.rejects(run('sf.file.readJson({ path: "a" });', { 'files.readText': '{oops' }), /isn't valid JSON/);
+  // A copied file goes on the clipboard as a file, once it's there to copy.
+  r = await run('sf.file.copyToClipboard({ path: "~/Bounces/a \\"1\\".wav" }); sf.file.copyToClipboard({ path: "/x/b.wav" });', { 'files.exists': true });
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'system.appleScript').map((c) => c.source), [
+    'set the clipboard to (POSIX file ((POSIX path of (path to home folder)) & "Bounces/a \\"1\\".wav"))',
+    'set the clipboard to (POSIX file "/x/b.wav")']);
+  await assert.rejects(run('sf.file.copyToClipboard({ path: "/x/gone.wav" });', { 'files.exists': false }), /doesn't exist/);
 
   // Pickers: text from the script is quoted, a trailing slash goes, and Cancel stops the script quietly.
   r = await run('log(sf.interaction.selectFolder({ prompt: \'Pick "one" \\\\ now\' }).path);', { 'system.appleScript': '/Users/x/Stems/' });

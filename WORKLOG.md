@@ -51,6 +51,12 @@ work is on `claude/v1-rounds-3`.
   notifications are off. Hold and Scroll bring the app forward.
 - The trial merge of pull requests 12, 13 and 14 passed on the Mac Studio.
 
+- 08:21 UTC round: a press that makes its app quit counts as done (the check
+  added at 04:21 looked after the press). `sf.file.copyToClipboard`, seen in
+  SoundFlow's own Ableton round-trip script. The import report still called
+  `sf.file.delete` unsupported; fixed. The Mac Studio's session was paused, so
+  none of this is built or tried there yet.
+
 ### Next round
 1. **On the Mac, once Accessibility is on:** the menu probes and
    `check-shortcuts` for Logic Pro and RX, then the starter commands in

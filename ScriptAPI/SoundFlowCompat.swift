@@ -1005,6 +1005,13 @@ const sf = {
     // To the Trash, so a wrong path can be put back.
     delete: (o, second) => __act(o, second, (opts) => { __sync("files.trash", { path: String(opts.path) }); }),
     open: (o, second) => __act(o, second, (opts) => { __sync("system.openURL", { url: opts.path }); }),
+    // The file itself, to paste in Finder or an audio app, not its path as text.
+    copyToClipboard: (o, second) => __act(o, second, (opts) => {
+      const path = String(opts.path);
+      if (__sync("files.exists", { path }) !== true) throw new Error(`${path} doesn't exist.`);
+      const full = path.startsWith("~/") ? `((POSIX path of (path to home folder)) & ${__quoted(path.slice(2))})` : __quoted(path);
+      __osa(`set the clipboard to (POSIX file ${full})`);
+    }),
   },
   mouse: {
     setPosition: (o, second) => __act(o, second, (opts) => { __sync("mouse.move", { x: opts.position.x, y: opts.position.y }); }),

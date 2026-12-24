@@ -99,9 +99,11 @@ public struct AXNode: @unchecked Sendable, Hashable {
     public func perform(_ action: String, wait: Float = 1) -> Bool {
         AXUIElementSetMessagingTimeout(element, wait)
         defer { AXUIElementSetMessagingTimeout(element, 0) }
+        // An app that isn't running gives the same answer, so look before the press: after it, choosing Quit may have
+        // closed the app. A frozen app gives it too, and can't be told from one showing a dialog.
+        let running = isAppRunning
         let result = AXUIElementPerformAction(element, action as CFString)
-        // An app that has quit gives the same answer. A frozen one does too, and can't be told from one showing a dialog.
-        return result == .success || (result == .cannotComplete && isAppRunning)
+        return result == .success || (result == .cannotComplete && running)
     }
 
     var isAppRunning: Bool {
