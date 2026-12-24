@@ -328,6 +328,7 @@ public enum AXMenu {
         }
     }
 
+    /// The Apple menu is left out: it isn't the app's, and its Log Out item holds the user's name.
     static func allItems(in app: AXNode, limit: Int = 3000) -> [(path: [String], node: AXNode)] {
         guard let bar = app.node(kAXMenuBarAttribute) else { return [] }
         var out: [(path: [String], node: AXNode)] = []
@@ -336,6 +337,7 @@ public enum AXMenu {
             for child in node.children {
                 if child.role == kAXMenuRole { walk(child, prefix); continue }
                 guard let t = child.title, !t.isEmpty else { continue }
+                if prefix.isEmpty, t == "Apple" { continue }
                 let p = prefix + [t]
                 let sub = child.children
                 if sub.isEmpty || prefix.isEmpty == false && sub.allSatisfy({ $0.role != kAXMenuRole }) { if !prefix.isEmpty { out.append((p, child)) } }

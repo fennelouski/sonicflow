@@ -21,6 +21,8 @@ final class MenuShortcutsTests: XCTestCase {
         XCTAssertEqual(chord("5", key: "num5"), "cmd+num5", "the keypad's 5 isn't the one above the letters")
         XCTAssertEqual(chord("5", key: "5"), "cmd+5")
         XCTAssertEqual(chord(nil, key: "home", 8), "home")
+        XCTAssertEqual(chord("⎋", 2), "opt+cmd+escape", "what Force Quit reports")
+        XCTAssertEqual(chord("⌫"), "cmd+delete")
         XCTAssertNil(chord(nil))
     }
 

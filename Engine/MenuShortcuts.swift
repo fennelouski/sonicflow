@@ -42,11 +42,14 @@ public enum MenuShortcuts {
         return keyName.map { KeyChord($0, mods) }
     }
 
-    /// Control characters and AppKit's function key characters.
+    /// Control characters, AppKit's function key characters, and the symbols menus draw for keys: Force Quit reports ⎋.
     static let special: [UInt32: String] = {
         var t: [UInt32: String] = [0x03: "enter", 0x08: "delete", 0x09: "tab", 0x0A: "return", 0x0D: "return", 0x19: "tab", 0x1B: "escape", 0x20: "space",
                                    0x7F: "delete", 0xF700: "up", 0xF701: "down", 0xF702: "left", 0xF703: "right", 0xF728: "forwarddelete",
-                                   0xF729: "home", 0xF72B: "end", 0xF72C: "pageup", 0xF72D: "pagedown", 0xF739: "clear", 0xF746: "help"]
+                                   0xF729: "home", 0xF72B: "end", 0xF72C: "pageup", 0xF72D: "pagedown", 0xF739: "clear", 0xF746: "help",
+                                   0x238B: "escape", 0x232B: "delete", 0x2326: "forwarddelete", 0x23CE: "return", 0x21A9: "return", 0x2305: "enter", 0x2324: "enter",
+                                   0x21E5: "tab", 0x21E4: "tab", 0x2423: "space", 0x2327: "clear", 0x2190: "left", 0x2191: "up", 0x2192: "right", 0x2193: "down",
+                                   0x2196: "home", 0x2198: "end", 0x21DE: "pageup", 0x21DF: "pagedown"]
         for n in 1...20 { t[0xF703 + UInt32(n)] = "f\(n)" }
         return t
     }()
