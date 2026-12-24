@@ -46,7 +46,8 @@ struct ThemedField: NSViewRepresentable {
             field.isBezeled = false
             field.drawsBackground = false
             field.focusRingType = .none
-            field.usesSingleLineMode = true
+            // Not usesSingleLineMode, which draws text over 13 points too high until someone types in the field.
+            field.maximumNumberOfLines = 1
             field.lineBreakMode = .byClipping
             field.cell?.wraps = false
             field.cell?.isScrollable = true
@@ -98,6 +99,12 @@ struct ThemedField: NSViewRepresentable {
 
         func controlTextDidChange(_ notification: Notification) {
             guard let field = notification.object as? NSTextField else { return }
+            // Pasted text with line breaks becomes one line.
+            if let editor = field.currentEditor(), editor.string.contains(where: \.isNewline) {
+                let before = (editor.string as NSString).substring(to: editor.selectedRange.location)
+                editor.string = Self.oneLine(editor.string)
+                editor.selectedRange = NSRange(location: min(Self.oneLine(before).utf16.count, editor.string.utf16.count), length: 0)
+            }
             typing += 1
             let now = typing
             parent.text = field.stringValue
@@ -105,6 +112,8 @@ struct ThemedField: NSViewRepresentable {
                 if now == typing { typing = 0; echo = parent.text }
             }
         }
+
+        static func oneLine(_ s: String) -> String { s.split(whereSeparator: \.isNewline).joined(separator: " ") }
 
         func controlTextDidEndEditing(_ notification: Notification) {
             typing = 0
