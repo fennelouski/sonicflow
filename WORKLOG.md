@@ -82,15 +82,15 @@ work is on `claude/v1-rounds-3`.
 
 - 15:45 to 16:00 UTC, and 19:23 UTC: a script's run says how many steps ran. The
   phone page's certificate is made from settings of our own and renewed in time,
-  with the same key (`Server/SurfaceCertificate.swift`). Safari in the iOS 26.4
-  simulator didn't get past the warning of the certificate before it; whether it
-  does now hasn't been seen.
+  with the same key (`Server/SurfaceCertificate.swift`). In the iOS 26.4
+  simulator Safari pairs, runs a press and reconnects over the secure connection.
+  Its warning can stay until the page is reloaded, with the old certificate too.
 
 ### Next round
 1. **Build `claude/v1-rounds-4` on the Mac and try it in Logic:** the 31 menu
    commands, Buffer size, Save track as patch, `ui.table` on the Key Commands
    window. A rebuilt test copy needs its Accessibility switch again.
-2. **The phone page in Safari:** past the warning, pairing, a press, reconnecting.
+2. **The phone page on a real iPhone,** over Wi-Fi; the simulator passed.
 3. **Pro Tools:** the script calls, once the trial is on the Mac Studio.
 4. **RX 8:** the menu probe, then the starter commands on a generated file.
 

@@ -75,8 +75,9 @@ final class TerminalHost: AutomationHost, @unchecked Sendable {
         guard let show = showOnPhones else { throw AutomationError.invalidStep("Decks can only be shown from the SonicFlow app or sonicflow-cli serve.") }
         return try show(deck, device)
     }
+    var roomName: String?
     func machineVariables() -> [String: JSONValue] {
-        ["room": .string(ProcessInfo.processInfo.environment["SONICFLOW_ROOM"] ?? MachineName.network)]
+        ["room": .string(roomName ?? ProcessInfo.processInfo.environment["SONICFLOW_ROOM"] ?? MachineName.network)]
     }
     /// `--input key=value` answers, which also answer Ask and Choose steps that save under that key, so a run
     /// needs no one at the keyboard.
@@ -550,7 +551,7 @@ case "serve":
     let port = UInt16(option("--port") ?? "8443") ?? 8443
     let bind = option("--bind") ?? "0.0.0.0"
     let pair = flag("--pair")
-    if let room = option("--room") { workspace.roomName = room }
+    if let room = option("--room") { workspace.roomName = room; terminalHost.roomName = room }
     // Phones show this app's decks as tabs and the rest under More decks, as the Mac app does with the app in front.
     if let app = option("--app") { workspace.workingApp = AppNames.bundleID(forName: app) ?? app }
     let allowAny = flag("--allow-any-network")
