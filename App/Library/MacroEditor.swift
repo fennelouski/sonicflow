@@ -5,6 +5,7 @@ import Actions
 
 /// The step list. Drag to reorder, click to edit, and see each step's result from the last run.
 struct StepList: View {
+    @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     @Binding var steps: [Step]
     @Binding var selection: UUID?
@@ -37,23 +38,22 @@ struct StepList: View {
                                 Button("Run from here") { runFrom(number) }.disabled(step.disabled)
                                 Divider()
                             }
-                            Button(step.disabled ? "Turn on" : "Turn off") { steps[i].disabled.toggle() }
-                            Button("Duplicate") { var copy = Step(json: .object(step.json)); copy.note = step.note; steps.insert(copy, at: i + 1) }
-                            Button("Delete", role: .destructive) { steps.remove(at: i) }
+                            Button(step.disabled ? "Turn on" : "Turn off") { steps[i].disabled.toggle(); model.did("Step \(i + 1) is \(steps[i].disabled ? "off" : "on")", steps[i].disabled ? .off : .done) }
+                            Button("Duplicate") { var copy = Step(json: .object(step.json)); copy.note = step.note; steps.insert(copy, at: i + 1); model.did("Duplicated step \(i + 1)", .added) }
+                            Button("Delete", role: .destructive) { steps.remove(at: i); model.did("Deleted step \(i + 1)", .removed) }
                             Divider()
                             Button("Copy as script") {
-                                NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(MacroToScript.lines([step], app: app), forType: .string)
+                                model.copy(MacroToScript.lines([step], app: app), saying: "Copied step \(i + 1) as script")
                             }
                         }
                 }
-                .onMove { from, to in if !locked { steps.move(fromOffsets: from, toOffset: to) } }
-                .onDelete { idx in if !locked { steps.remove(atOffsets: idx) } }
+                .onMove { from, to in if !locked { steps.move(fromOffsets: from, toOffset: to); model.did("Moved") } }
+                .onDelete { idx in if !locked { steps.remove(atOffsets: idx); model.did("Deleted the step", .removed) } }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(p.background)
-            .onDeleteCommand { if !locked, let s = selection { steps.removeAll { $0.id == s } } }
+            .onDeleteCommand { if !locked, let s = selection { steps.removeAll { $0.id == s }; model.did("Deleted the step", .removed) } }
             HStack {
                 Button { picking = true } label: { Label("Add step", systemImage: "plus") }
                     .buttonStyle(.pb).disabled(locked)
@@ -64,6 +64,7 @@ struct StepList: View {
                             if let sel = selection, let i = steps.firstIndex(where: { $0.id == sel }) { steps.insert(s, at: i + 1) } else { steps.append(s) }
                             selection = s.id
                             picking = false
+                            model.did("Added a step", .added)
                         }
                         .environment(\.palette, p)
                     }
@@ -280,7 +281,7 @@ struct ActionPicker: View {
                                     .padding(.vertical, 4).padding(.horizontal, 4).contentShape(Rectangle())
                                     .background(highlighted == spec.name ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.pbPlain)
                                 .disabled(spec.release != "V1")
                                 .onHover { if $0 { highlighted = spec.name } }
                             }
@@ -536,6 +537,7 @@ struct ParamField: View {
 
 /// Steps inside an if, repeat, for each or try block.
 struct NestedSteps: View {
+    @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     @Binding var steps: [Step]
     @State private var picking = false
@@ -548,9 +550,9 @@ struct NestedSteps: View {
                     Tag("\(i + 1)")
                     Text(StepDescriber.describe(s)).font(p.mono(12)).foregroundStyle(p.text).lineLimit(1)
                     Spacer()
-                    Button { editing = editing == s.id ? nil : s.id } label: { Image(systemName: "slider.horizontal.3") }.buttonStyle(.plain).accessibilityLabel("Edit step")
-                    Button { if i > 0 { steps.swapAt(i, i - 1) } } label: { Image(systemName: "arrow.up") }.buttonStyle(.plain).disabled(i == 0).accessibilityLabel("Move up")
-                    Button { steps.remove(at: i) } label: { Image(systemName: "trash") }.buttonStyle(.plain).accessibilityLabel("Delete step")
+                    Button { editing = editing == s.id ? nil : s.id } label: { Image(systemName: "slider.horizontal.3") }.buttonStyle(.pbPlain).accessibilityLabel("Edit step")
+                    Button { if i > 0 { steps.swapAt(i, i - 1); model.did("Moved up") } } label: { Image(systemName: "arrow.up") }.buttonStyle(.pbPlain).disabled(i == 0).accessibilityLabel("Move up")
+                    Button { steps.remove(at: i); model.did("Deleted step \(i + 1)", .removed) } label: { Image(systemName: "trash") }.buttonStyle(.pbPlain).accessibilityLabel("Delete step")
                 }
                 if editing == s.id, let b = StepInspectorHost.binding(for: s.id, in: $steps) {
                     StepInspector(step: b, commandApp: nil).padding(10)
@@ -559,7 +561,7 @@ struct NestedSteps: View {
             }
             Button { picking = true } label: { Label("Add step", systemImage: "plus") }.buttonStyle(.pbSmall)
                 .popover(isPresented: $picking) {
-                    ActionPicker { name in steps.append(ActionPicker.newStep(name)); picking = false }.environment(\.palette, p)
+                    ActionPicker { name in steps.append(ActionPicker.newStep(name)); picking = false; model.did("Added a step", .added) }.environment(\.palette, p)
                 }
         }
         .padding(10)
@@ -701,7 +703,7 @@ struct MenuPathField: View {
                         PBTextField("Filter menus", text: $filter)
                         if all.isEmpty { Muted("Open \(app.map(AppNames.display) ?? "the app") first. Menus are read from the running app.", size: 13) }
                         List(all.filter { filter.isEmpty || $0.joined(separator: " ").localizedCaseInsensitiveContains(filter) }, id: \.self) { item in
-                            Button(item.joined(separator: " > ")) { path = item; showing = false }.buttonStyle(.plain)
+                            Button(item.joined(separator: " > ")) { path = item; showing = false }.buttonStyle(.pbPlain)
                         }
                     }
                     .padding(12).frame(width: 420, height: 420)
@@ -717,6 +719,7 @@ struct MenuPathField: View {
 
 /// Role, label and window, with Pick on screen.
 struct TargetField: View {
+    @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     @Binding var target: Target
     let app: String?
@@ -752,13 +755,18 @@ struct TargetField: View {
 
     /// Gives three seconds to move the pointer over the control, then reads what's under it.
     func pick() {
-        guard AXIsProcessTrusted() else { Permission.accessibility.request(); return }
+        guard AXIsProcessTrusted() else { model.ask(for: .accessibility); return }
         countdown = 3
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { t in
             countdown -= 1
             if countdown <= 0 {
                 t.invalidate()
-                if let picked = UIInspector.element(at: NSEvent.mouseLocation) { target = InspectorSnippet.refine(UIInspector.target(for: picked), ancestors: UIInspector.ancestors(of: picked)) }
+                if let picked = UIInspector.element(at: NSEvent.mouseLocation) {
+                    target = InspectorSnippet.refine(UIInspector.target(for: picked), ancestors: UIInspector.ancestors(of: picked))
+                    model.did("Picked \(target.plainDescription)")
+                } else {
+                    model.toast = "There was nothing to pick under the pointer. Try again over a button or field."
+                }
             }
         }
     }

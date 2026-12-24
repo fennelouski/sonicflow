@@ -244,7 +244,7 @@ struct BrandingScreen: View {
             try BrandKits.save(kit, theme: theme, model: model)
             model.prefs.themeID = theme.id
             dirty = false
-            model.toast = "Brand kit saved"
+            model.did("Saved the brand kit")
         } catch { model.toast = "Couldn't save the brand kit: \(error.localizedDescription)" }
     }
 
@@ -257,7 +257,7 @@ struct BrandingScreen: View {
         let name = "logo." + url.pathExtension.lowercased()
         let dest = dir.appendingPathComponent(name)
         try? FileManager.default.removeItem(at: dest)
-        do { try FileManager.default.copyItem(at: url, to: dest); kit.logo = name } catch { model.toast = "Couldn't copy the logo." }
+        do { try FileManager.default.copyItem(at: url, to: dest); kit.logo = name; model.did("Added the logo", .added) } catch { model.toast = "Couldn't copy the logo." }
     }
 
     func uploadFont() {
@@ -268,11 +268,14 @@ struct BrandingScreen: View {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let dest = dir.appendingPathComponent(url.lastPathComponent)
         try? FileManager.default.removeItem(at: dest)
-        try? FileManager.default.copyItem(at: url, to: dest)
+        do { try FileManager.default.copyItem(at: url, to: dest) } catch { model.toast = "Couldn't copy the font: \(error.localizedDescription)"; return }
         CTFontManagerRegisterFontsForURL(dest as CFURL, .process, nil)
         if let descs = CTFontManagerCreateFontDescriptorsFromURL(dest as CFURL) as? [CTFontDescriptor],
            let family = descs.first.flatMap({ CTFontDescriptorCopyAttribute($0, kCTFontFamilyNameAttribute) as? String }) {
             font = family
+            model.did("Added \(family)", .added)
+        } else {
+            model.toast = "Couldn't read a font in \(url.lastPathComponent)."
         }
     }
 
@@ -281,7 +284,7 @@ struct BrandingScreen: View {
         panel.canChooseDirectories = true; panel.canChooseFiles = false
         panel.message = "Choose a brand kit folder."
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try BrandKits.importKit(from: url, model: model); load(); model.toast = "Brand kit imported" }
+        do { try BrandKits.importKit(from: url, model: model); load(); model.did("Imported the brand kit", .added) }
         catch { model.toast = (error as? LocalizedError)?.errorDescription ?? "\(error)" }
     }
 
@@ -290,7 +293,7 @@ struct BrandingScreen: View {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(kit.displayName.isEmpty ? "Studio" : kit.displayName) brand kit"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try BrandKits.exportKit(to: url, model: model); model.toast = "Brand kit exported" }
+        do { try BrandKits.exportKit(to: url, model: model); model.did("Exported the brand kit") }
         catch { model.toast = "Couldn't export: \(error.localizedDescription)" }
     }
 

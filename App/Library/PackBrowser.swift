@@ -28,8 +28,8 @@ struct PackBrowser: View {
                 Muted("A pack index is one file anyone can publish: a studio's, a school's, or a folder on this Mac.", size: 12)
                 HStack {
                     PBTextField("Index address", text: $address, mono: true)
-                    Button(loading ? "Loading…" : "Load") { load() }.buttonStyle(.pb).disabled(loading)
-                    if address != AppInfo.packIndexURL { Button("Back to the website's") { address = AppInfo.packIndexURL; load() }.buttonStyle(.pb) }
+                    Button(loading ? "Loading…" : "Load") { load(asked: true) }.buttonStyle(.pb).disabled(loading)
+                    if address != AppInfo.packIndexURL { Button("Back to the website's") { address = AppInfo.packIndexURL; load(asked: true) }.buttonStyle(.pb) }
                 }
             }
             .disclosureGroupStyle(PBDisclosure())
@@ -45,7 +45,7 @@ struct PackBrowser: View {
                             Button { tag = tag == t.tag ? nil : t.tag } label: {
                                 Tag("\(t.tag) \(t.count)", tag == t.tag ? .accent : .plain)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.pbPlain)
                             .help(tag == t.tag ? "Show every pack" : "Only packs tagged \(t.tag)")
                         }
                     }
@@ -106,7 +106,8 @@ struct PackBrowser: View {
         return URL(string: a)
     }
 
-    func load() {
+    /// `asked` when a person pressed Load: the list can come back the same, so it says that it did.
+    func load(asked: Bool = false) {
         guard let url = indexURL else { error = "That isn't an address."; return }
         loading = true; error = nil
         Task {
@@ -115,6 +116,7 @@ struct PackBrowser: View {
                 await MainActor.run {
                     index = i; loadedFrom = url; loading = false; model.packIndex = i
                     model.prefs.packIndexURL = address == AppInfo.packIndexURL ? nil : address
+                    if asked { model.did("Loaded \(i.packs.count) pack\(i.packs.count == 1 ? "" : "s")") }
                 }
             } catch {
                 await MainActor.run { self.error = "\(error)"; index = nil; loading = false }

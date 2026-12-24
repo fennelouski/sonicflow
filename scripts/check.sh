@@ -22,7 +22,8 @@ cp Packs/logic-pro-starter/commands/logic-save.json "$TMP/"
 mkdir -p "$TMP/library/personal/commands"; mv "$TMP/logic-save.json" "$TMP/library/personal/commands/"
 "$CLI" --library "$TMP/library" to-script logic-save > "$TMP/script.js"; grep -q 'keys.press("cmd+s")' "$TMP/script.js"
 "$CLI" --library "$TMP/library" pack-index Packs/* --out .build/pack-index --name "SonicFlow packs"
-echo "• Script API, Pro Tools stand-in and website"
+echo "• Script API, app replies, Pro Tools stand-in and website"
+node Tests/App/replies.test.js
 node Tests/ScriptAPI/prelude.test.js
 node Tests/ScriptAPI/soundflow.test.js
 node Tests/PTSL/ptsl.test.js

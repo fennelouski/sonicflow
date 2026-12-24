@@ -392,6 +392,8 @@ public final class Workspace: @unchecked Sendable {
     /// what was already there.
     /// Called when a phone or tablet connects or disconnects, so the app can show who's connected.
     public var onPhonesChanged: (@Sendable () -> Void)?
+    /// A control was touched on a phone or tablet.
+    public var onPhoneInput: (@Sendable () -> Void)?
 
     public func devicesChanged(_ kind: SystemEventInput.Device, names: [String]) {
         for e in deviceChanges.update(kind, names: names) { router.handle(e) }
@@ -411,6 +413,7 @@ public final class Workspace: @unchecked Sendable {
         server.allowNonLocalPeers = allowNonLocal
         devicesChanged(.phone, names: [])
         server.onConnectedDevicesChanged = { [weak self] names in self?.devicesChanged(.phone, names: names); self?.onPhonesChanged?() }
+        server.onInput = { [weak self] in self?.onPhoneInput?() }
         let listener = SocketListener(port: port) { stream in server.handle(stream) }
         try listener.start(bindAddress: bindAddress)
         self.server = server
@@ -466,6 +469,7 @@ public final class Workspace: @unchecked Sendable {
         server.backend = self
         devicesChanged(.phone, names: [])
         server.onConnectedDevicesChanged = { [weak self] names in self?.devicesChanged(.phone, names: names); self?.onPhonesChanged?() }
+        server.onInput = { [weak self] in self?.onPhoneInput?() }
         let l = TLSListener(identity: identity) { stream in server.handle(stream) }
         try l.start(port: port)
         self.server = server

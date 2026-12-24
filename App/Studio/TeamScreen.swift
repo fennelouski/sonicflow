@@ -52,7 +52,7 @@ enum Teams {
         roster.append(Member(name: model.prefs.userName, role: invite.role, mac: lib.macName, lastSeen: Date()))
         try? save(roster, config, model)
         model.startSync()
-        model.toast = "Joined \(config.name)"
+        model.did("Joined \(config.name)")
     }
 
     static func createTeam(name: String, method: TeamConfig.Method, path: String, remote: String?, model: AppModel) throws {
@@ -68,6 +68,7 @@ enum Teams {
         model.reload()
         try save([Member(name: model.prefs.userName, role: .admin, mac: lib.macName, lastSeen: Date())], config, model)
         model.startSync()
+        model.did("Made \(name)", .added)
     }
 
     // MARK: Roster
@@ -117,7 +118,7 @@ enum Teams {
     static func approve(_ p: Proposal, team: TeamConfig, model: AppModel) {
         var c = p.command
         c.extra.removeValue(forKey: "proposedBy")
-        model.save(c, layer: .team(team.name))
+        model.save(c, layer: .team(team.name), saying: "Approved \(c.name)")
         try? FileManager.default.removeItem(at: p.url)
         model.reload()
     }
@@ -232,17 +233,27 @@ struct TeamScreen: View {
                     Button(r.rawValue.capitalized) {
                         var list = all
                         if let i = list.firstIndex(of: m) { list[i].role = r }
-                        try? Teams.save(list, team, model); tick += 1
+                        update(list, team, saying: "\(m.name) is now \(r == .member ? "a" : "an") \(r.rawValue)")
                     }
                 }
                 Divider()
                 Button("Remove from team", role: .destructive) {
-                    try? Teams.save(all.filter { $0 != m }, team, model); tick += 1
+                    update(all.filter { $0 != m }, team, saying: "Removed \(m.name)", .removed)
                 }
             } label: { MenuLabel(m.role.rawValue.capitalized) }.pbMenu(.pbSmall)
         } else {
             Text(m.role.rawValue.capitalized).font(p.ui(14)).foregroundStyle(p.text)
         }
+    }
+
+    func update(_ members: [Teams.Member], _ team: TeamConfig, saying: String, _ kind: Reply.Kind = .done) {
+        do { try Teams.save(members, team, model); tick += 1; model.did(saying, kind) }
+        catch { model.toast = "Couldn't change the team: \(error.localizedDescription)" }
+    }
+
+    func decline(_ prop: Teams.Proposal) {
+        do { try FileManager.default.removeItem(at: prop.url); tick += 1; model.did("Declined \(prop.command.name)", .removed) }
+        catch { model.toast = "Couldn't decline it: \(error.localizedDescription)" }
     }
 
     var syncTag: some View {
@@ -269,7 +280,7 @@ struct TeamScreen: View {
                         if team.role != .member {
                             Button("Approve") { Teams.approve(prop, team: team, model: model); tick += 1 }.buttonStyle(.pbPrimary)
                             Button("Compare") { compare(prop) }.buttonStyle(.pb)
-                            Button("Decline") { try? FileManager.default.removeItem(at: prop.url); tick += 1 }.buttonStyle(.pb)
+                            Button("Decline") { decline(prop) }.buttonStyle(.pb)
                         }
                     }
                 }
@@ -324,13 +335,12 @@ struct TeamScreen: View {
     func useRoom(_ room: RoomProfile) {
         model.prefs.roomName = room.name
         for (k, v) in room.variables { model.prefs.machineVariables[k] = v }
+        model.did("This Mac is now in \(room.name)")
     }
 
     func copyInvite(_ team: TeamConfig, role: TeamConfig.Role) {
         let code = Teams.invite(for: team, role: role, by: model.prefs.userName).code
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(code, forType: .string)
-        model.toast = "Invite code copied"
+        model.copy(code, saying: "Copied the invite code")
     }
 }
 
@@ -377,21 +387,22 @@ struct InviteSheet: View {
         guard !name.isEmpty else { return }
         var list = Teams.members(team, model)
         if !list.contains(where: { $0.name == name }) { list.append(Teams.Member(name: name, role: role, invited: true)) }
-        try? Teams.save(list, team, model)
+        do { try Teams.save(list, team, model); model.did("Invited \(name)", .added) }
+        catch { model.toast = "Couldn't add \(name) to the team: \(error.localizedDescription)" }
         done()
     }
 
     func copy() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(invite.code, forType: .string)
-        record(); model.toast = "Invite code copied"; dismiss()
+        record()
+        model.copy(invite.code, saying: "Copied the invite code")
+        dismiss()
     }
 
     func saveFile() {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(team.name) invite.\(TeamInvite.fileExtension)"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try JSONEncoder.pretty.encode(invite).write(to: url); record(); dismiss() }
+        do { try JSONEncoder.pretty.encode(invite).write(to: url); record(); dismiss(); model.did("Saved the invite") }
         catch { model.toast = "Couldn't save the invite: \(error.localizedDescription)" }
     }
 }
@@ -532,7 +543,7 @@ struct RoomSheet: View {
         room.variables = vars
         var list = Teams.rooms(team, model).filter { $0.id != room.id }
         if !delete { list.append(room) }
-        do { try Teams.save(rooms: list.sorted { $0.name < $1.name }, team, model); done(); dismiss() }
+        do { try Teams.save(rooms: list.sorted { $0.name < $1.name }, team, model); done(); dismiss(); model.did(delete ? "Deleted \(room.name)" : "Saved \(room.name)", delete ? .removed : .done) }
         catch { model.toast = "Couldn't save the room: \(error.localizedDescription)" }
     }
 }

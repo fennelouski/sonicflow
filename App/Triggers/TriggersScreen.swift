@@ -40,8 +40,8 @@ struct TriggersScreen: View {
                     HStack {
                         Text("Keyboard triggers need Input Monitoring and Accessibility permission.").font(p.ui(14)).foregroundStyle(p.text)
                         Spacer()
-                        Button("Allow") { Permission.inputMonitoring.request(); Permission.accessibility.request() }.buttonStyle(.pbSmall)
-                        Button("Try again") { model.startTriggers() }.buttonStyle(.pbSmall)
+                        Button("Allow") { model.ask(for: .inputMonitoring); model.ask(for: .accessibility) }.buttonStyle(.pbSmall)
+                        Button("Try again") { model.tryShortcutsAgain() }.buttonStyle(.pbSmall)
                     }
                 }
             }
@@ -60,12 +60,14 @@ struct TriggersScreen: View {
         }
         .sheet(item: $editing) { t in
             TriggerEditor(trigger: t, isNew: !triggers.contains { $0.id == t.id }, listenFirst: listenFirst) { saved in
+                let isNew = !triggers.contains { $0.id == t.id }
                 if let saved {
                     if let i = triggers.firstIndex(where: { $0.id == saved.id }) { triggers[i] = saved } else { triggers.append(saved) }
                 } else {
                     triggers.removeAll { $0.id == t.id }
                 }
-                model.saveTriggers(triggers)
+                if saved == nil { model.saveTriggers(triggers, saying: "Deleted the trigger", .removed) }
+                else { model.saveTriggers(triggers, saying: isNew ? "Added the trigger" : "Saved the trigger", isNew ? .added : .done) }
             }
         }
     }
@@ -90,9 +92,9 @@ struct TriggersScreen: View {
                         Spacer()
                         if on {
                             Tag("On", .ok)
-                            Button("Turn off") { triggers = ShortcutSets.turnOff(pack, in: triggers); model.saveTriggers(triggers) }.buttonStyle(.pbSmall)
+                            Button("Turn off") { triggers = ShortcutSets.turnOff(pack, in: triggers); model.saveTriggers(triggers, saying: "\(pack.name)'s shortcuts are off", .off) }.buttonStyle(.pbSmall)
                         } else {
-                            Button("Turn on") { triggers = ShortcutSets.turnOn(pack, in: triggers); model.saveTriggers(triggers) }.buttonStyle(.pb)
+                            Button("Turn on") { triggers = ShortcutSets.turnOn(pack, in: triggers); model.saveTriggers(triggers, saying: "\(pack.name)'s shortcuts are on") }.buttonStyle(.pb)
                         }
                     }
                 }
@@ -120,7 +122,7 @@ struct TriggersScreen: View {
                 let mine = conflicts.filter { $0.triggerID == t.id }
                 Row {
                     Toggle("", isOn: Binding(get: { t.enabled }, set: { on in
-                        if let i = triggers.firstIndex(where: { $0.id == t.id }) { triggers[i].enabled = on; model.saveTriggers(triggers) }
+                        if let i = triggers.firstIndex(where: { $0.id == t.id }) { triggers[i].enabled = on; model.saveTriggers(triggers, saying: "\(t.input.displayName) is \(on ? "on" : "off")", on ? .done : .off) }
                     })).labelsHidden().toggleStyle(.checkbox).frame(width: 30, alignment: .leading)
                     HStack(spacing: 6) {
                         Tag(t.input.kindName)
@@ -317,7 +319,7 @@ struct TriggerEditor: View {
                     HStack(spacing: 6) {
                         Text("Connected now").font(p.ui(12)).foregroundStyle(p.muted)
                         ForEach(names.prefix(6), id: \.self) { n in
-                            Button { var x = e; x.namePattern = n; set(x) } label: { Tag(n, e.namePattern == n ? .accent : .plain) }.buttonStyle(.plain)
+                            Button { var x = e; x.namePattern = n; set(x) } label: { Tag(n, e.namePattern == n ? .accent : .plain) }.buttonStyle(.pbPlain)
                         }
                     }
                 }
@@ -499,7 +501,7 @@ struct KeyboardMapSheet: View {
                     ForEach(found.prefix(8), id: \.trigger.id) { item in
                         HStack {
                             Button(item.chord.display) { mods = item.chord.modifiers }
-                                .buttonStyle(.plain).font(p.mono(13)).foregroundStyle(p.accent).frame(width: 110, alignment: .leading)
+                                .buttonStyle(.pbPlain).font(p.mono(13)).foregroundStyle(p.accent).frame(width: 110, alignment: .leading)
                                 .help("Show these modifier keys on the map")
                             Text(model.library.displayName(item.trigger.commandID) ?? item.trigger.commandID).font(p.ui(13)).foregroundStyle(p.text)
                             Spacer()
@@ -566,7 +568,7 @@ struct KeyboardMapSheet: View {
             .background(used.isEmpty ? p.surface.opacity(0.5) : p.surface, in: RoundedRectangle(cornerRadius: 5))
             .overlay(RoundedRectangle(cornerRadius: 5).stroke(stroke, style: StrokeStyle(lineWidth: 1, dash: status == .overrides ? [3, 2] : [])))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pbPlain)
         .disabled(used.isEmpty)
         .help(used.map { t in
             let where_: String

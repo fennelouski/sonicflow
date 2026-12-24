@@ -11,14 +11,17 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 APP="$PWD/build/SonicFlow.app/Contents/MacOS/SonicFlow"
 OUT="$PWD/build/screens"
-# Setup, 4 designs of 12 screens, the Library with its line dragged, then Send Feedback.
-EXPECTED=51
+# Setup, 4 designs of 12 screens, the Library with its line dragged, a click (10) and a reply (12, then 8 as it goes), then Send Feedback.
+EXPECTED=81
 [ -x "$APP" ] || { echo "No app at $APP. Run scripts/build-app.sh first."; exit 1; }
+
+# Only a crash since this script began is this build's.
+STARTED="$(mktemp)"; trap 'rm -f "$STARTED"' EXIT
 
 crash_report() {
   sleep 5
   local report
-  report="$(ls -t "$HOME/Library/Logs/DiagnosticReports"/SonicFlow*.ips 2>/dev/null | head -1 || true)"
+  report="$(find "$HOME/Library/Logs/DiagnosticReports" -name 'SonicFlow*.ips' -newer "$STARTED" 2>/dev/null | tail -1 || true)"
   if [ -n "$report" ]; then echo "Crash report $report:"; head -c 20000 "$report"; echo; fi
 }
 

@@ -2,23 +2,27 @@ import SwiftUI
 import Engine
 
 /// Along the bottom of the window: what's running or what ran last, and which inputs are live. Each light opens
-/// the screen where that input is set up.
+/// the screen where that input is set up. Between them, what you just did is said, where it covers nothing.
 struct TransportBar: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
 
     var body: some View {
         HStack(spacing: 16) {
-            status
-            Spacer(minLength: 12)
+            // Lights as each run ends, since a quick one is over before its progress shows.
+            status.background(Flare(trigger: model.runs.first?.id, color: model.runs.first.map { RunMark.color($0.status, p) }, strength: 0.35, fade: 0.6)
+                .padding(.horizontal, -8).padding(.vertical, -5))
+            Spacer(minLength: 0)
+            ReplyNote().layoutPriority(1)
+            Spacer(minLength: 0)
             HStack(spacing: 4) {
-                light("Shortcuts", on: model.hotkeysActive && !model.shortcutsPaused, screen: .triggers,
+                light("Shortcuts", .shortcuts, on: model.hotkeysActive && !model.shortcutsPaused, screen: .triggers,
                       help: model.shortcutsPaused ? "Keyboard shortcuts are paused" : model.hotkeysActive ? "Keyboard shortcuts work from any app" : "Keyboard shortcuts need Input Monitoring")
-                light("Stream Deck", on: !model.streamDecks.isEmpty, screen: .connections,
+                light("Stream Deck", .streamDeck, on: !model.streamDecks.isEmpty, screen: .connections,
                       help: model.streamDecks.isEmpty ? "No Stream Deck connected" : model.streamDecks.map { model.name(of: $0) }.joined(separator: ", "))
-                light("MIDI", on: !model.midiDevices.isEmpty, screen: .connections,
+                light("MIDI", .midi, on: !model.midiDevices.isEmpty, screen: .connections,
                       help: model.midiDevices.isEmpty ? "No MIDI device connected" : model.midiDevices.joined(separator: ", "))
-                light("Phone", on: !model.connectedSurfaces.isEmpty, screen: .connections,
+                light("Phone", .phone, on: !model.connectedSurfaces.isEmpty, screen: .connections,
                       help: model.connectedSurfaces.isEmpty ? "No phone or tablet connected" : model.connectedSurfaces.map(\.name).joined(separator: ", "))
             }
             .fixedSize()
@@ -53,7 +57,7 @@ struct TransportBar: View {
                     Text(run.status == .passed ? "\(run.headline) in \(Self.time(run.durationMs))" : run.headline).font(p.ui(12.5)).foregroundStyle(p.muted).lineLimit(1)
                 }.contentShape(Rectangle())
             }
-            .buttonStyle(.plain).help("Show this run's log")
+            .buttonStyle(.pbPlain).help("Show this run's log")
         } else {
             Text("Nothing has run yet").font(p.ui(12.5)).foregroundStyle(p.muted)
         }
@@ -63,15 +67,15 @@ struct TransportBar: View {
         ms < 1000 ? "\(ms) ms" : ms < 60_000 ? String(format: "%.1f s", Double(ms) / 1000) : "\(ms / 60_000) min \(ms / 1000 % 60) s"
     }
 
-    func light(_ title: String, on: Bool, screen: Screen, help: String) -> some View {
+    func light(_ title: String, _ input: InputLight, on: Bool, screen: Screen, help: String) -> some View {
         Button { model.screen = screen } label: {
             HStack(spacing: 7) {
-                Lamp(color: on ? p.ok : nil)
+                Lamp(color: on ? p.ok : nil, blink: model.blinks[input] ?? 0)
                 Text(title).font(p.ui(12)).foregroundStyle(on ? p.text : p.muted)
             }
             .padding(.horizontal, 7).frame(minHeight: p.controlHeight - 4).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).help(help)
+        .buttonStyle(.pbPlain).help(help)
         .accessibilityLabel("\(title), \(on ? "on" : "off"). \(help)")
     }
 }
@@ -97,17 +101,26 @@ struct RunMark: View {
     @Environment(\.palette) var p
     let status: RunRecord.Status
     var body: some View {
-        Image(systemName: look.0).font(.system(size: 10, weight: .bold)).foregroundStyle(look.1)
+        Image(systemName: symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(Self.color(status, p))
             .accessibilityLabel(statusText(status))
     }
 
-    private var look: (String, Color) {
+    private var symbol: String {
         switch status {
-        case .passed: return ("checkmark", p.ok)
-        case .passedWithErrors: return ("exclamationmark", p.accent)
-        case .failed: return ("xmark", p.error)
-        case .running, .queued: return ("ellipsis", p.accent)
-        case .stopped, .cancelled: return ("stop.fill", p.muted)
+        case .passed: return "checkmark"
+        case .passedWithErrors: return "exclamationmark"
+        case .failed: return "xmark"
+        case .running, .queued: return "ellipsis"
+        case .stopped, .cancelled: return "stop.fill"
+        }
+    }
+
+    static func color(_ status: RunRecord.Status, _ p: Palette) -> Color {
+        switch status {
+        case .passed: return p.ok
+        case .passedWithErrors, .running, .queued: return p.accent
+        case .failed: return p.error
+        case .stopped, .cancelled: return p.muted
         }
     }
 }

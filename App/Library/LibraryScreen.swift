@@ -152,7 +152,7 @@ struct LibraryList: View {
                                     .padding(.leading, 48).padding(.trailing, 10).padding(.bottom, 4)
                             }
                         }
-                            .onTapGesture { model.selectedCommandID = item.value.id }
+                            .onPress(radius: 9) { model.selectedCommandID = item.value.id }
                             .accessibilityAction { model.selectedCommandID = item.value.id }
                             .accessibilityAction(named: "Run") { model.run(item.value.id) }
                             .accessibilityAction(named: "Dry run") { model.run(item.value.id, dryRun: true) }
@@ -212,7 +212,7 @@ struct LibraryList: View {
         var copy = c
         copy.id = IDGenerator.make()
         copy.name = c.name + " copy"
-        model.save(copy)
+        model.save(copy, saying: "Made \(copy.name)", .added)
         model.selectedCommandID = copy.id
     }
 
@@ -222,10 +222,10 @@ struct LibraryList: View {
             if config.role == .member, let c = model.library.command(id) {
                 // Members propose; an editor or admin approves it on the Team screen.
                 try Teams.propose(c, to: config, model: model)
-                model.toast = "Sent to \(team) for review."
+                model.did("Sent to \(team) for review")
             } else {
                 try model.library.promote(commandID: id, toTeam: team)
-                model.toast = "Moved to \(team)."
+                model.did("Moved to \(team)")
             }
             model.reload()
         } catch { model.toast = "Couldn't propose it: \(error.localizedDescription)" }
@@ -245,7 +245,7 @@ struct LibraryList: View {
             model.selectedCommandID = r.command.id
             made += r.converted; kept += r.kept
         }
-        model.toast = "Imported \(panel.urls.count) script\(panel.urls.count == 1 ? "" : "s"): \(made) steps converted, \(kept) kept as AppleScript."
+        model.did("Imported \(panel.urls.count) script\(panel.urls.count == 1 ? "" : "s"): \(made) steps converted, \(kept) kept as AppleScript", .added)
     }
 
     func importPack() {
@@ -367,12 +367,12 @@ struct EditorTabBar: View {
             if unsaved { Circle().fill(p.accent).frame(width: 6, height: 6).accessibilityLabel("Unsaved changes") }
             Text(model.drafts[c.id]?.name ?? c.name).font(p.ui(13, on ? .semibold : .regular)).foregroundStyle(on ? p.text : p.muted).lineLimit(1)
             Button { close(c.id) } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)) }
-                .buttonStyle(.plain).foregroundStyle(p.muted).help("Close tab").accessibilityLabel("Close \(c.name)")
+                .buttonStyle(.pbPlain).foregroundStyle(p.muted).help("Close tab").accessibilityLabel("Close \(c.name)")
         }
         .padding(.horizontal, 12).frame(height: 32).frame(maxWidth: 220)
         .background(on ? p.background : .clear, in: UnevenRoundedRectangle(topLeadingRadius: 7, topTrailingRadius: 7))
         .contentShape(Rectangle())
-        .onTapGesture { model.selectedCommandID = c.id }
+        .onPress(radius: 7) { model.selectedCommandID = c.id }
         .contextMenu {
             Button("Close tab") { close(c.id) }
             Button("Close other tabs") { closeOthers(c.id) }
@@ -530,14 +530,14 @@ struct CommandEditor: View {
             if layer != .personal { GroupLabel(layerLabel) }
             HStack(spacing: 8) {
                 ThemedField("Name", text: $command.name, size: 22, weight: .semibold).disabled(locked)
-                Button { command.favorite.toggle(); save() } label: {
+                Button { command.favorite.toggle(); save(saying: command.favorite ? "Added to favorites" : "Removed from favorites") } label: {
                     Image(systemName: command.favorite ? "star.fill" : "star").foregroundStyle(command.favorite ? p.accent : p.muted)
                 }
-                .buttonStyle(.plain).disabled(locked)
+                .buttonStyle(.pbPlain).disabled(locked)
                 .help(command.favorite ? "Remove from favorites" : "Add to favorites")
                 .accessibilityLabel(command.favorite ? "Remove from favorites" : "Add to favorites")
                 if dirty {
-                    Button("Revert") { command = original }.buttonStyle(.pb)
+                    Button("Revert") { command = original; model.did("Back to the saved version", .undone) }.buttonStyle(.pb)
                     Button("Save") { save() }.buttonStyle(.pbPrimary).keyboardShortcut("s").tourSpot(.save)
                 }
                 Menu {
@@ -547,7 +547,7 @@ struct CommandEditor: View {
                         Divider()
                         Button("Make a script copy") { makeScriptCopy() }
                     }
-                    if model.library.needsReview(command) { Button("Approve shell and AppleScript steps") { try? model.library.approve(command); model.reload() } }
+                    if model.library.needsReview(command) { Button("Approve shell and AppleScript steps") { approve() } }
                 } label: { MenuLabel("Test") }.pbMenu().tourSpot(.runMenu)
                 Button { runNow() } label: { Label("Run", systemImage: "play.fill") }.buttonStyle(.pbPrimary).keyboardShortcut("r")
             }
@@ -568,7 +568,7 @@ struct CommandEditor: View {
                         .padding(.horizontal, 9).frame(minHeight: 24)
                         .background(p.raised, in: Capsule())
                 }
-                .buttonStyle(.plain).foregroundStyle(p.text)
+                .buttonStyle(.pbPlain).foregroundStyle(p.text)
                 .help("Open \(ref.display)")
             }
             if uses.count > 5 {
@@ -577,14 +577,14 @@ struct CommandEditor: View {
                         Button(chipText(ref)) { if case .deck = ref { model.screen = .decks } else { model.screen = .triggers } }
                     }
                 } label: { Text("\(uses.count - 4) more").font(p.ui(12, .medium)).padding(.horizontal, 4).frame(minHeight: 24) }
-                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().foregroundStyle(p.muted)
+                .menuStyle(.button).buttonStyle(.pbPlain).menuIndicator(.hidden).fixedSize().foregroundStyle(p.muted)
             }
             if let added { Muted(added, size: 12) }
             Button { addingShortcut = true } label: {
                 Label("Shortcut", systemImage: "plus").font(p.ui(12, .medium)).padding(.horizontal, 4).frame(minHeight: 24)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain).foregroundStyle(p.accent).help("Add a keyboard shortcut for this command")
+            .buttonStyle(.pbPlain).foregroundStyle(p.accent).help("Add a keyboard shortcut for this command")
             Menu {
                 ForEach(model.library.sortedDecks) { deck in
                     Button(deck.firstFreePosition == nil ? "\(deck.name) (full)" : deck.name) { addToDeck(deck) }
@@ -593,7 +593,7 @@ struct CommandEditor: View {
             } label: {
                 Label("Deck key", systemImage: "plus").font(p.ui(12, .medium))
             }
-            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().foregroundStyle(p.accent).help("Put this command on a deck's first free key")
+            .menuStyle(.button).buttonStyle(.pbPlain).menuIndicator(.hidden).fixedSize().foregroundStyle(p.accent).help("Put this command on a deck's first free key")
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Triggers and deck keys")
@@ -655,6 +655,11 @@ struct CommandEditor: View {
         }
     }
 
+    func approve() {
+        do { try model.library.approve(command); model.reload(); model.did("Approved \(command.name)") }
+        catch { model.toast = "Couldn't approve it: \(error.localizedDescription)" }
+    }
+
     /// Puts this command on the deck's first free key.
     func addToDeck(_ deck: Deck) {
         guard let pos = deck.firstFreePosition else { return }
@@ -662,7 +667,8 @@ struct CommandEditor: View {
         var d = deck
         d.assign(commandID: command.id, label: command.name, at: pos)
         let layer = model.library.decks[d.id]?.layer ?? .personal
-        if case .pack = layer { model.save(d, layer: .personal) } else { model.save(d, layer: layer) }
+        let said = "Added to \(deck.name), key \(pos + 1)"
+        if case .pack = layer { model.save(d, layer: .personal, saying: said, .added) } else { model.save(d, layer: layer, saying: said, .added) }
         added = "Added to \(deck.name), key \(pos + 1)."
     }
 
@@ -674,15 +680,14 @@ struct CommandEditor: View {
         copy.kind = .script(source: MacroToScript.convert(command))
         copy.steps = []
         copy.version = 1
-        model.save(copy)
+        model.save(copy, saying: "Made \(copy.name). The macro is unchanged.", .added)
         model.selectedCommandID = copy.id
-        model.toast = "Made \(copy.name). The macro is unchanged."
     }
 
-    func save() {
+    func save(saying: String? = nil) {
         guard !locked else { return }
         command.version = max(command.version, original.version) + (dirty ? 1 : 0)
-        model.save(command, layer: layer)
+        model.save(command, layer: layer, saying: saying)
         model.tour(.saved)
     }
 
@@ -774,7 +779,7 @@ struct AddShortcutSheet: View {
                 HStack {
                     Text("Shortcuts need Input Monitoring. This one is saved, but it won't run until that's on.").font(p.ui(13)).foregroundStyle(p.error)
                     Spacer()
-                    Button("Turn on") { Permission.inputMonitoring.request(); model.startTriggers() }.buttonStyle(.pbSmall)
+                    Button("Turn on") { model.ask(for: .inputMonitoring); model.startTriggers() }.buttonStyle(.pbSmall)
                 }
             }
             ForEach(conflicts) { t in
@@ -787,7 +792,7 @@ struct AddShortcutSheet: View {
                     guard let chord else { return }
                     var all = model.library.triggers
                     all.append(Trigger(input: .hotkey(chord), commandID: command.id, scope: scope))
-                    model.saveTriggers(all)
+                    model.saveTriggers(all, saying: "\(chord.display) now runs \(command.name)", .added)
                     done("Shortcut \(chord.display) added.")
                 }.buttonStyle(.pbPrimary).disabled(chord == nil).keyboardShortcut(.defaultAction)
             }
