@@ -211,6 +211,9 @@ public final class SurfaceServer: @unchecked Sendable {
     public var connectedDevices: [PairedDevice] { lock.lock(); defer { lock.unlock() }; return sockets.values.map(\.device) }
     /// Called with the names of connected phones and tablets whenever one connects or goes away.
     public var onConnectedDevicesChanged: (@Sendable ([String]) -> Void)?
+    /// Called when someone touches a control on a phone, before it's handled. Not for what the page asks by itself.
+    public var onInput: (@Sendable () -> Void)?
+    private static let touches: Set<String> = ["press", "pressItem", "fader", "faderRelease", "text", "row", "xy", "preset", "run", "transport"]
 
     private func devicesChanged() { onConnectedDevicesChanged?(connectedDevices.map(\.name)) }
 
@@ -351,6 +354,7 @@ public final class SurfaceServer: @unchecked Sendable {
             return
         }
         guard let backend else { return }
+        if let type = msg["type"]?.stringValue, Self.touches.contains(type) { onInput?() }
         switch msg["type"]?.stringValue {
         case "press":
             if let deck = msg["deckID"]?.stringValue, let pos = msg["position"]?.intValue { backend.press(deckID: deck, position: pos, device: device) }

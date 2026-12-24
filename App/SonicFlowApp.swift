@@ -48,20 +48,20 @@ struct SonicFlowApp: App {
         }
 
         Window("Decks", id: "deck-window") {
-            Themed { DeckWindow() }
+            Themed { DeckWindow().showsReplies() }
                 .environment(delegate.model)
         }
         .defaultSize(width: 420, height: 760)
 
         Window("UI Inspector", id: "inspector") {
-            Themed { InspectorWindow() }
+            Themed { InspectorWindow().showsReplies() }
                 .environment(delegate.model)
         }
         .windowResizability(.contentSize)
         .defaultPosition(.topTrailing)
 
         Window("Send Feedback", id: FeedbackWindow.id) {
-            Themed { FeedbackWindow() }
+            Themed { FeedbackWindow().showsReplies() }
                 .environment(delegate.model)
         }
         .windowStyle(.hiddenTitleBar)
@@ -185,6 +185,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         withObservationTracking {
             _ = model.running
             _ = model.recentFailure
+            _ = model.recentFinish
+            _ = model.reply
             _ = model.prefs.showFloatingStrip
         } onChange: { [weak self] in
             Task { @MainActor in
@@ -197,7 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func updateIndicator() {
-        if model.running.isEmpty && model.recentFailure == nil {
+        if model.running.isEmpty && model.recentFailure == nil && model.recentFinish == nil && model.reply?.away != true {
             indicator?.close()
             return
         }
@@ -205,6 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             indicator = FloatingPanel(size: NSSize(width: 420, height: 72), level: .floating, closesOnResign: false) {
                 RunningIndicator().environment(self.model)
             }
+            indicator?.animationBehavior = .utilityWindow
         }
         indicator?.showTopRight()
     }

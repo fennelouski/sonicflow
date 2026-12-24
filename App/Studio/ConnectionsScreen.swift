@@ -24,7 +24,7 @@ struct ConnectionsScreen: View {
 
     var body: some View {
         Page(eyebrow: nil, title: "Devices", art: .keys) {
-            Button("Scan again") { model.rescanHardware() }.buttonStyle(.pb)
+            Button("Scan again") { model.scanAgain() }.buttonStyle(.pb)
         } content: {
             hardware
             midi
@@ -157,12 +157,12 @@ struct ConnectionsScreen: View {
             Tag("Not installed")
         } else if !Permission.accessibility.isGranted {
             Muted("Needs Accessibility permission", size: 13)
-            Button("Allow") { Permission.accessibility.request() }.buttonStyle(.pbSmall)
+            Button("Allow") { model.ask(for: .accessibility) }.buttonStyle(.pbSmall)
         } else if NSRunningApplication.runningApplications(withBundleIdentifier: bundle).isEmpty {
             Tag("Ready", .ok)
         } else if !Permission.automation(for: bundle, ask: false) {
             Muted("Needs Automation permission", size: 13)
-            Button("Allow") { _ = Permission.automation(for: bundle, ask: true); automationTick += 1 }.buttonStyle(.pbSmall)
+            Button("Allow") { _ = Permission.automation(for: bundle, ask: true); automationTick += 1; model.did("Asked macOS for Automation", .looking) }.buttonStyle(.pbSmall)
         } else {
             Tag("Ready", .ok)
         }
@@ -176,6 +176,9 @@ struct ConnectionsScreen: View {
         if !extraApps.contains(id) && !Self.knownApps.contains(where: { $0.bundle == id }) {
             extraApps.append(id)
             UserDefaults.standard.set(extraApps, forKey: "connections.apps")
+            model.did("Added \(AppNames.display(id))", .added)
+        } else {
+            model.did("\(AppNames.display(id)) is already in the list")
         }
     }
 
@@ -372,7 +375,7 @@ struct PairingCard: View {
                             Muted("To go on: in Safari on iPhone or iPad, tap Show Details, then visit this website. In Chrome on Android, tap Advanced, then Proceed. The names can differ between versions.", size: 12)
                         }
                         Muted("The code works for 10 minutes.", size: 12)
-                        Button("Done") { model.pairingCode = nil; model.workspace.pairing.cancelPairing() }.buttonStyle(.pbSmall)
+                        Button("Done") { model.pairingCode = nil; model.workspace.pairing.cancelPairing(); model.did("Stopped pairing", .off) }.buttonStyle(.pbSmall)
                     }
                 }
             }

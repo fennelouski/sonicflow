@@ -134,7 +134,7 @@ struct FeedbackWindow: View {
                     }
                     .padding(.horizontal, 7).frame(minHeight: 30).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pbPlain)
                 .help(on ? "Leave it out" : "Put it back")
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
@@ -247,8 +247,8 @@ private struct DockStyle: ButtonStyle {
                 .background(fill ?? (hovering ? p.raised : p.background), in: Capsule())
                 .overlay(Capsule().strokeBorder(p.hairline))
                 .shadow(color: (fill ?? .clear).opacity(hovering ? 0.5 : 0.3), radius: size * 0.4)
-                .scaleEffect(configuration.isPressed ? 0.94 : 1)
                 .opacity(enabled ? 1 : 0.35)
+                .answersPress(configuration.isPressed, radius: size / 2)
                 .contentShape(Capsule())
         }
     }
@@ -266,7 +266,7 @@ private struct AttachmentTile: View {
     var body: some View {
         Hover { hovering in
             Button(action: open) { content }
-                .buttonStyle(.plain)
+                .buttonStyle(.pbPlain)
                 .help(attachment.name)
                 .accessibilityLabel(attachment.kind == .recording ? "\(playing ? "Stop" : "Play") \(attachment.name)" : "Look at \(attachment.name)")
                 .overlay(alignment: .topTrailing) {
@@ -274,7 +274,7 @@ private struct AttachmentTile: View {
                         Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(p.text)
                             .frame(width: 24, height: 24).background(p.raised, in: Circle()).contentShape(Circle())
                     }
-                    .buttonStyle(.plain).opacity(hovering ? 1 : 0).offset(x: 9, y: -9).accessibilityLabel("Remove \(attachment.name)")
+                    .buttonStyle(.pbPlain).opacity(hovering ? 1 : 0).offset(x: 9, y: -9).accessibilityLabel("Remove \(attachment.name)")
                 }
                 .padding(9)
         }
@@ -341,13 +341,14 @@ private struct OfferTile: View {
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.controlBorder, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pbPlain)
         .padding(9)
     }
 }
 
 /// The exact text of each part the app adds.
 private struct PartsText: View {
+    @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     let draft: FeedbackDraft
     let close: () -> Void
@@ -361,8 +362,7 @@ private struct PartsText: View {
             HStack(alignment: .top) {
                 TabStrip(options: draft.parts.map(\.id), selection: $showing) { id in Feedback.Part(id, "").title }
                 Button("Copy") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(text, forType: .string)
+                    model.copy(text)
                 }.buttonStyle(.pbSmall)
                 Button("Done", action: close).buttonStyle(.pbSmall).keyboardShortcut(.cancelAction)
             }

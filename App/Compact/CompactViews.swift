@@ -49,7 +49,7 @@ extension AppModel {
 
 struct MenuBarPopover: View {
     @Environment(AppModel.self) var model
-    var body: some View { Themed { MenuBarContent() } }
+    var body: some View { Themed { MenuBarContent().showsReplies() } }
 }
 
 private struct MenuBarContent: View {
@@ -134,7 +134,7 @@ private struct MenuBarContent: View {
                 .padding(.horizontal, 6).padding(.vertical, 5)
                 .background(h ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            }.buttonStyle(.pbPlain)
         }
     }
 
@@ -183,7 +183,10 @@ struct MiniDeck: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.hairline))
                         .shadow(color: lit ? fill.opacity(0.5) : .clear, radius: lit ? 7 : 0)
                         .contentShape(Rectangle())
-                }.buttonStyle(.plain)
+                }
+                .buttonStyle(.pbPlain)
+                // Only keys that run a command do anything here.
+                .disabled(b.commandID == nil)
             }
         }
         .padding(8)
@@ -259,7 +262,7 @@ private struct PaletteContent: View {
                                 .padding(.horizontal, 12).padding(.vertical, 7)
                                 .background(i == index ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 10))
                                 .contentShape(Rectangle())
-                            }.buttonStyle(.plain).id(i)
+                            }.buttonStyle(.pbPlain).id(i)
                         }
                         if list.isEmpty { Muted("No command matches.", size: 13).padding(16) }
                     }.padding(.horizontal, 8).padding(.bottom, 8)
@@ -360,12 +363,43 @@ private struct IndicatorContent: View {
         VStack(spacing: 6) {
             if model.running.isEmpty, let failed = model.recentFailure {
                 FailureRow(run: failed)
+            } else if model.running.isEmpty, let finished = model.recentFinish {
+                FinishedRow(run: finished)
+            } else if model.running.isEmpty, let reply = model.reply, reply.away {
+                HStack(spacing: 10) {
+                    ReplyMark(reply: reply)
+                    Text(reply.text).font(p.ui(14, .semibold)).foregroundStyle(p.text).lineLimit(2)
+                    Spacer(minLength: 0)
+                }
             } else {
                 ForEach(model.running.prefix(2)) { r in RunningRow(run: r) }
             }
         }
         .padding(12)
         .floatingPanel(p, edge: model.running.isEmpty && model.recentFailure != nil ? p.error : nil)
+    }
+}
+
+/// "Print stems. Finished in 240 ms", with the ring closed.
+struct FinishedRow: View {
+    @Environment(\.palette) var p
+    let run: RunRecord
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                Circle().stroke(RunMark.color(run.status, p), lineWidth: 4)
+                RunMark(status: run.status)
+            }
+            .padding(2).frame(width: 32, height: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(run.commandName).font(p.ui(14, .semibold)).foregroundStyle(p.text).lineLimit(1)
+                Text(run.status == .passed ? "\(run.headline) in \(TransportBar.time(run.durationMs))" : run.headline)
+                    .font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

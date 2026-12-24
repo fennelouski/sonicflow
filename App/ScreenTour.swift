@@ -81,6 +81,10 @@ enum ScreenTour {
                     }
                 }
             }
+            note("replies")
+            model.prefs.design = .console
+            model.screen = .library
+            try await checkReplies(model, window, in: folder)
             note("feedback")
             model.gatherFeedback()
             let feedback = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
@@ -113,6 +117,58 @@ enum ScreenTour {
             NSApp.postEvent(e, atStart: false)
             try await Task.sleep(nanoseconds: 60_000_000)
         }
+    }
+
+    /// Clicks the open screen's name in the sidebar, 20 times and as briefly as a click can be, and looks for the light
+    /// each click has to give. Then saves pictures of a click and of a reply as they fade: press-0.png on, reply-0.png on.
+    @MainActor
+    private static func checkReplies(_ model: AppModel, _ window: NSWindow, in folder: URL) async throws {
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        guard let view = window.contentView else { throw Problem(message: "The window has no content.") }
+        window.makeKey()
+        // The Library, first in the sidebar, under the title bar's height.
+        let spot = NSPoint(x: size.width < 1100 ? 46 : 100, y: size.height - 54)
+        func click() {
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                guard let e = NSEvent.mouseEvent(with: type, location: spot, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                 windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                                                 pressure: type == .leftMouseDown ? 1 : 0) else { continue }
+                NSApp.postEvent(e, atStart: false)
+            }
+        }
+        func shot() throws -> NSBitmapImageRep {
+            guard let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { throw Problem(message: "Couldn't draw a reply.") }
+            view.cacheDisplay(in: view.bounds, to: image)
+            return image
+        }
+        /// How bright the sidebar is around the click, on a line across it.
+        func light(_ image: NSBitmapImageRep) -> CGFloat {
+            let scale = CGFloat(image.pixelsWide) / view.bounds.width
+            return stride(from: CGFloat(12), to: spot.x * 2 - 12, by: 4).reduce(0) { sum, x in
+                sum + (image.colorAt(x: Int(x * scale), y: Int((size.height - spot.y) * scale))?.usingColorSpace(.deviceRGB)?.brightnessComponent ?? 0)
+            }
+        }
+        let dark = light(try shot())
+        var lit = 0
+        for _ in 0..<20 {
+            click()
+            try await Task.sleep(nanoseconds: 60_000_000)
+            if abs(light(try shot()) - dark) > 0.3 { lit += 1 }
+            try await Task.sleep(nanoseconds: 700_000_000)
+        }
+        try "\(lit) of 20 quick clicks lit".write(to: folder.appendingPathComponent("replies.txt"), atomically: true, encoding: .utf8)
+        func film(_ name: String, frames: Int) async throws {
+            for i in 0..<frames {
+                let png = try shot().representation(using: .png, properties: [:])
+                try png?.write(to: folder.appendingPathComponent("\(name)-\(i).png"))
+                try await Task.sleep(nanoseconds: 40_000_000)
+            }
+        }
+        click()
+        try await film("press", frames: 10)
+        model.did("Saved New vocal track")
+        try await film("reply", frames: 12)
+        if lit < 20 { throw Problem(message: "Only \(lit) of 20 quick clicks on the sidebar lit it.") }
     }
 
     /// SONICFLOW_SCREENS_ROUNDS=12 goes through every screen that many times without drawing it, and counts text fields

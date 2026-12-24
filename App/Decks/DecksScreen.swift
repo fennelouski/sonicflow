@@ -84,7 +84,7 @@ struct DecksScreen: View {
             .padding(.leading, 10 + CGFloat(indent) * 16).padding(.trailing, 10).padding(.vertical, 7 * p.spacing)
             .background(on ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
             .contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }.buttonStyle(.pbPlain)
         .contextMenu {
             Button("Duplicate") { duplicate(d) }
             Button("Delete", role: .destructive) { delete(d) }
@@ -127,7 +127,7 @@ struct DecksScreen: View {
                             .disabled(!history.canRedo).keyboardShortcut("z", modifiers: [.command, .shift])
                             .help("Redo (Shift-Command-Z)").accessibilityLabel("Redo")
                         if dirty {
-                            Button("Revert") { select(model.library.deck(deck.id)) }.buttonStyle(.pb)
+                            Button("Revert") { select(model.library.deck(deck.id)); model.did("Back to the saved version", .undone) }.buttonStyle(.pb)
                             Button("Save") { save() }.buttonStyle(.pbPrimary)
                         }
                     }
@@ -279,7 +279,7 @@ struct DecksScreen: View {
                         commandName: deck.button(at: pos)?.commandID.flatMap { model.library.displayName($0) })
                     .opacity(fromList ? 0.6 : 1)
                     .help(fromList ? "From the list in \(deck.list?.stateKey ?? ""): put a key of your own here to replace it." : "")
-                    .onTapGesture { selectedPosition = pos; selectedDial = nil }
+                    .onPress(radius: 12) { selectedPosition = pos; selectedDial = nil }
                     .onDrag { NSItemProvider(object: "\(pos)" as NSString) }
                     .onDrop(of: [.text], isTargeted: nil) { providers in
                         providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
@@ -362,7 +362,7 @@ struct DecksScreen: View {
                         }
                         .frame(maxWidth: 112)
                         .contentShape(Rectangle())
-                        .onTapGesture { selectedDial = i; selectedPosition = nil }
+                        .onPress(radius: 10) { selectedDial = i; selectedPosition = nil }
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -407,7 +407,7 @@ struct DecksScreen: View {
     func newDeck() {
         confirmLeave {
             let d = Deck(name: "New deck", rows: 3, columns: 5)
-            model.save(d)
+            model.save(d, saying: "Made a new deck", .added)
             select(d)
         }
     }
@@ -416,7 +416,7 @@ struct DecksScreen: View {
         var c = d
         c.id = IDGenerator.make(); c.name = d.name + " copy"
         c.buttons = c.buttons.map { var b = $0; b.id = IDGenerator.make(); return b }
-        model.save(c); select(c)
+        model.save(c, saying: "Made \(c.name)", .added); select(c)
     }
 
     func delete(_ d: Deck) {
@@ -425,7 +425,7 @@ struct DecksScreen: View {
         alert.informativeText = "Sub-decks that open from it stay in the library."
         alert.addButton(withTitle: "Delete"); alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        do { try model.library.deleteDeck(d.id); model.reload(); if draft?.id == d.id { select(decks.first) } }
+        do { try model.library.deleteDeck(d.id); model.reload(); if draft?.id == d.id { select(decks.first) }; model.did("Deleted \(d.name)", .removed) }
         catch { model.toast = "Couldn't delete: \(error.localizedDescription)" }
     }
 
@@ -437,14 +437,17 @@ struct DecksScreen: View {
         if var y = bb { y.position = a; d.buttons.append(y) }
         d.buttons.sort { $0.position < $1.position }
         draft = d; dirty = true; selectedPosition = b
+        model.did(bb == nil ? "Moved to key \(b + 1)" : "Swapped keys \(a + 1) and \(b + 1)")
     }
 
     static let commandDragPrefix = "sonicflow-command:"
 
     func place(_ commandID: String, at pos: Int) {
         guard var d = draft else { return }
-        d.assign(commandID: commandID, label: model.library.displayName(commandID) ?? commandID, at: pos)
+        let name = model.library.displayName(commandID) ?? commandID
+        d.assign(commandID: commandID, label: name, at: pos)
         draft = d; dirty = true; selectedPosition = pos
+        model.did("Put \(name) on key \(pos + 1)", .added)
     }
 
     // MARK: Copy, paste, duplicate, undo
@@ -460,38 +463,40 @@ struct DecksScreen: View {
     }
 
     func copyKey(_ b: DeckButton) {
-        let text = DeckEditing.encode(b)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: NSPasteboard.PasteboardType(DeckEditing.pasteboardType))
-        NSPasteboard.general.setString(text, forType: .string)
-        model.toast = "Copied \(b.label.isEmpty ? "the key" : b.label)."
+        model.copy(DeckEditing.encode(b), saying: "Copied \(b.label.isEmpty ? "the key" : b.label)",
+                   type: NSPasteboard.PasteboardType(DeckEditing.pasteboardType))
     }
 
     func paste(_ b: DeckButton, at pos: Int) {
         guard let d = draft else { return }
         draft = DeckEditing.paste(b, at: pos, into: d); dirty = true; selectedPosition = pos
+        model.did("Pasted on key \(pos + 1)", .added)
     }
 
     func duplicateKey(_ pos: Int) {
         guard let d = draft else { return }
         guard let (copy, to) = DeckEditing.duplicate(at: pos, in: d) else { model.toast = "There's no free key to duplicate it to."; return }
         draft = copy; dirty = true; selectedPosition = to
+        model.did("Duplicated to key \(to + 1)", .added)
     }
 
     func undo() {
         guard let d = draft, let before = history.undo(current: d) else { return }
         restored = before; draft = before; dirty = true
+        model.did("Undone", .undone)
     }
 
     func redo() {
         guard let d = draft, let after = history.redo(current: d) else { return }
         restored = after; draft = after; dirty = true
+        model.did("Done again", .undone)
     }
 
     func clear(_ pos: Int) {
         guard var d = draft else { return }
         d.buttons.removeAll { $0.position == pos }
         draft = d; dirty = true
+        model.did("Cleared key \(pos + 1)", .removed)
     }
 }
 
@@ -709,7 +714,7 @@ struct ButtonInspector: View {
                 }
                 StateRulesEditor(rules: b.stateRules, commandID: b.wrappedValue.commandID)
                 if deck.button(at: position) != nil {
-                    Button("Clear key", role: .destructive) { deck.buttons.removeAll { $0.position == position } }.buttonStyle(.pbSmall)
+                    Button("Clear key", role: .destructive) { deck.buttons.removeAll { $0.position == position }; model.did("Cleared key \(position + 1)", .removed) }.buttonStyle(.pbSmall)
                 }
             }
             .padding(20)
@@ -722,7 +727,7 @@ struct ButtonInspector: View {
             HStack(spacing: 6) {
                 ColorDot("Choose a color", color: Binding(get: { hex.wrappedValue.map { Color(hex: $0) } ?? p.surface },
                                                    set: { hex.wrappedValue = $0.hexString }), size: 22)
-                if hex.wrappedValue != nil { Button("Reset") { hex.wrappedValue = nil }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent) }
+                if hex.wrappedValue != nil { Button("Reset") { hex.wrappedValue = nil }.buttonStyle(.pbPlain).font(p.ui(12)).foregroundStyle(p.accent) }
             }
         }
     }
@@ -730,7 +735,7 @@ struct ButtonInspector: View {
     func newSubDeck(_ b: Binding<DeckButton>) {
         let sub = Deck(name: b.wrappedValue.label.isEmpty ? "\(deck.name) more" : b.wrappedValue.label, rows: deck.rows, columns: deck.columns,
                        app: deck.app, parentID: deck.id)
-        model.save(sub)
+        model.save(sub, saying: "Made \(sub.name)", .added)
         b.wrappedValue.subDeckID = sub.id
         if b.wrappedValue.label.isEmpty { b.wrappedValue.label = sub.name }
     }
@@ -762,7 +767,7 @@ struct CommandPicker: View {
             .background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
             .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.border))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pbPlain)
         .popover(isPresented: $open) {
             VStack(alignment: .leading, spacing: 8) {
                 PBTextField("Search commands and presets", text: $query)
@@ -776,7 +781,7 @@ struct CommandPicker: View {
                                 }
                                 .padding(.leading, c.isPreset ? 16 : 0)
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6).contentShape(Rectangle())
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.pbPlain)
                         }
                     }
                 }.frame(height: 300)
@@ -843,7 +848,7 @@ struct DialInspector: View {
                 CommandPicker(commandID: ref(\.touch))
                 Muted("Turning passes {{dialSteps}}, how many clicks the knob moved, and {{dialDelta}}, negative to the left. Use them with Repeat to move a fader by the right amount. Tapping the strip runs Press when it has no command of its own. With a hold command, holding the dial or the strip above it for half a second runs it, and Press runs when a short press comes back up.", size: 12)
                 if deck.dial(index) != nil {
-                    Button("Clear dial", role: .destructive) { deck.dials?.removeAll { $0.index == index }; if deck.dials?.isEmpty == true { deck.dials = nil } }.buttonStyle(.pbSmall)
+                    Button("Clear dial", role: .destructive) { deck.dials?.removeAll { $0.index == index }; if deck.dials?.isEmpty == true { deck.dials = nil }; model.did("Cleared dial \(index + 1)", .removed) }.buttonStyle(.pbSmall)
                 }
             }
             .padding(20)
@@ -920,7 +925,7 @@ struct StateRulesEditor: View {
                 Text(name).font(p.ui(12, .semibold)).foregroundStyle(p.text)
                 if let state = model?.engine.state { Tag(pair.on.matches(state) ? "On now" : "Off now", pair.on.matches(state) ? .ok : .plain) }
                 Spacer()
-                Button("Edit as rules") { asRules = true }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent)
+                Button("Edit as rules") { asRules = true }.buttonStyle(.pbPlain).font(p.ui(12)).foregroundStyle(p.accent)
             }
             lookRow("On", rule: Binding(get: { pair.on }, set: { var o = pair; o.on = $0; rules = o.rules }))
             lookRow("Off", rule: Binding(get: { pair.off ?? StateRule(key: pair.key, equals: false) }, set: { var o = pair; o.off = $0; rules = o.rules }))
@@ -957,7 +962,7 @@ struct StateRulesEditor: View {
                         Text("use").font(p.ui(12)).foregroundStyle(p.muted)
                         ColorDot("Choose a color", color: Binding(get: { rules[i].color.map { Color(hex: $0) } ?? p.surface }, set: { rules[i].color = $0.hexString }), size: 22)
                         TextField("label", text: Binding(get: { rules[i].label ?? "" }, set: { rules[i].label = $0.isEmpty ? nil : $0 })).textFieldStyle(.roundedBorder)
-                        Button { rules.remove(at: i) } label: { Image(systemName: "trash") }.buttonStyle(.plain).foregroundStyle(p.muted).accessibilityLabel("Remove rule")
+                        Button { rules.remove(at: i) } label: { Image(systemName: "trash") }.buttonStyle(.pbPlain).foregroundStyle(p.muted).accessibilityLabel("Remove rule")
                     }
                 }
                 .padding(8).background(p.surface, in: RoundedRectangle(cornerRadius: 8))

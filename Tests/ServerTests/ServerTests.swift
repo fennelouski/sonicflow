@@ -109,6 +109,8 @@ final class ServerTests: XCTestCase {
         server.backend = backend
         let seen = Locked<[[String]]>([])
         server.onConnectedDevicesChanged = { names in seen.mutate { $0.append(names) } }
+        let touched = Locked<[Int]>([])
+        server.onInput = { touched.mutate { $0.append(1) } }
         let listener = SocketListener(port: 0) { server.handle($0) }
         try listener.start(bindAddress: "127.0.0.1")
         defer { listener.stop() }
@@ -138,6 +140,7 @@ final class ServerTests: XCTestCase {
         backend.lock.lock(); let presses = backend.presses; backend.lock.unlock()
         XCTAssertEqual(presses.first?.0, "MIX")
         XCTAssertEqual(presses.first?.2, "Test phone")
+        XCTAssertEqual(touched.value.count, 1, "the press blinks the Mac's Phone light; the search doesn't")
 
         server.broadcast(event: ["type": "runFinished", "name": "Print mix", "status": "passed"])
         XCTAssertEqual(try XCTUnwrap(ws.readFrame())["type"], "runFinished")

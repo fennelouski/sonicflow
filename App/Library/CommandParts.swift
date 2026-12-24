@@ -113,12 +113,14 @@ struct ScriptEditor: View {
                             : []
                         problem = syntaxError ?? (problems.isEmpty ? nil : problems.prefix(3).map(\.description).joined(separator: "\n"))
                         checked = true
+                        // Said too, since a second check often finds the same.
+                        if problem == nil { model.did("No errors") } else { model.did(syntaxError == nil ? "Checked: \(problems.count) to look at" : "Checked: the script has an error", .looking) }
                         model.tour(.checked)
                     }.buttonStyle(.pb).tourSpot(.check)
                     if !locked {
                         Menu {
                             ForEach(ScriptSnippets.all(app: app), id: \.title) { s in
-                                Button(s.title) { source = ScriptSnippets.append(s.code, to: source) }
+                                Button(s.title) { source = ScriptSnippets.append(s.code, to: source); model.did("Added at the end of the script", .added) }
                             }
                             Divider()
                             Button("Click the control under the pointer (in 3 seconds)") { pick() }
@@ -151,9 +153,7 @@ struct ScriptEditor: View {
         let shown = run.flatMap { $0.id == markedRun ? $0 : nil }
         let text = RunReport.scriptHelp(command, run: shown, appVersion: app.flatMap { model.host.appVersion($0) },
                                         macOS: "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)")
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-        model.toast = shown == nil ? "Script copied." : "Script and its last run copied."
+        model.copy(text, saying: shown == nil ? "Copied the script" : "Copied the script and its last run")
     }
 
     func goTo() {
@@ -163,7 +163,7 @@ struct ScriptEditor: View {
 
     /// Gives three seconds to move the pointer over a control, then adds a line that clicks it.
     func pick() {
-        guard AXIsProcessTrusted() else { Permission.accessibility.request(); return }
+        guard AXIsProcessTrusted() else { model.ask(for: .accessibility); return }
         countdown = 3
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { t in
             countdown -= 1
@@ -172,6 +172,9 @@ struct ScriptEditor: View {
                 if let picked = UIInspector.element(at: NSEvent.mouseLocation) {
                     let target = InspectorSnippet.refine(UIInspector.target(for: picked), ancestors: UIInspector.ancestors(of: picked))
                     source = ScriptSnippets.append(InspectorSnippet.script(target, app: picked.pid.flatMap { NSRunningApplication(processIdentifier: $0)?.bundleIdentifier } ?? app), to: source)
+                    model.did("Added a click on \(target.plainDescription)", .added)
+                } else {
+                    model.toast = "There was nothing to pick under the pointer. Try again over a button or field."
                 }
             }
         }
@@ -190,7 +193,7 @@ struct ScriptConsole: View {
     @ViewBuilder func lineButton(_ line: Int?) -> some View {
         if let line, let onLine {
             Button("line \(line)") { onLine(line) }
-                .buttonStyle(.plain).font(p.mono(11)).foregroundStyle(p.accent)
+                .buttonStyle(.pbPlain).font(p.mono(11)).foregroundStyle(p.accent)
                 .accessibilityLabel("Go to line \(line)")
         }
     }
@@ -278,7 +281,7 @@ struct InputsEditor: View {
                             }.frame(width: 180)
                             PBTextField("Default", text: Binding(get: { inputs[i].defaultValue?.stringValue ?? "" },
                                                                  set: { inputs[i].defaultValue = $0.isEmpty ? nil : .string($0) }))
-                            Button("Remove", role: .destructive) { inputs.remove(at: i) }.buttonStyle(.pbSmall)
+                            Button("Remove", role: .destructive) { inputs.remove(at: i); model.did("Removed the input", .removed) }.buttonStyle(.pbSmall)
                         }
                         if input.type == .choice {
                             PBTextField("Options, separated by commas", text: Binding(get: { inputs[i].options.joined(separator: ", ") },
@@ -286,7 +289,7 @@ struct InputsEditor: View {
                         }
                     }
                 }
-                Button { inputs.append(CommandInput(key: "value\(inputs.count + 1)", prompt: "Value")) } label: { Label("Add input", systemImage: "plus") }.buttonStyle(.pb)
+                Button { inputs.append(CommandInput(key: "value\(inputs.count + 1)", prompt: "Value")); model.did("Added an input", .added) } label: { Label("Add input", systemImage: "plus") }.buttonStyle(.pb)
                 if !inputs.isEmpty { presetsSection }
             }
             .padding(20)
@@ -341,7 +344,7 @@ struct LockedInputsView: View {
                         FieldLabel("My presets")
                         Spacer()
                         if mine != saved {
-                            Button("Revert") { mine = saved }.buttonStyle(.pbSmall)
+                            Button("Revert") { mine = saved; model.did("Back to the saved presets", .undone) }.buttonStyle(.pbSmall)
                             Button("Save my presets") { model.saveMyPresets(mine, for: command.id); saved = mine }.buttonStyle(.pbPrimary)
                         }
                     }
@@ -380,8 +383,7 @@ struct PresetCards: View {
                             HStack(spacing: 6) {
                                 Text(CommandRef(commandID: commandID, presetKey: preset.key).string).font(p.mono(12)).foregroundStyle(p.muted).lineLimit(1).truncationMode(.middle)
                                 Button("Copy") {
-                                    NSPasteboard.general.clearContents()
-                                    NSPasteboard.general.setString(CommandRef(commandID: commandID, presetKey: preset.key).string, forType: .string)
+                                    model.copy(CommandRef(commandID: commandID, presetKey: preset.key).string, saying: "Copied the reference")
                                 }.buttonStyle(.pbSmall)
                                 pinButton(CommandRef(commandID: commandID, presetKey: preset.key).string)
                             }
@@ -399,8 +401,8 @@ struct PresetCards: View {
                     if !readOnly {
                         HStack {
                             Spacer()
-                            Button("Duplicate") { var copy = presets[i]; copy.name += " copy"; copy.presetID = Self.newPresetID(copy.name, existing: presets + taken); presets.insert(copy, at: i + 1) }.buttonStyle(.pbSmall)
-                            Button("Remove", role: .destructive) { presets.remove(at: i) }.buttonStyle(.pbSmall)
+                            Button("Duplicate") { var copy = presets[i]; copy.name += " copy"; copy.presetID = Self.newPresetID(copy.name, existing: presets + taken); presets.insert(copy, at: i + 1); model.did("Made \(copy.name)", .added) }.buttonStyle(.pbSmall)
+                            Button("Remove", role: .destructive) { presets.remove(at: i); model.did("Removed the preset", .removed) }.buttonStyle(.pbSmall)
                         }
                     }
                 }
@@ -409,6 +411,7 @@ struct PresetCards: View {
                 Button {
                     let name = "Preset \(presets.count + taken.count + 1)"
                     presets.append(CommandPreset(id: Self.newPresetID(name, existing: presets + taken), name: name))
+                    model.did("Added \(name)", .added)
                 } label: { Label("Add preset", systemImage: "plus") }.buttonStyle(.pb)
             }
         }
@@ -554,7 +557,7 @@ struct CommandHistory: View {
                                 Button(previewing == url ? "Hide" : "Preview") { previewing = previewing == url ? nil : url }
                                     .buttonStyle(.pbSmall)
                                 Button("Restore") {
-                                    do { try model.library.restore(commandID: command.id, from: url); model.reload() }
+                                    do { try model.library.restore(commandID: command.id, from: url); model.reload(); model.did("Restored that version", .undone) }
                                     catch { model.toast = "Couldn't restore: \(error.localizedDescription)" }
                                 }.buttonStyle(.pbSmall)
                             }
@@ -611,7 +614,7 @@ struct RunLogPanel: View {
                         Tag(statusText(r.status), statusKind(r.status))
                     }
                     .contentShape(Rectangle())
-                    .onTapGesture { model.selectedCommandID = r.commandID }
+                    .onPress { model.selectedCommandID = r.commandID }
                 }
             }
             .padding(16)
@@ -667,6 +670,7 @@ enum UIInspector {
 
 /// A live view of what's under the pointer. Opened from the Run menu, Library and Troubleshooting.
 struct InspectorWindow: View {
+    @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     @State private var info: [(String, String)] = []
     @State private var target = Target()
@@ -685,7 +689,7 @@ struct InspectorWindow: View {
             }
             Muted("Point at any control to see how commands will find it. Hold Option to keep it while you move to the buttons.", size: 13)
             if !AXIsProcessTrusted() {
-                Button("Allow Accessibility") { Permission.accessibility.request() }.buttonStyle(.pbPrimary)
+                Button("Allow Accessibility") { model.ask(for: .accessibility) }.buttonStyle(.pbPrimary)
             }
             ForEach(Array(info.enumerated()), id: \.offset) { _, pair in
                 let (k, v) = pair
@@ -719,8 +723,7 @@ struct InspectorWindow: View {
     }
 
     func copy(_ text: String, _ note: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        model.copy(text)
         copied = note
     }
 

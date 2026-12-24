@@ -223,9 +223,13 @@ struct Lamp: View {
     /// Nil is off.
     var color: Color?
     var size: CGFloat = 7
+    /// Blinks each time this changes.
+    var blink = 0
     var body: some View {
         Circle().fill(color ?? p.controlBorder).frame(width: size, height: size)
             .shadow(color: color ?? .clear, radius: color == nil ? 0 : size * 0.6)
+            // A halo in the accent, wider than the lamp, so a lamp that's already lit still shows it.
+            .background(Flare(trigger: blink, color: p.accent, radius: size, strength: 0.9, hold: 0.09, fade: 0.25).padding(-size * 0.55))
             .accessibilityHidden(true)
     }
 }
@@ -327,8 +331,8 @@ struct PBButtonStyle: ButtonStyle {
                 .foregroundStyle(primary ? p.onAccent : quiet && !hovering ? p.muted : p.text)
                 .background(fill(hovering: hovering, pressed: configuration.isPressed), in: RoundedRectangle(cornerRadius: p.radius))
                 .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.hairline, lineWidth: primary || quiet ? 0 : 1))
-                .scaleEffect(configuration.isPressed ? 0.98 : 1)
                 .opacity(enabled ? 1 : 0.45)
+                .answersPress(configuration.isPressed, radius: p.radius)
                 .contentShape(Rectangle())
         }
     }
@@ -387,7 +391,7 @@ struct LinkButton: View {
     init(_ title: String, action: @escaping () -> Void) { self.title = title; self.action = action }
     var body: some View {
         Hover { h in
-            Button(action: action) { Text(title).font(p.ui(13)).foregroundStyle(h ? p.accentHover : p.accent) }.buttonStyle(.plain)
+            Button(action: action) { Text(title).font(p.ui(13)).foregroundStyle(h ? p.accentHover : p.accent) }.buttonStyle(.pbPlain)
         }
     }
 }
@@ -434,7 +438,7 @@ struct PBDisclosure: DisclosureGroupStyle {
                 }
                 .foregroundStyle(p.muted).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pbPlain)
             .accessibilityValue(configuration.isExpanded ? "Expanded" : "Collapsed")
             if configuration.isExpanded { configuration.content }
         }
@@ -463,6 +467,8 @@ struct PBSlider: View {
 /// One of a few choices, side by side in a well, with the chosen one raised.
 struct ChoiceRow<T: Hashable>: View {
     @Environment(\.palette) var p
+    @Environment(\.accessibilityReduceMotion) var calm
+    @Namespace private var chosen
     let options: [T]
     @Binding var selection: T
     let label: (T) -> String
@@ -484,14 +490,21 @@ struct ChoiceRow<T: Hashable>: View {
                             .foregroundStyle(on || hovering ? p.text : p.muted)
                             .padding(.horizontal, fills ? 4 : 12)
                             .frame(maxWidth: fills ? .infinity : nil, minHeight: p.controlHeight - 6)
-                            .background(on ? p.selected : .clear, in: RoundedRectangle(cornerRadius: max(0, p.radius - 2)))
+                            .background {
+                                // One raised block that slides from the old choice to the new one.
+                                if on {
+                                    RoundedRectangle(cornerRadius: max(0, p.radius - 2)).fill(p.selected)
+                                        .matchedGeometryEffect(id: "chosen", in: chosen)
+                                }
+                            }
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pbPlain)
                 }
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+        .animation(calm ? nil : .spring(response: 0.28, dampingFraction: 0.82), value: selection)
         .padding(3)
         .background(p.well, in: RoundedRectangle(cornerRadius: p.radius + 1))
         .overlay(RoundedRectangle(cornerRadius: p.radius + 1).strokeBorder(p.hairline))
@@ -555,6 +568,8 @@ struct ColorDot: View {
 /// Tabs over a page or editor: words on a line, the open one underlined in the accent.
 struct TabStrip<T: Hashable>: View {
     @Environment(\.palette) var p
+    @Environment(\.accessibilityReduceMotion) var calm
+    @Namespace private var open
     let options: [T]
     @Binding var selection: T
     let label: (T) -> String
@@ -566,15 +581,18 @@ struct TabStrip<T: Hashable>: View {
                     Button { selection = o } label: {
                         Text(label(o)).font(p.ui(13, on ? .semibold : .regular)).foregroundStyle(on || hovering ? p.text : p.muted)
                             .frame(minHeight: p.controlHeight)
-                            .overlay(alignment: .bottom) { Rectangle().fill(on ? p.accent : .clear).frame(height: 2) }
+                            .overlay(alignment: .bottom) {
+                                if on { Rectangle().fill(p.accent).frame(height: 2).matchedGeometryEffect(id: "open", in: open) }
+                            }
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pbPlain)
                 }
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
             Spacer(minLength: 0)
         }
+        .animation(calm ? nil : .spring(response: 0.28, dampingFraction: 0.82), value: selection)
         .background(alignment: .bottom) { Rectangle().fill(p.border).frame(height: 1) }
     }
 }
@@ -590,6 +608,7 @@ struct SelectableStyle: ButtonStyle {
             .foregroundStyle(p.text)
             .background(selected ? p.tint(p.accent) : p.surface, in: RoundedRectangle(cornerRadius: p.radius))
             .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(selected ? p.accent : p.hairline, lineWidth: selected ? 1.5 : 1))
+            .answersPress(configuration.isPressed, radius: p.radius)
             .contentShape(Rectangle())
     }
 }
@@ -612,6 +631,8 @@ struct CheckRow: View {
         .tint(p.accent)
         .disabled(locked)
         .frame(minHeight: 26)
+        // Also when it's switched from elsewhere, such as a menu.
+        .background(Flare(trigger: isOn, color: p.accent, radius: 6).padding(.horizontal, -6))
     }
 }
 
