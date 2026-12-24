@@ -25,12 +25,22 @@ public enum SurfaceCertificate {
         """
     }
 
-    public static func requestArguments(configuration: String, key: String, certificate: String) -> [String] {
-        ["req", "-x509", "-newkey", "rsa:2048", "-sha256", "-nodes", "-days", "\(days)", "-config", configuration,
-         "-keyout", key, "-out", certificate]
+    /// With `keepingKey`, the certificate is made for the key already in the file.
+    public static func requestArguments(configuration: String, key: String, certificate: String, keepingKey: Bool = false) -> [String] {
+        ["req", "-x509", "-sha256", "-days", "\(days)", "-config", configuration, "-out", certificate]
+            + (keepingKey ? ["-new", "-key", key] : ["-newkey", "rsa:2048", "-nodes", "-keyout", key])
     }
 
-    public static func needsReplacing(from: Date, until: Date, namesWebServer: Bool, now: Date = Date()) -> Bool {
-        !namesWebServer || until.timeIntervalSince(from) > 825 * 86_400 || until.timeIntervalSince(now) < renewBefore
+    public enum Renewal: Equatable {
+        case notNeeded
+        /// It only runs out: the key stays, so the companion app, which remembers the key, needn't pair again.
+        case sameKey
+        /// Phones find fault with it.
+        case newKey
+    }
+
+    public static func renewal(from: Date, until: Date, namesWebServer: Bool, now: Date = Date()) -> Renewal {
+        if !namesWebServer || until.timeIntervalSince(from) > 825 * 86_400 { return .newKey }
+        return until.timeIntervalSince(now) < renewBefore ? .sameKey : .notNeeded
     }
 }

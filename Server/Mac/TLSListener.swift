@@ -110,13 +110,14 @@ public struct SelfSignedIdentity: @unchecked Sendable {
             return try load(p12, password: password)
         }
         let current = try load(p12, password: password)
-        guard current.needsReplacing else { return current }
+        let renewal = current.renewal
+        guard renewal != .notNeeded else { return current }
         // A certificate that can't be replaced still works as well as it did.
-        guard (try? make(p12, hostName: hostName, password: password)) != nil else { return current }
+        guard (try? make(p12, hostName: hostName, password: password, keepingKey: renewal == .sameKey)) != nil else { return current }
         return try load(p12, password: password)
     }
 
-    private static func make(_ p12: URL, hostName: String, password: String) throws {
+    private static func make(_ p12: URL, hostName: String, password: String, keepingKey: Bool = false) throws {
         let folder = p12.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let key = folder.appendingPathComponent("surface-key.pem"), cert = folder.appendingPathComponent("surface-cert.pem")
@@ -124,7 +125,10 @@ public struct SelfSignedIdentity: @unchecked Sendable {
         let fresh = folder.appendingPathComponent("surface-cert-new.p12")
         defer { for f in [key, cert, config, fresh] { try? FileManager.default.removeItem(at: f) } }
         try SurfaceCertificate.configuration(hostName: hostName).write(to: config, atomically: true, encoding: .utf8)
-        try run(SurfaceCertificate.requestArguments(configuration: config.path, key: key.path, certificate: cert.path))
+        // Made first, so that nobody else can read the key while it's here.
+        FileManager.default.createFile(atPath: key.path, contents: nil, attributes: [.posixPermissions: 0o600])
+        if keepingKey { try run(["pkcs12", "-in", p12.path, "-nocerts", "-nodes", "-passin", "pass:\(password)", "-out", key.path]) }
+        try run(SurfaceCertificate.requestArguments(configuration: config.path, key: key.path, certificate: cert.path, keepingKey: keepingKey))
         try run(["pkcs12", "-export", "-inkey", key.path, "-in", cert.path, "-out", fresh.path, "-passout", "pass:\(password)"])
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fresh.path)
         // The old one goes only once the new one is whole.
@@ -151,16 +155,16 @@ public struct SelfSignedIdentity: @unchecked Sendable {
     }
 
     /// Whether phones find fault with this certificate, or soon will.
-    var needsReplacing: Bool {
+    var renewal: SurfaceCertificate.Renewal {
         var cert: SecCertificate?
         SecIdentityCopyCertificate(identity, &cert)
         let oids = [kSecOIDX509V1ValidityNotBefore, kSecOIDX509V1ValidityNotAfter, kSecOIDExtendedKeyUsage]
-        guard let cert, let values = SecCertificateCopyValues(cert, oids as CFArray, nil) as? [String: [String: Any]] else { return false }
+        guard let cert, let values = SecCertificateCopyValues(cert, oids as CFArray, nil) as? [String: [String: Any]] else { return .notNeeded }
         func date(_ oid: CFString) -> Date? {
             (values[oid as String]?[kSecPropertyKeyValue as String] as? NSNumber).map { Date(timeIntervalSinceReferenceDate: $0.doubleValue) }
         }
-        guard let from = date(kSecOIDX509V1ValidityNotBefore), let until = date(kSecOIDX509V1ValidityNotAfter) else { return false }
-        return SurfaceCertificate.needsReplacing(from: from, until: until, namesWebServer: values[kSecOIDExtendedKeyUsage as String] != nil)
+        guard let from = date(kSecOIDX509V1ValidityNotBefore), let until = date(kSecOIDX509V1ValidityNotAfter) else { return .notNeeded }
+        return SurfaceCertificate.renewal(from: from, until: until, namesWebServer: values[kSecOIDExtendedKeyUsage as String] != nil)
     }
 
     static func run(_ args: [String]) throws {

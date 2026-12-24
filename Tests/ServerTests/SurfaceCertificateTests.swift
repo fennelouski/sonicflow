@@ -4,15 +4,15 @@ import XCTest
 final class SurfaceCertificateTests: XCTestCase {
     func testReplacedWhenPhonesFindFaultOrItRunsOut() {
         let now = Date(timeIntervalSince1970: 1_798_000_000), day = 86_400.0
-        func replace(_ age: Double, _ days: Double, web: Bool = true) -> Bool {
+        func replace(_ age: Double, _ days: Double, web: Bool = true) -> SurfaceCertificate.Renewal {
             let from = now.addingTimeInterval(-age * day)
-            return SurfaceCertificate.needsReplacing(from: from, until: from.addingTimeInterval(days * day), namesWebServer: web, now: now)
+            return SurfaceCertificate.renewal(from: from, until: from.addingTimeInterval(days * day), namesWebServer: web, now: now)
         }
-        XCTAssertFalse(replace(0, 820))
-        XCTAssertFalse(replace(780, 820))
-        XCTAssertTrue(replace(795, 820), "within 30 days of running out")
-        XCTAssertTrue(replace(0, 3650), "the ten years of earlier versions")
-        XCTAssertTrue(replace(0, 820, web: false))
+        XCTAssertEqual(replace(0, 820), .notNeeded)
+        XCTAssertEqual(replace(780, 820), .notNeeded)
+        XCTAssertEqual(replace(795, 820), .sameKey, "within 30 days of running out")
+        XCTAssertEqual(replace(0, 3650), .newKey, "the ten years of earlier versions")
+        XCTAssertEqual(replace(0, 820, web: false), .newKey)
     }
 
     func testOpensslMakesWhatPhonesAskFor() throws {
@@ -42,5 +42,16 @@ final class SurfaceCertificateTests: XCTestCase {
         XCTAssertTrue(text.contains("DNS:studio.local"), text)
         XCTAssertTrue(text.contains("Digital Signature, Key Encipherment"), text)
         XCTAssertTrue(text.contains("CA:FALSE"), text)
+
+        // Renewed the way the Mac does it: the key goes into the .p12 and comes back out.
+        let key = dir.appendingPathComponent("k.pem").path, p12 = dir.appendingPathComponent("c.p12").path
+        let kept = dir.appendingPathComponent("k2.pem").path, renewed = dir.appendingPathComponent("c2.pem").path
+        _ = try run(["pkcs12", "-export", "-inkey", key, "-in", cert, "-out", p12, "-passout", "pass:x"])
+        _ = try run(["pkcs12", "-in", p12, "-nocerts", "-nodes", "-passin", "pass:x", "-out", kept])
+        _ = try run(SurfaceCertificate.requestArguments(configuration: config.path, key: kept, certificate: renewed, keepingKey: true))
+        let publicKey = try run(["x509", "-in", cert, "-noout", "-pubkey"])
+        XCTAssertTrue(publicKey.contains("PUBLIC KEY"))
+        XCTAssertEqual(try run(["x509", "-in", renewed, "-noout", "-pubkey"]), publicKey)
+        XCTAssertNotEqual(try run(["x509", "-in", renewed, "-noout", "-fingerprint"]), try run(["x509", "-in", cert, "-noout", "-fingerprint"]))
     }
 }
