@@ -161,6 +161,38 @@ public struct AXNode: @unchecked Sendable, Hashable {
     }
 }
 
+// MARK: Remembering controls
+
+/// Controls that `ui.list` found, by a short name, so a script that goes through a long table or a mixer strip doesn't
+/// search the window again for each cell. Holds the latest few thousand; one that has gone is looked up again.
+final class AXRefs: @unchecked Sendable {
+    static let shared = AXRefs()
+    private var nodes: [String: AXNode] = [:]
+    private var order: [String] = []
+    private var next = 0
+    private let lock = NSLock()
+
+    func keep(_ node: AXNode) -> String {
+        lock.withLock {
+            next += 1
+            let name = "c\(next)"
+            nodes[name] = node
+            order.append(name)
+            if order.count > 6000 {
+                for old in order.prefix(2000) { nodes[old] = nil }
+                order.removeFirst(2000)
+            }
+            return name
+        }
+    }
+
+    /// The control, if it's still there: a control that has gone no longer gives its role.
+    func node(_ name: String?) -> AXNode? {
+        guard let name, let n = lock.withLock({ nodes[name] }), n.role != nil else { return nil }
+        return n
+    }
+}
+
 // MARK: Finding controls
 
 public enum AXFinder {
@@ -180,11 +212,21 @@ public enum AXFinder {
     /// Exact (case-insensitive) unless the pattern has a wildcard.
     public static func labelMatches(_ pattern: String, _ node: AXNode) -> Bool {
         let p = normalize(pattern)
-        let candidates = [node.title, node.label, node.node(kAXTitleUIElementAttribute)?.title,
+        var candidates = [node.title, node.label, node.node(kAXTitleUIElementAttribute)?.title,
                           node.node(kAXTitleUIElementAttribute)?.value.stringValue, node.help,
-                          node.role == kAXStaticTextRole ? node.value.stringValue : nil].compactMap { $0 }.map(normalize)
+                          node.role == kAXStaticTextRole ? node.value.stringValue : nil].compactMap { $0 }.map(normalize).filter { !$0.isEmpty }
+        if candidates.isEmpty, let t = rowText(node) { candidates = [normalize(t)] }
         if p.contains("*") || p.contains("?") { return candidates.contains { Wildcard.matches(p, $0) } }
         return candidates.contains { $0.caseInsensitiveCompare(p) == .orderedSame }
+    }
+
+    /// What a list row or table cell with no name of its own says: the first text in it, such as a place in a file dialog's sidebar.
+    static func rowText(_ node: AXNode) -> String? {
+        guard [kAXRowRole, kAXCellRole].contains(node.role ?? "") else { return nil }
+        let texts = TreeSearch.all(from: node, children: { (n: AXNode) in n.children },
+                                   matches: { (n: AXNode) in [kAXStaticTextRole, kAXTextFieldRole].contains(n.role ?? "") && !(n.value.stringValue ?? n.title ?? "").isEmpty },
+                                   includeRoot: false, maxNodes: 40, limit: 1)
+        return texts.first.flatMap { $0.value.stringValue ?? $0.title }
     }
 
     /// A menu item by title: an exact (or wildcard) match first, then one that differs only in hyphens and spaces,
@@ -201,8 +243,8 @@ public enum AXFinder {
         }
         if let id = target.identifier, node.identifier != id { return false }
         if let l = target.label, !labelMatches(l, node) { return false }
-        if let v = target.value, !Target.valueMatches(v, node.value.stringValue ?? node.value.doubleValue.map { String($0) }) { return false }
-        return target.role != nil || target.label != nil || target.identifier != nil || target.value != nil
+        if let v = target.value, !Target.valueMatches(v, node.value.stringValue ?? node.value.doubleValue.map { String($0) } ?? rowText(node)) { return false }
+        return target.direct == true || target.role != nil || target.label != nil || target.identifier != nil || target.value != nil
     }
 
     /// The first dialog, modal window or sheet the app has open, if any.
@@ -251,6 +293,8 @@ public enum AXFinder {
 
     /// Breadth-first search, so the nearest match wins. Bounded so a huge mixer window can't hang a run.
     public static func find(_ target: Target, in app: AXNode, maxNodes: Int = 8000) -> AXNode? {
+        if let n = AXRefs.shared.node(target.ref) { return n }
+        if isNested(target) { return nested(target, in: app, maxNodes: maxNodes, limit: 1).last }
         for window in windows(of: app, title: target.window) {
             if let path = target.path {
                 var node = window
@@ -269,6 +313,25 @@ public enum AXFinder {
             if let n = hits.dropFirst(target.index ?? 0).first { return n }
         }
         return beside(target, in: app)
+    }
+
+    static func isNested(_ target: Target) -> Bool { target.inside?.isEmpty == false || target.direct == true }
+
+    /// Matches for a target that says which controls it's inside. The search starts at the innermost one that's still
+    /// known from an earlier `ui.list`, else at the window. With an `index`, the last item is the one it means.
+    static func nested(_ target: Target, in app: AXNode, maxNodes: Int = 8000, limit: Int = 500) -> [AXNode] {
+        let steps = target.inside ?? []
+        let known = steps.indices.reversed().lazy.compactMap { i in AXRefs.shared.node(steps[i].ref).map { (i, $0) } }.first
+        let roots = known.map { [$0.1] } ?? windows(of: app, title: target.window)
+        let rest = known.map { Array(steps[($0.0 + 1)...]) } ?? steps
+        for root in roots {
+            guard let node = TreeSearch.descend(from: root, steps: rest, children: { (n: AXNode) in n.children },
+                                                matches: { (t: Target, n: AXNode) in matches(t, n) }, within: insideFilter) else { continue }
+            let out = TreeSearch.below(node, target, children: { (n: AXNode) in n.children }, matches: { (t: Target, n: AXNode) in matches(t, n) },
+                                       within: insideFilter, maxNodes: maxNodes, limit: limit)
+            if let i = target.index { if out.count > i { return out } } else if !out.isEmpty { return out }
+        }
+        return []
     }
 
     /// Roles that hold a value, and so can have their caption beside them as a separate text.
@@ -295,8 +358,10 @@ public enum AXFinder {
     /// Every match, in the order `find` counts them, from the first window that has any.
     /// Item `i` is what `find` returns with `index: i`.
     public static func findAll(_ target: Target, in app: AXNode, maxNodes: Int = 8000, limit: Int = 500) -> [AXNode] {
+        if let n = AXRefs.shared.node(target.ref) { return [n] }
         var t = target
         t.index = nil
+        if isNested(t) { return nested(t, in: app, maxNodes: maxNodes, limit: limit) }
         guard t.path == nil else { return find(t, in: app).map { [$0] } ?? [] }
         for window in windows(of: app, title: t.window) {
             let out = TreeSearch.all(from: window, children: { (n: AXNode) in n.children }, matches: { (n: AXNode) in matches(t, n) },

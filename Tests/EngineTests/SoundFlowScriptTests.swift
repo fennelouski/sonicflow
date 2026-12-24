@@ -23,8 +23,11 @@ final class SoundFlowScriptTests: XCTestCase {
         XCTAssertTrue(SoundFlowScript.report("sf.ui.proTools.menuClick({ menuPath: ['File', 'Save'] });").isEmpty)
         XCTAssertTrue(SoundFlowScript.report("sf.file.delete({ path: 'a' }); sf.file.copyToClipboard({ path: 'b' });").isEmpty)
         XCTAssertEqual(SoundFlowScript.report("sf.file.readXml({ path: 'a' });").count, 1)
-        XCTAssertEqual(SoundFlowScript.report("w.groups.first.buttons.whoseTitle.is('Solo').first.elementClick();").count, 1)
+        XCTAssertTrue(SoundFlowScript.report("w.groups.first.buttons.whoseTitle.is('Solo').first.elementClick();").isEmpty)
         XCTAssertTrue(SoundFlowScript.report("w.groups.whoseTitle.is('Bass').first.buttons.whoseTitle.is('Solo').first;").isEmpty)
+        XCTAssertEqual(SoundFlowScript.report("track.trackSetMute({ targetValue: 'Toggle' }); track.trackPolish({ shine: 11 });"),
+                       ["Line 1: trackPolish isn't supported yet. Click or set the control itself instead."])
+        XCTAssertEqual(SoundFlowScript.report("const p = sf.mouse.getPosition().position; sf.mouse.wiggle();"), ["Line 1: sf.mouse.wiggle isn't supported yet."])
         let run = SoundFlowScript.report("sf.soundflow.runCommand({ commandId: 'user:ckxyz:abc' });")
         XCTAssertEqual(run.count, 1)
         XCTAssertTrue(run[0].contains("SonicFlow command"), run[0])
@@ -58,6 +61,19 @@ final class SoundFlowScriptTests: XCTestCase {
         }
         let roles = try XCTUnwrap(js.components(separatedBy: "const __roles = {").last?.components(separatedBy: "};").first)
         has.formUnion(names(in: roles, #"(\w+): (?:"|null)"#))
+        var calls = Set<String>()
+        for type in ["SfElement", "SfWindow", "SfAudioSuiteWindow", "SfTrack"] {
+            let body = try XCTUnwrap(js.range(of: "(?m)^class \(type)\\b", options: .regularExpression).map { js[$0.upperBound...] }?.components(separatedBy: "\n}\n").first)
+            calls.formUnion(names(in: body, #"(?m)^  ([a-z]\w*)\("#).filter { !["constructor"].contains($0) })
+        }
+        XCTAssertEqual(SoundFlowScript.controlCalls, calls)
+        let sf = try XCTUnwrap(js.components(separatedBy: "\nconst sf = {\n").last?.components(separatedBy: "\n};").first)
+        for (part, known) in SoundFlowScript.partCalls {
+            let line = try XCTUnwrap(sf.components(separatedBy: "\n  \(part): {").dropFirst().first)
+            let body = line.hasPrefix("\n") ? line.components(separatedBy: "\n  },").first! : line.components(separatedBy: "\n").first!
+            let found = line.hasPrefix("\n") ? names(in: body, #"(?m)^    (\w+): "#) : names(in: body, #"(\w+): \("#)
+            XCTAssertEqual(Set(found), known, "sf.\(part)")
+        }
         XCTAssertEqual(has.subtracting(SoundFlowScript.proToolsNames), [], "add these to proToolsNames")
         XCTAssertEqual(SoundFlowScript.proToolsNames.subtracting(has), [], "these aren't in SoundFlowCompat.swift")
     }

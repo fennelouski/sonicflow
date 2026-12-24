@@ -281,7 +281,8 @@ public enum MacActions {
             if ctx.dryRun { return .null }
             try await forward(step, ctx)
             let path = try await popUpFind(node, name: name, width: step["width"]?.stringValue,
-                                           prefer: step["prefer"]?.arrayValue?.compactMap(\.stringValue), ctx: ctx)
+                                           prefer: step["prefer"]?.arrayValue?.compactMap(\.stringValue),
+                                           exact: step["path"]?.arrayValue?.compactMap(\.stringValue), ctx: ctx)
             try await answerChangeDialog(step, ctx)
             return .array(path.map { .string($0) })
         }
@@ -304,8 +305,13 @@ public enum MacActions {
             let t = try target(step)
             let (app, _) = try appNode(step, ctx)
             let details = step["details"]?.boolValue == true
-            return .array(AXFinder.findAll(t, in: app).map { n in
+            let refs = step["refs"]?.boolValue == true  // Only scripts ask for these; the next steps name a control by its ref.
+            var found = AXFinder.findAll(t, in: app)
+            // A control known from an earlier list that has gone: only the one it was, not everything like it.
+            if t.ref != nil, let i = t.index, AXRefs.shared.node(t.ref) == nil { found = Array(found.dropFirst(i).prefix(1)) }
+            return .array(found.map { n in
                 var o: [String: JSONValue] = [:]
+                if refs { o["ref"] = .string(AXRefs.shared.keep(n)) }
                 if let r = n.role { o["role"] = .string(r) }
                 if let v = n.title { o["title"] = .string(v) }
                 if let v = n.label { o["label"] = .string(v) }
@@ -528,7 +534,7 @@ public enum MacActions {
 
     /// Opens a pop-up menu and finds `name` in it, however the menu nests, reading one submenu at a time
     /// (MenuSearch), then chooses it. Returns the path chosen.
-    static func popUpFind(_ node: AXNode, name: String, width: String?, prefer: [String]?, ctx: RunContext) async throws -> [String] {
+    static func popUpFind(_ node: AXNode, name: String, width: String?, prefer: [String]?, exact: [String]? = nil, ctx: RunContext) async throws -> [String] {
         guard node.perform(kAXPressAction, wait: AXNode.menuWait) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
         func close() {
             SyntheticInput.releaseAll()
@@ -553,11 +559,15 @@ public enum MacActions {
         }
         let pickedWidth = width?.lowercased() == "auto" ? nil : width
         let result: MenuSearch.Result
+        func read(_ path: [String]) async throws -> [MenuSearch.Item] {
+            let parent = path.isEmpty ? node : try await item(at: path)
+            let list = try await ctx.poll(intervalMs: 40, timeoutMs: 1000) { () -> [AXNode]? in let l = items(in: parent); return l.isEmpty ? nil : l } ?? []
+            return list.map { MenuSearch.Item($0.title ?? "", submenu: $0.children.contains { $0.role == kAXMenuRole }) }
+        }
         do {
-            result = try await MenuSearch.find(name, width: pickedWidth, prefer: prefer ?? MenuSearch.proToolsLevels(width: pickedWidth)) { path in
-                let parent = path.isEmpty ? node : try await item(at: path)
-                let list = try await ctx.poll(intervalMs: 40, timeoutMs: 1000) { () -> [AXNode]? in let l = items(in: parent); return l.isEmpty ? nil : l } ?? []
-                return list.map { MenuSearch.Item($0.title ?? "", submenu: $0.children.contains { $0.role == kAXMenuRole }) }
+            // The path as asked, when the menu has it: a name can be in it twice, such as a multichannel and a multi-mono plug-in.
+            if let exact, exact.count > 1, let path = try await MenuSearch.follow(exact, children: read) { result = .found(path) } else {
+                result = try await MenuSearch.find(name, width: pickedWidth, prefer: prefer ?? MenuSearch.proToolsLevels(width: pickedWidth), children: read)
             }
         } catch {
             close()
@@ -710,8 +720,15 @@ public enum MacActions {
         r.register("mouse.drag") { step, ctx in
             let a = try point(step, ctx, x: "fromX", y: "fromY"), b = try point(step, ctx, x: "toX", y: "toY")
             try await forward(step, ctx)
-            SyntheticInput.drag(from: a, to: b)
+            // Pro Tools looks at the keys when the button comes up, so they stay down until after that.
+            let held = heldKeys(step)
+            try await SyntheticInput.holding(held) { SyntheticInput.drag(from: a, to: b, modifiers: held) }
             return .bool(true)
+        }
+        r.register("mouse.position") { _, _ in
+            // From the top-left corner of the main display, like every other point in a step.
+            let p = CGEvent(source: nil)?.location ?? .zero
+            return .object(["x": .number(p.x), "y": .number(p.y)])
         }
         r.register("mouse.scroll") { step, ctx in
             try await forward(step, ctx)

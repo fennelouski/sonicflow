@@ -175,6 +175,7 @@ Example: Put EQ3 7-Band on insert A in Pro Tools, wherever your plug-in menu kee
 |---|---|---|
 | `target` | control target | Control, required |
 | `name` | text | Item name, required, e.g. `EQ3 7-Band` |
+| `path` | menu path | Exact path, tried first |
 | `width` | mono / stereo | Width |
 | `replace` | true/false | Replace a plug-in already there |
 | `saveAs` | text | Save path as |
@@ -382,6 +383,17 @@ Example: Drag a clip a fixed distance in a window that has no menu for it.
 | `toY` | number | To Y |
 | `relativeTo` | screen / window | Relative to |
 | `window` | text | Window title |
+| `modifiers` | text | Hold keys, e.g. `opt` |
+
+### `mouse.position` Position (Mac app, read-only)
+
+Where the pointer is, as x and y from the top-left corner of the main display. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Remember where the pointer was, saved as `was`, and move it back to `{{was.x}}`, `{{was.y}}` after a drag.
+
+| Setting | Kind | |
+|---|---|---|
+| `saveAs` | text | Save as |
 
 ### `mouse.move` Move (Mac app)
 

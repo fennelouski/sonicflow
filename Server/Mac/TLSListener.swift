@@ -117,7 +117,10 @@ public struct SelfSignedIdentity: @unchecked Sendable {
         }
         let data = try Data(contentsOf: p12)
         var items: CFArray?
-        let status = SecPKCS12Import(data as CFData, [kSecImportExportPassphrase as String: password] as CFDictionary, &items)
+        var options: [String: Any] = [kSecImportExportPassphrase as String: password]
+        // Without this macOS also puts the certificate and its key in the person's login keychain.
+        if #available(macOS 15, *) { options[kSecImportToMemoryOnly as String] = true }
+        let status = SecPKCS12Import(data as CFData, options as CFDictionary, &items)
         guard status == errSecSuccess, let first = (items as? [[String: Any]])?.first,
               let ref = first[kSecImportItemIdentity as String] else {
             throw ServerError.badRequest("Couldn't read the surface certificate. Delete surface-cert.p12 to make a new one.")

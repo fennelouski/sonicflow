@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **More SoundFlow scripts run.** New: muting and soloing one track (`trackSetMute`, `trackSetSolo`), the Mix window and its channel strips, making an insert active or inactive, dragging with Option held, the mouse position, tables, outlines and rows, a control's role, a window's place on screen, and `selectedState` and the like on Pro Tools tracks. Not yet tried in Pro Tools.
+- **Fixed: a section inside a channel strip could belong to another track.** A script that went two levels deep, such as strip, then Inserts A-E, then a button, only kept the last level. Every level counts now.
+- **Fixed: `throw "some text"` in a script showed "undefined"** instead of the text.
+- **The import names more calls that won't run,** such as unknown ones on a track or under `sf.mouse`.
+- **A plug-in path in a script says which plug-in is meant** when the menu has the name twice, such as multichannel and multi-mono.
+- **Rows without a name are found by the text in them,** such as a folder in a file dialog's sidebar.
+- **The phone page's certificate no longer goes into your login keychain** (macOS 15 and later).
 - **Logic Pro starter 1.12.0, checked against Logic Pro 13.0.1 on a Mac.** 27 of its commands were run in an empty project there and did what they say. Two keys were wrong and are fixed: Create folder stack, and Loop regions, which converted loops to regions in Logic 13. 31 commands now choose Logic's menu item, so a changed set of key commands can't make them do something else.
 - **A Press step can name a menu item to use first.** The shortcut is only pressed when the app has no such item.
 - **Controls without a name are found by the text beside them,** such as Logic's "I/O Buffer Size:" pop-up.

@@ -285,11 +285,19 @@ public struct Target: Hashable, Sendable, Codable {
     /// Takes `*` and `?` wildcards. Unlike the label, it changes as the control does, so a target with a value
     /// also checks the control is in the state a command expects before it acts.
     public var value: String?
+    /// The controls it's inside, outermost first, each found within the one before: a track's strip, then its insert
+    /// section. For what `within` can't say, such as the third cell of the second row.
+    public var inside: [Target]?
+    /// Only a control directly inside `inside` (or the window), not one deeper down. `within` doesn't count here.
+    public var direct: Bool?
+    /// A control that `ui.list` found earlier in the same session, so it's used again without a search. It isn't
+    /// kept in files: when the control is gone, the rest of the target finds it.
+    public var ref: String?
 
     public init(role: String? = nil, label: String? = nil, identifier: String? = nil, path: [Int]? = nil, window: String? = nil,
-                index: Int? = nil, within: String? = nil, value: String? = nil) {
+                index: Int? = nil, within: String? = nil, value: String? = nil, inside: [Target]? = nil, direct: Bool? = nil, ref: String? = nil) {
         self.role = role; self.label = label; self.identifier = identifier; self.path = path; self.window = window; self.index = index
-        self.within = within; self.value = value
+        self.within = within; self.value = value; self.inside = inside; self.direct = direct; self.ref = ref
     }
 
     /// Whether a control's current value fits `value`: case aside, with wildcards.
@@ -321,6 +329,11 @@ public struct Target: Hashable, Sendable, Codable {
             var inner = self
             inner.within = nil
             return inner.plainDescription + " in \(within)"
+        }
+        if let outer = inside?.last {
+            var inner = self
+            inner.inside = nil
+            return inner.plainDescription + " in " + outer.plainDescription
         }
         if let value, !value.isEmpty, label?.isEmpty ?? true { return "the \(Target.friendlyRole(role)) showing \(value)" }
         if let label, !label.isEmpty { return "the \(label) \(Target.friendlyRole(role))" }
