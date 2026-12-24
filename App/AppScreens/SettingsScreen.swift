@@ -26,7 +26,7 @@ struct SettingsScreen: View {
 
     var body: some View {
         Page(eyebrow: nil, title: "Settings", art: .gear) {
-            HStack(spacing: 4) {
+            FlowRows(spacing: 4) {
                 ForEach(Tab.allCases, id: \.self) { t in
                     Button { tab = t } label: { HStack(spacing: 7) { ArtIcon(t.art, size: 18); Text(t.rawValue) } }
                         .buttonStyle(SelectableStyle(selected: tab == t))

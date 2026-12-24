@@ -127,7 +127,7 @@ enum ScreenTour {
         guard let view = window.contentView else { throw Problem(message: "The window has no content.") }
         window.makeKey()
         // The Library, first in the sidebar, under the title bar's height.
-        let spot = NSPoint(x: size.width < 1100 ? 46 : 100, y: size.height - 54)
+        let spot = NSPoint(x: view.bounds.width < 1100 ? 46 : 100, y: view.bounds.height - 54)
         func click() {
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 guard let e = NSEvent.mouseEvent(with: type, location: spot, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
@@ -145,7 +145,7 @@ enum ScreenTour {
         func light(_ image: NSBitmapImageRep) -> CGFloat {
             let scale = CGFloat(image.pixelsWide) / view.bounds.width
             return stride(from: CGFloat(12), to: spot.x * 2 - 12, by: 4).reduce(0) { sum, x in
-                sum + (image.colorAt(x: Int(x * scale), y: Int((size.height - spot.y) * scale))?.usingColorSpace(.deviceRGB)?.brightnessComponent ?? 0)
+                sum + (image.colorAt(x: Int(x * scale), y: Int((view.bounds.height - spot.y) * scale))?.usingColorSpace(.deviceRGB)?.brightnessComponent ?? 0)
             }
         }
         let dark = light(try shot())

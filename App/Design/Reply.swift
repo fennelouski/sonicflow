@@ -184,6 +184,8 @@ struct ReplyNote: View {
     @Environment(\.palette) var p
     @Environment(\.accessibilityReduceMotion) var calm
     @Environment(\.controlActiveState) var window
+    /// Half circles: the smoother default corners leave a short straight line at each end of something this low.
+    private let ends = Capsule(style: .circular)
 
     var body: some View {
         let reply = window == .inactive && !ScreenTour.isOn ? nil : model.reply.flatMap { $0.away ? nil : $0 }
@@ -194,8 +196,9 @@ struct ReplyNote: View {
                     Text(reply.text).font(p.ui(13, .medium)).foregroundStyle(p.text).lineLimit(1).truncationMode(.middle)
                 }
                 .padding(.leading, 6).padding(.trailing, 14).padding(.vertical, 4)
-                .floatingPanel(p, radius: 99)
-                .overlay(Flare(trigger: reply.id, color: reply.color(p), radius: 99))
+                .background(p.background, in: ends)
+                .overlay(ends.strokeBorder(p.border, lineWidth: 1))
+                .overlay(Flare(trigger: reply.id, color: reply.color(p), radius: 0).clipShape(ends))
                 .transition(calm ? .opacity : .offset(y: 14).combined(with: .opacity))
             }
         }

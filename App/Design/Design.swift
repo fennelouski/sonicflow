@@ -171,6 +171,8 @@ struct PageTitle: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let eyebrow { GroupLabel(eyebrow) }
                 Text(title).font(p.ui(22, .semibold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
+                    // A screen's own name gets smaller type in a narrow column, not a break inside the word.
+                    .lineLimit(eyebrow == nil ? 1 : nil).minimumScaleFactor(eyebrow == nil ? 0.6 : 1)
             }
         }
     }
