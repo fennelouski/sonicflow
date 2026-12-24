@@ -135,7 +135,7 @@ struct SurfaceDesignerScreen: View {
             VStack(alignment: .leading, spacing: 14) {
                 if compact { listMenu }
                 HStack(spacing: 8) {
-                    TextField("Surface name", text: s.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text).fixedSize(horizontal: false, vertical: true)
+                    TextField("Surface name", text: s.name).textFieldStyle(.plain).foregroundStyle(p.text).fieldFont(22, .semibold)
                     if !compact, layerName != "Personal" { Tag(layerName) }
                     Spacer(minLength: 0)
                     if dirty {

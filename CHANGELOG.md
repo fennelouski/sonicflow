@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Fixed: a shell step could lose its output.** About one time in 1,600, a command that finished right after writing handed back nothing, so a later step got empty text or a failure left out what the command said.
+- **Fixed: text cut off or too high in a text field.** Now and then a field kept the height of one on the screen before it, so a deck's or command's name was cut in half.
 - **Light mode in the default look.** Console Amber and Console Graphite now have light colors, so Settings > Appearance > Mode does something in them. A theme with only dark ones says so, and keeps the Mac's own menus and scroll bars dark to match. An accent too pale to read on light panels is darkened there. Decks keep their dark hardware body, text fields are white, and hints, arrows and sliders are easier to see.
 - **More SoundFlow scripts run.** Pop-up menus can be picked from with a function (`menuSelector`) or listed (`popupMenuFetchAllItems`), and with Option or Shift held. Controls have `frame`, `position` and `isEnabled`, and the Track List menu's show and hide items work. New action: List pop-up menu.
 - **A failed command never takes a picture of the whole screen.** The picture kept with a failed run shows only the front window of the command's app. With no app window to show, there is no picture.

@@ -52,6 +52,12 @@ enum ScreenTour {
             model.reload()
 
             model.prefs.onboarded = true
+            if let rounds = Int(ProcessInfo.processInfo.environment["SONICFLOW_SCREENS_ROUNDS"] ?? "") {
+                note("counting text fields with the wrong height")
+                let wrong = try await countWrongFields(model, window, rounds: rounds, folder: folder)
+                note(wrong == 0 ? "done" : "failed: \(wrong) text fields kept the wrong height, listed in fields.txt")
+                exit(wrong == 0 ? 0 : 1)
+            }
             for design in Design.allCases {
                 model.prefs.design = design
                 for screen in Screen.allCases {
@@ -108,6 +114,51 @@ enum ScreenTour {
         }
     }
 
+    /// SONICFLOW_SCREENS_ROUNDS=12 goes through every screen that many times without drawing it, and counts text fields
+    /// with another height than their font needs, soon after the screen opens and a second later. The fault it looks for
+    /// hits about one field in a hundred, so one tour can miss it.
+    @MainActor
+    private static func countWrongFields(_ model: AppModel, _ window: NSWindow, rounds: Int, folder: URL) async throws -> Int {
+        var soon = 0, seen = 0, lasting: [String] = []
+        for round in 1...max(rounds, 1) {
+            for design in Design.allCases {
+                model.prefs.design = design
+                for screen in Screen.allCases {
+                    model.screen = screen
+                    if screen == .library, model.selectedCommandID == nil { model.selectedCommandID = model.library.commands.keys.sorted().first }
+                    window.setContentSize(size)
+                    try await Task.sleep(nanoseconds: 180_000_000)
+                    window.contentView?.layoutSubtreeIfNeeded()
+                    seen += fields(in: window.contentView).count
+                    let now = wrongFields(in: window.contentView)
+                    if !now.isEmpty {
+                        soon += now.count
+                        try await Task.sleep(nanoseconds: 1_000_000_000)
+                        lasting += wrongFields(in: window.contentView).map { "\(round) \(design.rawValue)-\(screen.rawValue) \($0)" }
+                    }
+                    let report = ["Round \(round) of \(rounds): of \(seen) fields, \(soon) wrong at first and \(lasting.count) a second later"] + lasting
+                    try report.joined(separator: "\n").write(to: folder.appendingPathComponent("fields.txt"), atomically: true, encoding: .utf8)
+                }
+            }
+        }
+        return lasting.count
+    }
+
+    @MainActor
+    private static func fields(in view: NSView?) -> [NSTextField] {
+        guard let view else { return [] }
+        if let f = view as? NSTextField { return f.isEditable ? [f] : [] }
+        return view.subviews.flatMap { fields(in: $0) }
+    }
+
+    @MainActor
+    private static func wrongFields(in view: NSView?) -> [String] {
+        fields(in: view).filter { abs($0.bounds.height - $0.fittingSize.height) > 2 }.map { f in
+            let hint: String = f.stringValue
+            return "[\(hint)] font \(f.font?.pointSize ?? 0), height \(f.bounds.height), needs \(f.fittingSize.height)"
+        }
+    }
+
     private struct Problem: Error { let message: String }
 
     @MainActor
@@ -130,45 +181,7 @@ enum ScreenTour {
         view.cacheDisplay(in: view.bounds, to: image)
         guard let png = image.representation(using: .png, properties: [:]) else { throw Problem(message: "Couldn't save \(name).") }
         try png.write(to: folder.appendingPathComponent("\(name).png"))
-        if ProcessInfo.processInfo.environment["SONICFLOW_SCREENS_FIELDS"] != nil { try await examineFields(in: view, first: png, named: name, folder: folder) }
-    }
-
-    /// SONICFLOW_SCREENS_FIELDS=1 looks into text drawn too high in a text field. It writes down how each field is laid
-    /// out, then saves two more pictures in `fields`: what the window's layers already hold, which is what a person would see, and the
-    /// window drawn again a moment later, if that differs.
-    @MainActor
-    private static func examineFields(in view: NSView, first: Data, named name: String, folder: URL) async throws {
-        let out = folder.appendingPathComponent("fields", isDirectory: true)
-        try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
-        var lines: [String] = []
-        func visit(_ v: NSView) {
-            if let f = v as? NSTextField, f.isEditable {
-                let hint: String = f.placeholderString ?? f.placeholderAttributedString?.string ?? ""
-                let title: NSRect = f.cell?.titleRect(forBounds: f.bounds) ?? .zero
-                let inside: [String] = f.subviews.map { "\(type(of: $0)) \($0.frame)" }
-                var line = "\(name) [\(f.stringValue.isEmpty ? hint : f.stringValue)]"
-                line += " window=\(f.convert(f.bounds, to: nil)) bounds=\(f.bounds) fitting=\(f.fittingSize)"
-                line += " title=\(title) font=\(f.font?.fontName ?? "-") \(f.font?.pointSize ?? 0)"
-                line += " flipped=\(f.isFlipped) editor=\(f.currentEditor() != nil) inside=\(inside)"
-                lines.append(line)
-            }
-            v.subviews.forEach(visit)
-        }
-        visit(view)
-        if let layer = view.layer, let held = view.bitmapImageRepForCachingDisplay(in: view.bounds), let context = NSGraphicsContext(bitmapImageRep: held) {
-            layer.render(in: context.cgContext)
-            if let png = held.representation(using: .png, properties: [:]) { try png.write(to: out.appendingPathComponent("\(name)-layers.png")) }
-        }
-        try await Task.sleep(nanoseconds: 300_000_000)
-        if let again = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
-            view.cacheDisplay(in: view.bounds, to: again)
-            if let png = again.representation(using: .png, properties: [:]), png != first {
-                lines.append("\(name) DIFFERS when drawn again")
-                try png.write(to: out.appendingPathComponent("\(name)-again.png"))
-            }
-        }
-        let log = out.appendingPathComponent("fields.log")
-        let before = (try? String(contentsOf: log, encoding: .utf8)) ?? ""
-        try (before + lines.map { $0 + "\n" }.joined()).write(to: log, atomically: true, encoding: .utf8)
+        let wrong = wrongFields(in: view)
+        if !wrong.isEmpty { throw Problem(message: "A text field has the wrong height for its font in \(name): \(wrong.joined(separator: "; "))") }
     }
 }

@@ -231,7 +231,7 @@ private struct PaletteContent: View {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .medium)).foregroundStyle(p.accent)
                 TextField("", text: $query)
-                    .textFieldStyle(.plain).font(p.ui(18)).foregroundStyle(p.text)
+                    .textFieldStyle(.plain).foregroundStyle(p.text).fieldFont(18)
                     .focused($focused)
                     .hint("Run a command", shown: query.isEmpty, font: p.ui(18))
                     .onSubmit { runSelected(list) }
