@@ -11,7 +11,11 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "ctrl+cmd+t"
+      "key": "ctrl+cmd+t",
+      "menu": [
+        "Track",
+        "Search and Select Track..."
+      ]
     }
   ],
   "onError": "stop",

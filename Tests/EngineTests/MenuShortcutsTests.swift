@@ -77,6 +77,20 @@ final class MenuShortcutsTests: XCTestCase {
         XCTAssertEqual(r.steps[1].message, "Opt K isn't in Logic Pro's menus, so only pressing it shows what it does.")
     }
 
+    func testAKeyStepCanNameItsMenuItem() async {
+        let step = Step(json: .object(["action": "keys.press", "key": "opt+cmd+t", "menu": .array(["Edit", "Split", "Regions at Locators"])]))
+        XCTAssertEqual(MenuShortcuts.menu(of: step), ["Edit", "Split", "Regions at Locators"])
+        XCTAssertEqual(MenuShortcuts.menu(of: Step(json: .object(["action": "keys.press", "key": "a", "menu": "Edit > Copy"]))), ["Edit", "Copy"])
+        XCTAssertEqual(MenuShortcuts.menu(of: Step(json: .object(["action": "keys.press", "key": "a", "menu": ""]))), [])
+        XCTAssertEqual(StepDescriber.describe(step), "Choose Edit > Split > Regions at Locators, or press opt+cmd+t")
+        let c = Command(id: "s", name: "Split", app: "com.apple.logic10", steps: [step])
+        XCTAssertTrue(MenuShortcuts.pressed(by: c).isEmpty, "the key only stands in for the menu item")
+        let (engine, _, host) = makeEngine([c])
+        host.menus = menus
+        let r = await engine.run(c, options: RunOptions(dryRun: true))
+        XCTAssertEqual(r.steps[0].message, "Chooses Edit > Split > Regions at Locators if Logic Pro has it, and presses Opt Cmd T if not.")
+    }
+
     func testProbeReportsRoundTrip() throws {
         let p = try XCTUnwrap(Probe.named("logic-menus"))
         let r = ProbeReport(probe: p, variables: ["shortcuts": .array(try menus.map { try JSONBridge.toJSON($0) })])

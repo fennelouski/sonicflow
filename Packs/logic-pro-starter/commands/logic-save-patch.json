@@ -15,7 +15,8 @@
     {
       "action": "ui.rightClick",
       "target": {
-        "label": "{{track}}"
+        "label": "Track * \u201c{{track}}\u201d",
+        "within": "Tracks header"
       },
       "item": "Save as Patch*"
     }

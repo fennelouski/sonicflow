@@ -10,7 +10,11 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "opt+cmd+x"
+      "key": "opt+cmd+x",
+      "menu": [
+        "Track",
+        "New External MIDI Track"
+      ]
     }
   ],
   "onError": "stop",

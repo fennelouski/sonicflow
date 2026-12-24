@@ -10,7 +10,11 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "opt+delete"
+      "key": "opt+delete",
+      "menu": [
+        "Navigate",
+        "Delete Marker at Playhead Position"
+      ]
     }
   ],
   "onError": "stop",

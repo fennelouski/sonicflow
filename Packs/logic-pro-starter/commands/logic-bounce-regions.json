@@ -11,7 +11,12 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "ctrl+b"
+      "key": "ctrl+b",
+      "menu": [
+        "File",
+        "Bounce",
+        "Regions in Place..."
+      ]
     }
   ],
   "onError": "stop"

@@ -11,7 +11,12 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "cmd+d"
+      "key": "cmd+d",
+      "menu": [
+        "Track",
+        "Other",
+        "New Track With Duplicate Settings"
+      ]
     }
   ],
   "onError": "stop",

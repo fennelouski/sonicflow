@@ -10,7 +10,12 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "shift+cmd+e"
+      "key": "shift+cmd+e",
+      "menu": [
+        "File",
+        "Export",
+        "All Tracks as Audio Files..."
+      ]
     }
   ],
   "onError": "stop",

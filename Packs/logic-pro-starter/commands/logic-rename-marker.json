@@ -10,7 +10,11 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "shift+'"
+      "key": "shift+'",
+      "menu": [
+        "Navigate",
+        "Rename Marker"
+      ]
     }
   ],
   "onError": "stop",

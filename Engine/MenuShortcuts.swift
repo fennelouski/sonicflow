@@ -104,7 +104,14 @@ public enum MenuShortcuts {
 
     // MARK: Checking commands
 
-    /// Every shortcut a command presses, with the app it goes to. A shortcut that is filled in as it runs is left out.
+    /// The menu item a key step chooses when the app has it, instead of pressing its shortcut.
+    public static func menu(of step: Step) -> [String] {
+        step["menu"]?.arrayValue?.compactMap(\.stringValue)
+            ?? step["menu"]?.stringValue?.components(separatedBy: ">").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } ?? []
+    }
+
+    /// Every shortcut a command presses, with the app it goes to. A shortcut that is filled in as it runs is left out,
+    /// and so is one that only stands in for a menu item.
     public static func pressed(by c: Command) -> [(chord: KeyChord, app: String?)] {
         var out: [(KeyChord, String?)] = []
         func add(_ text: String, _ app: String?) {
@@ -113,7 +120,7 @@ public enum MenuShortcuts {
         }
         func walk(_ steps: [Step]) {
             for s in steps where !s.disabled {
-                if s.action == "keys.press", let k = s["key"]?.stringValue ?? s["keys"]?.stringValue { add(k, s["app"]?.stringValue ?? c.app) }
+                if s.action == "keys.press", menu(of: s).isEmpty, let k = s["key"]?.stringValue ?? s["keys"]?.stringValue { add(k, s["app"]?.stringValue ?? c.app) }
                 for key in Step.nestedKeys { walk(s.nested(key)) }
             }
         }

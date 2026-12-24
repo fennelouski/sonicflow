@@ -664,7 +664,9 @@ public final class Engine: @unchecked Sendable {
                 // A key press can't be tried without pressing it, but the app's menus say what the shortcut is for.
                 if step.action == "keys.press", let app = rendered["app"]?.stringValue ?? ctx.command.app,
                    let chord = (rendered["key"]?.stringValue ?? rendered["keys"]?.stringValue).flatMap(KeyChord.init(parsing:)) {
-                    rec.message = MenuShortcuts.note(for: chord, app: AppNames.display(app), menus: host.menuShortcuts(app: app))
+                    let menu = MenuShortcuts.menu(of: rendered)
+                    rec.message = menu.isEmpty ? MenuShortcuts.note(for: chord, app: AppNames.display(app), menus: host.menuShortcuts(app: app))
+                        : "Chooses \(menu.joined(separator: " > ")) if \(AppNames.display(app)) has it, and presses \(chord.display) if not."
                 }
                 finish(.dry)
                 return

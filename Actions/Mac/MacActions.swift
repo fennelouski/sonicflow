@@ -637,7 +637,18 @@ public enum MacActions {
 
     static func registerKeysAndMouse(_ r: ActionRegistry) {
         r.register("keys.press") { step, ctx in
-            let c = try chord(step)
+            let c = try chord(step), path = MenuShortcuts.menu(of: step)
+            // People change key commands, and app updates do too. A menu item keeps its meaning, so it goes first.
+            if !path.isEmpty {
+                let (app, running) = try appNode(step, ctx)
+                if let item = AXMenu.item(path, in: app) {
+                    ctx.matchedTarget = "Menu " + path.joined(separator: " > ")
+                    guard item.isEnabled else { throw AutomationError.menuItemDisabled(path) }
+                    try await bringForward(running, ctx: ctx)
+                    guard item.perform(kAXPressAction) else { throw AutomationError.actionFailed("The menu item didn't respond.") }
+                    return .string(path.joined(separator: " > "))
+                }
+            }
             try await forward(step, ctx)
             try SyntheticInput.press(c)
             return .string(c.description)

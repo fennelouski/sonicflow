@@ -89,7 +89,7 @@ Version differences, and what is still left out:
 | 63 | Split Regions/Events at Locators or Marquee Selection | Option-Command-T | `opt+cmd+t` | | [TE](https://support.apple.com/guide/logicpro/main-window-tracks-and-various-editors-lgcpe8314fe2/mac) |
 | 64 | Repeat Regions/Cells/Events | Command-R | `cmd+r` | Opens a dialog | [TE](https://support.apple.com/guide/logicpro/main-window-tracks-and-various-editors-lgcpe8314fe2/mac) |
 | 65 | Mute Notes/Regions/Cells/Folders On/Off | Control-M | `ctrl+m` | | [TE](https://support.apple.com/guide/logicpro/main-window-tracks-and-various-editors-lgcpe8314fe2/mac) |
-| 66 | Loop Regions/Cells/Folder On/Off | Control-L | `ctrl+l` | **11.2: L** | [TE](https://support.apple.com/guide/logicpro/main-window-tracks-and-various-editors-lgcpe8314fe2/mac) |
+| 66 | Loop Regions/Cells/Folder On/Off | Control-L | `ctrl+l` | **11.2: L.** Wrong in the 13.0 table: 13.0.1 itself uses L, and Control-L is Convert Loops to Regions | [TE](https://support.apple.com/guide/logicpro/main-window-tracks-and-various-editors-lgcpe8314fe2/mac) |
 | 67 | Reverse On/Off | Control-Shift-R | `ctrl+shift+r` | | [TE](https://support.apple.com/guide/logicpro/main-window-tracks-and-various-editors-lgcpe8314fe2/mac) |
 | 68 | Dequantize | Option-Command-Q | `opt+cmd+q` | | [TE](https://support.apple.com/guide/logicpro/main-window-tracks-and-various-editors-lgcpe8314fe2/mac) |
 | 69 | Nudge Region/Event/Marquee Position Right / Left by Nudge Value | Option-Right Arrow / Option-Left Arrow | `opt+right` / `opt+left` | Good Stream Deck + dial | [TE](https://support.apple.com/guide/logicpro/main-window-tracks-and-various-editors-lgcpe8314fe2/mac) |

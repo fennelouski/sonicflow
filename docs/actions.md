@@ -311,13 +311,14 @@ Example: Get the titles of open plug-in windows, then close each one with For ea
 
 ### `keys.press` Press (Mac app)
 
-Press a key or shortcut, such as cmd+s. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
+Press a key or shortcut, such as cmd+s. With a menu item, choose that instead when the app has it, so a changed key command can't do something else. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
 
 Example: cmd+s to save, or opt+cmd+b to open Bounce Mix.
 
 | Setting | Kind | |
 |---|---|---|
 | `key` | key combo | Shortcut, required |
+| `menu` | menu path | Menu item to use first |
 | `app` | bundle ID | Send to app |
 
 ### `keys.type` Type (Mac app)

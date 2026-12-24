@@ -11,7 +11,11 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "shift+return"
+      "key": "shift+return",
+      "menu": [
+        "Track",
+        "Rename Track"
+      ]
     }
   ],
   "onError": "stop",

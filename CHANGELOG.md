@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Logic Pro starter 1.12.0, checked against Logic Pro 13.0.1 on a Mac.** 27 of its commands were run in an empty project there and did what they say. Two keys were wrong and are fixed: Create folder stack, and Loop regions, which converted loops to regions in Logic 13. 31 commands now choose Logic's menu item, so a changed set of key commands can't make them do something else.
+- **A Press step can name a menu item to use first.** The shortcut is only pressed when the app has no such item.
+- **Controls without a name are found by the text beside them,** such as Logic's "I/O Buffer Size:" pop-up.
+- **A step that times out stops at once.** Reading a very long table could keep a command going for minutes past its time limit. Tables are also read with fewer calls to the app.
+- **A shortcut with the Globe key isn't mistaken for the same one without it** when SonicFlow reads an app's menus.
 - **`sf.file.copyToClipboard` in SoundFlow scripts.** It puts the file itself on the clipboard, to paste in Finder or an audio app. Not yet tried on a Mac. Importing a script that uses `sf.file.delete` no longer says that it isn't supported.
 - **Choosing Quit, or a button that closes its app, isn't reported as a failure** when the app is gone before it answers.
 - **A button that opens a dialog or menu is pressed once, without a long wait.** macOS can hold a press until the dialog or menu it opens has closed, then report an error after 6 seconds. SonicFlow took that for a press that didn't work, so it clicked again or stopped the command. It now waits up to a second, or 0.3 for a menu, and counts the press as done. Not yet tried in a real app.

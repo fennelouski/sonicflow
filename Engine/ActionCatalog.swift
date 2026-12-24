@@ -79,7 +79,7 @@ public enum ActionCatalog {
         .init("window.close", group: "Window", title: "Close", summary: "Close a window", params: [P("title", "Window title", .text, required: true)], dryRunAware: true, macOnly: true),
         .init("window.list", group: "Window", title: "List", summary: "Titles of an app's open windows", params: [P("app", "App", .app)], sideEffect: false, macOnly: true),
         // Keys
-        .init("keys.press", group: "Keys", title: "Press", summary: "Press a key or shortcut, such as cmd+s", params: [P("key", "Shortcut", .keys, required: true), P("app", "Send to app", .app)], macOnly: true),
+        .init("keys.press", group: "Keys", title: "Press", summary: "Press a key or shortcut, such as cmd+s. With a menu item, choose that instead when the app has it, so a changed key command can't do something else", params: [P("key", "Shortcut", .keys, required: true), P("menu", "Menu item to use first", .menuPath), P("app", "Send to app", .app)], macOnly: true),
         .init("keys.type", group: "Keys", title: "Type", summary: "Type text", params: [P("text", "Text", .text, required: true)], macOnly: true),
         .init("keys.hold", group: "Keys", title: "Hold", summary: "Hold a key down until released", params: [P("key", "Key", .keys, required: true)], macOnly: true),
         .init("keys.release", group: "Keys", title: "Release", summary: "Release a held key", params: [P("key", "Key", .keys, required: true)], macOnly: true),

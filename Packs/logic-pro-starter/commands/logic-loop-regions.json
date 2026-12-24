@@ -10,15 +10,9 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "l",
-      "appVersions": "<13"
-    },
-    {
-      "action": "keys.press",
-      "key": "ctrl+l",
-      "appVersions": ">=13"
+      "key": "l"
     }
   ],
   "onError": "stop",
-  "description": "Turns looping on or off for the selected regions: L before Logic Pro 13, Control-L in 13. From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "Turns looping on or off for the selected regions. From Apple's Logic Pro key commands (U.S. preset)."
 }
