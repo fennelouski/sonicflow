@@ -23,6 +23,6 @@ xcrun simctl launch booted com.nathanfennel.SonicFlowRemote -pair 'https://…/#
 
 ## How it decides which Mac to trust
 
-Each Mac makes its own certificate. The QR code carries that certificate's SHA-256, and the app talks only to a Mac that shows the same one, at whatever address. When a code is typed instead of scanned, the app shows the certificate to compare with the Mac's screen before it sends the code. The token it gets back stays in the device's keychain, out of backups. **Revoke**, under Devices on the Mac, cuts a device off.
+Each Mac makes its own certificate. The QR code carries that certificate's SHA-256, and the app pairs only with a Mac that shows the same one. From then on it checks the key in the certificate, at whatever address, so a certificate renewed with the same key needs no new pairing. With a new key, the app says so and offers to pair again. When a code is typed instead of scanned, the app shows the certificate to compare with the Mac's screen before it sends the code. The token it gets back stays in the device's keychain, out of backups. **Revoke**, under Devices on the Mac, cuts a device off.
 
 Taps are never saved up: one made while offline isn't sent later.

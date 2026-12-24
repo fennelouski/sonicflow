@@ -80,7 +80,7 @@ struct ControlScreen: View {
             VStack(spacing: 14) {
                 Image(systemName: "lock.trianglebadge.exclamationmark.fill").font(.system(size: 44)).symbolRenderingMode(.multicolor)
                 Text("This isn't the Mac you paired with").font(.title3.bold())
-                Text("Its certificate has changed. That happens when SonicFlow's settings on the Mac were removed. If that was you, pair again.").foregroundStyle(look.muted)
+                Text("It holds a different key. That happens when SonicFlow on the Mac was set up again or replaced its certificate. If that was you, pair again.").foregroundStyle(look.muted)
                 Button("Pair again") { sheet = .pair }.buttonStyle(MainButtonStyle())
             }
             .multilineTextAlignment(.center).padding(32).frame(maxWidth: 420)

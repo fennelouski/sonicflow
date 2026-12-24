@@ -71,7 +71,8 @@ final class RemoteStore {
         guard let mac = current else { return }
         guard let token = Keychain.token(for: mac.id) else { forget(mac, because: "Pair with \(mac.name) again."); return }
         status = .connecting
-        let c = MacConnection(mac: mac, token: token, onEvent: { [weak self] in self?.receive($0) }, onStatus: { [weak self] in self?.status = $0 })
+        let c = MacConnection(mac: mac, token: token, onEvent: { [weak self] in self?.receive($0) }, onStatus: { [weak self] in self?.status = $0 },
+                              onCertificate: { [weak self] in self?.renewed(mac.id, $0) })
         connection = c
         c.start()
     }
@@ -86,9 +87,9 @@ final class RemoteStore {
 
     /// Pairs, saves the Mac and connects to it.
     func pair(_ address: MacAddress, code: String, certificate: CertificateFingerprint, name: String, surfaceID: String? = nil) async throws {
-        let token = try await PairingClient.pair(address, code: code, certificate: certificate, deviceName: UIDevice.current.name)
-        guard Keychain.save(token, for: certificate.hex) else { throw PairingError.refused("Couldn't save the pairing on this device. Try again.") }
-        let mac = PairedMac(name: name, address: address, certificate: certificate)
+        let (token, key) = try await PairingClient.pair(address, code: code, certificate: certificate, deviceName: UIDevice.current.name)
+        guard Keychain.save(token, for: key.hex) else { throw PairingError.refused("Couldn't save the pairing on this device. Try again.") }
+        let mac = PairedMac(name: name, address: address, certificate: certificate, key: key)
         macs.removeAll { $0.id == mac.id }
         macs.append(mac)
         save(macs, "macs")
@@ -114,8 +115,15 @@ final class RemoteStore {
 
     func open(_ url: URL) { openedLink = PairingLink(url.absoluteString) }
 
+    /// The Mac renewed its certificate and kept its key.
+    private func renewed(_ id: String, _ certificate: CertificateFingerprint) {
+        guard let i = macs.firstIndex(where: { $0.id == id }) else { return }
+        macs[i].certificate = certificate
+        save(macs, "macs")
+    }
+
     /// A paired Mac that moved to another address is still the same Mac: its certificate says so, and the connection
-    /// checks it.
+    /// checks its key.
     private func noteAddresses(_ found: [DiscoveredMac]) {
         for f in found {
             guard let i = macs.firstIndex(where: { $0.certificate == f.certificate }), macs[i].address != f.address else { continue }

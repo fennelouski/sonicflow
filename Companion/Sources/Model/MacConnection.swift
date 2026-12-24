@@ -11,13 +11,15 @@ final class MacConnection {
     private let token: String
     private let onEvent: (RemoteEvent) -> Void
     private let onStatus: (Status) -> Void
+    private let onCertificate: (CertificateFingerprint) -> Void
     private var loop: Task<Void, Never>?
     private var socket: URLSessionWebSocketTask?
     private var lastHeard = ContinuousClock.now
     private(set) var status = Status.connecting { didSet { if status != oldValue { onStatus(status) } } }
 
-    init(mac: PairedMac, token: String, onEvent: @escaping (RemoteEvent) -> Void, onStatus: @escaping (Status) -> Void) {
-        self.mac = mac; self.token = token; self.onEvent = onEvent; self.onStatus = onStatus
+    init(mac: PairedMac, token: String, onEvent: @escaping (RemoteEvent) -> Void, onStatus: @escaping (Status) -> Void,
+         onCertificate: @escaping (CertificateFingerprint) -> Void) {
+        self.mac = mac; self.token = token; self.onEvent = onEvent; self.onStatus = onStatus; self.onCertificate = onCertificate
     }
 
     func start() {
@@ -49,7 +51,7 @@ final class MacConnection {
     /// One connection, from opening to closing. True if the Mac let this device in.
     private func runOnce() async -> Bool {
         guard let url = mac.address.url(scheme: "wss", path: "/ws"), let hello = try? RemoteRequest.hello(token: token).encoded() else { return false }
-        let delegate = PinnedDelegate(expected: mac.certificate)
+        let delegate = PinnedDelegate(expected: .key(mac.key))
         let session = PinnedDelegate.session(delegate)
         let ws = session.webSocketTask(with: url)
         // Snapshots carry the keys' pictures.
@@ -88,7 +90,10 @@ final class MacConnection {
                 // Decoded off the main thread: a snapshot with pictures is large, and drags must stay smooth.
                 guard let event = await Task.detached(priority: .userInitiated, operation: { try? RemoteEvent(data) }).value else { continue }
                 if Task.isCancelled { break }
-                if case .welcome = event { letIn = true; status = .connected }
+                if case .welcome = event {
+                    letIn = true; status = .connected
+                    if let c = delegate.seen?.certificate, c != mac.certificate { onCertificate(c) }
+                }
                 onEvent(event)
             }
         } catch {

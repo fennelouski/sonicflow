@@ -2,30 +2,42 @@ import Foundation
 import CryptoKit
 import Remote
 
-/// Accepts one certificate: the paired Mac's. The Mac makes its own, so the usual check against known authorities
-/// can't work, and matching the fingerprint from the QR code is stricter anyway.
+/// Accepts one Mac. It makes its own certificate, so the usual check against known authorities can't work, and matching
+/// a fingerprint is stricter anyway. Pairing matches the certificate itself, which the QR code vouches for; after that
+/// the key in it is matched, so a certificate renewed with the same key is still the same Mac.
 final class PinnedDelegate: NSObject, URLSessionDelegate, @unchecked Sendable {
-    private let expected: CertificateFingerprint?
+    enum Expected { case certificate(CertificateFingerprint), key(CertificateFingerprint) }
+    struct Seen { var certificate: CertificateFingerprint; var key: CertificateFingerprint }
+
+    private let expected: Expected?
     private let lock = NSLock()
-    private var _seen: CertificateFingerprint?
+    private var _seen: Seen?
+    private var _mismatched = false
 
     /// With no `expected`, nothing is accepted: the certificate is only noted, for the person to compare.
-    init(expected: CertificateFingerprint?) { self.expected = expected }
+    init(expected: Expected?) { self.expected = expected }
 
-    /// The certificate the Mac last showed.
-    var seen: CertificateFingerprint? { lock.lock(); defer { lock.unlock() }; return _seen }
-    var mismatched: Bool { seen.map { $0 != expected } ?? false }
+    /// The certificate the Mac last showed, and its key.
+    var seen: Seen? { lock.lock(); defer { lock.unlock() }; return _seen }
+    var mismatched: Bool { lock.lock(); defer { lock.unlock() }; return _mismatched }
 
     func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
                     completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
               let trust = challenge.protectionSpace.serverTrust,
-              let leaf = (SecTrustCopyCertificateChain(trust) as? [SecCertificate])?.first else {
+              let leaf = (SecTrustCopyCertificateChain(trust) as? [SecCertificate])?.first,
+              let key = SecCertificateCopyKey(leaf), let keyData = SecKeyCopyExternalRepresentation(key, nil) as Data? else {
             completionHandler(.cancelAuthenticationChallenge, nil); return
         }
-        let print = CertificateFingerprint(digest: SHA256.hash(data: SecCertificateCopyData(leaf) as Data))
-        lock.lock(); _seen = print; lock.unlock()
-        if print == expected { completionHandler(.useCredential, URLCredential(trust: trust)) }
+        let now = Seen(certificate: CertificateFingerprint(digest: SHA256.hash(data: SecCertificateCopyData(leaf) as Data)),
+                       key: CertificateFingerprint(digest: SHA256.hash(data: keyData)))
+        let matches = switch expected {
+        case .certificate(let c): now.certificate == c
+        case .key(let k): now.key == k
+        case nil: false
+        }
+        lock.lock(); _seen = now; _mismatched = !matches; lock.unlock()
+        if matches { completionHandler(.useCredential, URLCredential(trust: trust)) }
         else { completionHandler(.cancelAuthenticationChallenge, nil) }
     }
 
@@ -59,14 +71,14 @@ enum PairingClient {
         guard let url = address.url(scheme: "https", path: "/") else { throw PairingError.unreachable(address.display) }
         _ = try? await session.data(from: url)
         guard let seen = delegate.seen else { throw PairingError.unreachable(address.display) }
-        return seen
+        return seen.certificate
     }
 
-    /// Trades a pairing code for this device's token.
-    static func pair(_ address: MacAddress, code: String, certificate: CertificateFingerprint, deviceName: String) async throws -> String {
+    /// Trades a pairing code for this device's token, and says which key the Mac holds.
+    static func pair(_ address: MacAddress, code: String, certificate: CertificateFingerprint, deviceName: String) async throws -> (token: String, key: CertificateFingerprint) {
         struct Body: Encodable { var code: String; var name: String }
         struct Reply: Decodable { var token: String? ; var error: String? ; var message: String? }
-        let delegate = PinnedDelegate(expected: certificate)
+        let delegate = PinnedDelegate(expected: .certificate(certificate))
         let session = PinnedDelegate.session(delegate)
         defer { session.finishTasksAndInvalidate() }
         guard let url = address.url(scheme: "https", path: "/api/pair") else { throw PairingError.unreachable(address.display) }
@@ -80,6 +92,7 @@ enum PairingClient {
         }
         let reply = try? JSONDecoder().decode(Reply.self, from: data)
         guard let token = reply?.token else { throw PairingError.refused(reply?.error ?? reply?.message ?? "The Mac didn't accept the code.") }
-        return token
+        guard let key = delegate.seen?.key else { throw PairingError.unreachable(address.display) }
+        return (token, key)
     }
 }

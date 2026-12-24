@@ -30,7 +30,7 @@ public struct MacAddress: Codable, Hashable, Sendable {
     public var display: String { port == Self.defaultPort ? host : "\(host):\(port)" }
 }
 
-/// SHA-256 of a Mac's certificate, as 64 uppercase hex digits. Connections go only to a certificate that matches.
+/// SHA-256 of a Mac's certificate, or of the key in it, as 64 uppercase hex digits.
 public struct CertificateFingerprint: Codable, Hashable, Sendable {
     public let hex: String
 
@@ -81,13 +81,17 @@ public struct PairingLink: Hashable, Sendable {
 
 /// A Mac this device has paired with. Its token is kept apart, in the keychain.
 public struct PairedMac: Codable, Hashable, Sendable, Identifiable {
-    /// The certificate says which Mac it is: names and addresses change.
-    public var id: String { certificate.hex }
+    /// The key inside its certificate says which Mac it is. Names and addresses change, and so does the certificate,
+    /// which the Mac renews.
+    public var id: String { key.hex }
     public var name: String
     public var address: MacAddress
+    /// The certificate it showed last, to know it by in the list of Macs on the network.
     public var certificate: CertificateFingerprint
-    public init(name: String, address: MacAddress, certificate: CertificateFingerprint) {
-        self.name = name; self.address = address; self.certificate = certificate
+    /// SHA-256 of the certificate's public key. Connections go only to a Mac that holds this key.
+    public var key: CertificateFingerprint
+    public init(name: String, address: MacAddress, certificate: CertificateFingerprint, key: CertificateFingerprint) {
+        self.name = name; self.address = address; self.certificate = certificate; self.key = key
     }
 }
 
