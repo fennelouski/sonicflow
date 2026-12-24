@@ -100,7 +100,13 @@ public struct AXNode: @unchecked Sendable, Hashable {
         AXUIElementSetMessagingTimeout(element, wait)
         defer { AXUIElementSetMessagingTimeout(element, 0) }
         let result = AXUIElementPerformAction(element, action as CFString)
-        return result == .success || result == .cannotComplete
+        // An app that has quit gives the same answer. A frozen one does too, and can't be told from one showing a dialog.
+        return result == .success || (result == .cannotComplete && isAppRunning)
+    }
+
+    var isAppRunning: Bool {
+        var pid: pid_t = 0
+        return AXUIElementGetPid(element, &pid) == .success && kill(pid, 0) == 0
     }
 
     /// How long to wait for a press that opens a menu. The menu itself is then looked for.
