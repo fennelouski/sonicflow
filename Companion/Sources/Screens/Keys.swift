@@ -58,17 +58,25 @@ struct KeyFace: View {
         GeometryReader { space in
             // Bigger keys, as on an iPad, get a bigger icon and label.
             let side = min(space.size.width, space.size.height)
-            VStack(spacing: 6) {
-                KeyIcon(name: icon, tile: own == nil, size: min(max(side * 0.3, 34), 60))
-                if !label.isEmpty {
-                    let text = min(max(side * 0.11, 15), 22)
-                    Text(label).font(.system(size: text, weight: .semibold))
-                        .lineLimit(3, reservesSpace: linesUp && space.size.height > 115)
-                        .minimumScaleFactor(0.7).multilineTextAlignment(.center)
+            let mark = min(max(side * 0.3, 34), 60)
+            let hasIcon = !(icon ?? "").isEmpty && !label.isEmpty
+            if linesUp && hasIcon && space.size.height > 115 {
+                // The icon stays at one height, a little above the middle, and the label hangs under it.
+                VStack(spacing: 6) {
+                    KeyIcon(name: icon, tile: own == nil, size: mark).frame(height: mark)
+                    caption(side).frame(maxHeight: .infinity, alignment: .top)
                 }
+                .padding(.top, space.size.height * 0.38 - mark / 2)
+                .padding([.horizontal, .bottom], 6)
+                .frame(width: space.size.width, height: space.size.height)
+            } else {
+                VStack(spacing: 6) {
+                    KeyIcon(name: icon, tile: own == nil, size: mark)
+                    if !label.isEmpty { caption(side) }
+                }
+                .padding(6)
+                .frame(width: space.size.width, height: space.size.height)
             }
-            .padding(6)
-            .frame(width: space.size.width, height: space.size.height)
         }
         .foregroundStyle(ink)
         .background(own ?? look.surface, in: shape)
@@ -85,6 +93,11 @@ struct KeyFace: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label.isEmpty ? "Key" : label)
         .accessibilityValue(running ? "Running" : failed ? "Failed just now" : active ? "On" : "")
+    }
+
+    private func caption(_ side: CGFloat) -> some View {
+        Text(label).font(.system(size: min(max(side * 0.11, 15), 22), weight: .semibold))
+            .lineLimit(3).minimumScaleFactor(0.7).multilineTextAlignment(.center)
     }
 }
 
