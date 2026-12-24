@@ -70,8 +70,9 @@ struct AppearanceSettings: View {
                 setting("Text size") {
                     HStack {
                         Text("A").font(p.ui(12)).foregroundStyle(p.muted)
-                        Slider(value: $model.prefs.textScale, in: 0.85...1.75, step: 0.05).frame(width: 220)
+                        PBSlider("Text size", value: $model.prefs.textScale, in: 0.85...1.75, step: 0.05).frame(width: 220)
                         Text("A").font(p.ui(20)).foregroundStyle(p.muted)
+                        Text("\(Int((model.prefs.textScale * 100).rounded()))%").font(p.ui(12)).foregroundStyle(p.muted).monospacedDigit()
                     }
                 }
                 setting("Button shape") { ChoiceRow(options: Theme.ButtonShape.allCases, selection: $model.prefs.buttonShape) { $0.rawValue.capitalized } }
@@ -83,8 +84,8 @@ struct AppearanceSettings: View {
                     ForEach(model.workspace.themes.themes) { t in
                         Button { model.prefs.themeID = t.id } label: {
                             HStack {
-                                // Its light side unless it's a dark theme, outlined so a color like the card's still shows.
-                                let c = t.mode == .dark ? t.dark : t.light ?? t.dark
+                                // Its light side unless it's a dark theme in a dark window, outlined so a color like the card's still shows.
+                                let c = t.mode == .dark && p.isDark ? t.dark : t.light ?? t.dark
                                 HStack(spacing: 0) {
                                     ForEach(Array([c.background, c.surface, c.accent, c.text].enumerated()), id: \.offset) { _, hex in
                                         Rectangle().fill(Color(hex: hex)).frame(width: 15, height: 18)

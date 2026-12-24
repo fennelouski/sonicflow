@@ -97,11 +97,13 @@ enum ScreenTour {
         let sidebar: CGFloat = size.width < 1100 ? 92 : 200
         let x = sidebar + LibraryColumns.ideal(in: size.width - sidebar) + 0.5
         let moves: [(NSEvent.EventType, CGFloat)] = [(.leftMouseDown, 0), (.leftMouseDragged, -10), (.leftMouseDragged, -30), (.leftMouseDragged, -60), (.leftMouseUp, -60)]
+        // A window that isn't in front takes the first click only to come forward, and this one may be behind others.
+        window.makeKey()
         for (type, dx) in moves {
             guard let e = NSEvent.mouseEvent(with: type, location: NSPoint(x: x + dx, y: size.height / 2), modifierFlags: [],
                                              timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                                              context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1) else { continue }
-            window.sendEvent(e)
+            NSApp.postEvent(e, atStart: false)
             try await Task.sleep(nanoseconds: 60_000_000)
         }
     }

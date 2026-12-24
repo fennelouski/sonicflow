@@ -32,6 +32,7 @@ struct PackBrowser: View {
                     if address != AppInfo.packIndexURL { Button("Back to the website's") { address = AppInfo.packIndexURL; load() }.buttonStyle(.pb) }
                 }
             }
+            .disclosureGroupStyle(PBDisclosure())
             .font(p.ui(13)).foregroundStyle(p.muted)
             if let error { Text(error).font(p.ui(13)).foregroundStyle(p.error) }
             if loading, index == nil { Muted("Loading the list of packs…", size: 13) }

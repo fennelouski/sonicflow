@@ -17,6 +17,8 @@ struct Palette: Equatable {
     var selected = Color(hex: "#2E3B48")
     /// Text fields, segmented controls and the body a deck's keys sit in.
     var well = Color(hex: "#0B1014")
+    /// Text fields: cut in like a well in dark themes, and white paper in light ones, where a gray field looks switched off.
+    var field = Color(hex: "#0B1014")
     /// Edges of cards and floating panels: drawn in light themes and with Increase Contrast, where tone alone is faint.
     var hairline = Color.clear
     /// Outlines of fields, checkboxes and choices: 3:1 against background and surface (WCAG 1.4.11).
@@ -55,6 +57,7 @@ struct Palette: Equatable {
         raised = Color(hex: dark ? Contrast.mix(p.surface, p.text, 0.07) : Contrast.mix(p.sidebar, p.text, 0.055))
         selected = dark ? raised : surface
         well = Color(hex: dark ? Contrast.mix(p.sidebar, "#000000", 0.3) : p.sidebar)
+        field = dark ? well : surface
         hairline = dark && !increasedContrast ? .clear : border
         radius = CGFloat(min(theme.effectiveCornerRadius, 22))
         spacing = CGFloat(theme.spacing)
@@ -378,7 +381,7 @@ struct PBTextField: View {
     var body: some View {
         HStack(spacing: 8) {
             if let icon { Image(systemName: icon).font(.system(size: 12, weight: .medium)).foregroundStyle(p.muted).accessibilityHidden(true) }
-            TextField(placeholder, text: $text)
+            TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(p.muted))
                 .textFieldStyle(.plain)
                 .font(mono ? p.mono(12.5) : p.ui(13))
                 .foregroundStyle(p.text)
@@ -388,8 +391,47 @@ struct PBTextField: View {
         }
         .padding(.horizontal, 10)
         .frame(minHeight: p.controlHeight)
-        .background(p.well, in: RoundedRectangle(cornerRadius: p.radius))
+        .background(p.field, in: RoundedRectangle(cornerRadius: p.radius))
         .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(editing ? p.accent : p.controlBorder, lineWidth: editing ? 1.5 : 1))
+    }
+}
+
+/// A disclosure row whose arrow follows the theme; the Mac's own is too pale on light panels.
+struct PBDisclosure: DisclosureGroupStyle {
+    @Environment(\.palette) var p
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { withAnimation(.easeOut(duration: 0.15)) { configuration.isExpanded.toggle() } } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
+                        .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0)).accessibilityHidden(true)
+                    configuration.label
+                }
+                .foregroundStyle(p.muted).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(configuration.isExpanded ? "Expanded" : "Collapsed")
+            if configuration.isExpanded { configuration.content }
+        }
+    }
+}
+
+/// A slider set in a well, so its white handle shows on white cards too. Values snap to `step`, without the Mac's row of marks.
+struct PBSlider: View {
+    @Environment(\.palette) var p
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    init(_ title: String, value: Binding<Double>, in range: ClosedRange<Double>, step: Double) {
+        self.title = title; _value = value; self.range = range; self.step = step
+    }
+    var body: some View {
+        Slider(value: Binding(get: { value }, set: { value = min(range.upperBound, max(range.lowerBound, ($0 / step).rounded() * step)) }), in: range)
+            .labelsHidden().tint(p.accent)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(p.isDark ? p.well : p.raised, in: Capsule())
+            .accessibilityLabel(title)
     }
 }
 

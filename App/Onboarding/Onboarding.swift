@@ -36,6 +36,7 @@ struct OnboardingFlow: View {
 
 /// The left side of setup: a deck whose keys light as you go, over the list of steps.
 struct OnboardingFaceplate: View {
+    @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     let step: Int
 
@@ -67,6 +68,7 @@ struct OnboardingFaceplate: View {
     var deck: some View {
         // Two keys light per step, and all of them by the last.
         let lit = step >= 4 ? 9 : step * 2
+        let p = model.hardwarePalette(self.p)
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
             ForEach(Array(Self.keys.enumerated()), id: \.offset) { i, symbol in
                 let on = i < lit

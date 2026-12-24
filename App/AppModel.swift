@@ -279,6 +279,17 @@ final class AppModel {
                        increasedContrast: increasedContrast ?? NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast)
     }
 
+    /// The colors for what's drawn as hardware, such as a deck's body and keys, which stay dark in a light window.
+    func hardwarePalette(_ p: Palette) -> Palette {
+        guard !p.isDark else { return p }
+        var t = theme
+        t.mode = .dark
+        if let a = prefs.accent { t.setAccent(a) }
+        var dark = Palette(theme: t, darkAppearance: true)
+        dark.textScale = p.textScale; dark.controlHeight = p.controlHeight; dark.radius = p.radius; dark.spacing = p.spacing
+        return dark
+    }
+
     // MARK: Start-up
 
     func start() {

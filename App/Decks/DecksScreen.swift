@@ -74,7 +74,7 @@ struct DecksScreen: View {
         let on = draft?.id == d.id
         return Button { confirmLeave { select(d) } } label: {
             HStack(spacing: 10) {
-                DeckThumbnail(deck: d)
+                DeckThumbnail(deck: d).environment(\.palette, model.hardwarePalette(p))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(d.name).font(p.ui(13.5, on ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(1).minimumScaleFactor(0.75)
                     Text("\(d.rows) × \(d.columns)\(d.app.map { ", \(AppNames.display($0))" } ?? "")").font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
@@ -253,14 +253,16 @@ struct DecksScreen: View {
 
     /// The deck as the thing on the desk: keys, and dials where it has them, set into one dark body.
     func chassis(_ deck: Binding<Deck>) -> some View {
-        VStack(spacing: 22) {
+        let hardware = model.hardwarePalette(p)
+        return VStack(spacing: 22) {
             grid(deck.wrappedValue)
-            dials(deck)
+            dials(deck, hardware)
         }
+        .environment(\.palette, hardware)
         .padding(22)
-        .background(p.well, in: RoundedRectangle(cornerRadius: 26))
-        .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(p.hairline))
-        .shadow(color: .black.opacity(p.isDark ? 0.35 : 0.14), radius: 22, y: 12)
+        .background(RoundedRectangle(cornerRadius: 26).fill(hardware.well)
+            .shadow(color: .black.opacity(p.isDark ? 0.35 : 0.22), radius: 22, y: 12))
+        .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(hardware.hairline))
         .frame(maxWidth: CGFloat(max(deck.wrappedValue.columns, 4)) * 122 + 44)
     }
 
@@ -323,7 +325,7 @@ struct DecksScreen: View {
 
     /// Stream Deck + knobs. Shown on 2×4 decks, or any deck that already has dials. More than four make pages,
     /// turned by swiping the touch strip.
-    @ViewBuilder func dials(_ deck: Binding<Deck>) -> some View {
+    @ViewBuilder func dials(_ deck: Binding<Deck>, _ p: Palette) -> some View {
         let d = deck.wrappedValue
         if d.dials != nil || (d.rows == 2 && d.columns == 4) {
             let pages = d.dialPageCount(dialCount: 4)
