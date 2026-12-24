@@ -177,12 +177,13 @@ final class FeedbackDraft {
 
     // MARK: Attachments
 
-    /// Copies files or folders in. Large ones copy in the background.
+    /// Copies files or folders in, one after another so they stay in order, in the background since some are large.
     func add(_ urls: [URL], kind: Attachment.Kind? = nil, name: String? = nil) {
-        for url in urls where url.isFileURL {
-            let now = generation, dest = place(for: name ?? url.lastPathComponent)
-            adding += 1
-            Task.detached { [weak self] in
+        let now = generation
+        let copies = urls.filter(\.isFileURL).map { (from: $0, to: place(for: name ?? $0.lastPathComponent)) }
+        adding += copies.count
+        Task.detached { [weak self] in
+            for (url, dest) in copies {
                 let result = Result { try FileManager.default.copyItem(at: url, to: dest) }
                 let size = FeedbackBundle.size(of: dest)
                 // By type first, so a session's audio isn't read in to find out it's no picture.

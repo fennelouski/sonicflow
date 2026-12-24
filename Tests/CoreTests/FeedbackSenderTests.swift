@@ -87,7 +87,7 @@ final class FeedbackSenderTests: XCTestCase {
     }
 
     func testLimits() {
-        func files(_ n: Int, _ mb: Int) -> [FeedbackReport.File] { (0..<n).map { .init(name: "f\($0)", kind: .file, bytes: mb * 1_048_576) } }
+        func files(_ n: Int, _ mb: Int) -> [FeedbackReport.File] { (0..<n).map { .init(name: "f\($0)", kind: .file, bytes: mb * 1_000_000) } }
         XCTAssertNil(FeedbackSender.tooMuch(files(12, 5)))
         XCTAssertEqual(FeedbackSender.tooMuch(files(1, 80)), "f0 is 80 MB, and 25 MB is the most for one file. Take it off to send the rest.")
         XCTAssertTrue(FeedbackSender.tooMuch(files(13, 1))!.contains("13 files"))
