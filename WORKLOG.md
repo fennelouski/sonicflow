@@ -17,6 +17,51 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 38 — Thursday 24 December 2026
+
+Started at 00:21 UTC, with the Mac Studio's findings from the hour before. New
+work is on `claude/v1-rounds-3`.
+
+### Found (Mac Studio)
+- A first start could hang for 36 seconds: `ProcessInfo.hostName` waits behind
+  macOS's local network prompt.
+- macOS looks up Accessibility for the app around `sonicflow-cli`, by app ID
+  and exact build. Copies that share an ID get in each other's way.
+
+### Done
+- `MachineName` reads the Mac's name from its settings. A first start took 0.9
+  seconds on the Mac Studio, down from 36.
+- `BUNDLE_ID`, `APP_NAME` and `SONICFLOW_LIBRARY` let a test copy run beside
+  the real one. Build warnings are cleared.
+- A dry run, and so the update check, names the menu item each shortcut
+  belongs to. New: `sonicflow-cli check-shortcuts`, `shortcuts` on `menu.list`,
+  and shortcuts in the menu probes. Not yet tried in a real app.
+- `to-script`, `report` and `compatibility` read their arguments again.
+
+- 02:21 UTC round: double-clicks, right-clicks, pop-up menus and typed fields
+  bring the app to the front before they send a click or a key. Found by
+  reading every place that does. `menuSelector` and `popupMenuFetchAllItems` on
+  right-click menus, and `files.trash`, which `sf.file.delete` uses. Not yet
+  tried in a real app.
+
+- 04:21 UTC round: `AXNode.perform` treats `cannotComplete` as pressed and
+  waits less. From how macOS documents and people report blocking presses, not
+  yet seen here, so check it first on the Mac: a menu item and a button that
+  open a dialog, and a pop-up. Notify logs instead of failing when
+  notifications are off. Hold and Scroll bring the app forward.
+- The trial merge of pull requests 12, 13 and 14 passed on the Mac Studio.
+
+- 08:21 UTC round: a press that makes its app quit counts as done (the check
+  added at 04:21 looked after the press). `sf.file.copyToClipboard`, seen in
+  SoundFlow's own Ableton round-trip script. The import report still called
+  `sf.file.delete` unsupported; fixed. The Mac Studio's session was paused, so
+  none of this is built or tried there yet.
+
+### Next round
+1. **On the Mac, once Accessibility is on:** the menu probes and
+   `check-shortcuts` for Logic Pro and RX, then the starter commands in
+   throwaway sessions, then fix the packs.
+
 ## Round 37 — Wednesday 23 December 2026
 
 Started at 21:38 UTC, when the owner's Mac Studio connected. Pull requests 1,

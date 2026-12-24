@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **`sf.file.copyToClipboard` in SoundFlow scripts.** It puts the file itself on the clipboard, to paste in Finder or an audio app. Not yet tried on a Mac. Importing a script that uses `sf.file.delete` no longer says that it isn't supported.
+- **Choosing Quit, or a button that closes its app, isn't reported as a failure** when the app is gone before it answers.
+- **A button that opens a dialog or menu is pressed once, without a long wait.** macOS can hold a press until the dialog or menu it opens has closed, then report an error after 6 seconds. SonicFlow took that for a press that didn't work, so it clicked again or stopped the command. It now waits up to a second, or 0.3 for a menu, and counts the press as done. Not yet tried in a real app.
+- **A command no longer stops because notifications are off.** The run log keeps the message instead.
+- **Every click and menu goes to the right app.** Double-clicks, right-clicks, pop-up menus and typing into a field now bring the command's app to the front first, as key steps already did. Before, a click could land on a window lying over the app, and the Escape that closes a menu could reach another app.
+- **Right-click menus in SoundFlow scripts.** `popupMenuSelect` with a `menuSelector` and `popupMenuFetchAllItems` work with `isRightClick`, and List pop-up menu can read a control's right-click menu. Not yet tried in a real app.
+- **New step: Move to Trash.** SoundFlow's `sf.file.delete` uses it, so a wrong path can be put back. A pack that uses it is reviewed before its first run.
+- **A dry run says what a shortcut is for.** With the app open, each step that presses keys names the menu item its shortcut belongs to, such as "In Logic Pro's menus, Cmd S is File > Save", or says that no menu shows it. `sonicflow-cli check-shortcuts` compares a whole pack or library with an app's menus, and List menu items can list only the items with a shortcut. No key is pressed. Not yet tried in a real app.
+- **Fixed: `sonicflow-cli to-script`, `report` and `compatibility` ignored what you gave them.** `to-script` always asked for a command ID, `report` always showed the last failed run, and `compatibility` always read `./Packs`.
+- **The first start no longer waits on the network.** SonicFlow asked the network for the Mac's name, and on a first start macOS held that until its local network prompt was answered, which took 36 seconds in a test with `sonicflow-cli`. It now reads the name from the Mac's own settings.
 - **Fixed: a shell step could lose its output.** About one time in 1,600, a command that finished right after writing handed back nothing, so a later step got empty text or a failure left out what the command said.
 - **Fixed: text cut off or too high in a text field.** Now and then a field kept the height of one on the screen before it, so a deck's or command's name was cut in half.
 - **Light mode in the default look.** Console Amber and Console Graphite now have light colors, so Settings > Appearance > Mode does something in them. A theme with only dark ones says so, and keeps the Mac's own menus and scroll bars dark to match. An accent too pale to read on light panels is darkened there. Decks keep their dark hardware body, text fields are white, and hints, arrows and sliders are easier to see.

@@ -639,6 +639,16 @@ function run(source, results = {}, input = {}) {
   `, outputs);
   assert.deepStrictEqual(r.calls.find((c) => c.action === 'ui.setValue').value, ['bus', 'Bus 2 → Aux 2']);
   assert.deepStrictEqual(r.logs, ['info: 3 true false bus,bus,no output']);
+  // The same on a right-click menu.
+  r = await run(`
+    const name = sf.ui.proTools.mainWindow.popupButtons.whoseTitle.is("Vox").first;
+    name.popupMenuSelect({ isRightClick: true, menuSelector: items => items.find(i => i.path[1] === 'Bus 2 → Aux 2') });
+    log(name.popupMenuFetchAllItems({ isRightClick: true }).menuItems.length);
+  `, outputs);
+  assert.deepStrictEqual(r.calls.map((c) => [c.action, c.rightClick, c.item]), [['ui.popUpItems', true, undefined],
+    ['ui.rightClick', undefined, ['bus', 'Bus 2 → Aux 2']], ['ui.popUpItems', true, undefined]]);
+  r = await run('sf.file.delete({ path: "~/old.wav" });');
+  assert.deepStrictEqual(r.calls, [{ action: 'files.trash', path: '~/old.wav' }]);
   await assert.rejects(run('sf.ui.proTools.mainWindow.popupButtons.first.popupMenuSelect({ menuSelector: items => items.find(i => i.path[0] === "x") });', outputs), /didn't return a menu item/);
   r = await run('const b = sf.ui.proTools.mainWindow.buttons.allItems[1]; log(b.frame.x + b.frame.w, b.position.y, b.isEnabled);',
     { 'ui.list': [{ title: 'A' }, { title: 'B', enabled: false, frame: { x: 10, y: 20, w: 30, h: 40 } }] });
@@ -660,6 +670,12 @@ function run(source, results = {}, input = {}) {
     { action: 'files.move', path: '/x/a.wav', to: '/x/Drums/a.wav' },
     { action: 'files.list', path: '/x', pattern: '*.wav', recursive: true }]);
   await assert.rejects(run('sf.file.readJson({ path: "a" });', { 'files.readText': '{oops' }), /isn't valid JSON/);
+  // A copied file goes on the clipboard as a file, once it's there to copy.
+  r = await run('sf.file.copyToClipboard({ path: "~/Bounces/a \\"1\\".wav" }); sf.file.copyToClipboard({ path: "/x/b.wav" });', { 'files.exists': true });
+  assert.deepStrictEqual(r.calls.filter((c) => c.action === 'system.appleScript').map((c) => c.source), [
+    'set the clipboard to (POSIX file ((POSIX path of (path to home folder)) & "Bounces/a \\"1\\".wav"))',
+    'set the clipboard to (POSIX file "/x/b.wav")']);
+  await assert.rejects(run('sf.file.copyToClipboard({ path: "/x/gone.wav" });', { 'files.exists': false }), /doesn't exist/);
 
   // Pickers: text from the script is quoted, a trailing slash goes, and Cancel stops the script quietly.
   r = await run('log(sf.interaction.selectFolder({ prompt: \'Pick "one" \\\\ now\' }).path);', { 'system.appleScript': '/Users/x/Stems/' });

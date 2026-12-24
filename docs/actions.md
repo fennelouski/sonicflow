@@ -71,7 +71,7 @@ Example: Check that Edit > Consolidate Clip can be chosen before choosing it, an
 
 ### `menu.list` List menu items (Mac app, read-only)
 
-The items in a menu or submenu, with whether each can be chosen, is ticked or opens a submenu; with no path, every item in the app's menus. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+The items in a menu or submenu, with whether each can be chosen, is ticked or opens a submenu; with no path, every item in the app's menus. Can list the items that have a keyboard shortcut instead, with their keys. Default timeout 5000 ms. Runs in a dry run too: it only reads.
 
 Example: List the saved layouts under Window > Configurations, to offer them in a Choose step.
 
@@ -79,6 +79,7 @@ Example: List the saved layouts under Window > Configurations, to offer them in 
 |---|---|---|
 | `path` | menu path | Menu path |
 | `app` | bundle ID | App |
+| `shortcuts` | true/false | Only items with a shortcut |
 | `saveAs` | text | Save as |
 
 ### `menu.isChecked` Is checked (Mac app, read-only)
@@ -187,6 +188,7 @@ Example: List the outputs in a track's output pop-up, saved as `outputs`, to cho
 | Setting | Kind | |
 |---|---|---|
 | `target` | control target | Control, required |
+| `rightClick` | true/false | Its right-click menu |
 | `depth` | number | Levels |
 | `limit` | number | Most items |
 | `saveAs` | text | Save as |
@@ -614,6 +616,16 @@ Example: Rename Mix.wav to `{{name}} {{date}}.wav`.
 |---|---|---|
 | `path` | path | File, required |
 | `to` | text | New name, required |
+
+### `files.trash` Move to Trash (Mac app)
+
+Move a file or folder to the Trash, where it can be put back. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
+
+Example: Clear yesterday's test bounce after checking that the new one exists.
+
+| Setting | Kind | |
+|---|---|---|
+| `path` | path | File or folder, required |
 
 ### `files.zip` Zip
 

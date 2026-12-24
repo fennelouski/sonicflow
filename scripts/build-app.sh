@@ -2,6 +2,9 @@
 # Builds SonicFlow.app from source. macOS 14+, Xcode 15.3+ command line tools, Node 18+.
 #   scripts/build-app.sh            release build into build/SonicFlow.app, ad-hoc signed
 #   SIGN_ID="Developer ID Application: …" scripts/build-app.sh   sign for distribution
+#   BUNDLE_ID=com.example.SonicFlowTest APP_NAME="SonicFlow Test" scripts/build-app.sh   a test copy that macOS keeps
+#                                   apart from your own SonicFlow, with its own permissions and preferences.
+#                                   Start it with SONICFLOW_LIBRARY=/some/folder to keep it off your own library too.
 #   scripts/release-app.sh          sign, notarize and zip a release (see docs/building.md)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,6 +30,8 @@ cp "$BIN/sonicflow-cli" "$OUT/Contents/MacOS/sonicflow-cli"
 cp App/Info.plist "$OUT/Contents/Info.plist"
 VERSION="$(sed -n 's/.*version = "\(.*\)".*/\1/p' Engine/Library.swift | head -1)"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$OUT/Contents/Info.plist"
+if [ -n "${BUNDLE_ID:-}" ]; then /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID" "$OUT/Contents/Info.plist"; fi
+if [ -n "${APP_NAME:-}" ]; then /usr/libexec/PlistBuddy -c "Set :CFBundleName $APP_NAME" -c "Set :CFBundleDisplayName $APP_NAME" "$OUT/Contents/Info.plist"; fi
 if [ -n "${PROJECT_URL:-}" ]; then /usr/libexec/PlistBuddy -c "Set :PBProjectURL $PROJECT_URL" "$OUT/Contents/Info.plist"; fi
 
 RES="$OUT/Contents/Resources"

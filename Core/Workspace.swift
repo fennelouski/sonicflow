@@ -461,7 +461,7 @@ public final class Workspace: @unchecked Sendable {
     public func startSecureSurfaceServer(port: UInt16, webRoot: URL) throws -> UInt16 {
         stopSurfaceServer()
         let identity = try SelfSignedIdentity.loadOrCreate(in: library.root.appendingPathComponent("certificates"),
-                                                           hostName: ProcessInfo.processInfo.hostName)
+                                                           hostName: MachineName.network)
         let server = SurfaceServer(pairing: pairing, webRoot: webRoot)
         server.backend = self
         devicesChanged(.phone, names: [])

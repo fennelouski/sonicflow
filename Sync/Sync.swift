@@ -241,7 +241,7 @@ public final class GitSync: @unchecked Sendable {
         if p.terminationStatus != 0 {
             throw GitError.failed("clone", String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self))
         }
-        return GitSync(repo: dir, branch: branch, author: NSUserName(), macName: ProcessInfo.processInfo.hostName, gitPath: gitPath)
+        return GitSync(repo: dir, branch: branch, author: NSUserName(), macName: MachineName.network, gitPath: gitPath)
     }
 
     /// Triggers and secrets never sync.

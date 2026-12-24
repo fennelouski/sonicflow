@@ -84,7 +84,7 @@ public final class Library {
 
     public static let historyLimit = 20
 
-    public init(root: URL, author: String = NSUserName(), macName: String = ProcessInfo.processInfo.hostName) {
+    public init(root: URL, author: String = NSUserName(), macName: String = MachineName.network) {
         self.root = root
         self.author = author
         self.macName = macName
@@ -92,6 +92,10 @@ public final class Library {
 
     /// ~/Library/Application Support/SonicFlow
     public static var defaultRoot: URL {
+        // For a test copy, so it leaves your own library alone.
+        if let path = ProcessInfo.processInfo.environment["SONICFLOW_LIBRARY"], !path.isEmpty {
+            return URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
+        }
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
         return base.appendingPathComponent(AppInfo.folderName, isDirectory: true)

@@ -178,8 +178,7 @@ class SfElement extends SfNode {
     return __act(o, second, (opts) => {
       let path = (opts.menuPath || []).map(String);
       if (typeof opts.menuSelector === "function") {
-        if (opts.isRightClick) __sfFail("popupMenuSelect with menuSelector on a right-click menu", "Pass a menuPath.");
-        const item = opts.menuSelector(__menuItems(__sync("ui.popUpItems", this._p())));
+        const item = opts.menuSelector(this._items(opts));
         if (!item || !item.path) throw new Error("menuSelector didn't return a menu item, so nothing was chosen.");
         path = item.path;
       }
@@ -189,11 +188,11 @@ class SfElement extends SfNode {
       __sync("ui.setValue", this._p(Object.assign({ value: path.length === 1 ? path[0] : path }, __held(opts))));
     });
   }
+  _items(opts) { return __menuItems(__sync("ui.popUpItems", this._p(opts.isRightClick ? { rightClick: true } : {}))); }
   // Every item in the pop-up and its submenus. The menu is always closed again, whatever dismissMenu says.
   popupMenuFetchAllItems(o, second) {
     return __act(o, second, (opts) => {
-      if (opts.isRightClick) __sfFail("popupMenuFetchAllItems on a right-click menu");
-      return { menuItems: __menuItems(__sync("ui.popUpItems", this._p())) };
+      return { menuItems: this._items(opts) };
     });
   }
   elementSetTextFieldWithAreaValue(o, second) { return __act(o, second, (opts) => { __sync("ui.setValue", this._p({ value: String(opts.value) })); }); }
@@ -1003,8 +1002,16 @@ const sf = {
     }),
     copy: (o, second) => __act(o, second, (opts) => { __sync("files.copy", { path: String(opts.sourcePath), to: String(opts.destinationPath) }); }),
     move: (o, second) => __act(o, second, (opts) => { __sync("files.move", { path: String(opts.sourcePath), to: String(opts.destinationPath) }); }),
-    delete: () => __sfFail("sf.file.delete", "Move the file somewhere else with sf.file.move, or use a shell step."),
+    // To the Trash, so a wrong path can be put back.
+    delete: (o, second) => __act(o, second, (opts) => { __sync("files.trash", { path: String(opts.path) }); }),
     open: (o, second) => __act(o, second, (opts) => { __sync("system.openURL", { url: opts.path }); }),
+    // The file itself, to paste in Finder or an audio app, not its path as text.
+    copyToClipboard: (o, second) => __act(o, second, (opts) => {
+      const path = String(opts.path);
+      if (__sync("files.exists", { path }) !== true) throw new Error(`${path} doesn't exist.`);
+      const full = path.startsWith("~/") ? `((POSIX path of (path to home folder)) & ${__quoted(path.slice(2))})` : __quoted(path);
+      __osa(`set the clipboard to (POSIX file ${full})`);
+    }),
   },
   mouse: {
     setPosition: (o, second) => __act(o, second, (opts) => { __sync("mouse.move", { x: opts.position.x, y: opts.position.y }); }),

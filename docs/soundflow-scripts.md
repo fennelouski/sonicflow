@@ -31,7 +31,7 @@ The import picks the app from the script's first `sf.ui.proTools`, `sf.ui.logic`
 | `elementWaitFor({ waitType, timeout })` | `wait.element`, `wait.elementGone`, `wait.window` |
 | `checkboxSet({ targetValue })` | `ui.setValue` or `ui.click` for Toggle |
 | `popupMenuSelect({ menuPath })`, including submenus such as `["plug-in", "EQ", "EQ3 7-Band (mono)"]` | `ui.setValue` on the pop-up menu with the path; renamed-label fixes apply to each name. With `isRightClick: true`, `ui.rightClick` with `item`, which opens the control's context menu and chooses the item, such as `["Commit..."]` on a track name. Not yet tried on a Mac |
-| `popupMenuSelect({ menuSelector })`, `popupMenuFetchAllItems().menuItems` | `ui.popUpItems` opens the menu, reads each item's `path` and closes it; the function picks one, which `ui.setValue` then chooses. With `isOption`, `isShift` and so on, `popupMenuSelect` holds those keys while it chooses, so Pro Tools can change every track. Not yet tried in Pro Tools |
+| `popupMenuSelect({ menuSelector })`, `popupMenuFetchAllItems().menuItems` | `ui.popUpItems` opens the menu, reads each item's `path` and closes it; the function picks one, which `ui.setValue` then chooses. With `isOption`, `isShift` and so on, `popupMenuSelect` holds those keys while it chooses, so Pro Tools can change every track. With `isRightClick: true`, both use the control's right-click menu. Not yet tried in Pro Tools |
 | `frame`, `position`, `isEnabled` on a control | `ui.list` with `details` |
 | `trackListMenu({ menuItemName })`, `trackOpenListPopupMenu().popupMenu.menuClickPopupMenu({ menuPath })` | Show, Hide and Show Only for all, selected, inactive, audio, MIDI, instrument, aux and VCA tracks, through Pro Tools' scripting interface (2023.12 or later). Other items stop with advice. Not yet tried in Pro Tools |
 | `elementSetTextFieldWithAreaValue({ value })` | `ui.setValue` |
@@ -42,7 +42,7 @@ The import picks the app from the script's first `sf.ui.proTools`, `sf.ui.logic`
 | `sf.interaction.displayDialog`, `popupSearch`, `popupText`, `notify` | `input.prompt`, `input.choose`, `input.confirm`, `system.notify` |
 | `sf.system.exec({ commandLine })`, `execAppleScript({ script })` | `system.shell`, `system.appleScript` (reviewed once, like any shell or AppleScript step) |
 | `sf.clipboard.getText()`, `setText()` | the clipboard steps |
-| `sf.file.exists`, `directoryExists`, `directoryGetFiles` (with `isRecursive`), `directoryCreate`, `readText`, `writeText`, `readJson`, `writeJson`, `copy`, `move`, `open` | the file steps and `system.openURL`. A script from a pack that writes text files is reviewed once, like a shell step |
+| `sf.file.exists`, `directoryExists`, `directoryGetFiles` (with `isRecursive`), `directoryCreate`, `readText`, `writeText`, `readJson`, `writeJson`, `copy`, `move`, `delete`, `copyToClipboard`, `open` | the file steps and `system.openURL`. `delete` moves the file to the Trash. A script from a pack that writes text files or deletes is reviewed once, like a shell step |
 | `sf.interaction.selectFile`, `selectFolder`, `selectFromList` | macOS's own pickers, or `input.choose` when only one item can be picked. Cancel stops the script. Not yet tried on a Mac |
 | `sf.app.proTools…` | Pro Tools' scripting interface, with `tracks.allItems` and `memoryLocations.allItems`: see [Pro Tools' scripting interface](pro-tools-sdk.md) |
 | `.matches(/…/)`, and two text filters on one collection | the controls are listed, then each is checked |
@@ -71,9 +71,7 @@ Every action also takes `onError: "Continue"`, an error callback or an error mes
 
 - **Some Pro Tools track helpers:** `trackOpenPlugin` isn't a SoundFlow call; open a plug-in with `trackInsertToggleShow`. `trackScrollToView` uses Track > Scroll to Track, typing the track's name. A track has to be on screen to be selected, muted or soloed. The track helpers that are supported haven't been run against Pro Tools yet; they use control titles collected from public SoundFlow scripts and may need label fixes.
 - **Other Pro Tools helpers:** `audioSuiteSetOptions` and `colorsSelect`. Of `selectionGetInfo`'s fields only `isEmpty` is read. Use window lookups and menu steps.
-- **Other gaps:**
-  - `menuSelector` and `popupMenuFetchAllItems` on a right-click menu.
-  - `sf.file.readXml`, `delete` and `copyToClipboard`.
+- **Other gaps:** `sf.file.readXml`.
 - **Looking inside a control found without a title:** `mainWindow.groups.first.buttons…` stops with advice, because SonicFlow can't tell which group is first the way SoundFlow does. Filter the outer control by title or description first, such as `groups.whoseTitle.is("Vocal - Audio Track ").first.buttons…`. Looking inside the second or later item of `allItems` stops the same way. The import lists these lines.
 
 All of these fail with a plain message naming the call.

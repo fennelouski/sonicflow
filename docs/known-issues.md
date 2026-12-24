@@ -33,6 +33,8 @@ macOS ties the Accessibility permission to the app's signature. A new build sign
 
 In setup, if Accessibility still says Needed ten seconds after you open System Settings, a **Reset and ask again** button clears SonicFlow's entry and asks again for this copy. Not yet tried on a Mac.
 
+`sonicflow-cli` sits inside the app, so when macOS counts it as its own program (started by launchd, say) it looks up the app's permission, not the tool's. If you keep several copies, macOS remembers the permission for one of them. Build a test copy with its own ID, as `scripts/build-app.sh` explains, to keep the two apart.
+
 To fix it in System Settings, go to Privacy & Security > Accessibility, remove SonicFlow with the minus button, then add it again.
 
 Or run this in Terminal, then open SonicFlow and allow it again:

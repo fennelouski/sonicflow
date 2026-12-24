@@ -105,6 +105,7 @@ const files = {
   createFolder: (path) => __call("files.createFolder", { path }),
   readText: (path) => __call("files.readText", { path }),
   writeText: (path, text, o) => __call("files.writeText", __clean({ path, text: String(text), append: (o || {}).append })),
+  trash: (path) => __call("files.trash", { path }),
   move: (path, to) => __call("files.move", { path, to }),
   copy: (path, to) => __call("files.copy", { path, to }),
   rename: (path, to) => __call("files.rename", { path, to }),

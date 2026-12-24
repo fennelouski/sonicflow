@@ -266,6 +266,7 @@ public enum StepDescriber {
         case "system.appleScript": return step["file"] != nil ? "Run AppleScript \(URL(fileURLWithPath: s("file")).lastPathComponent)" : "Run AppleScript"
         case "system.notify": return "Notify \"\(s("message"))\""
         case "files.rename": return "Rename to \(s("to"))"
+        case "files.trash": return "Move \((s("path") as NSString).lastPathComponent) to the Trash"
         case "files.move": return "Move to \(s("to"))"
         case "files.copy": return "Copy to \(s("to"))"
         case "midi.sendNote": return "Send MIDI note \(s("note"))"

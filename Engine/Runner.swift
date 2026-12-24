@@ -47,6 +47,8 @@ public protocol AutomationHost: AnyObject, Sendable {
     func showDeck(_ deck: String, on device: String?) async throws -> String
     /// Asks on a Stream Deck's keys. Nil when no Stream Deck can show it, so the step asks on screen instead.
     func chooseOnHardware(prompt: String, options: [String], device: String?) async throws -> String?
+    /// The shortcuts a running app's menus show. Nil when they can't be read.
+    func menuShortcuts(app: String) -> [MenuShortcut]?
 }
 
 public extension AutomationHost {
@@ -59,6 +61,7 @@ public extension AutomationHost {
         throw AutomationError.invalidStep("Decks can only be shown from the SonicFlow app.")
     }
     func chooseOnHardware(prompt: String, options: [String], device: String?) async throws -> String? { nil }
+    func menuShortcuts(app: String) -> [MenuShortcut]? { nil }
 }
 
 /// Runs JavaScript commands. Provided by ScriptAPI on macOS.
@@ -658,6 +661,11 @@ public final class Engine: @unchecked Sendable {
             if ctx.dryRun, let spec, spec.release == "V1", (spec.sideEffect && !spec.dryRunAware) || registry.handler(step.action) == nil {
                 rec.attempts = 0
                 if spec.sideEffect { ctx.previewedChange = true }
+                // A key press can't be tried without pressing it, but the app's menus say what the shortcut is for.
+                if step.action == "keys.press", let app = rendered["app"]?.stringValue ?? ctx.command.app,
+                   let chord = (rendered["key"]?.stringValue ?? rendered["keys"]?.stringValue).flatMap(KeyChord.init(parsing:)) {
+                    rec.message = MenuShortcuts.note(for: chord, app: AppNames.display(app), menus: host.menuShortcuts(app: app))
+                }
                 finish(.dry)
                 return
             }

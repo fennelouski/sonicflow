@@ -44,7 +44,7 @@ targets.append(
         name: "App",
         dependencies: ["Core", "Engine", "Actions", "Triggers", "Server", "Sync", "Themes", "ScriptAPI"],
         path: "App",
-        exclude: ["Info.plist"],
+        exclude: ["Info.plist", "SonicFlow.entitlements"],
         resources: [.copy("Resources")]
     )
 )

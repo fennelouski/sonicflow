@@ -48,6 +48,14 @@ Much of SonicFlow has only been built and tested on Linux, and the pack commands
 
 Open Pro Tools with a session (with a few tracks, a plug-in on insert A of the first track, a few markers and a saved window configuration), Logic Pro and Ableton Live first, and allow Accessibility for the terminal you run it from. Each probe opens one part of an app (a menu, Pro Tools Search, Playback Engine, the Commit Tracks window, a context menu, the audio settings), records its menus and controls with `menu.list` and `ui.dump`, and closes it again; none changes a session. It writes `<probe>.json` and `<probe>.md` per probe. The Markdown answers the open questions in `WORKLOG.md` under Unverified, such as the exact title of Window > Pro Tools Search and the name of Logic's I/O Buffer Size pop-up.
 
+The menu probes also record every shortcut in the app's menus. This compares a pack's shortcuts with them, without pressing a key:
+
+```
+.build/release/sonicflow-cli check-shortcuts probes/logic-menus.json Packs/logic-pro-starter
+```
+
+It lists each command beside the menu item its shortcut belongs to, so a command that presses the wrong keys stands out. Shortcuts that no menu shows still need trying. Leave out the pack folder to check your own library.
+
 ## Releasing a signed, notarized build
 
 You need an Apple Developer account. Do this once:

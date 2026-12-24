@@ -37,7 +37,7 @@ public enum SoundFlowScript {
     public static func report(_ source: String) -> [String] {
         var out: [String] = []
         let extra: [(String, String)] = [
-            (#"sf\.file\.(readLines|readXml|delete|copyToClipboard)\b"#,
+            (#"sf\.file\.(readLines|readXml)\b"#,
              "This file call isn't supported yet. Use sf.system.exec with a shell command."),
             (#"sf\.midi\.|sf\.osc\."#, "SoundFlow's MIDI and OSC calls aren't supported. Use SonicFlow's midi and osc script functions."),
             (#"\.(buttons|checkBoxes|comboBoxes|popupButtons|radioButtons|sliders|textFields|textAreas|groups|tables|scrollAreas|children|splitGroups|tabGroups)\.first\.(buttons|checkBoxes|comboBoxes|popupButtons|radioButtons|sliders|textFields|textAreas|groups|tables|scrollAreas|children|splitGroups|tabGroups|getFirst|childrenByRole)"#,

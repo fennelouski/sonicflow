@@ -732,7 +732,7 @@ final class AppModel {
         guard let web = Workspace.findSurfaceWebRoot() else { serverError = "The phone app files are missing from this build."; return }
         do {
             let port = try workspace.startSecureSurfaceServer(port: UInt16(prefs.surfacePort), webRoot: web)
-            surfaceURL = "https://\(ProcessInfo.processInfo.hostName):\(port)"
+            surfaceURL = "https://\(MachineName.network):\(port)"
         } catch {
             serverError = "\(error)"
             prefs.surfaceServerOn = false

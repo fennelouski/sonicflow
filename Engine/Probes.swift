@@ -35,6 +35,7 @@ public struct Probe: Identifiable, Sendable {
             "Every menu path the Pro Tools starter uses, for `sonicflow-cli compatibility`."], """
             [{"action": "app.activate"},
              {"action": "menu.list", "saveAs": "menus"},
+             {"action": "menu.list", "shortcuts": true, "saveAs": "shortcuts"},
              {"action": "menu.list", "path": ["Window", "Configurations"], "saveAs": "windowConfigurations"}]
             """),
         make("pt-search", "Pro Tools Search pop-up", pt, [
@@ -107,7 +108,8 @@ public struct Probe: Identifiable, Sendable {
         make("logic-menus", "Logic Pro menu titles", logic, [
             "Mix > Search and Add Plug-in's title, and every menu path the Logic Pro starter uses."], """
             [{"action": "app.activate"},
-             {"action": "menu.list", "saveAs": "menus"}]
+             {"action": "menu.list", "saveAs": "menus"},
+             {"action": "menu.list", "shortcuts": true, "saveAs": "shortcuts"}]
             """),
         make("logic-audio-settings", "Logic Pro audio settings", logic, [
             "Settings > Audio > Devices: the I/O Buffer Size pop-up and whether changing it needs Apply."], """
@@ -133,13 +135,15 @@ public struct Probe: Identifiable, Sendable {
             "The Repair Assistant button's name, and whether the window lists the RX Connect clips."], """
             [{"action": "app.activate"},
              {"action": "menu.list", "saveAs": "menus"},
+             {"action": "menu.list", "shortcuts": true, "saveAs": "shortcuts"},
              {"action": "ui.dump", "window": "*", "depth": 5, "limit": 1500, "saveAs": "rxWindow"}]
             """),
         make("live-menus", "Ableton Live menu titles", live, [
             "Every menu path the Ableton Live starter uses.",
             "Options > Computer MIDI Keyboard's title and whether it shows a tick, for the letter-key commands."], """
             [{"action": "app.activate"},
-             {"action": "menu.list", "saveAs": "menus"}]
+             {"action": "menu.list", "saveAs": "menus"},
+             {"action": "menu.list", "shortcuts": true, "saveAs": "shortcuts"}]
             """),
         make("live-track-context", "Ableton Live track header menu", live, [
             "The track header's accessibility role and name, for Link tracks, Unlink tracks and Bounce track in place.",
@@ -202,7 +206,9 @@ public struct ProbeReport: Sendable {
         if !problems.isEmpty { out += ["", "## Steps that stopped"] + problems.map { "- \($0)" } }
         for (name, value) in captures {
             out += ["", "## \(name)", ""]
-            if let items = MenuListing.list(json: value) {
+            if let keys = MenuShortcut.list(json: value) {
+                out += keys.prefix(maxLines).map { "- `\($0.key)` \($0.title)\($0.enabled ? "" : " (disabled)")" }
+            } else if let items = MenuListing.list(json: value) {
                 out += items.prefix(maxLines).map(\.line)
                 if items.count > maxLines { out.append("- … \(items.count - maxLines) more") }
             } else if let node = UIDumpNode(json: value) {
