@@ -256,6 +256,7 @@ public enum PortableActions {
                 on = !PTSL.isOn(first.objectValue?["track_attributes"]?.objectValue?[state.attribute])
             }
             _ = try PTSLClient.shared.send(state.command, body: .object(["track_names": .array(names.map(JSONValue.string)), "enabled": .bool(on)]))
+            try await confirm(state, on: on, tracks: names, ctx: ctx)
             ctx.log("\(state.title) \(on ? "on" : "off"): \(names.joined(separator: ", "))")
             return .bool(on)
         }
@@ -289,6 +290,28 @@ public enum PortableActions {
         r.register("system.notify") { step, ctx in
             ctx.log("Notification: \(step["message"]?.stringValue ?? "")")
             return .null
+        }
+    }
+
+    /// Reads the track list back after a change, for up to a second in case Pro Tools shows it late. Fails when a track
+    /// still shows the old state; when that can't be read, the log says so and the step goes on.
+    static func confirm(_ state: PTSL.TrackState, on: Bool, tracks: [String], ctx: RunContext) async throws {
+        let deadline = Date().addingTimeInterval(1)
+        while true {
+            let answer: JSONValue
+            do { answer = try PTSLClient.shared.send("GetTrackList", body: PTSL.trackListBody, timeoutMs: 1_000) }
+            catch { ctx.log("Couldn't check the change in Pro Tools: \(error.localizedDescription)"); return }
+            switch PTSL.checkState(answer, tracks: tracks, state: state, on: on) {
+            case .done: return
+            case .unknown(let names):
+                ctx.log("Couldn't check \(state.title) on \(names.joined(separator: ", ")): Pro Tools doesn't show it.")
+                return
+            case .unchanged(let names):
+                guard Date() < deadline else {
+                    throw AutomationError.actionFailed("Pro Tools accepted the change, but \(state.title) is still \(on ? "off" : "on") for \(names.joined(separator: ", ")). Look at the track in Pro Tools, then try again.")
+                }
+                try await Task.sleep(nanoseconds: 100_000_000)
+            }
         }
     }
 

@@ -18,7 +18,7 @@ The **Pro Tools SDK** group in the step list has five steps:
 | Step | What it does | Pro Tools |
 |---|---|---|
 | **Select tracks** | Selects tracks by name. Replace, Add or Remove. | 2023.9 or later |
-| **Set track state** | Mute, Solo, Record arm, Hidden or Inactive: On, Off or Toggle, on any tracks by name, VCA masters included. Toggle follows the first track you name. | 2023.12 or later (Record arm 2025.10) |
+| **Set track state** | Mute, Solo, Record arm, Hidden or Inactive: On, Off or Toggle, on any tracks by name, VCA masters included. Toggle follows the first track you name. It reads the tracks back and fails if one still shows the old state. | 2023.12 or later (Record arm 2025.10) |
 | **Get tracks** | Reads the session's tracks with name, type (Audio, Aux, Vca and so on), selection, mute and solo, into a variable for For each or a condition. Only: All, Selected, Muted, Soloed, Hidden or VCA. | 2023.3 or later |
 | **Get session info** | Reads the open session's name, file, folder, sample rate, bit depth and timecode rate, as `{{session.folder}}` or `{{session.summary}}` ("48 kHz · 24-bit · 29.97 fps drop"). | 2023.3 or later |
 | **Send SDK command** | Sends any SDK command by name or number with a JSON body, and saves Pro Tools' answer. | Depends on the command |
@@ -107,4 +107,5 @@ Avid's SDK has no commands for VCA or mix group assignment, send levels, or movi
 | Open a session in Pro Tools first | Open or make a session. |
 | ... needs Pro Tools 2025.10 or later | Update Pro Tools, or use the UI steps for that command. |
 | Pro Tools couldn't find that track | Check the name, including capitals and spaces. |
+| Pro Tools accepted the change, but Mute is still off for ... | Pro Tools said yes and the track didn't change within a second. Look at the track, then try again. |
 | Pro Tools is busy | Close any open dialog in Pro Tools and try again. |

@@ -900,7 +900,7 @@ Example: Select `Lead Vox, BGV 1, BGV 2` before a command that works on the sele
 
 ### `ptsl.trackState` Set track state
 
-Mute, solo, record-arm, hide or deactivate Pro Tools tracks by name, VCA masters included. Pro Tools 2023.12 or later. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
+Mute, solo, record-arm, hide or deactivate Pro Tools tracks by name, VCA masters included, then check that it happened. Pro Tools 2023.12 or later. Default timeout 5000 ms. Skipped in a dry run, so a check can't tell whether it would work.
 
 Example: Toggle solo on `Drums VCA` from a Stream Deck key, wherever the track is scrolled to.
 

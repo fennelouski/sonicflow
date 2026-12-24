@@ -36,7 +36,9 @@ const tracks = [
 ];
 const err = (type, message) => JSON.stringify({ errors: [{ command_error_type: type, command_error_message: message, is_warning: false }] });
 
-let playback = 'PM_Normal', exported = null;
+// How the stand-in treats a mute or solo: 'now', 'late' (shown two track lists later), 'never' (accepted, not done)
+// or 'unlisted' (done, but track lists are refused afterwards).
+let playback = 'PM_Normal', exported = null, setting = 'now', late = null, refuseLists = false;
 function handle(req) {
   const h = decode(decode(req)[1] || Buffer.alloc(0));
   const r = decode(req);
@@ -52,7 +54,10 @@ function handle(req) {
   if (!open) return response(command, 4, '', err(106, 'No session'));
   switch (command) {
     case 42: return response(42, 3, '{"session_name":"Song 1"}');
-    case 3: return response(3, 3, JSON.stringify({ track_list: tracks, pagination_response: { total: 3 } }));
+    case 3:
+      if (refuseLists) return response(3, 4, '', err('PT_UnknownError', 'no list'));
+      if (late && --late.reads <= 0) { late.apply(); late = null; }
+      return response(3, 3, JSON.stringify({ track_list: tracks, pagination_response: { total: 3 } }));
     case 73: {
       const missing = body.track_names.find((n) => !tracks.some((t) => t.name === n));
       if (missing) return response(73, 4, '', err('PT_NoTrackFound', `No track ${missing}`));
@@ -65,7 +70,10 @@ function handle(req) {
     }
     case 85: case 86: {
       const key = command === 85 ? 'is_muted' : 'is_soloed';
-      for (const t of tracks) if (body.track_names.includes(t.name)) t.track_attributes[key] = body.enabled ? 'SetExplicitly' : 'None';
+      const apply = () => { for (const t of tracks) if (body.track_names.includes(t.name)) t.track_attributes[key] = body.enabled ? 'SetExplicitly' : 'None'; };
+      if (setting === 'late') late = { reads: 3, apply };
+      else if (setting !== 'never') apply();
+      if (setting === 'unlisted') refuseLists = true;
       return response(command, 3, '');
     }
     case 43: return response(43, 3, JSON.stringify({ session_path: { path: '/Sessions/Song 1/Song 1.ptx' } }));
@@ -212,6 +220,21 @@ server.listen(0, '127.0.0.1', async () => {
     r = await sf(['run', file], { SONICFLOW_PTSL_PORT: port, HOME: dir });
     assert.ok(r.ok, r.out);
     assert.deepStrictEqual(tracks.map((t) => t.track_attributes.is_soloed), ['None', 'SetExplicitly', 'None']);
+
+    // Set track state reads the change back: late is fine, never fails and names the track, unreadable is only logged.
+    const mute = (value) => fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, id: 'check', name: 'Check', version: 1, tags: [], onError: 'stop',
+      steps: [{ action: 'ptsl.trackState', tracks: 'Drums VCA', state: 'Mute', value }] }));
+    setting = 'late'; mute('On');
+    r = await sf(['run', file], { SONICFLOW_PTSL_PORT: port, HOME: dir });
+    assert.ok(r.ok, r.out); assert.strictEqual(tracks[2].track_attributes.is_muted, 'SetExplicitly');
+    setting = 'never'; mute('Off');
+    r = await sf(['run', file], { SONICFLOW_PTSL_PORT: port, HOME: dir });
+    assert.ok(!r.ok && /Mute is still on for Drums VCA/.test(r.out), r.out);
+    setting = 'unlisted';
+    r = await sf(['run', file], { SONICFLOW_PTSL_PORT: port, HOME: dir });
+    assert.ok(r.ok && /Couldn't check the change/.test(r.out), r.out);
+    assert.strictEqual(tracks[2].track_attributes.is_muted, 'None');
+    setting = 'now'; refuseLists = false;
 
     // No open session.
     open = false;
