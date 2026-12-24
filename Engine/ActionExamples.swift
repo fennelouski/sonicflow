@@ -82,6 +82,8 @@ public enum ActionExamples {
         "ptsl.selectTracks": "Select `Lead Vox, BGV 1, BGV 2` before a command that works on the selection, with no clicks in the Edit window.",
         "ptsl.trackState": "Toggle solo on `Drums VCA` from a Stream Deck key, wherever the track is scrolled to.",
         "ptsl.tracks": "Read the soloed tracks as `tracks`, then For each one, unsolo it.",
+        "ptsl.bouncePlan": "Plan a WAV of `Out 1-2` for the newest session in each song's folder, saved as `plan`, then Confirm with `{{plan.summary}}`.",
+        "ptsl.bounceQueue": "Print `{{plan}}` overnight, then show a notification.",
         "ptsl.session": "Read the session as `session`, then export clips to `{{session.folder}}/Bounced Files`, or show `{{session.summary}}` on a key.",
         "ptsl.send": "Send `SetPlaybackMode` with `{\"playback_mode\": \"PM_Loop\"}`, or a command SonicFlow has no step for yet.",
         "image.find": "Find a plug-in's Bypass button by a picture of it, when it has no readable name.",

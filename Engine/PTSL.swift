@@ -145,6 +145,7 @@ public enum PTSL {
         public let command: String
         public let type: String
         public let message: String
+        public init(command: String, type: String, message: String) { self.command = command; self.type = type; self.message = message }
         public var errorDescription: String? { message }
         /// Pro Tools lost or never had this client's registration.
         public var needsRegistration: Bool {

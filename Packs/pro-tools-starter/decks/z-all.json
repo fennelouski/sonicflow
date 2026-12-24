@@ -41,7 +41,7 @@
     {
       "id": "pt-all-4",
       "position": 4,
-      "label": "Delivery (6)",
+      "label": "Delivery (7)",
       "icon": "sf:square.and.arrow.up",
       "subDeckID": "pt-all-delivery-1",
       "stateRules": []

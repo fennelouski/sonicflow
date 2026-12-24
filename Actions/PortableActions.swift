@@ -267,6 +267,8 @@ public enum PortableActions {
             return tracks
         }
 
+        BounceQueueRunner.register(r)
+
         r.register("ptsl.session") { step, ctx in
             var answers: [String: JSONValue] = [:]
             for (i, command) in PTSL.sessionCommands.enumerated() {

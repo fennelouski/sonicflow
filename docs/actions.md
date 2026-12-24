@@ -921,6 +921,34 @@ Example: Read the soloed tracks as `tracks`, then For each one, unsolo it.
 | `only` | All / Selected / Muted / Soloed / Hidden / VCA / Mix | Only |
 | `saveAs` | text | Save as, e.g. `tracks` |
 
+### `ptsl.bouncePlan` Plan bounces (read-only)
+
+List the files a folder of Pro Tools sessions would print, without opening or changing any. Gives {{plan.summary}} to confirm and a plan for Run bounce queue. Default timeout 60000 ms. Runs in a dry run too: it only reads.
+
+Example: Plan a WAV of `Out 1-2` for the newest session in each song's folder, saved as `plan`, then Confirm with `{{plan.summary}}`.
+
+| Setting | Kind | |
+|---|---|---|
+| `sessions` | path | Folder or session, required |
+| `which` | Newest in each folder / All | Sessions |
+| `outputs` | text | Outputs, e.g. `Out 1-2` |
+| `buses` | text | Stem buses, e.g. `Drums, Vocals` |
+| `fileType` | WAV / AIFF | File type |
+| `saveAs` | text | Save as, e.g. `plan` |
+
+### `ptsl.bounceQueue` Run bounce queue
+
+Print a plan from Plan bounces with nobody there: open each session, bounce, close it without saving, and go on past a failed bounce. Shows its count as {{bounce.progress}} on deck keys. Pro Tools 2023.3 or later. Default timeout 172800000 ms. Skipped in a dry run, so a check can't tell whether it would work.
+
+Example: Print `{{plan}}` overnight, then show a notification.
+
+| Setting | Kind | |
+|---|---|---|
+| `plan` | JSON | Plan, required, e.g. `{{plan}}` |
+| `offline` | true/false | Offline |
+| `closeOpen` | true/false | Save and close the open session first |
+| `saveAs` | text | Save as |
+
 ### `ptsl.session` Get session info (read-only)
 
 Read the open session's name, file, folder, sample rate, bit depth and timecode rate, as {{session.folder}} or {{session.summary}}. Pro Tools 2023.3 or later. Default timeout 5000 ms. Runs in a dry run too: it only reads.

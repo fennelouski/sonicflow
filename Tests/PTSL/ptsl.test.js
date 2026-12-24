@@ -39,6 +39,8 @@ const err = (type, message) => JSON.stringify({ errors: [{ command_error_type: t
 // How the stand-in treats a mute or solo: 'now', 'late' (shown two track lists later), 'never' (accepted, not done)
 // or 'unlisted' (done, but track lists are refused afterwards).
 let playback = 'PM_Normal', exported = null, setting = 'now', late = null, refuseLists = false;
+// The bounce queue's side: the open session's name, what was asked, and what goes wrong with which file.
+let openName = 'Song 1', queueLog = [], trouble = {};
 function handle(req) {
   const h = decode(decode(req)[1] || Buffer.alloc(0));
   const r = decode(req);
@@ -53,7 +55,23 @@ function handle(req) {
   if (sid !== sessionId) return response(command, 4, '', err('SDK_SessionIdParseError', 'Request refused. Use the RegisterConnection command first.'));
   if (!open) return response(command, 4, '', err(106, 'No session'));
   switch (command) {
-    case 42: return response(42, 3, '{"session_name":"Song 1"}');
+    case 42: return openName ? response(42, 3, JSON.stringify({ session_name: openName })) : response(42, 4, '', err(106, 'No session'));
+    case 1: {
+      const name = path.basename(body.session_path, '.ptx');
+      queueLog.push('open ' + name);
+      if (openName) return response(1, 4, '', err('PT_Forbidden', 'a session is open'));
+      if (trouble[name] === 'wontOpen') return response(1, 4, '', err('PT_UnknownError', 'Damaged file'));
+      if (trouble[name] === 'dialog') return response(1, 7, '');
+      openName = trouble[name] === 'wrongOne' ? 'Something else' : name;
+      return response(1, 3, '');
+    }
+    case 17: queueLog.push(`close ${openName} ${body.save_on_close ? 'saving' : 'without saving'}`); openName = null; return response(17, 3, '');
+    case 28: {
+      queueLog.push(`bounce ${body.file_name}`); exported = body;
+      if (trouble[body.file_name] === 'fails') return response(28, 4, '', err('PT_InvalidParameter', 'No such bus'));
+      if (trouble[body.file_name] !== 'noFile') fs.writeFileSync(path.join(body.location_info.directory, body.file_name + '.wav'), 'RIFF');
+      return response(28, 3, '');
+    }
     case 3:
       if (refuseLists) return response(3, 4, '', err('PT_UnknownError', 'no list'));
       if (late && --late.reads <= 0) { late.apply(); late = null; }
@@ -235,6 +253,56 @@ server.listen(0, '127.0.0.1', async () => {
     assert.ok(r.ok && /Couldn't check the change/.test(r.out), r.out);
     assert.strictEqual(tracks[2].track_attributes.is_muted, 'None');
     setting = 'now'; refuseLists = false;
+
+    // The bounce queue, over a folder of songs with backups and older versions.
+    const album = path.join(dir, 'Album');
+    const song = (folder, name, age) => {
+      fs.mkdirSync(path.join(album, folder, 'Session File Backups'), { recursive: true });
+      const f = path.join(album, folder, name + '.ptx');
+      fs.writeFileSync(f, 'x'); fs.utimesSync(f, new Date(1e12 - age * 1e6), new Date(1e12 - age * 1e6));
+      fs.writeFileSync(path.join(album, folder, 'Session File Backups', name + '.bak.001.ptx'), 'x');
+    };
+    song('A', 'A v1', 2); song('A', 'A v2', 1); song('B', 'B', 1); song('C', 'C', 1); song('D', 'D', 1);
+    const env = { SONICFLOW_PTSL_PORT: port, SONICFLOW_PTSL_SETTLE_MS: '400', HOME: dir };
+    const queue = (inputs, extra = []) => {
+      pack('pt-bounce-queue'); queueLog = [];
+      const all = { sessions: album, which: 'Newest in each folder', outputs: 'Out 1-2', buses: '', fileType: 'WAV', offline: 'True', confirm: 'yes', ...inputs };
+      return sf(['run', file, ...Object.entries(all).flatMap(([k, v]) => ['--input', `${k}=${v}`]), ...extra], env);
+    };
+    // A dry run and a No change nothing, and both show the plan.
+    r = await queue({}, ['--dry-run']);
+    assert.ok(r.ok && /4 sessions, 4 bounces/.test(r.out) && /1 older session file left out/.test(r.out), r.out);
+    assert.deepStrictEqual(queueLog, []);
+    r = await queue({ confirm: 'no' });
+    assert.ok(/Song 1 is open\. It's saved and closed first/.test(r.out), r.out);
+    assert.deepStrictEqual(queueLog, []);
+    // All goes well: the open session is saved, the others aren't.
+    r = await queue({});
+    assert.ok(r.ok, r.out);
+    assert.deepStrictEqual(queueLog, ['close Song 1 saving',
+      ...['A v2', 'B', 'C', 'D'].flatMap((n) => [`open ${n}`, `bounce ${n} Mix`, `close ${n} without saving`])]);
+    assert.strictEqual(exported.audio_info.sample_rate, 'SR_48000');
+    assert.strictEqual(exported.location_info.directory, path.join(album, 'D', 'Bounced Files'));
+    assert.ok(fs.existsSync(path.join(album, 'A', 'Bounced Files', 'A v2 Mix.wav')));
+    // A second time: new names. One bus fails, one session won't open, one file never appears; the rest still print.
+    trouble = { 'A v2 Drums': 'fails', B: 'wontOpen', 'C Out 1-2': 'noFile' };
+    r = await queue({ buses: 'Drums' });
+    assert.ok(!r.ok, r.out);
+    assert.ok(/Printed 4 of 8/.test(r.out), r.out);
+    for (const line of [/Failed: A v2 Drums\. .*No such bus/, /Failed: B Drums\. B didn't open/, /Failed: C Out 1-2\. .*the file isn't in/, /Printed: D Drums/]) assert.ok(line.test(r.out), line + r.out);
+    assert.strictEqual(queueLog.filter((l) => l.startsWith('open')).length, 4);
+    assert.strictEqual(openName, null);
+    trouble = {}; r = await queue({ sessions: path.join(album, 'D', 'D.ptx') });
+    assert.ok(r.ok && fs.existsSync(path.join(album, 'D', 'Bounced Files', 'D Mix 2.wav')), 'nothing is replaced: ' + r.out);
+    // A dialog that waits for a person, or another session than the one asked for, stops the queue.
+    trouble = { B: 'dialog' };
+    r = await queue({});
+    assert.ok(!r.ok && /Printed 1 of 4/.test(r.out) && /Not started: D Mix/.test(r.out), r.out);
+    assert.ok(!queueLog.includes('open C'));
+    trouble = { B: 'wrongOne' };
+    r = await queue({});
+    assert.ok(!r.ok && /Something else instead of B/.test(r.out), r.out);
+    assert.ok(!queueLog.some((l) => l.startsWith('bounce B')), 'nothing is bounced from the wrong session');
 
     // No open session.
     open = false;
