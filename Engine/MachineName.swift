@@ -18,10 +18,10 @@ public enum MachineName {
     }()
 
     /// The name in System Settings > General > Sharing, such as "Studio Mac".
-    public static var computer: String {
+    public static let computer: String = {
         #if canImport(SystemConfiguration)
         if let name = SCDynamicStoreCopyComputerName(nil, nil) as String?, !name.isEmpty { return name }
         #endif
         return network
-    }
+    }()
 }
