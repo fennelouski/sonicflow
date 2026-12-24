@@ -529,7 +529,7 @@ struct CommandEditor: View {
         VStack(alignment: .leading, spacing: 6) {
             if layer != .personal { GroupLabel(layerLabel) }
             HStack(spacing: 8) {
-                TextField("Name", text: $command.name).textFieldStyle(.plain).font(p.ui(22, .semibold)).foregroundStyle(p.text).disabled(locked)
+                TextField("Name", text: $command.name).textFieldStyle(.plain).foregroundStyle(p.text).fieldFont(p.uiFont, 22, .semibold).disabled(locked)
                 Button { command.favorite.toggle(); save() } label: {
                     Image(systemName: command.favorite ? "star.fill" : "star").foregroundStyle(command.favorite ? p.accent : p.muted)
                 }

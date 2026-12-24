@@ -52,6 +52,10 @@ enum ScreenTour {
             model.reload()
 
             model.prefs.onboarded = true
+            if let rounds = Int(ProcessInfo.processInfo.environment["SONICFLOW_FIELD_ROUNDS"] ?? "") {
+                try await countWrongFields(model, window, rounds: rounds, folder: folder)
+                exit(0)
+            }
             for design in Design.allCases {
                 model.prefs.design = design
                 for screen in Screen.allCases {
@@ -105,6 +109,36 @@ enum ScreenTour {
                                              context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1) else { continue }
             NSApp.postEvent(e, atStart: false)
             try await Task.sleep(nanoseconds: 60_000_000)
+        }
+    }
+
+    /// EXPERIMENT: goes through every screen without drawing it, and counts fields whose height isn't their font's.
+    @MainActor
+    private static func countWrongFields(_ model: AppModel, _ window: NSWindow, rounds: Int, folder: URL) async throws {
+        var seen = 0, wrong: [String] = []
+        func visit(_ v: NSView, _ name: String) {
+            if let f = v as? NSTextField, f.isEditable {
+                seen += 1
+                if abs(f.bounds.height - f.fittingSize.height) > 2 {
+                    wrong.append("\(name) [\(f.stringValue)] font \(f.font?.pointSize ?? 0) given \(f.bounds.height) needs \(f.fittingSize.height)")
+                }
+            }
+            v.subviews.forEach { visit($0, name) }
+        }
+        for round in 0..<rounds {
+            for design in Design.allCases {
+                model.prefs.design = design
+                for screen in Screen.allCases {
+                    model.screen = screen
+                    if screen == .library, model.selectedCommandID == nil { model.selectedCommandID = model.library.commands.keys.sorted().first }
+                    window.setContentSize(size)
+                    try await Task.sleep(nanoseconds: 180_000_000)
+                    window.contentView?.layoutSubtreeIfNeeded()
+                    if let view = window.contentView { visit(view, "\(round) \(design.rawValue)-\(screen.rawValue)") }
+                    let report = ["way \(FieldWay.current.rawValue), round \(round + 1) of \(rounds): \(wrong.count) wrong of \(seen)"] + wrong
+                    try report.joined(separator: "\n").write(to: folder.appendingPathComponent("count.txt"), atomically: true, encoding: .utf8)
+                }
+            }
         }
     }
 

@@ -383,10 +383,8 @@ struct PBTextField: View {
             if let icon { Image(systemName: icon).font(.system(size: 12, weight: .medium)).foregroundStyle(p.muted).accessibilityHidden(true) }
             TextField("", text: $text)
                 .textFieldStyle(.plain)
-                .font(mono ? p.mono(12.5) : p.ui(13))
                 .foregroundStyle(p.text)
-                // Its own height, or the Mac's field can draw its text above the middle.
-                .fixedSize(horizontal: false, vertical: true)
+                .fieldFont(mono ? p.monoFont : p.uiFont, mono ? 12.5 : 13, mono: mono)
                 .focused($editing)
                 .hint(placeholder, shown: text.isEmpty, font: mono ? p.mono(12.5) : p.ui(13))
         }
@@ -397,7 +395,61 @@ struct PBTextField: View {
     }
 }
 
+/// EXPERIMENT: ways to keep a field from holding on to the height of another field's font. SONICFLOW_FIELD_WAY picks one.
+enum FieldWay: String { case fixed, frame, id, sizer, refresh
+    static let current = FieldWay(rawValue: ProcessInfo.processInfo.environment["SONICFLOW_FIELD_WAY"] ?? "") ?? .fixed
+}
+
+private struct FieldFont: ViewModifier {
+    @Environment(\.palette) var p
+    let name: String
+    let size: CGFloat
+    let weight: Font.Weight
+    let mono: Bool
+    var font: Font { mono ? p.mono(size, weight) : p.ui(size, weight) }
+    var height: CGFloat {
+        let s = size * p.textScale
+        let f = NSFont(name: name, size: s) ?? (mono ? .monospacedSystemFont(ofSize: s, weight: .regular) : .systemFont(ofSize: s))
+        return ceil(f.ascender - f.descender + f.leading)
+    }
+    func body(content: Content) -> some View {
+        switch FieldWay.current {
+        case .fixed: content.font(font).fixedSize(horizontal: false, vertical: true)
+        case .frame: content.font(font).frame(height: height)
+        case .id: content.font(font).fixedSize(horizontal: false, vertical: true).id("\(name) \(size) \(p.textScale)")
+        case .sizer: Text(" ").font(font).frame(maxWidth: .infinity, alignment: .leading).hidden().overlay { content.font(font) }
+        case .refresh: content.font(font).fixedSize(horizontal: false, vertical: true).background(FieldHeightCheck())
+        }
+    }
+}
+
+/// Has the field in front of it measured again when its height isn't the one its font needs.
+private struct FieldHeightCheck: NSViewRepresentable {
+    final class Checker: NSView {
+        override func layout() { super.layout(); check() }
+        override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); check() }
+        func check() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let window = self.window, let root = window.contentView else { return }
+                let here = self.convert(self.bounds, to: nil)
+                func find(_ v: NSView) -> NSTextField? {
+                    if let f = v as? NSTextField, f.isEditable, f.convert(f.bounds, to: nil).insetBy(dx: -2, dy: -2).contains(NSPoint(x: here.midX, y: here.midY)) { return f }
+                    for s in v.subviews { if let f = find(s) { return f } }
+                    return nil
+                }
+                if let f = find(root), abs(f.bounds.height - f.fittingSize.height) > 1 { f.invalidateIntrinsicContentSize() }
+            }
+        }
+    }
+    func makeNSView(context: Context) -> Checker { Checker() }
+    func updateNSView(_ view: Checker, context: Context) { view.check() }
+}
+
 extension View {
+    func fieldFont(_ name: String, _ size: CGFloat, _ weight: Font.Weight = .regular, mono: Bool = false) -> some View {
+        modifier(FieldFont(name: name, size: size, weight: weight, mono: mono))
+    }
+
     /// A text field's hint in the theme's own color. The Mac draws a field's built-in one in a gray too pale to read
     /// on white, whatever color it's given, so give the field itself an empty title.
     func hint(_ text: String, shown: Bool, font: Font) -> some View { modifier(FieldHint(text: text, shown: shown, font: font)) }
