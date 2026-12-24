@@ -50,7 +50,17 @@ echo "• Signing"
 TIMESTAMP=""
 if [ -n "${SIGN_ID:-}" ]; then TIMESTAMP="--timestamp"; fi
 # The helper first, then the app around it.
-codesign --force --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP --sign "${SIGN_ID:--}" "$OUT/Contents/MacOS/sonicflow-cli"
-codesign --force --deep --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP --sign "${SIGN_ID:--}" "$OUT"
+if [ -n "${BUNDLE_ID:-}" ] && [ -z "${SIGN_ID:-}" ]; then
+  # A test copy. Without a certificate, macOS ties a permission to one exact build, so each update would ask again. Here
+  # it's tied to the ID instead. Any app can claim an ID, so this is only for copies on your own Mac: never ship one, and
+  # take its permissions away when you're done testing.
+  for CODE in "$OUT/Contents/MacOS/sonicflow-cli" "$OUT"; do
+    codesign --force --options runtime --entitlements App/SonicFlow.entitlements --identifier "$BUNDLE_ID" \
+      --requirements "=designated => identifier \"$BUNDLE_ID\"" --sign - "$CODE"
+  done
+else
+  codesign --force --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP --sign "${SIGN_ID:--}" "$OUT/Contents/MacOS/sonicflow-cli"
+  codesign --force --deep --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP --sign "${SIGN_ID:--}" "$OUT"
+fi
 codesign --verify --deep --strict "$OUT"
 echo "Built $OUT ($VERSION)"

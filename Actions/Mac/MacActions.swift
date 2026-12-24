@@ -225,7 +225,7 @@ public enum MacActions {
             if ctx.dryRun { return .bool(true) }
             let held = heldKeys(step)
             try await forward(step, ctx)
-            if item.isEmpty { try rightClick(node); return .bool(true) }
+            if item.isEmpty { try await rightClick(node, in: try appNode(step, ctx).0, ctx: ctx); return .bool(true) }
             var level = try await contextMenu(of: node, in: try appNode(step, ctx).0, ctx: ctx).children
             for (i, name) in item.enumerated() {
                 guard let hit = AXFinder.menuItem(name, in: level), hit.isEnabled else {
@@ -454,13 +454,16 @@ public enum MacActions {
         step["modifiers"]?.stringValue.map { KeyChord.modifiers(parsing: $0) } ?? []
     }
 
-    static func rightClick(_ node: AXNode) throws {
-        if !node.perform(kAXShowMenuAction, wait: AXNode.menuWait) { SyntheticInput.click(at: try center(node), button: .right) }
+    /// Logic Pro's track headers say they showed their menu and don't, so a real click follows when no menu is there.
+    static func rightClick(_ node: AXNode, in app: AXNode, ctx: RunContext) async throws {
+        if node.perform(kAXShowMenuAction, wait: AXNode.menuWait),
+           try await ctx.poll(intervalMs: 40, timeoutMs: 600, { app.children.contains { $0.role == kAXMenuRole } ? true : nil }) != nil { return }
+        SyntheticInput.click(at: try center(node), button: .right)
     }
 
     /// Right-clicks a control and gives the menu that opens, which is the app's own child (see ui.dump's @menu).
     static func contextMenu(of node: AXNode, in app: AXNode, ctx: RunContext) async throws -> AXNode {
-        try rightClick(node)
+        try await rightClick(node, in: app, ctx: ctx)
         guard let menu = try await ctx.poll(intervalMs: 50, timeoutMs: 1500, { app.children.first { $0.role == kAXMenuRole } }) else {
             throw AutomationError.actionFailed("Right-clicking \(node.summary) didn't open a menu.")
         }
@@ -650,6 +653,13 @@ public enum MacActions {
                 }
             }
             try await forward(step, ctx)
+            if let id = step["app"]?.stringValue ?? ctx.command.app, let app = running(id) {
+                let problem = ctx.typingProblem(c, app: app.localizedName ?? "the app") {
+                    let focused = AXNode.app(pid: app.processIdentifier).node(kAXFocusedUIElementAttribute)
+                    return TypingGuard.isTextInput(role: focused?.role, subrole: focused?.subrole)
+                }
+                if let problem { throw AutomationError.actionFailed(problem) }
+            }
             try SyntheticInput.press(c)
             return .string(c.description)
         }

@@ -225,6 +225,20 @@ public final class RunContext: @unchecked Sendable {
     /// Set in a dry run once a step that changes something has been previewed instead of run. From then on the
     /// screen may not be what later steps expect: a dialog that a click would open never opened.
     private var _previewedChange = false
+    /// Set once a step has clicked, typed or pressed something, so a text field with the cursor in it may be the command's own doing.
+    private var _hasActed = false
+    var hasActed: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _hasActed }
+        set { lock.lock(); _hasActed = newValue; lock.unlock() }
+    }
+
+    /// Why a key step shouldn't press `chord` now: as a command's first step it would be typed into a field that someone
+    /// is still editing, such as a track's name. Nil when it's fine.
+    public func typingProblem(_ chord: KeyChord, app: String, isEditing: () -> Bool) -> String? {
+        guard !hasActed, case .macro = command.kind, TypingGuard.insertsText(chord), isEditing() else { return nil }
+        return "The cursor is in a text field in \(app), so \(chord.display) would be typed there. Press Return or click elsewhere, then run it again."
+    }
+
     var previewedChange: Bool {
         get { lock.lock(); defer { lock.unlock() }; return _previewedChange }
         set { lock.lock(); _previewedChange = newValue; lock.unlock() }
@@ -696,6 +710,7 @@ public final class Engine: @unchecked Sendable {
                 do {
                     let hardCap = ctx.timeoutMs + 2000
                     let result = try await Engine.withTimeout(ms: hardCap) { try await handler.perform(rendered, ctx) }
+                    if spec?.sideEffect ?? true, !step.action.hasPrefix("app.") { ctx.hasActed = true }
                     if let name = rendered.saveAs { ctx.set(name, result) }
                     ctx.set("result", result)
                     lastError = nil
@@ -794,6 +809,7 @@ public final class Engine: @unchecked Sendable {
             defer { ctx.variables = saved }
             if case .script(let src) = other.kind {
                 guard let runner = scriptRunner else { throw AutomationError.unsupportedOnThisPlatform("Scripts") }
+                ctx.hasActed = true
                 if !ctx.dryRun { try await runner.run(source: src, ctx: ctx) }
             } else {
                 try await runSteps(other.steps, prefix: prefix, ctx: ctx, options: options, onError: other.onError)

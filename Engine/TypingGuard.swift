@@ -25,6 +25,11 @@ public enum TypingGuard {
         return editingKeys.contains(k)
     }
 
+    /// Whether a text field would insert a character for this chord. Return, Tab, Delete and the arrows don't.
+    public static func insertsText(_ chord: KeyChord) -> Bool {
+        isTypingKey(chord) && !["return", "enter", "tab", "delete", "backspace", "forwarddelete", "left", "right", "up", "down", "home", "end"].contains(chord.key)
+    }
+
     /// Accessibility roles and subroles of controls that take typing.
     static let textRoles: Set<String> = ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"]
     static let textSubroles: Set<String> = ["AXSearchField", "AXSecureTextField"]
