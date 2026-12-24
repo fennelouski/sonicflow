@@ -80,11 +80,19 @@ work is on `claude/v1-rounds-3`.
   that walks a table or a strip doesn't search the window for each cell. A long
   script can take over 1,000 steps; time it in Pro Tools.
 
+- 15:45 to 16:00 UTC, and 19:23 UTC: a script's run says how many steps ran. The
+  phone page's certificate is made from settings of our own and renewed in time,
+  with the same key (`Server/SurfaceCertificate.swift`). Safari in the iOS 26.4
+  simulator didn't get past the warning of the certificate before it; whether it
+  does now hasn't been seen.
+
 ### Next round
 1. **Build `claude/v1-rounds-4` on the Mac and try it in Logic:** the 31 menu
    commands, Buffer size, Save track as patch, `ui.table` on the Key Commands
    window. A rebuilt test copy needs its Accessibility switch again.
-2. **RX 8:** the menu probe, then the starter commands on a generated file.
+2. **The phone page in Safari:** past the warning, pairing, a press, reconnecting.
+3. **Pro Tools:** the script calls, once the trial is on the Mac Studio.
+4. **RX 8:** the menu probe, then the starter commands on a generated file.
 
 ## Round 37 — Wednesday 23 December 2026
 
