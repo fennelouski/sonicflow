@@ -53,17 +53,22 @@ echo "• Signing"
 TIMESTAMP=""
 if [ -n "${SIGN_ID:-}" ]; then TIMESTAMP="--timestamp"; fi
 # The helper first, then the app around it.
-if [ -n "${BUNDLE_ID:-}" ] && [ -z "${SIGN_ID:-}" ]; then
-  # A test copy. Without a certificate, macOS ties a permission to one exact build, so each update would ask again. Here
-  # it's tied to the ID instead. Any app can claim an ID, so this is only for copies on your own Mac: never ship one, and
-  # take its permissions away when you're done testing.
+if [ -n "${BUNDLE_ID:-}" ]; then
+  # A test copy, and the tool in it, both signed with the copy's ID, so a permission given to the copy covers the tool.
+  # Signed one by one: --deep would sign the tool again under its own name.
   for CODE in "$OUT/Contents/MacOS/sonicflow-cli" "$OUT"; do
-    codesign --force --options runtime --entitlements App/SonicFlow.entitlements --identifier "$BUNDLE_ID" \
-      --requirements "=designated => identifier \"$BUNDLE_ID\"" --sign - "$CODE"
+    if [ -n "${SIGN_ID:-}" ]; then
+      codesign --force --options runtime --entitlements App/SonicFlow.entitlements --identifier "$BUNDLE_ID" $TIMESTAMP --sign "$SIGN_ID" "$CODE"
+    else
+      # Without a certificate, macOS ties a permission to one exact build, so each update would ask again. Here it's tied
+      # to the ID instead. Any app can claim an ID, so this is only for copies on your own Mac: never ship one, and take
+      # its permissions away when you're done testing.
+      codesign --force --options runtime --entitlements App/SonicFlow.entitlements --identifier "$BUNDLE_ID" \
+        --requirements "=designated => identifier \"$BUNDLE_ID\"" --sign - "$CODE"
+    fi
   done
 else
-  codesign --force --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP ${BUNDLE_ID:+--identifier "$BUNDLE_ID"} \
-    --sign "${SIGN_ID:--}" "$OUT/Contents/MacOS/sonicflow-cli"  # a test copy's tool counts as the copy, so the permission covers it too
+  codesign --force --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP --sign "${SIGN_ID:--}" "$OUT/Contents/MacOS/sonicflow-cli"
   codesign --force --deep --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP --sign "${SIGN_ID:--}" "$OUT"
 fi
 codesign --verify --deep --strict "$OUT"
