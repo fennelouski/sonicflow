@@ -53,6 +53,22 @@
       "stepThrough"
     ]
   },
+  "light": {
+    "accent": "#8A5200",
+    "accentHover": "#6B3F00",
+    "background": "#F2F5F7",
+    "border": "#CBD5DC",
+    "controlBorder": "#7A8996",
+    "error": "#B3271B",
+    "info": "#17598A",
+    "onAccent": "#FFFFFF",
+    "sidebar": "#E3E9ED",
+    "success": "#0B6E55",
+    "surface": "#FFFFFF",
+    "text": "#16202A",
+    "textMuted": "#51606D",
+    "warning": "#8A5000"
+  },
   "mode": "dark",
   "name": "Console Amber",
   "schemaVersion": 1,

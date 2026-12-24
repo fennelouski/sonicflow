@@ -49,6 +49,9 @@ struct AppearanceSettings: View {
                 setting("Design") { ChoiceRow(options: Design.allCases, selection: $model.prefs.design) { $0.title } }
                 Muted(model.prefs.design.summary, size: 13)
                 setting("Mode") { ChoiceRow(options: Theme.Mode.allCases, selection: $model.prefs.mode) { $0.rawValue.capitalized } }
+                if model.prefs.mode != .dark, !model.theme.hasLight {
+                    Muted("\(model.theme.name) has only dark colors. Pick another theme for a light window.", size: 13)
+                }
                 setting("Accent") {
                     FlowRows {
                         ForEach(["#F2A93B", "#4FD1B5", "#7FB2FF", "#FF9B8C", "#C9A2FF"], id: \.self) { hex in
@@ -67,8 +70,9 @@ struct AppearanceSettings: View {
                 setting("Text size") {
                     HStack {
                         Text("A").font(p.ui(12)).foregroundStyle(p.muted)
-                        Slider(value: $model.prefs.textScale, in: 0.85...1.75, step: 0.05).frame(width: 220)
+                        PBSlider("Text size", value: $model.prefs.textScale, in: 0.85...1.75, step: 0.05).frame(width: 220)
                         Text("A").font(p.ui(20)).foregroundStyle(p.muted)
+                        Text("\(Int((model.prefs.textScale * 100).rounded()))%").font(p.ui(12)).foregroundStyle(p.muted).monospacedDigit()
                     }
                 }
                 setting("Button shape") { ChoiceRow(options: Theme.ButtonShape.allCases, selection: $model.prefs.buttonShape) { $0.rawValue.capitalized } }
@@ -80,8 +84,8 @@ struct AppearanceSettings: View {
                     ForEach(model.workspace.themes.themes) { t in
                         Button { model.prefs.themeID = t.id } label: {
                             HStack {
-                                // Its light side unless it's a dark theme, outlined so a color like the card's still shows.
-                                let c = t.mode == .dark ? t.dark : t.light ?? t.dark
+                                // Its light side unless it's a dark theme in a dark window, outlined so a color like the card's still shows.
+                                let c = t.mode == .dark && p.isDark ? t.dark : t.light ?? t.dark
                                 HStack(spacing: 0) {
                                     ForEach(Array([c.background, c.surface, c.accent, c.text].enumerated()), id: \.offset) { _, hex in
                                         Rectangle().fill(Color(hex: hex)).frame(width: 15, height: 18)
@@ -133,7 +137,7 @@ struct AppearanceSettings: View {
     func exportTheme() {
         var t = model.theme
         t.mode = model.prefs.mode; t.density = model.prefs.density; t.buttons.shape = model.prefs.buttonShape
-        if let a = model.prefs.accent { t.dark.accent = a; t.light?.accent = a }
+        if let a = model.prefs.accent { t.setAccent(a) }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(t.id).json"
         guard panel.runModal() == .OK, let url = panel.url else { return }

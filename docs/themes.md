@@ -25,7 +25,7 @@ A theme is one JSON file holding every visual choice: the design (Console, Studi
 }
 ```
 
-Add a `light` palette for light mode; without one, the dark palette is used. Import a theme in **Settings > Appearance > Import theme**, or open the file. Every color pair is checked against WCAG AA contrast, and the app tells you which pairs fall short.
+Add a `light` palette for light mode; without one, the dark palette is used. Of the built-in themes, Studio Dark and Touch High Contrast have only dark colors. An accent picked in Settings is darkened in light mode when it's too pale to read. Import a theme in **Settings > Appearance > Import theme**, or open the file. Every color pair is checked against WCAG AA contrast, and the app tells you which pairs fall short.
 
 Phones and tablets use the same theme. `surfaceCSS` can point to extra CSS for them.
 

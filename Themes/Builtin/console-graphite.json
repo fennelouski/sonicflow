@@ -52,6 +52,22 @@
       "stepThrough"
     ]
   },
+  "light": {
+    "accent": "#1D5BB8",
+    "accentHover": "#164790",
+    "background": "#F4F5F6",
+    "border": "#D0D3D7",
+    "controlBorder": "#82878D",
+    "error": "#B3271B",
+    "info": "#1D5BB8",
+    "onAccent": "#FFFFFF",
+    "sidebar": "#E7E9EB",
+    "success": "#0B6E55",
+    "surface": "#FFFFFF",
+    "text": "#17191C",
+    "textMuted": "#565B62",
+    "warning": "#8A5000"
+  },
   "mode": "dark",
   "name": "Console Graphite",
   "schemaVersion": 1,
