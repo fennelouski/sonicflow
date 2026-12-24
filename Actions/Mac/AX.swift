@@ -311,9 +311,26 @@ public enum AXMenu {
     }
 
     /// All items under the menu bar, for the inspector and the update check.
-    public static func allPaths(in app: AXNode, limit: Int = 3000) -> [[String]] {
+    public static func allPaths(in app: AXNode, limit: Int = 3000) -> [[String]] { allItems(in: app, limit: limit).map(\.path) }
+
+    /// Every item that shows a keyboard shortcut.
+    public static func shortcuts(in app: AXNode) -> [MenuShortcut] {
+        allItems(in: app).compactMap { path, node in
+            let char = node.string(kAXMenuItemCmdCharAttribute), glyph = (node.raw(kAXMenuItemCmdGlyphAttribute) as? NSNumber)?.intValue
+            let code = (node.raw(kAXMenuItemCmdVirtualKeyAttribute) as? NSNumber)?.intValue
+            // Items with no shortcut have none of the three; some report key code 0, which is also the A key, so a
+            // code counts only beside a character or a glyph, or when it isn't 0.
+            let hasText = !(char ?? "").isEmpty || (glyph ?? 0) != 0
+            guard hasText || (code ?? 0) != 0 else { return nil }
+            let mods = (node.raw(kAXMenuItemCmdModifiersAttribute) as? NSNumber)?.intValue ?? 0
+            guard let chord = MenuShortcuts.chord(character: char, glyph: glyph, keyName: code.flatMap(SyntheticInput.keyName(for:)), modifiers: mods) else { return nil }
+            return MenuShortcut(path: path, key: chord.description, enabled: node.isEnabled)
+        }
+    }
+
+    static func allItems(in app: AXNode, limit: Int = 3000) -> [(path: [String], node: AXNode)] {
         guard let bar = app.node(kAXMenuBarAttribute) else { return [] }
-        var out: [[String]] = []
+        var out: [(path: [String], node: AXNode)] = []
         func walk(_ node: AXNode, _ prefix: [String]) {
             guard out.count < limit else { return }
             for child in node.children {
@@ -321,7 +338,7 @@ public enum AXMenu {
                 guard let t = child.title, !t.isEmpty else { continue }
                 let p = prefix + [t]
                 let sub = child.children
-                if sub.isEmpty || prefix.isEmpty == false && sub.allSatisfy({ $0.role != kAXMenuRole }) { if !prefix.isEmpty { out.append(p) } }
+                if sub.isEmpty || prefix.isEmpty == false && sub.allSatisfy({ $0.role != kAXMenuRole }) { if !prefix.isEmpty { out.append((p, child)) } }
                 if !sub.isEmpty { walk(child, p) }
             }
         }

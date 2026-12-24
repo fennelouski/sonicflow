@@ -50,6 +50,9 @@ Commands:
                              write, lint and dry-run commands. --read-only leaves out writing.
   to-script <command ID>     Print a macro as a script that runs the same steps
   probe [id|all] [--out dir]  Record what a DAW's menus and windows show, for the first run on a real Mac; with no id, list the probes
+  check-shortcuts <probe.json> [pack folder]
+                             List what the shortcuts your commands press are called in the app's own menus, from a
+                             menus probe; with a pack folder, check that pack instead of your library
   compatibility [packs dir]  Print the compatibility table for a folder of packs (default: ./Packs)
 
 Options:
@@ -62,6 +65,7 @@ final class TerminalHost: AutomationHost, @unchecked Sendable {
     private let mac = MacHost()
     func appVersion(_ bundleID: String) -> String? { mac.appVersion(bundleID) }
     func releaseHeldInputs() { mac.releaseHeldInputs() }
+    func menuShortcuts(app: String) -> [MenuShortcut]? { mac.menuShortcuts(app: app) }
     func captureFailureScreenshot(app: String?, to url: URL) -> Bool { mac.captureFailureScreenshot(app: app, to: url) }
     func prepareForDestructiveCommand(app: String?) async { await mac.prepareForDestructiveCommand(app: app) }
     #endif
@@ -500,20 +504,36 @@ case "log":
         if let fl = r.failure { print("    \(fl.message)") }
     }
 
+case "check-shortcuts":
+    let files = args.filter { !$0.hasPrefix("--") }
+    guard let report = files.first else { fail("Give a menus probe's report, such as probes/logic-menus.json. Make one with: sonicflow-cli probe logic-menus") }
+    guard let data = try? Data(contentsOf: URL(fileURLWithPath: report)), let json = try? JSONValue.decode(data).objectValue,
+          let app = json["app"]?.stringValue else { fail("\(report) isn't a probe report.") }
+    guard let menus = json["captures"]?.objectValue?["shortcuts"].flatMap(MenuShortcut.list) else {
+        fail("\(report) holds no shortcuts. Run the probe again with the app open.")
+    }
+    var toCheck = library.sortedCommands
+    if let folder = files.dropFirst().first {
+        let dir = URL(fileURLWithPath: folder).appendingPathComponent("commands")
+        toCheck = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).compactMap { try? CommandFile.load($0) }
+        if toCheck.isEmpty { fail("No commands found in \(dir.path).") }
+    }
+    print(MenuShortcuts.markdown(toCheck, app: app, menus: menus), terminator: "")
+
 case "compatibility":
-    let dir = URL(fileURLWithPath: args.dropFirst().first { !$0.hasPrefix("--") } ?? "Packs")
+    let dir = URL(fileURLWithPath: args.first { !$0.hasPrefix("--") } ?? "Packs")
     let info = Compatibility.load(packsIn: dir)
     if info.isEmpty { fail("No packs found in \(dir.path).") }
     print(Compatibility.markdown(info), terminator: "")
 
 case "to-script":
-    guard let id = args.dropFirst().first, let c = workspace.library.command(id) else { fail("Give the ID of a command in your library.") }
+    guard let id = args.first, let c = workspace.library.command(id) else { fail("Give the ID of a command in your library.") }
     guard case .macro = c.kind else { fail("\(c.name) is already a script.") }
     print(MacroToScript.convert(c), terminator: "")
 
 case "report":
     let recent = workspace.runLog.recent(limit: 500)
-    let wanted = args.dropFirst().first { !$0.hasPrefix("--") }
+    let wanted = args.first { !$0.hasPrefix("--") }
     guard let run = wanted.map({ id in recent.first { $0.id == id || $0.id.hasPrefix(id) } }) ?? recent.first(where: { $0.status == .failed }) else {
         fail(wanted == nil ? "No failed runs in the log." : "No run with ID \(wanted!) in the log.")
     }

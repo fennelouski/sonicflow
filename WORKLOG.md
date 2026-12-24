@@ -17,6 +17,32 @@ paywalled features, and none should be proposed. Every feature, team sharing
 and sync included, is in the one free version. SoundFlow's prices appear only
 as facts in the comparison.
 
+## Round 38 — Thursday 24 December 2026
+
+Started at 00:21 UTC, with the Mac Studio's findings from the hour before. New
+work is on `claude/v1-rounds-3`.
+
+### Found (Mac Studio)
+- A first start could hang for 36 seconds: `ProcessInfo.hostName` waits behind
+  macOS's local network prompt.
+- macOS looks up Accessibility for the app around `sonicflow-cli`, by app ID
+  and exact build. Copies that share an ID get in each other's way.
+
+### Done
+- `MachineName` reads the Mac's name from its settings. A first start took 0.9
+  seconds on the Mac Studio, down from 36.
+- `BUNDLE_ID`, `APP_NAME` and `SONICFLOW_LIBRARY` let a test copy run beside
+  the real one. Build warnings are cleared.
+- A dry run, and so the update check, names the menu item each shortcut
+  belongs to. New: `sonicflow-cli check-shortcuts`, `shortcuts` on `menu.list`,
+  and shortcuts in the menu probes. Not yet tried in a real app.
+- `to-script`, `report` and `compatibility` read their arguments again.
+
+### Next round
+1. **On the Mac, once Accessibility is on:** the menu probes and
+   `check-shortcuts` for Logic Pro and RX, then the starter commands in
+   throwaway sessions, then fix the packs.
+
 ## Round 37 — Wednesday 23 December 2026
 
 Started at 21:38 UTC, when the owner's Mac Studio connected. Pull requests 1,

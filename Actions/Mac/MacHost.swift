@@ -33,6 +33,18 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
         return v
     }
 
+    /// Reading every menu takes a moment, and a dry run of the whole library asks once per shortcut.
+    private var shortcutCache: [pid_t: (read: Date, items: [MenuShortcut])] = [:]
+    private let shortcutLock = NSLock()
+
+    public func menuShortcuts(app: String) -> [MenuShortcut]? {
+        guard AXIsProcessTrusted(), let pid = MacActions.running(app)?.processIdentifier else { return nil }
+        if let c = shortcutLock.withLock({ shortcutCache[pid] }), Date().timeIntervalSince(c.read) < 60 { return c.items }
+        let items = AXMenu.shortcuts(in: AXNode.app(pid: pid))
+        shortcutLock.withLock { shortcutCache[pid] = (Date(), items) }
+        return items
+    }
+
     public func releaseHeldInputs() { SyntheticInput.releaseAll() }
 
     public func chooseOnHardware(prompt: String, options: [String], device: String?) async throws -> String? {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A dry run says what a shortcut is for.** With the app open, each step that presses keys names the menu item its shortcut belongs to, such as "In Logic Pro's menus, Cmd S is File > Save", or says that no menu shows it. `sonicflow-cli check-shortcuts` compares a whole pack or library with an app's menus, and List menu items can list only the items with a shortcut. No key is pressed. Not yet tried in a real app.
+- **Fixed: `sonicflow-cli to-script`, `report` and `compatibility` ignored what you gave them.** `to-script` always asked for a command ID, `report` always showed the last failed run, and `compatibility` always read `./Packs`.
 - **The first start no longer waits on the network.** SonicFlow asked the network for the Mac's name, and on a first start macOS held that until its local network prompt was answered, which took 36 seconds in a test with `sonicflow-cli`. It now reads the name from the Mac's own settings.
 - **More SoundFlow scripts run.** Pop-up menus can be picked from with a function (`menuSelector`) or listed (`popupMenuFetchAllItems`), and with Option or Shift held. Controls have `frame`, `position` and `isEnabled`, and the Track List menu's show and hide items work. New action: List pop-up menu.
 - **A failed command never takes a picture of the whole screen.** The picture kept with a failed run shows only the front window of the command's app. With no app window to show, there is no picture.

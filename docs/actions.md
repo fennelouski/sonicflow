@@ -71,7 +71,7 @@ Example: Check that Edit > Consolidate Clip can be chosen before choosing it, an
 
 ### `menu.list` List menu items (Mac app, read-only)
 
-The items in a menu or submenu, with whether each can be chosen, is ticked or opens a submenu; with no path, every item in the app's menus. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+The items in a menu or submenu, with whether each can be chosen, is ticked or opens a submenu; with no path, every item in the app's menus. Can list the items that have a keyboard shortcut instead, with their keys. Default timeout 5000 ms. Runs in a dry run too: it only reads.
 
 Example: List the saved layouts under Window > Configurations, to offer them in a Choose step.
 
@@ -79,6 +79,7 @@ Example: List the saved layouts under Window > Configurations, to offer them in 
 |---|---|---|
 | `path` | menu path | Menu path |
 | `app` | bundle ID | App |
+| `shortcuts` | true/false | Only items with a shortcut |
 | `saveAs` | text | Save as |
 
 ### `menu.isChecked` Is checked (Mac app, read-only)

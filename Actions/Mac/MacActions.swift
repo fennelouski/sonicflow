@@ -160,6 +160,9 @@ public enum MacActions {
         r.register("menu.list") { step, ctx in
             let (app, _) = try appNode(step, ctx)
             let path = step["path"]?.arrayValue?.compactMap(\.stringValue) ?? []
+            if step["shortcuts"]?.boolValue == true {
+                return .array(AXMenu.shortcuts(in: app).filter { $0.path.starts(with: path) }.compactMap { try? JSONBridge.toJSON($0) })
+            }
             if path.isEmpty { return .array(AXMenu.allPaths(in: app).map { .string($0.joined(separator: " > ")) }) }
             guard let item = try await ctx.poll(intervalMs: 80, { AXMenu.item(path, in: app) }) else { throw AutomationError.menuItemNotFound(path) }
             ctx.matchedTarget = "Menu " + path.joined(separator: " > ")

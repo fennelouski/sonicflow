@@ -18,6 +18,8 @@ final class TestHost: AutomationHost, @unchecked Sendable {
         return a
     }
     func releaseHeldInputs() { released = true }
+    var menus: [MenuShortcut]?
+    func menuShortcuts(app: String) -> [MenuShortcut]? { menus }
     func prepareForDestructiveCommand(app: String?) async { preparedDestructive = true }
     func machineVariables() -> [String: JSONValue] { ["room": "A"] }
     /// What a Stream Deck chooser answers; nil means no Stream Deck.
