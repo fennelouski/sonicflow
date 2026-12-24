@@ -12,7 +12,7 @@ enum Art: String, CaseIterable {
 
     @MainActor private static var cache: [Art: NSImage] = [:]
 
-    static let folder: URL? = {
+    static let location: URL? = {
         if let u = Bundle.main.resourceURL?.appendingPathComponent("Art"), FileManager.default.fileExists(atPath: u.path) { return u }
         // Running from a source checkout.
         var dir = Bundle.main.bundleURL
@@ -26,7 +26,7 @@ enum Art: String, CaseIterable {
 
     @MainActor var image: NSImage? {
         if let hit = Self.cache[self] { return hit }
-        guard let url = Self.folder?.appendingPathComponent("\(rawValue).png"), let image = NSImage(contentsOf: url) else { return nil }
+        guard let url = Self.location?.appendingPathComponent("\(rawValue).png"), let image = NSImage(contentsOf: url) else { return nil }
         Self.cache[self] = image
         return image
     }
