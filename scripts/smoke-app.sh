@@ -11,8 +11,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 APP="$PWD/build/SonicFlow.app/Contents/MacOS/SonicFlow"
 OUT="$PWD/build/screens"
-# Setup, 4 designs of 12 screens, the Library with its line dragged, a click (10) and a reply (12) as they fade, then Send Feedback.
-EXPECTED=73
+# Setup, 4 designs of 12 screens, the Library with its line dragged, a click (10) and a reply (12, then 8 as it goes), then Send Feedback.
+EXPECTED=81
 [ -x "$APP" ] || { echo "No app at $APP. Run scripts/build-app.sh first."; exit 1; }
 
 crash_report() {

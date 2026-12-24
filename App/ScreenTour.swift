@@ -120,7 +120,7 @@ enum ScreenTour {
     }
 
     /// Clicks the open screen's name in the sidebar, 20 times and as briefly as a click can be, and looks for the light
-    /// each click has to give. Then saves pictures of a click and of a reply as they fade: press-0.png on, reply-0.png on.
+    /// each click has to give. Then saves pictures of a click and of a reply as they fade: press-0.png on, reply-0.png on, reply-end-0.png on.
     @MainActor
     private static func checkReplies(_ model: AppModel, _ window: NSWindow, in folder: URL) async throws {
         try await Task.sleep(nanoseconds: 1_500_000_000)
@@ -168,6 +168,12 @@ enum ScreenTour {
         try await film("press", frames: 10)
         model.did("Saved New vocal track")
         try await film("reply", frames: 12)
+        let given = Date()
+        while model.reply != nil {
+            if Date().timeIntervalSince(given) > 6 { throw Problem(message: "The reply never went away.") }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        try await film("reply-end", frames: 8)
         if lit < 20 { throw Problem(message: "Only \(lit) of 20 quick clicks on the sidebar lit it.") }
     }
 

@@ -2,7 +2,7 @@ import SwiftUI
 import Engine
 
 /// Along the bottom of the window: what's running or what ran last, and which inputs are live. Each light opens
-/// the screen where that input is set up.
+/// the screen where that input is set up. Between them, what you just did is said, where it covers nothing.
 struct TransportBar: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
@@ -12,7 +12,9 @@ struct TransportBar: View {
             // Lights as each run ends, since a quick one is over before its progress shows.
             status.background(Flare(trigger: model.runs.first?.id, color: model.runs.first.map { RunMark.color($0.status, p) }, strength: 0.35, fade: 0.6)
                 .padding(.horizontal, -8).padding(.vertical, -5))
-            Spacer(minLength: 12)
+            Spacer(minLength: 0)
+            ReplyNote().layoutPriority(1)
+            Spacer(minLength: 0)
             HStack(spacing: 4) {
                 light("Shortcuts", .shortcuts, on: model.hotkeysActive && !model.shortcutsPaused, screen: .triggers,
                       help: model.shortcutsPaused ? "Keyboard shortcuts are paused" : model.hotkeysActive ? "Keyboard shortcuts work from any app" : "Keyboard shortcuts need Input Monitoring")

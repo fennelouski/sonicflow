@@ -159,7 +159,7 @@ extension View {
 
     /// Shows replies along the bottom of a window or popover of its own.
     func showsReplies() -> some View {
-        overlay(alignment: .bottom) { ReplyNote().padding(.bottom, 16) }
+        overlay(alignment: .bottom) { ReplyNote().shadow(color: .black.opacity(0.25), radius: 12, y: 5).padding(.horizontal, 20).padding(.bottom, 16) }
     }
 }
 
@@ -191,13 +191,11 @@ struct ReplyNote: View {
             if let reply {
                 HStack(spacing: 8) {
                     ReplyMark(reply: reply)
-                    Text(reply.text).font(p.ui(13, .medium)).foregroundStyle(p.text).lineLimit(2)
+                    Text(reply.text).font(p.ui(13, .medium)).foregroundStyle(p.text).lineLimit(1).truncationMode(.middle)
                 }
-                .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, 7)
-                .floatingPanel(p, radius: 17)
-                .overlay(Flare(trigger: reply.id, color: reply.color(p), radius: 17))
-                .shadow(color: .black.opacity(0.25), radius: 12, y: 5)
-                .padding(.horizontal, 20)
+                .padding(.leading, 6).padding(.trailing, 14).padding(.vertical, 4)
+                .floatingPanel(p, radius: 99)
+                .overlay(Flare(trigger: reply.id, color: reply.color(p), radius: 99))
                 .transition(calm ? .opacity : .offset(y: 14).combined(with: .opacity))
             }
         }

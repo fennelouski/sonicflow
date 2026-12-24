@@ -32,9 +32,9 @@ struct RootView: View {
         .preferredColorScheme(model.prefs.mode == .auto && model.theme.hasLight ? nil : palette.isDark ? .dark : .light)
         .background(palette.background)
         .tint(palette.accent)
-        // Outside the environment above, so these are given the palette too.
+        // Outside the environment above, so these are given the palette too. Replies show in the bar along the bottom.
         .overlay(alignment: .bottom) {
-            VStack(spacing: 8) { ReplyNote(); ToastView() }
+            ToastView()
                 .padding(.bottom, palette.controlHeight + 24)
                 .environment(\.palette, palette)
         }
@@ -253,7 +253,9 @@ struct MinimalShell: View {
                     ForEach([Screen.library, .decks, .triggers, .settings], id: \.self) { s in
                         LinkButton(s.title) { model.screen = s; full = true }
                     }
-                    Spacer()
+                    Spacer(minLength: 0)
+                    ReplyNote().layoutPriority(1)
+                    Spacer(minLength: 0)
                     Muted("Cmd-K from here, Ctrl-Opt-Space from any app", size: 12)
                 }
                 .padding(.horizontal, 20).frame(minHeight: 44).background(p.sidebar)
