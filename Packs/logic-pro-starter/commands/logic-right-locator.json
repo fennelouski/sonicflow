@@ -10,7 +10,12 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "ctrl+shift+."
+      "key": "ctrl+shift+.",
+      "menu": [
+        "Navigate",
+        "Go To",
+        "Right Locator"
+      ]
     }
   ],
   "onError": "stop",

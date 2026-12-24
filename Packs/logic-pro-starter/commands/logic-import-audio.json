@@ -11,7 +11,12 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "shift+cmd+i"
+      "key": "shift+cmd+i",
+      "menu": [
+        "File",
+        "Import",
+        "Audio File..."
+      ]
     }
   ],
   "onError": "stop"

@@ -34,6 +34,18 @@ final class MenuSearchTests: XCTestCase {
         return (r, m.opened)
     }
 
+    func testFollowsAPathThatSaysWhichOfTwo() async {
+        let m = Menu(levels: pt)
+        let read: ([String]) async -> [MenuSearch.Item] = { m.children($0) }
+        // The name is in the menu twice; the path says which. Hyphens and spelling fold as elsewhere.
+        let maker = await MenuSearch.follow(["multichannel plug-in", "Avid", "Dyn3 Compressor/Limiter (stereo)"], children: read)
+        XCTAssertEqual(maker, ["multichannel plugin", "Avid", "Dyn3 Compressor/Limiter (stereo)"])
+        let wrong = await MenuSearch.follow(["multichannel plug-in", "Reverb", "Space (mono)"], children: read)
+        XCTAssertNil(wrong, "then the name is searched for")
+        let short = await MenuSearch.follow(["multichannel plug-in", "EQ"], children: read)
+        XCTAssertNil(short, "a submenu isn't something to choose")
+    }
+
     func testSplitsTheWidth() {
         XCTAssertEqual(MenuSearch.splitWidth("EQ3 7-Band (mono)").name, "EQ3 7-Band")
         XCTAssertEqual(MenuSearch.splitWidth("EQ3 7-Band (mono/stereo)").width, "mono/stereo")

@@ -10,7 +10,11 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "cmd+delete"
+      "key": "cmd+delete",
+      "menu": [
+        "Track",
+        "Delete Track"
+      ]
     }
   ],
   "onError": "stop",

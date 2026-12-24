@@ -10,7 +10,11 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "opt+cmd+n"
+      "key": "opt+cmd+n",
+      "menu": [
+        "Track",
+        "New Tracks..."
+      ]
     }
   ],
   "onError": "stop",

@@ -57,10 +57,42 @@ work is on `claude/v1-rounds-3`.
   `sf.file.delete` unsupported; fixed. The Mac Studio's session was paused, so
   none of this is built or tried there yet.
 
+- 09:08 UTC: pull requests 12, 13 and 14 merged with the owner's approval.
+  Later work is on `claude/v1-rounds-4`.
+- 09:20 UTC on, first run in a real app: Logic Pro 13.0.1 on the Mac Studio,
+  empty project. Menus read in 1.3 seconds, all 5 menu paths right, 27
+  commands passed. That Logic uses an edited key set, so keys were compared
+  with the U.S. set inside the app (`Resources/Key Commands/U.S..logikcs`).
+  Fixed from it: folder stack and loop regions, menu items before keys for 31
+  commands, the buffer size pop-up, the track header, searches that outlived
+  their time limit, the Globe key.
+
+- 10:15 to 14:30 UTC: the owner wants one test copy, not a new one per build, so
+  `SonicFlow Check` is updated in place and signed by its ID. It waits for its
+  Accessibility switch; nothing in this branch has been tried in Logic yet.
+  About 70 commands passed in Logic with the code before it. Pull request 16
+  (color icons) is merged into this branch.
+
+- 14:30 to 15:45 UTC: more of SoundFlow's script calls (see the changelog), checked
+  against a stand-in for Pro Tools: names of controls come from scripts, so Pro
+  Tools itself has the last word. `Target.inside` holds every level of a nested
+  control. `ui.list` with `refs` gives controls short names (`AXRefs`), so a script
+  that walks a table or a strip doesn't search the window for each cell. A long
+  script can take over 1,000 steps; time it in Pro Tools.
+
+- 15:45 to 16:00 UTC, and 19:23 UTC: a script's run says how many steps ran. The
+  phone page's certificate is made from settings of our own and renewed in time,
+  with the same key (`Server/SurfaceCertificate.swift`). In the iOS 26.4
+  simulator Safari pairs, runs a press and reconnects over the secure connection.
+  Its warning can stay until the page is reloaded, with the old certificate too.
+
 ### Next round
-1. **On the Mac, once Accessibility is on:** the menu probes and
-   `check-shortcuts` for Logic Pro and RX, then the starter commands in
-   throwaway sessions, then fix the packs.
+1. **Build `claude/v1-rounds-4` on the Mac and try it in Logic:** the 31 menu
+   commands, Buffer size, Save track as patch, `ui.table` on the Key Commands
+   window. A rebuilt test copy needs its Accessibility switch again.
+2. **The phone page on a real iPhone,** over Wi-Fi; the simulator passed.
+3. **Pro Tools:** the script calls, once the trial is on the Mac Studio.
+4. **RX 8:** the menu probe, then the starter commands on a generated file.
 
 ## Round 37 — Wednesday 23 December 2026
 

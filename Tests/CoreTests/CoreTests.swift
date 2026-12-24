@@ -135,12 +135,12 @@ final class CoreTests: XCTestCase {
     }
 
     func testSnapshotIconsStayInsideTheLibraryAndFailedKeysAreMarked() throws {
-        let root = try tempDir()
+        let root = tempDir()
         let w = try Workspace(root: root, host: NullHost())
         let png = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")!
         try FileManager.default.createDirectory(at: root.appendingPathComponent("personal/icons"), withIntermediateDirectories: true)
         try png.write(to: root.appendingPathComponent("personal/icons/logo.png"))
-        let outside = try tempDir().appendingPathComponent("x.png")
+        let outside = tempDir().appendingPathComponent("x.png")
         try png.write(to: outside)
         XCTAssertNotNil(Workspace.iconFile("personal/icons/logo.png", libraryRoot: root))
         XCTAssertNil(Workspace.iconFile(outside.path, libraryRoot: root), "absolute paths outside the library")
@@ -569,7 +569,7 @@ final class CoreTests: XCTestCase {
         try PackIO.install(first, into: w.library)
 
         // A new version without one command, and a trigger of the user's that runs it.
-        let next = try tempDir().appendingPathComponent("logic-pro-starter")
+        let next = tempDir().appendingPathComponent("logic-pro-starter")
         try FileManager.default.copyItem(at: packs.appendingPathComponent("logic-pro-starter"), to: next)
         let gone = try XCTUnwrap(Library.files(in: next.appendingPathComponent("commands"), ext: ["json", "js"]).first)
         let goneCommand = try CommandFile.load(gone)

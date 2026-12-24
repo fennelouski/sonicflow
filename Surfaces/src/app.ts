@@ -835,7 +835,7 @@ function pairView(): HTMLElement {
   const main = h('main', { class: 'k pair' },
     h('div', { class: 'm' }, `${s?.appName ?? 'SonicFlow'} remote`),
     h('h1', {}, paired ? 'Macs' : 'Pair with a Mac'),
-    !paired && h('p', { class: 's' }, 'Open Connections on your Mac and choose Pair. Then scan the code it shows.'),
+    !paired && h('p', { class: 's' }, 'Open Devices in SonicFlow on your Mac and choose Pair. Then scan the code it shows.'),
     !paired && scanButton(codeInput),
     state.scanning && h('video', { id: 'scan', class: 'scan', autoplay: true, playsinline: true, muted: true }),
     !paired && h('form', { class: 'k', style: { gap: '6px' }, onsubmit: (e: Event) => { e.preventDefault(); void pair(codeInput.value); } },
@@ -854,7 +854,8 @@ function pairView(): HTMLElement {
         h('button', { class: 'b', type: 'submit' }, 'Go'))),
     h('section', { class: 'c k', 'aria-label': 'This device' }, h('h2', {}, 'On this device'),
       toggle('Keep screen awake', state.settings.awake, (v) => { state.settings.awake = v; localStorage.setItem(KEYS.awake, String(v)); void updateWakeLock(); }),
-      toggle('Haptic tap on press', state.settings.haptic, (v) => { state.settings.haptic = v; localStorage.setItem(KEYS.haptic, String(v)); }),
+      // Safari on iPhone has no vibration for web pages.
+      'vibrate' in navigator && toggle('Haptic tap on press', state.settings.haptic, (v) => { state.settings.haptic = v; localStorage.setItem(KEYS.haptic, String(v)); }),
       toggle('Left-handed layout', state.settings.left, (v) => { state.settings.left = v; localStorage.setItem(KEYS.left, String(v)); render(); }),
       paired && h('button', { class: 'b', type: 'button', onclick: () => { forget(); render(); } }, 'Unpair this device')),
     h('p', { class: 's', style: { fontSize: '13px', marginTop: 'auto' } }, 'Works on local Wi-Fi only. This device can run commands and read state. It can’t edit commands or read files.'));

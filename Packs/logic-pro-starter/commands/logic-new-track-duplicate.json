@@ -10,7 +10,12 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "opt+shift+cmd+d"
+      "key": "opt+shift+cmd+d",
+      "menu": [
+        "Track",
+        "Other",
+        "New Track With Duplicate Settings and Content"
+      ]
     }
   ],
   "onError": "stop",

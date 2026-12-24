@@ -774,16 +774,38 @@ public struct RoomProfile: Codable, Identifiable, Hashable, Sendable {
 /// `inside` accepts are matched, so a target can be scoped to one container, such as a track's header.
 public enum TreeSearch {
     public static func all<N>(from root: N, children: (N) -> [N], matches: (N) -> Bool, inside: ((N) -> Bool)? = nil,
-                              maxNodes: Int = 8000, limit: Int = 500) -> [N] {
-        var queue: [(N, Bool)] = [(root, inside == nil)]
+                              includeRoot: Bool = true, maxNodes: Int = 8000, limit: Int = 500) -> [N] {
+        var queue: [(N, Bool)] = includeRoot ? [(root, inside == nil)] : children(root).map { ($0, inside == nil) }
         var head = 0
         var out: [N] = []
-        while head < queue.count, head < maxNodes, out.count < limit {
+        // A step that has timed out stops here. Otherwise a slow app would keep the run waiting until the search ended.
+        while head < queue.count, head < maxNodes, out.count < limit, !Task.isCancelled {
             let (n, isInside) = queue[head]; head += 1
             if isInside, matches(n) { out.append(n) }
             let childInside = isInside || (inside?(n) ?? false)
             queue += children(n).map { ($0, childInside) }
         }
         return out
+    }
+
+    /// Follows a target's `inside`: each step's `index`th match within the one before. Nil when a step isn't there.
+    /// A step is looked for below its container, so a group inside a group of the same name is found.
+    public static func descend<N>(from root: N, steps: [Target], children: (N) -> [N], matches: (Target, N) -> Bool,
+                                  within: (Target) -> ((N) -> Bool)? = { _ in nil }) -> N? {
+        var node = root
+        for step in steps {
+            guard let next = below(node, step, children: children, matches: matches, within: within).dropFirst(step.index ?? 0).first else { return nil }
+            node = next
+        }
+        return node
+    }
+
+    /// What's below a container and fits, up to the target's own `index`, or up to `limit` without one.
+    public static func below<N>(_ node: N, _ target: Target, children: (N) -> [N], matches: (Target, N) -> Bool,
+                                within: (Target) -> ((N) -> Bool)? = { _ in nil }, maxNodes: Int = 8000, limit: Int = 500) -> [N] {
+        let wanted = target.index.map { $0 + 1 } ?? limit
+        if target.direct == true { return Array(children(node).filter { matches(target, $0) }.prefix(wanted)) }
+        return all(from: node, children: children, matches: { matches(target, $0) }, inside: within(target), includeRoot: false,
+                   maxNodes: maxNodes, limit: wanted)
     }
 }
