@@ -44,6 +44,13 @@ work is on `claude/v1-rounds-3`.
   right-click menus, and `files.trash`, which `sf.file.delete` uses. Not yet
   tried in a real app.
 
+- 04:21 UTC round: `AXNode.perform` treats `cannotComplete` as pressed and
+  waits less. From how macOS documents and people report blocking presses, not
+  yet seen here, so check it first on the Mac: a menu item and a button that
+  open a dialog, and a pop-up. Notify logs instead of failing when
+  notifications are off. Hold and Scroll bring the app forward.
+- The trial merge of pull requests 12, 13 and 14 passed on the Mac Studio.
+
 ### Next round
 1. **On the Mac, once Accessibility is on:** the menu probes and
    `check-shortcuts` for Logic Pro and RX, then the starter commands in

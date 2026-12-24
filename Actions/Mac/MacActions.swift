@@ -235,7 +235,7 @@ public enum MacActions {
                 if i == item.count - 1 {
                     guard try await SyntheticInput.holding(held, { hit.perform(kAXPressAction) }) else { throw AutomationError.actionFailed("The menu item didn't respond.") }
                 } else {
-                    hit.perform(kAXPressAction)
+                    hit.perform(kAXPressAction, wait: AXNode.menuWait)
                     level = hit.children.flatMap { $0.role == kAXMenuRole ? $0.children : [$0] }
                 }
             }
@@ -396,7 +396,7 @@ public enum MacActions {
             // With keys held, choosing the same item again still matters: it can change the other tracks.
             if held.isEmpty, path.count == 1, AXFinder.labelMatches(wanted, node) || node.value.stringValue?.caseInsensitiveCompare(wanted) == .orderedSame { return }
             try await forward()
-            guard node.perform(kAXPressAction) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
+            guard node.perform(kAXPressAction, wait: AXNode.menuWait) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
             func close() {
                 SyntheticInput.releaseAll()
                 _ = try? SyntheticInput.press(KeyChord("escape"))
@@ -420,7 +420,7 @@ public enum MacActions {
                 // Open the submenu. Some apps build it only when it opens.
                 if items(in: item).isEmpty {
                     _ = item.set(kAXSelectedAttribute, kCFBooleanTrue)
-                    if items(in: item).isEmpty { item.perform(kAXPressAction) }
+                    if items(in: item).isEmpty { item.perform(kAXPressAction, wait: AXNode.menuWait) }
                 }
                 parent = item
             }
@@ -452,7 +452,7 @@ public enum MacActions {
     }
 
     static func rightClick(_ node: AXNode) throws {
-        if !node.perform(kAXShowMenuAction) { SyntheticInput.click(at: try center(node), button: .right) }
+        if !node.perform(kAXShowMenuAction, wait: AXNode.menuWait) { SyntheticInput.click(at: try center(node), button: .right) }
     }
 
     /// Right-clicks a control and gives the menu that opens, which is the app's own child (see ui.dump's @menu).
@@ -469,7 +469,7 @@ public enum MacActions {
     static func popUpItems(_ node: AXNode, contextMenuIn app: AXNode? = nil, depth: Int, limit: Int, ctx: RunContext) async throws -> [JSONValue] {
         var context: AXNode?
         if let app { context = try await contextMenu(of: node, in: app, ctx: ctx) } else {
-            guard node.perform(kAXPressAction) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
+            guard node.perform(kAXPressAction, wait: AXNode.menuWait) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
         }
         func top() -> [AXNode] { context?.children ?? menuItems(in: node) }
         var open = 1
@@ -506,7 +506,7 @@ public enum MacActions {
     /// Opens a pop-up menu and finds `name` in it, however the menu nests, reading one submenu at a time
     /// (MenuSearch), then chooses it. Returns the path chosen.
     static func popUpFind(_ node: AXNode, name: String, width: String?, prefer: [String]?, ctx: RunContext) async throws -> [String] {
-        guard node.perform(kAXPressAction) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
+        guard node.perform(kAXPressAction, wait: AXNode.menuWait) else { throw AutomationError.actionFailed("The pop-up menu didn't open.") }
         func close() {
             SyntheticInput.releaseAll()
             _ = try? SyntheticInput.press(KeyChord("escape"))
@@ -522,7 +522,7 @@ public enum MacActions {
                 }
                 if items(in: next).isEmpty {
                     _ = next.set(kAXSelectedAttribute, kCFBooleanTrue)
-                    if items(in: next).isEmpty { next.perform(kAXPressAction) }
+                    if items(in: next).isEmpty { next.perform(kAXPressAction, wait: AXNode.menuWait) }
                 }
                 parent = next
             }
@@ -645,8 +645,8 @@ public enum MacActions {
             SyntheticInput.type(text)
             return .string(text)
         }
-        r.register("keys.hold") { step, _ in
-            try requireAccessibility()
+        r.register("keys.hold") { step, ctx in
+            try await forward(step, ctx)
             try SyntheticInput.hold(try chord(step))
             return .bool(true)
         }
@@ -672,8 +672,8 @@ public enum MacActions {
             SyntheticInput.drag(from: a, to: b)
             return .bool(true)
         }
-        r.register("mouse.scroll") { step, _ in
-            try requireAccessibility()
+        r.register("mouse.scroll") { step, ctx in
+            try await forward(step, ctx)
             SyntheticInput.scroll(dx: Int32(step["dx"]?.intValue ?? 0), dy: Int32(step["dy"]?.intValue ?? 0))
             return .bool(true)
         }
@@ -694,13 +694,17 @@ public enum MacActions {
                 throw AutomationError.appleScriptFailed(output.trimmingCharacters(in: .whitespacesAndNewlines))
             }
         }
-        r.register("system.notify") { step, _ in
+        r.register("system.notify") { step, ctx in
             let content = UNMutableNotificationContent()
             content.title = step["title"]?.stringValue ?? AppInfo.displayName
             content.body = step["message"]?.stringValue ?? ""
             if Bundle.main.bundleIdentifier != nil {
                 let center = UNUserNotificationCenter.current()
-                _ = try? await center.requestAuthorization(options: [.alert, .sound])
+                // A command shouldn't stop because its message can't be shown.
+                guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else {
+                    ctx.log("Notifications are off for \(AppInfo.displayName) in System Settings, so this wasn't shown: \(content.title) \(content.body)")
+                    return .bool(false)
+                }
                 try await center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
             }
             return .bool(true)

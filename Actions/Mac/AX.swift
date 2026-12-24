@@ -92,8 +92,19 @@ public struct AXNode: @unchecked Sendable, Hashable {
 
     // MARK: Actions
 
+    /// Performs an action, and says whether the app got it. An action that opens a dialog or a menu can keep the call
+    /// waiting until that closes. macOS gives up after `wait` seconds (6 if it isn't set) and reports "can't complete",
+    /// though the button was pressed, so that counts as done: pressing again would press it twice.
     @discardableResult
-    public func perform(_ action: String) -> Bool { AXUIElementPerformAction(element, action as CFString) == .success }
+    public func perform(_ action: String, wait: Float = 1) -> Bool {
+        AXUIElementSetMessagingTimeout(element, wait)
+        defer { AXUIElementSetMessagingTimeout(element, 0) }
+        let result = AXUIElementPerformAction(element, action as CFString)
+        return result == .success || result == .cannotComplete
+    }
+
+    /// How long to wait for a press that opens a menu. The menu itself is then looked for.
+    static let menuWait: Float = 0.3
 
     public var actions: [String] {
         var names: CFArray?

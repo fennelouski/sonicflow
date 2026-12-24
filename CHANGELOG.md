@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A button that opens a dialog or menu is pressed once, without a long wait.** macOS can hold a press until the dialog or menu it opens has closed, then report an error after 6 seconds. SonicFlow took that for a press that didn't work, so it clicked again or stopped the command. It now waits up to a second, or 0.3 for a menu, and counts the press as done. Not yet tried in a real app.
+- **A command no longer stops because notifications are off.** The run log keeps the message instead.
 - **Every click and menu goes to the right app.** Double-clicks, right-clicks, pop-up menus and typing into a field now bring the command's app to the front first, as key steps already did. Before, a click could land on a window lying over the app, and the Escape that closes a menu could reach another app.
 - **Right-click menus in SoundFlow scripts.** `popupMenuSelect` with a `menuSelector` and `popupMenuFetchAllItems` work with `isRightClick`, and List pop-up menu can read a control's right-click menu. Not yet tried in a real app.
 - **New step: Move to Trash.** SoundFlow's `sf.file.delete` uses it, so a wrong path can be put back. A pack that uses it is reviewed before its first run.
