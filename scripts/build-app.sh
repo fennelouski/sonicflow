@@ -62,7 +62,8 @@ if [ -n "${BUNDLE_ID:-}" ] && [ -z "${SIGN_ID:-}" ]; then
       --requirements "=designated => identifier \"$BUNDLE_ID\"" --sign - "$CODE"
   done
 else
-  codesign --force --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP --sign "${SIGN_ID:--}" "$OUT/Contents/MacOS/sonicflow-cli"
+  codesign --force --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP ${BUNDLE_ID:+--identifier "$BUNDLE_ID"} \
+    --sign "${SIGN_ID:--}" "$OUT/Contents/MacOS/sonicflow-cli"  # a test copy's tool counts as the copy, so the permission covers it too
   codesign --force --deep --options runtime --entitlements App/SonicFlow.entitlements $TIMESTAMP --sign "${SIGN_ID:--}" "$OUT"
 fi
 codesign --verify --deep --strict "$OUT"
