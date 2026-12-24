@@ -19,7 +19,8 @@
       "notes": [
         "Checked against Logic Pro 13.0.1's own menus and key commands. 31 commands, such as Find track, Split at locators and Next marker, choose Logic's menu item and only press the key when there is none, so a changed or older set of key commands can't make them do something else.",
         "Fixed: Create folder stack (Shift-Command-H) and Loop regions (L, in every version). In Logic 13, Loop regions converted loops to regions.",
-        "Buffer size finds its pop-up, which Logic leaves without a name, and Save track as patch right-clicks the track's header instead of the channel strip in the inspector. Not yet tried again in Logic."
+        "Buffer size finds its pop-up, which Logic leaves without a name, and Save track as patch right-clicks the track's header instead of the channel strip in the inspector. Not yet tried again in Logic.",
+        "Icons of their own for the patch commands, Show Library and Open mixer window."
       ]
     },
     {

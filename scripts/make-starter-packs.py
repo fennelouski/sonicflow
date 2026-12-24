@@ -1045,6 +1045,10 @@ for _c in logic:
         _c["steps"][0]["menu"] = _path.split(" > ")
 assert not LOGIC_MENUS, LOGIC_MENUS
 
+for _label, _icon in {"Load patch by name": "magnifyingglass", "Next patch": "chevron.right", "Previous patch": "chevron.left",
+                      "Save track as patch": "square.and.arrow.down", "Show Library": "sidebar.left", "Open mixer window": "macwindow.on.rectangle"}.items():
+    ICONS.setdefault(_label, _icon)
+
 logic_decks = [
     ("1-tracking", deck("logic-tracking", "Tracking", ["New audio track", "New instrument track", "Record enable track", "Record",
                                                        "Cycle on or off", "Click on or off", "Count-in on or off", "Marker",
@@ -1603,7 +1607,8 @@ write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name
       "changes": [{"version": "1.12.0", "date": "2026-12-24", "notes": [
                       "Checked against Logic Pro 13.0.1's own menus and key commands. 31 commands, such as Find track, Split at locators and Next marker, choose Logic's menu item and only press the key when there is none, so a changed or older set of key commands can't make them do something else.",
                       "Fixed: Create folder stack (Shift-Command-H) and Loop regions (L, in every version). In Logic 13, Loop regions converted loops to regions.",
-                      "Buffer size finds its pop-up, which Logic leaves without a name, and Save track as patch right-clicks the track's header instead of the channel strip in the inspector. Not yet tried again in Logic."]},
+                      "Buffer size finds its pop-up, which Logic leaves without a name, and Save track as patch right-clicks the track's header instead of the channel strip in the inspector. Not yet tried again in Logic.",
+                      "Icons of their own for the patch commands, Show Library and Open mixer window."]},
                   {"version": "1.11.0", "date": "2026-12-15", "notes": ["Next patch and Previous patch press ] and [. Load patch by name chooses Name Contains in Logic 13's Browser search, since Return there searches by description (Sounds like), and Save track as patch chooses Save as Patch by its exact name. Not yet tried in Logic."]},
                   {"version": "1.10.0", "date": "2026-12-15", "notes": ["Show Library opens the patch Library (Y before Logic Pro 13; the Browser, B, in 13). In Logic 13, Load patch by name searches the Browser and loads the first match on the selected track, and Save track as patch right-clicks the track's header. Not yet tried in Logic."]},
                   {"version": "1.9.0", "date": "2026-12-15", "notes": ["Track zoom in, out and reset, Reset zoom on all tracks, and Loop regions on or off press the right key for your Logic Pro: track zoom moved to Option-Command in 12.3, and Loop regions to Control-L in 13. Toggle track zoom is offered before 12.3 only. Not yet tried in Logic Pro."]},
