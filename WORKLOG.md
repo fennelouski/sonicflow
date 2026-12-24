@@ -73,6 +73,13 @@ work is on `claude/v1-rounds-3`.
   About 70 commands passed in Logic with the code before it. Pull request 16
   (color icons) is merged into this branch.
 
+- 14:30 to 15:45 UTC: more of SoundFlow's script calls (see the changelog), checked
+  against a stand-in for Pro Tools: names of controls come from scripts, so Pro
+  Tools itself has the last word. `Target.inside` holds every level of a nested
+  control. `ui.list` with `refs` gives controls short names (`AXRefs`), so a script
+  that walks a table or a strip doesn't search the window for each cell. A long
+  script can take over 1,000 steps; time it in Pro Tools.
+
 ### Next round
 1. **Build `claude/v1-rounds-4` on the Mac and try it in Logic:** the 31 menu
    commands, Buffer size, Save track as patch, `ui.table` on the Key Commands
