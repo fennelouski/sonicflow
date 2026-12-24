@@ -8,6 +8,7 @@
 - **A step that times out stops at once.** Reading a very long table could keep a command going for minutes past its time limit. Tables are also read with fewer calls to the app.
 - **A shortcut isn't typed into a name you're still editing.** When a command starts with a key such as Option-P and the cursor is in one of the app's text fields, it stops and says so. Before, it typed into the field and reported success.
 - **A test copy keeps its permissions when it's rebuilt.** `BUNDLE_ID=… scripts/build-app.sh` signs it by its ID rather than by the exact build. Only for copies on your own Mac.
+- **A busy app isn't blamed on a renamed menu.** When the app was too slow to show its menus, SonicFlow says so instead of saying that it couldn't find the item.
 - **Right-clicking a control that shows no menu** now sends a real right-click, for Logic's track headers. Not yet tried again in Logic.
 - **A shortcut with the Globe key isn't mistaken for the same one without it** when SonicFlow reads an app's menus.
 - **`sf.file.copyToClipboard` in SoundFlow scripts.** It puts the file itself on the clipboard, to paste in Finder or an audio app. Not yet tried on a Mac. Importing a script that uses `sf.file.delete` no longer says that it isn't supported.

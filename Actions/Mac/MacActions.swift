@@ -89,6 +89,23 @@ public enum MacActions {
         return CGPoint(x: f.midX, y: f.midY)
     }
 
+    /// Finds a menu item. Nil means that the app's menus could be read and don't have it: an app too busy to answer looks
+    /// the same at first, but there the name isn't wrong, and a key pressed instead could mean something else.
+    static func menuItem(_ path: [String], in app: AXNode, of running: NSRunningApplication, timeoutMs: Int? = nil, ctx: RunContext) async throws -> AXNode? {
+        var slowest = 0.0, sawMenus = false
+        let item = try await ctx.poll(intervalMs: 80, timeoutMs: timeoutMs) { () -> AXNode? in
+            let started = Date()
+            if let hit = AXMenu.item(path, in: app) { return hit }
+            slowest = max(slowest, Date().timeIntervalSince(started))
+            if app.node(kAXMenuBarAttribute)?.children.isEmpty == false { sawMenus = true }
+            return nil
+        }
+        if item == nil, slowest > 1 || !sawMenus {
+            throw AutomationError.actionFailed("\(running.localizedName ?? "The app") was too slow to answer when SonicFlow looked for \(path.joined(separator: " > ")). Try again when the Mac is less busy.")
+        }
+        return item
+    }
+
     static func menuPath(_ step: Step) throws -> [String] {
         let path = step["path"]?.arrayValue?.compactMap(\.stringValue)
             ?? step["path"]?.stringValue?.components(separatedBy: ">").map { $0.trimmingCharacters(in: .whitespaces) } ?? []
@@ -148,7 +165,7 @@ public enum MacActions {
         r.register("menu.click") { step, ctx in
             let path = try menuPath(step)
             let (app, running) = try appNode(step, ctx)
-            guard let item = try await ctx.poll(intervalMs: 80, { AXMenu.item(path, in: app) }) else { throw AutomationError.menuItemNotFound(path) }
+            guard let item = try await menuItem(path, in: app, of: running, ctx: ctx) else { throw AutomationError.menuItemNotFound(path) }
             ctx.matchedTarget = "Menu " + path.joined(separator: " > ")
             guard item.isEnabled else { throw AutomationError.menuItemDisabled(path) }
             if ctx.dryRun { return .bool(true) }
@@ -158,13 +175,13 @@ public enum MacActions {
         }
         // The items of one menu, or with no path every item path in the app's menus, for probes and the update check.
         r.register("menu.list") { step, ctx in
-            let (app, _) = try appNode(step, ctx)
+            let (app, running) = try appNode(step, ctx)
             let path = step["path"]?.arrayValue?.compactMap(\.stringValue) ?? []
             if step["shortcuts"]?.boolValue == true {
                 return .array(AXMenu.shortcuts(in: app).filter { $0.path.starts(with: path) }.compactMap { try? JSONBridge.toJSON($0) })
             }
             if path.isEmpty { return .array(AXMenu.allPaths(in: app).map { .string($0.joined(separator: " > ")) }) }
-            guard let item = try await ctx.poll(intervalMs: 80, { AXMenu.item(path, in: app) }) else { throw AutomationError.menuItemNotFound(path) }
+            guard let item = try await menuItem(path, in: app, of: running, ctx: ctx) else { throw AutomationError.menuItemNotFound(path) }
             ctx.matchedTarget = "Menu " + path.joined(separator: " > ")
             let items = item.children.flatMap { $0.role == kAXMenuRole ? $0.children : [$0] }
             return .array(items.compactMap { n in
@@ -644,7 +661,7 @@ public enum MacActions {
             // People change key commands, and app updates do too. A menu item keeps its meaning, so it goes first.
             if !path.isEmpty {
                 let (app, running) = try appNode(step, ctx)
-                if let item = AXMenu.item(path, in: app) {
+                if let item = try await menuItem(path, in: app, of: running, timeoutMs: 0, ctx: ctx) {
                     ctx.matchedTarget = "Menu " + path.joined(separator: " > ")
                     guard item.isEnabled else { throw AutomationError.menuItemDisabled(path) }
                     try await bringForward(running, ctx: ctx)
