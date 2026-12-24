@@ -230,9 +230,10 @@ private struct PaletteContent: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .medium)).foregroundStyle(p.accent)
-                TextField("Run a command", text: $query)
+                TextField("", text: $query)
                     .textFieldStyle(.plain).font(p.ui(18)).foregroundStyle(p.text)
                     .focused($focused)
+                    .hint("Run a command", shown: query.isEmpty, font: p.ui(18))
                     .onSubmit { runSelected(list) }
                     .onChange(of: query) { index = 0 }
             }

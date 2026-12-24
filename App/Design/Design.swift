@@ -381,18 +381,41 @@ struct PBTextField: View {
     var body: some View {
         HStack(spacing: 8) {
             if let icon { Image(systemName: icon).font(.system(size: 12, weight: .medium)).foregroundStyle(p.muted).accessibilityHidden(true) }
-            TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(p.muted))
+            TextField("", text: $text)
                 .textFieldStyle(.plain)
                 .font(mono ? p.mono(12.5) : p.ui(13))
                 .foregroundStyle(p.text)
                 // Its own height, or the Mac's field can draw its text above the middle.
                 .fixedSize(horizontal: false, vertical: true)
                 .focused($editing)
+                .hint(placeholder, shown: text.isEmpty, font: mono ? p.mono(12.5) : p.ui(13))
         }
         .padding(.horizontal, 10)
         .frame(minHeight: p.controlHeight)
         .background(p.field, in: RoundedRectangle(cornerRadius: p.radius))
         .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(editing ? p.accent : p.controlBorder, lineWidth: editing ? 1.5 : 1))
+    }
+}
+
+extension View {
+    /// A text field's hint in the theme's own color. The Mac draws a field's built-in one in a gray too pale to read
+    /// on white, whatever color it's given, so give the field itself an empty title.
+    func hint(_ text: String, shown: Bool, font: Font) -> some View { modifier(FieldHint(text: text, shown: shown, font: font)) }
+}
+
+private struct FieldHint: ViewModifier {
+    @Environment(\.palette) var p
+    let text: String
+    let shown: Bool
+    let font: Font
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .leading) {
+                if shown {
+                    Text(text).font(font).foregroundStyle(p.muted).lineLimit(1).allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .accessibilityLabel(text)
     }
 }
 

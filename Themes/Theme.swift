@@ -8,7 +8,7 @@ public enum Design: String, Codable, CaseIterable, Sendable, Identifiable {
     public var title: String { rawValue.capitalized }
     public var summary: String {
         switch self {
-        case .console: return "Dark, hardware feel. Decks up front."
+        case .console: return "A hardware feel. Decks up front."
         case .studio: return "Three columns. Built for editing commands."
         case .minimal: return "Menu bar and a search palette. Nothing else."
         case .touch: return "Big controls for touchscreens and tablets."
