@@ -778,7 +778,9 @@ public enum TreeSearch {
         var queue: [(N, Bool)] = [(root, inside == nil)]
         var head = 0
         var out: [N] = []
-        while head < queue.count, head < maxNodes, out.count < limit {
+        // Each control can take an app several milliseconds to describe, and Logic's Browser has thousands. A run that was
+        // stopped, or a step whose time ran out, shouldn't wait for the rest.
+        while head < queue.count, head < maxNodes, out.count < limit, !Task.isCancelled {
             let (n, isInside) = queue[head]; head += 1
             if isInside, matches(n) { out.append(n) }
             let childInside = isInside || (inside?(n) ?? false)

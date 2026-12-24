@@ -12,7 +12,7 @@
       "action": "menu.click",
       "path": [
         "Mix",
-        "Search and Add Plug-in"
+        "Search and Add Plug-in*"
       ]
     },
     {
@@ -33,7 +33,7 @@
     }
   ],
   "onError": "stop",
-  "description": "Adds a plug-in by name to the first free Audio Effect slot of the selected channel strip, through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), or to the instrument slot of an empty instrument track. Not yet tried in Logic.",
+  "description": "Adds a plug-in by name to the first free Audio Effect slot of the selected channel strip, through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), or to the instrument slot of an empty instrument track.",
   "inputs": [
     {
       "key": "plugin",

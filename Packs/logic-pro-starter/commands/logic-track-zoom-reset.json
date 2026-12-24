@@ -11,14 +11,16 @@
     {
       "action": "keys.press",
       "key": "ctrl+opt+cmd+delete",
-      "appVersions": "<12.3"
+      "appVersions": "<12.3",
+      "logicKey": "591"
     },
     {
       "action": "keys.press",
       "key": "opt+cmd+delete",
-      "appVersions": ">=12.3"
+      "appVersions": ">=12.3",
+      "logicKey": "591"
     }
   ],
   "onError": "stop",
-  "description": "Puts the selected track back to the normal height: Control-Option-Command-Delete before Logic Pro 12.3, Option-Command-Delete from 12.3. From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "Puts the selected track back to the normal height: Control-Option-Command-Delete before Logic Pro 12.3, Option-Command-Delete from 12.3. Presses the key your Logic has for it, or Apple's default if you never changed or carried over your keys."
 }

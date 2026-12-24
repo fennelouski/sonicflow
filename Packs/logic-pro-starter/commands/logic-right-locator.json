@@ -10,9 +10,19 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "ctrl+shift+."
+      "key": "ctrl+shift+.",
+      "appVersions": "<13"
+    },
+    {
+      "action": "menu.click",
+      "path": [
+        "Navigate",
+        "Go To",
+        "Right Locator"
+      ],
+      "appVersions": ">=13"
     }
   ],
   "onError": "stop",
-  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "Uses the menu in Logic Pro 13, so it works whatever your keys are."
 }

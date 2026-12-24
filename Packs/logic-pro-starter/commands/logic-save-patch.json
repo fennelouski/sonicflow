@@ -15,13 +15,14 @@
     {
       "action": "ui.rightClick",
       "target": {
-        "label": "{{track}}"
+        "role": "layoutItem",
+        "label": "Track * \u201c{{track}}\u201d"
       },
       "item": "Save as Patch*"
     }
   ],
   "onError": "stop",
-  "description": "Right-clicks the header of the track you name and chooses Save as Patch, then Logic asks for a name. Logic Pro 13; before 13, use the Library's Save button. Not yet tried in Logic. From the Logic Pro 13 release notes.",
+  "description": "Right-clicks the header of the track you name and chooses Save as Patch, then Logic asks for a name. Logic Pro 13; before 13, use the Library's Save button. From the Logic Pro 13 release notes.",
   "inputs": [
     {
       "key": "track",

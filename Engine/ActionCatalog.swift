@@ -83,7 +83,7 @@ public enum ActionCatalog {
         .init("window.describe", group: "Window", title: "Describe window", summary: "A window's title and its frame on screen as x, y, w and h. The app's main window if you name none", params: [P("title", "Window title", .text), P("app", "App", .app), P("saveAs", "Save as", .text)], sideEffect: false, macOnly: true),
         .init("window.list", group: "Window", title: "List", summary: "Titles of an app's open windows", params: [P("app", "App", .app)], sideEffect: false, macOnly: true),
         // Keys
-        .init("keys.press", group: "Keys", title: "Press", summary: "Press a key or shortcut, such as cmd+s", params: [P("key", "Shortcut", .keys, required: true), P("app", "Send to app", .app)], macOnly: true),
+        .init("keys.press", group: "Keys", title: "Press", summary: "Press a key or shortcut, such as cmd+s", params: [P("key", "Shortcut", .keys, required: true), P("logicKey", "Logic command number", .text), P("app", "Send to app", .app)], macOnly: true),
         .init("keys.type", group: "Keys", title: "Type", summary: "Type text", params: [P("text", "Text", .text, required: true)], macOnly: true),
         .init("keys.hold", group: "Keys", title: "Hold", summary: "Hold a key down until released", params: [P("key", "Key", .keys, required: true)], macOnly: true),
         .init("keys.release", group: "Keys", title: "Release", summary: "Release a held key", params: [P("key", "Key", .keys, required: true)], macOnly: true),

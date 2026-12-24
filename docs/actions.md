@@ -364,6 +364,7 @@ Example: cmd+s to save, or opt+cmd+b to open Bounce Mix.
 | Setting | Kind | |
 |---|---|---|
 | `key` | key combo | Shortcut, required |
+| `logicKey` | text | Logic command number |
 | `app` | bundle ID | Send to app |
 
 ### `keys.type` Type (Mac app)

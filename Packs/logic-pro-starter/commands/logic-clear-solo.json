@@ -10,9 +10,10 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "opt+s"
+      "key": "opt+s",
+      "logicKey": "1040"
     }
   ],
   "onError": "stop",
-  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "Presses the key your Logic has for it, or Apple's default if you never changed or carried over your keys."
 }

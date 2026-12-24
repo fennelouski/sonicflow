@@ -10,9 +10,19 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "opt+cmd+t"
+      "key": "opt+cmd+t",
+      "appVersions": "<13"
+    },
+    {
+      "action": "menu.click",
+      "path": [
+        "Edit",
+        "Split",
+        "Regions at Locators"
+      ],
+      "appVersions": ">=13"
     }
   ],
   "onError": "stop",
-  "description": "Splits regions at the locators or the marquee selection. From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "Splits regions at the locators or the marquee selection. Uses the menu in Logic Pro 13, so it works whatever your keys are."
 }

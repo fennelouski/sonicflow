@@ -100,6 +100,7 @@ final class CalculationTests: XCTestCase {
         XCTAssertEqual(Calculation.nextNumber("Song 2 Mix 3"), "Song 2 Mix 4", "the last number")
         XCTAssertEqual(Calculation.nextNumber("Mix v3.wav"), "Mix v4.wav")
         XCTAssertEqual(Calculation.nextNumber("Final mix"), "Final mix 2")
+        XCTAssertEqual(Calculation.nextNumber("Final mix.logicx"), "Final mix 2.logicx", "Logic's Save As shows the extension")
         XCTAssertEqual(Calculation.nextNumber("Final mix.ptx", start: 1), "Final mix 1.ptx")
         let c = Command(id: "V", name: "Version up", steps: [Step(action: "text.nextNumber", ["text": "{{name}}", "saveAs": "name"]),
                                                              Step(action: "test.record", ["value": "{{name}}"])])

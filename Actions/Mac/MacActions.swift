@@ -152,11 +152,24 @@ public enum MacActions {
         r.register("menu.click") { step, ctx in
             let path = try menuPath(step)
             let (app, running) = try appNode(step, ctx)
-            guard let item = try await ctx.poll(intervalMs: 80, { AXMenu.item(path, in: app) }) else { throw AutomationError.menuItemNotFound(path) }
+            guard var item = try await ctx.poll(intervalMs: 80, { AXMenu.item(path, in: app) }) else { throw AutomationError.menuItemNotFound(path) }
             ctx.matchedTarget = "Menu " + path.joined(separator: " > ")
-            guard item.isEnabled else { throw AutomationError.menuItemDisabled(path) }
-            if ctx.dryRun { return .bool(true) }
+            if ctx.dryRun {
+                guard item.isEnabled else { throw AutomationError.menuItemDisabled(path) }
+                return .bool(true)
+            }
             try await bringForward(running, ctx: ctx)
+            // Logic works out what's greyed out when a menu opens, so until then an item can look greyed out when it isn't.
+            if !item.isEnabled, let top = path.first.flatMap({ AXMenu.item([$0], in: app) }) {
+                top.perform(kAXPressAction)
+                var open = true
+                defer { if open { top.children.first { $0.role == kAXMenuRole }?.perform(kAXCancelAction) } }
+                guard let ready = try await ctx.poll(intervalMs: 80, timeoutMs: 800, { AXMenu.item(path, in: app).flatMap { $0.isEnabled ? $0 : nil } }) else {
+                    throw AutomationError.menuItemDisabled(path)
+                }
+                item = ready
+                open = false  // Choosing the item closes the menu.
+            }
             guard item.perform(kAXPressAction) else { throw AutomationError.actionFailed("The menu item didn't respond.") }
             return .bool(true)
         }
@@ -491,10 +504,17 @@ public enum MacActions {
         if !node.perform(kAXShowMenuAction, wait: AXNode.menuWait) { SyntheticInput.click(at: try center(node), button: .right) }
     }
 
-    /// Right-clicks a control and gives the menu that opens, which is the app's own child (see ui.dump's @menu).
+    /// Right-clicks a control and gives the menu that opens. In most apps it's the app's own child (see ui.dump's @menu);
+    /// in Logic it's inside the clicked control or one of the areas around it.
     static func contextMenu(of node: AXNode, in app: AXNode, ctx: RunContext) async throws -> AXNode {
+        var around = [node]
+        while around.count < 25, let up = around.last?.parent, up.role != kAXWindowRole, up.role != kAXApplicationRole { around.append(up) }
+        func menus() -> [AXNode] { around.flatMap { $0.children.filter { $0.role == kAXMenuRole } } }
+        let before = Set(menus())
         try rightClick(node)
-        guard let menu = try await ctx.poll(intervalMs: 50, timeoutMs: 1500, { app.children.first { $0.role == kAXMenuRole } }) else {
+        guard let menu = try await ctx.poll(intervalMs: 50, timeoutMs: 1500, {
+            app.children.first { $0.role == kAXMenuRole } ?? menus().first { !before.contains($0) }
+        }) else {
             throw AutomationError.actionFailed("Right-clicking \(node.summary) didn't open a menu.")
         }
         return menu
@@ -677,7 +697,11 @@ public enum MacActions {
 
     static func registerKeysAndMouse(_ r: ActionRegistry) {
         r.register("keys.press") { step, ctx in
-            let c = try chord(step)
+            var c = try chord(step)
+            if let id = step["logicKey"]?.stringValue, !id.isEmpty {
+                let saved = CFPreferencesCopyAppValue("KeyCommands" as CFString, "com.apple.logic10" as CFString) as? [String: Any]
+                c = try LogicKeys.chord(id, in: saved) ?? c
+            }
             try await forward(step, ctx)
             try SyntheticInput.press(c)
             return .string(c.description)

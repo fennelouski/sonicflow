@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Logic Pro starter 1.12.0, tried in Logic Pro 13.0.1.** Logic keeps your keys when you update it, so on a Mac that had an older Logic some commands pressed another command's key. They now use Logic's menus, or read the key your Logic has saved. Insert plug-in, Load patch by name, Save track as patch and Create folder stack work. Time signature stops on Logic 13, where its key can turn every track off.
+- **Right-click menus work in Logic.** SonicFlow looked for the menu in the wrong place, so every right-click step failed there.
+- **Fixed: menu items wrongly called greyed out.** Some apps, Logic among them, update a menu only when it opens. SonicFlow now opens it to check before it stops.
+- **A step's time limit and Stop work during a long search.** Looking for a control in a big window, such as Logic's Browser, could take half a minute whatever the limit.
+- **Next number keeps longer file extensions,** so Save as next version no longer puts the number after .logicx.
 - **Color icons.** Screens, cards and empty lists have 3D color icons (Microsoft's Fluent Emoji, MIT). Commands, steps and deck keys have bright tiles whose color says what they do: red records, green plays, pink edits, blue sets levels, saves and finds. Stream Deck keys and phones show the same tiles, unless a key has a color of its own. 20 Pro Tools and 10 Ableton Live commands that all showed scissors or a fader have icons of their own. Packs and the Devices list show each app's own icon when it's on this Mac.
 - **`sf.file.copyToClipboard` in SoundFlow scripts.** It puts the file itself on the clipboard, to paste in Finder or an audio app. Not yet tried on a Mac. Importing a script that uses `sf.file.delete` no longer says that it isn't supported.
 - **Choosing Quit, or a button that closes its app, isn't reported as a failure** when the app is gone before it answers.

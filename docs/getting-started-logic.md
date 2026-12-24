@@ -1,13 +1,13 @@
 # Getting started with Logic Pro
 
-SonicFlow drives Logic Pro from outside, through its menus and key commands. The Logic Pro starter pack has commands for tracking, editing, comping and mixing, and 8 decks, including Screensets, Plug-ins and All commands. None of it has been run against a real Logic yet, so tell us what doesn't work.
+SonicFlow drives Logic Pro from outside, through its menus and key commands. The Logic Pro starter pack has commands for tracking, editing, comping and mixing, and 8 decks, including Screensets, Plug-ins and All commands. Most of it has been run in Logic Pro 13.0.1. No other version has been tried, so tell us what doesn't work.
 
 ## Before you start
 
 - **Menus in English.** Commands find menu items by their English names.
-- **Default key commands.** Most Logic commands press Logic's default key commands. To see yours, open Logic Pro > Key Commands > Edit Assignments (Option-K). If you changed a key, change the step to match.
+- **Default key commands.** Most Logic commands press Logic's default key commands. To see yours, open Logic Pro > Key Commands > Edit Assignments (Option-K). If you changed a key, change the step to match. **Logic keeps your keys when you update it**, so a Mac that had an older Logic can have older keys. Where that went wrong in Logic 13, the pack uses the menu, or reads the key your Logic has saved.
 - **Logic 11: Enable Complete Features** (Settings > Advanced). A Simplified Mode button in the control bar means it's off. Without it, Logic hides Autopunch, Quick Swipe Comping, track stacks and changing key commands, and the commands for them do nothing. Logic 12 always has every feature.
-- **Logic 12.3 and 13.** Some default keys moved: track zoom went to Option-Command in 12.3, and Smart Controls (Y), Flex (F) and Loop regions (Control-L) changed in 13. The pack reads your Logic version and presses the key that version uses; Show Browser is offered on 13 only, and Toggle track zoom before 12.3 only.
+- **Logic 12.3 and 13.** Some default keys moved: track zoom went to Option-Command in 12.3, and Smart Controls (Y), Flex (F) and Loop regions (Control-L) changed in 13, if you use the new version's own keys. The pack reads your Logic version and presses the key that version uses; Show Browser is offered on 13 only, and Toggle track zoom before 12.3 only.
 
 ## Your first ten minutes
 
@@ -27,8 +27,8 @@ SonicFlow drives Logic Pro from outside, through its menus and key commands. The
 
 ## What isn't checked yet
 
-- Nothing in the pack has been run against a real Logic.
-- Settings that hide features on Logic 11, and keys you've changed, aren't visible to SonicFlow.
-- **Insert plug-in** adds a plug-in by name through Mix > Search and Add Plug-in (Logic 11.1 and later); it hasn't been tried in Logic yet.
+- Only Logic Pro 13.0.1 has been tried. Recording, Capture recording, bouncing to the end, Screensets, Go to marker and next or previous patch and channel strip setting haven't been.
+- **Time signature** stops on Logic 13 without doing anything: on a Mac with older keys, its key turned every track off.
+- Settings that hide features on Logic 11 aren't visible to SonicFlow, nor are changed keys, except for track zoom, Clear or recall solo and Loop regions.
 
 See also: [Requirements and known issues](known-issues.md), [User guide](user-guide.md).

@@ -234,7 +234,7 @@ public enum StepDescriber {
         case "menu.list":
             let path = step["path"]?.arrayValue?.compactMap(\.stringValue) ?? []
             return path.isEmpty ? "List every menu item" : "List the items in " + path.joined(separator: " > ")
-        case "keys.press": return "Press \(s("key"))"
+        case "keys.press": return "Press \(s("key"))" + (s("logicKey").isEmpty ? "" : ", or your own key for it in Logic")
         case "keys.type": return s("text").contains("{{") ? "Type \(s("text").replacingOccurrences(of: "{{", with: "").replacingOccurrences(of: "}}", with: ""))" : "Type \"\(s("text"))\""
         case "keys.hold": return "Hold \(s("key"))"
         case "keys.release": return "Release \(s("key"))"
