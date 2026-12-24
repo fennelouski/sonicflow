@@ -467,7 +467,7 @@ public final class Workspace: @unchecked Sendable {
         devicesChanged(.phone, names: [])
         server.onConnectedDevicesChanged = { [weak self] names in self?.devicesChanged(.phone, names: names); self?.onPhonesChanged?() }
         let l = TLSListener(identity: identity) { stream in server.handle(stream) }
-        try l.start(port: port)
+        try l.start(port: port, advertisedName: MachineName.computer)
         self.server = server
         tlsListener = l
         certificateFingerprint = identity.fingerprint
@@ -537,7 +537,7 @@ extension Workspace: SurfaceBackend {
             "textMuted": p.textMuted, "accent": p.accent, "onAccent": p.onAccent, "success": p.success, "error": p.error, "info": p.info,
             "radius": "\(Int(min(theme.effectiveCornerRadius, 24)))px",
         ]
-        return SurfaceSnapshot(macName: library.macName, room: roomName, decks: views, activeDeckID: views.first { $0.parentID == nil }?.id,
+        return SurfaceSnapshot(macName: library.macName, room: roomName, appName: AppInfo.displayName, decks: views, activeDeckID: views.first { $0.parentID == nil }?.id,
                                running: running, transport: true, mixer: [], theme: colors, icons: icons.isEmpty ? nil : icons,
                                iconTiles: tiles.isEmpty ? nil : tiles,
                                surfaces: surfaceViews.isEmpty ? nil : surfaceViews,

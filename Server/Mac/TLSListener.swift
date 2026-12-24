@@ -5,8 +5,8 @@ import Security
 import Engine
 
 /// HTTPS and WSS for phone and tablet surfaces, with a self-signed certificate made on first run.
-/// Phones show a one-time warning for the certificate; the pairing QR code carries its fingerprint so the
-/// surface can show it for checking.
+/// Browsers show a one-time warning for the certificate. The iPhone and iPad app doesn't: the pairing QR code carries
+/// the certificate's fingerprint, and the app talks only to a Mac that has it.
 public final class TLSListener: @unchecked Sendable {
     private var listener: NWListener?
     private let queue = DispatchQueue(label: "TLSListener")
@@ -19,7 +19,8 @@ public final class TLSListener: @unchecked Sendable {
         self.handler = handler
     }
 
-    public func start(port: UInt16) throws {
+    /// With `advertisedName`, the Mac also shows up by that name in the iPhone and iPad app's list of Macs.
+    public func start(port: UInt16, advertisedName: String? = nil) throws {
         let tls = NWProtocolTLS.Options()
         guard let secIdentity = sec_identity_create(identity.identity) else { throw ServerError.badRequest("Couldn't load the certificate.") }
         sec_protocol_options_set_local_identity(tls.securityProtocolOptions, secIdentity)
@@ -27,6 +28,12 @@ public final class TLSListener: @unchecked Sendable {
         let params = NWParameters(tls: tls, tcp: NWProtocolTCP.Options())
         params.allowLocalEndpointReuse = true
         let l = try NWListener(using: params, on: NWEndpoint.Port(rawValue: port) ?? .any)
+        if let advertisedName {
+            // Only where to connect and which certificate to expect. Nothing here lets a device in: that takes pairing.
+            let txt = NWTXTRecord([RemoteService.hostKey: MachineName.network, RemoteService.portKey: String(port),
+                                   RemoteService.certificateKey: identity.fingerprint])
+            l.service = NWListener.Service(name: advertisedName, type: RemoteService.type, txtRecord: txt)
+        }
         let sem = DispatchSemaphore(value: 0)
         var failure: Error?
         l.stateUpdateHandler = { [weak self] state in

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **SonicFlow for iPhone and iPad, a first version.** A native app in `Companion/` that pairs by scanning the Mac's code, with no certificate warning, and shows your decks and surfaces with faders, pads, lists, search and transport. It finds Macs on the network, switches between them, taps back under your finger, and lets each device choose and order its own tabs. The browser page stays for every other phone and tablet. Not yet on the App Store.
+- **The Mac tells the iPhone and iPad app where it is** (Bonjour) while phones and tablets are on, and the pairing code carries its certificate's fingerprint. `sonicflow-cli serve --secure` serves HTTPS, as the app does.
 - **Color icons.** Screens, cards and empty lists have 3D color icons (Microsoft's Fluent Emoji, MIT). Commands, steps and deck keys have bright tiles whose color says what they do: red records, green plays, pink edits, blue sets levels, saves and finds. Stream Deck keys and phones show the same tiles, unless a key has a color of its own. 20 Pro Tools and 10 Ableton Live commands that all showed scissors or a fader have icons of their own. Packs and the Devices list show each app's own icon when it's on this Mac.
 - **`sf.file.copyToClipboard` in SoundFlow scripts.** It puts the file itself on the clipboard, to paste in Finder or an audio app. Not yet tried on a Mac. Importing a script that uses `sf.file.delete` no longer says that it isn't supported.
 - **Choosing Quit, or a button that closes its app, isn't reported as a failure** when the app is gone before it answers.

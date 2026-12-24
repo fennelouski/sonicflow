@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSBonjourServices</key><array><string>_sonicflow._tcp</string></array>
+	<key>NSLocalNetworkUsageDescription</key><string>SonicFlow finds and controls your Mac over your own network.</string>
+	<key>NSCameraUsageDescription</key><string>Scans the pairing code on your Mac.</string>
+	<!-- Macs on the local network only. Each uses its own certificate, which the app checks against the pairing code. -->
+	<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+	<key>ITSAppUsesNonExemptEncryption</key><false/>
+</dict>
+</plist>

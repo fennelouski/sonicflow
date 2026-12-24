@@ -769,7 +769,7 @@ final class AppModel {
     func surfaceLink(_ surfaceID: String) -> String? {
         guard let base = surfaceURL else { return nil }
         let id = surfaceID.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? surfaceID
-        return pairingCode.map { "\(base)/#pair=\($0)&surface=\(id)" } ?? "\(base)/#surface=\(id)"
+        return pairingCode.map { "\(base)/#pair=\($0)&surface=\(id)\(certificatePart)" } ?? "\(base)/#surface=\(id)"
     }
 
     func save(_ surface: Surface, layer: Layer = .personal) {
@@ -778,7 +778,13 @@ final class AppModel {
 
     var pairingURL: String? {
         guard let base = surfaceURL, let code = pairingCode else { return nil }
-        return "\(base)/#pair=\(code)"
+        return "\(base)/#pair=\(code)\(certificatePart)"
+    }
+
+    /// The certificate's fingerprint for the QR code. The iPhone and iPad app trusts only that certificate; the
+    /// browser page ignores it.
+    private var certificatePart: String {
+        workspace.certificateFingerprint.map { "&\(RemoteService.certificateKey)=\($0)" } ?? ""
     }
 
     func revoke(_ device: PairedDevice) {

@@ -554,13 +554,30 @@ case "serve":
     // Phones show this app's decks as tabs and the rest under More decks, as the Mac app does with the app in front.
     if let app = option("--app") { workspace.workingApp = AppNames.bundleID(forName: app) ?? app }
     let allowAny = flag("--allow-any-network")
+    let secure = flag("--secure")
     guard let web = option("--web-root").map({ URL(fileURLWithPath: $0) }) ?? Workspace.findSurfaceWebRoot() else {
         fail("Can't find the surface web app. Build it with `npm run build` in Surfaces, or pass --web-root.")
     }
     do {
+        #if os(macOS)
+        if secure {
+            // HTTPS as the Mac app serves it, which the iPhone and iPad app needs.
+            let bound = try workspace.startSecureSurfaceServer(port: port, webRoot: web)
+            print("Serving surfaces on https://\(MachineName.network):\(bound) from \(web.path)")
+            if pair {
+                let code = workspace.pairing.startPairing()
+                print("Pairing code: \(code)  (open https://\(MachineName.network):\(bound)/#pair=\(code)\(workspace.certificateFingerprint.map { "&cert=\($0)" } ?? ""))")
+            }
+            workspace.events.start()
+            signal(SIGINT) { _ in exit(0) }
+            while true { workspace.server?.broadcastSnapshot(); if !RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(2)) { sleep(2) } }
+        }
+        #else
+        if secure { fail("--secure needs a Mac.") }
+        #endif
         let bound = try workspace.startSurfaceServer(port: port, webRoot: web, bindAddress: bind, allowNonLocal: allowAny)
         print("Serving surfaces on http://\(bind == "0.0.0.0" ? library.macName : bind):\(bound) from \(web.path)")
-        print("Note: the CLI serves plain HTTP for testing. The Mac app serves HTTPS.")
+        print("Note: the CLI serves plain HTTP for testing. The Mac app serves HTTPS, and so does --secure on a Mac.")
         if let oscPort = option("--osc-port").flatMap(UInt16.init) {
             let p = try workspace.startOSC(port: oscPort)
             print("Listening for OSC on UDP \(p). Send /\(AppInfo.folderName.lowercased())/run <commandID> to run a command.")

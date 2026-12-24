@@ -1,0 +1,87 @@
+import SwiftUI
+
+@main
+struct RemoteApp: App {
+    @State private var store = RemoteStore()
+    @Environment(\.scenePhase) private var phase
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(store)
+                .environment(\.look, store.look)
+                .preferredColorScheme(.dark)
+                .tint(store.look.accent)
+                .task { store.start() }
+                .onOpenURL { store.open($0) }
+        }
+        .onChange(of: phase) { _, now in
+            // iOS suspends the app's connection in the background, so close it cleanly and open it again on return.
+            switch now {
+            case .active: store.resume()
+            case .background: store.pause()
+            default: break
+            }
+        }
+    }
+}
+
+struct RootView: View {
+    @Environment(RemoteStore.self) private var store
+    @Environment(\.look) private var look
+    @State private var sheet: Sheet?
+
+    enum Sheet: String, Identifiable { case search, settings, pair; var id: String { rawValue } }
+
+    var body: some View {
+        ZStack {
+            look.background.ignoresSafeArea()
+            if store.current == nil && !store.isDemo { PairScreen() } else { ControlScreen(sheet: $sheet) }
+        }
+        .foregroundStyle(look.text)
+        .overlay(alignment: .bottom) { NoticeView() }
+        .sheet(item: $sheet) { which in
+            Group {
+                switch which {
+                case .search: SearchScreen()
+                case .settings: SettingsScreen(pair: { sheet = .pair })
+                case .pair: PairScreen(done: { sheet = nil })
+                }
+            }
+            .foregroundStyle(look.text)
+            .background(look.background)
+            .environment(store).environment(\.look, look)
+            .tint(look.accent)
+            .overlay(alignment: .bottom) { NoticeView() }
+        }
+        .onChange(of: sheet) { _, now in store.isCovered = now != nil }
+        .onChange(of: store.prefs.keepAwake && store.isConnected, initial: true) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
+    }
+}
+
+/// A short message at the bottom, such as why a command stopped.
+struct NoticeView: View {
+    @Environment(RemoteStore.self) private var store
+    @Environment(\.look) private var look
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        ZStack {
+            if let n = store.notice {
+                HStack(spacing: 12) {
+                    Image(systemName: n.failed ? "exclamationmark.triangle.fill" : "checkmark.circle.fill").foregroundStyle(n.failed ? look.error : look.success)
+                    Text(n.text).font(.subheadline).foregroundStyle(look.text).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(14)
+                .background(look.surface, in: RoundedRectangle(cornerRadius: 14))
+                .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
+                .padding()
+                .frame(maxWidth: 520)
+                .onTapGesture { store.notice = nil }
+                .transition(still ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                .accessibilityAddTraits(.isStaticText)
+            }
+        }
+        .animation(.snappy, value: store.notice)
+    }
+}
