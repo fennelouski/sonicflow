@@ -9,7 +9,7 @@
 - **The import names more calls that won't run,** such as unknown ones on a track or under `sf.mouse`.
 - **A plug-in path in a script says which plug-in is meant** when the menu has the name twice, such as multichannel and multi-mono.
 - **Rows without a name are found by the text in them,** such as a folder in a file dialog's sidebar.
-- **The phone page's certificate follows Apple's rules.** It's valid for 820 days instead of 10 years and says it's for a web server. An older one is replaced once, and each one is renewed before it runs out, so the phone shows its warning again then and the fingerprint changes.
+- **The phone page's certificate follows Apple's rules.** It's valid for 820 days instead of 10 years and says it's for a web server and which uses its key has. An older one is replaced once, and each one is renewed before it runs out, so the phone shows its warning again then and the fingerprint changes.
 - **The phone page's certificate no longer goes into your login keychain** (macOS 15 and later).
 - **Logic Pro starter 1.12.0, checked against Logic Pro 13.0.1 on a Mac.** 27 of its commands were run in an empty project there and did what they say. Two keys were wrong and are fixed: Create folder stack, and Loop regions, which converted loops to regions in Logic 13. 31 commands now choose Logic's menu item, so a changed set of key commands can't make them do something else.
 - **A Press step can name a menu item to use first.** The shortcut is only pressed when the app has no such item.

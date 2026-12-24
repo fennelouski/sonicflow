@@ -120,9 +120,11 @@ public struct SelfSignedIdentity: @unchecked Sendable {
         let folder = p12.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let key = folder.appendingPathComponent("surface-key.pem"), cert = folder.appendingPathComponent("surface-cert.pem")
+        let config = folder.appendingPathComponent("surface-cert.cnf")
         let fresh = folder.appendingPathComponent("surface-cert-new.p12")
-        defer { for f in [key, cert, fresh] { try? FileManager.default.removeItem(at: f) } }
-        try run(SurfaceCertificate.requestArguments(hostName: hostName, key: key.path, certificate: cert.path))
+        defer { for f in [key, cert, config, fresh] { try? FileManager.default.removeItem(at: f) } }
+        try SurfaceCertificate.configuration(hostName: hostName).write(to: config, atomically: true, encoding: .utf8)
+        try run(SurfaceCertificate.requestArguments(configuration: config.path, key: key.path, certificate: cert.path))
         try run(["pkcs12", "-export", "-inkey", key.path, "-in", cert.path, "-out", fresh.path, "-passout", "pass:\(password)"])
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fresh.path)
         // The old one goes only once the new one is whole.

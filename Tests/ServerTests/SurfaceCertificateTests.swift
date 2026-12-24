@@ -34,9 +34,13 @@ final class SurfaceCertificateTests: XCTestCase {
             XCTAssertEqual(p.terminationStatus, 0, args.joined(separator: " "))
             return String(decoding: data, as: UTF8.self)
         }
-        _ = try run(SurfaceCertificate.requestArguments(hostName: "studio.local", key: dir.appendingPathComponent("k.pem").path, certificate: cert))
+        let config = dir.appendingPathComponent("c.cnf")
+        try SurfaceCertificate.configuration(hostName: "studio.local").write(to: config, atomically: true, encoding: .utf8)
+        _ = try run(SurfaceCertificate.requestArguments(configuration: config.path, key: dir.appendingPathComponent("k.pem").path, certificate: cert))
         let text = try run(["x509", "-in", cert, "-noout", "-text"])
         XCTAssertTrue(text.contains("TLS Web Server Authentication"), text)
         XCTAssertTrue(text.contains("DNS:studio.local"), text)
+        XCTAssertTrue(text.contains("Digital Signature, Key Encipherment"), text)
+        XCTAssertTrue(text.contains("CA:FALSE"), text)
     }
 }
