@@ -194,7 +194,10 @@ final class FeedbackDraft {
                     guard self.generation == now else { try? FileManager.default.removeItem(at: dest); return }
                     switch result {
                     case .success: self.attachments.append(Attachment(url: dest, kind: kind ?? (image == nil ? .file : .picture), size: size, thumbnail: image))
-                    case .failure(let error): self.problem = "Couldn't add \(url.lastPathComponent): \(error.localizedDescription)"
+                    case .failure(let error):
+                        // macOS's own words for this name the temporary folder the copy was going to.
+                        let locked = [.fileReadNoPermission, .fileWriteNoPermission].contains((error as? CocoaError)?.code)
+                        self.problem = "Couldn't add \(url.lastPathComponent): \(locked ? "you don't have permission to read it." : error.localizedDescription)"
                     }
                 }
             }
