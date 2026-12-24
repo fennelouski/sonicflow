@@ -93,8 +93,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-marker-names",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.clockwise",
+      "commandID": "pt-marker-names"
     },
     {
       "id": "pt-all-editing-3-6",
@@ -108,8 +108,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-sdk-refresh-markers",
-      "icon": "sf:scissors"
+      "icon": "sf:arrow.clockwise",
+      "commandID": "pt-sdk-refresh-markers"
     },
     {
       "id": "pt-all-editing-3-7",
@@ -153,8 +153,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-sdk-rename-track",
-      "icon": "sf:scissors"
+      "icon": "sf:character.cursor.ibeam",
+      "commandID": "pt-sdk-rename-track"
     },
     {
       "id": "pt-all-editing-3-10",
@@ -168,8 +168,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-render-rx",
-      "icon": "sf:scissors"
+      "icon": "sf:waveform",
+      "commandID": "pt-render-rx"
     },
     {
       "id": "pt-all-editing-3-11",

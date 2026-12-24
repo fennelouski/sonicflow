@@ -71,7 +71,7 @@ struct HelpScreen: View {
         if let topic = model.helpTopic {
             ArticleView(file: topic) { model.helpTopic = nil }
         } else {
-            Page(eyebrow: nil, title: "Help") {
+            Page(eyebrow: nil, title: "Help", art: .idea) {
                 HStack {
                     PBTextField("Search help", text: $query).frame(width: 280)
                 }
@@ -106,7 +106,7 @@ struct HelpScreen: View {
         VStack(alignment: .leading, spacing: 20) {
             GetStartedCard()
             Card {
-                HStack { SectionTitle("Describe what you want to automate"); Tag("Later version") }
+                HStack { SectionTitle("Describe what you want to automate", art: .robot); Tag("Later version") }
                 Muted("The assistant builds a command from plain language, or finishes a script you started. It runs on this Mac.", size: 13)
                 HStack {
                     PBTextField("Describe a workflow", text: .constant("")).disabled(true)
@@ -114,14 +114,14 @@ struct HelpScreen: View {
                 }
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 12)], spacing: 12) {
-                guide("Guided tour", "Build and run your first macro in two minutes.") { showTour = true }
+                guide("Guided tour", "Build and run your first macro in two minutes.", .compass) { showTour = true }
                 ForEach(Docs.guides.filter { $0.file != "shortcuts" }) { a in
-                    guide(a.title, a.summary) { model.helpTopic = a.file }
+                    guide(a.title, a.summary, Self.art(a.file)) { model.helpTopic = a.file }
                 }
             }
             HStack(alignment: .top, spacing: 16) {
                 Card {
-                    SectionTitle("Community")
+                    SectionTitle("Community", art: .speech)
                     Muted("Ask a question on GitHub Discussions, browse community packs and the compatibility table by DAW version. Links open once the project's public repository is set in the build.", size: 13)
                     if let base = Bundle.main.object(forInfoDictionaryKey: "PBProjectURL") as? String, !base.isEmpty, let url = URL(string: base) {
                         HStack {
@@ -131,7 +131,7 @@ struct HelpScreen: View {
                     }
                 }
                 Card {
-                    SectionTitle("Something not working?")
+                    SectionTitle("Something not working?", art: .toolbox)
                     Muted("Start with the health checks. They catch most permission and connection problems. Or tell us: type it or say it, with screenshots and files.", size: 13)
                     HStack(spacing: 10) {
                         Button("Send feedback") { model.gatherFeedback(); openWindow(id: FeedbackWindow.id) }.buttonStyle(.pbPrimary)
@@ -149,12 +149,33 @@ struct HelpScreen: View {
         }
     }
 
-    func guide(_ title: String, _ summary: String, _ action: @escaping () -> Void) -> some View {
+    static func art(_ file: String) -> Art {
+        switch file {
+        case "getting-started-pro-tools": return .fader
+        case "getting-started-logic": return .keys
+        case "getting-started-live": return .drum
+        case "known-issues": return .toolbox
+        case "compatibility": return .puzzle
+        case "migration": return .truck
+        case "script-api": return .memo
+        case "soundflow-scripts": return .note
+        case "ai-agents": return .robot
+        case "packs": return .package
+        case "themes": return .palette
+        case "shortcuts": return .keyboard
+        default: return .book
+        }
+    }
+
+    func guide(_ title: String, _ summary: String, _ art: Art, _ action: @escaping () -> Void) -> some View {
         Hover { h in
             Button(action: action) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(p.ui(15, .semibold)).foregroundStyle(p.text)
-                    Muted(summary, size: 13)
+                HStack(alignment: .top, spacing: 12) {
+                    ArtIcon(art, size: 32)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(title).font(p.ui(15, .semibold)).foregroundStyle(p.text).multilineTextAlignment(.leading)
+                        Muted(summary, size: 13).multilineTextAlignment(.leading)
+                    }
                 }
                 .padding(16).frame(maxWidth: .infinity, minHeight: 90, alignment: .topLeading)
                 .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
@@ -235,7 +256,7 @@ struct GetStartedCard: View {
         if !model.prefs.getStartedHidden && done < items.count {
             Card {
                 HStack {
-                    SectionTitle("Get started")
+                    SectionTitle("Get started", art: .rocket)
                     Tag("\(done) of \(items.count) done", done > 0 ? .ok : .plain)
                     Spacer()
                     Button("Hide") { model.prefs.getStartedHidden = true }.buttonStyle(.pbSmall)
@@ -245,6 +266,7 @@ struct GetStartedCard: View {
                         Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(item.done ? p.ok : p.muted)
                             .accessibilityLabel(item.done ? "Done" : "Not done")
+                        ArtIcon(art(for: item.id), size: 28).saturation(item.done ? 0.3 : 1)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.title).font(p.ui(14, .semibold)).foregroundStyle(item.done ? p.muted : p.text)
                             Muted(item.detail, size: 13)
@@ -259,6 +281,19 @@ struct GetStartedCard: View {
                     }
                 }
             }
+        }
+    }
+
+    func art(for id: String) -> Art {
+        switch id {
+        case "run": return .rocket
+        case "command": return .wand
+        case "soundflow-scripts": return .truck
+        case "device", "soundflow-deck": return .decks
+        case "shortcut", "soundflow-keys": return .keyboard
+        case "daw": return .search
+        case "surface": return .phone
+        default: return .flag
         }
     }
 

@@ -72,6 +72,7 @@ struct PackBrowser: View {
 
     func row(_ e: PackIndex.Entry, status: PackIndex.Status) -> some View {
         Row {
+            AppIcon(bundleID: e.app, size: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(e.name).font(p.ui(14, .semibold)).foregroundStyle(p.text)
                 if let d = e.description { Text(d).font(p.ui(13)).foregroundStyle(p.muted).lineLimit(2) }

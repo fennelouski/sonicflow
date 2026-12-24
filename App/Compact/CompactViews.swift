@@ -126,7 +126,7 @@ private struct MenuBarContent: View {
         Hover { h in
             Button { model.run(c.id, trigger: "Menu bar") } label: {
                 HStack(spacing: 10) {
-                    IconTile(symbol: AppModel.symbol(for: c, in: model.commandSymbols), size: 24, color: h ? p.accent : nil)
+                    IconTile(symbol: AppModel.symbol(for: c, in: model.commandSymbols), size: 24)
                     Text(c.name).font(p.ui(13.5)).foregroundStyle(p.text).lineLimit(1)
                     Spacer(minLength: 4)
                     if let s = model.shortcut(for: c.id) { KeyCap(s) }
@@ -173,7 +173,7 @@ struct MiniDeck: View {
                     let lit = r.color != nil && r.color != b.color
                     let fill = r.color.map { Color(hex: $0) } ?? (p.isDark ? p.raised : p.surface)
                     VStack(spacing: 3) {
-                        if let icon = r.icon { DeckIcon(name: icon, base: model.library.root, size: 16) }
+                        if let icon = r.icon { KeyIcon(name: icon, base: model.library.root, tile: r.color == nil, size: 20) }
                         Text(r.label).font(p.label(12)).lineLimit(1).minimumScaleFactor(0.8)
                     }
                         .foregroundStyle(r.textColor.map { Color(hex: $0) } ?? p.text)
@@ -248,7 +248,7 @@ private struct PaletteContent: View {
                         ForEach(Array(list.enumerated()), id: \.element.id) { i, c in
                             Button { index = i; runSelected(list) } label: {
                                 HStack(spacing: 12) {
-                                    IconTile(symbol: AppModel.symbol(for: c, in: symbols), color: i == index ? p.accent : nil)
+                                    IconTile(symbol: AppModel.symbol(for: c, in: symbols))
                                     Text(c.name).font(p.ui(14, i == index ? .semibold : .regular)).foregroundStyle(p.text).lineLimit(1)
                                     Spacer(minLength: 8)
                                     Text(sourceLabel(c)).font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
@@ -323,7 +323,7 @@ private struct StripContent: View {
             ForEach(commands.prefix(5), id: \.id) { c in
                 Button { model.run(c.id, trigger: "Floating strip") } label: {
                     HStack(spacing: 7) {
-                        Image(systemName: AppModel.symbol(for: c, in: symbols)).font(.system(size: 12, weight: .medium)).foregroundStyle(p.accent)
+                        IconTile(symbol: AppModel.symbol(for: c, in: symbols), size: 22)
                         Text(shortName(c)).font(p.label(13)).lineLimit(1)
                     }.frame(minHeight: 38)
                 }.buttonStyle(.pb).help(c.name)

@@ -46,7 +46,7 @@ struct InstallLocationCard: View {
     var body: some View {
         if let advice = InstallLocation.advice(InstallLocation.problem(bundlePath: Bundle.main.bundlePath), appName: AppInfo.displayName) {
             Card {
-                SectionTitle("Move \(AppInfo.displayName) to Applications first")
+                SectionTitle("Move \(AppInfo.displayName) to Applications first", art: .truck)
                 Muted(advice, size: 14)
                 HStack {
                     Button("Show the app in Finder") { NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL]) }.buttonStyle(.pb)

@@ -63,8 +63,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-pin-replace",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:pin",
+      "commandID": "pt-pin-replace"
     },
     {
       "id": "pt-all-mixing-3-4",
@@ -78,8 +78,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-pin-toggle",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:pin",
+      "commandID": "pt-pin-toggle"
     },
     {
       "id": "pt-all-mixing-3-5",
@@ -93,8 +93,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-pin-track",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:pin",
+      "commandID": "pt-pin-track"
     },
     {
       "id": "pt-all-mixing-3-6",
@@ -123,8 +123,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-sdk-print-mix",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:waveform",
+      "commandID": "pt-sdk-print-mix"
     },
     {
       "id": "pt-all-mixing-3-8",
@@ -153,8 +153,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-track-names",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:arrow.clockwise",
+      "commandID": "pt-track-names"
     },
     {
       "id": "pt-all-mixing-3-10",
@@ -198,8 +198,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-select-track",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:cursorarrow",
+      "commandID": "pt-select-track"
     },
     {
       "id": "pt-all-mixing-3-more",

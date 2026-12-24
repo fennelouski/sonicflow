@@ -522,6 +522,10 @@ extension Workspace: SurfaceBackend {
         var icons: [String: String] = [:]
         let iconNames = views.flatMap { $0.buttons.compactMap(\.icon) } + surfaceViews.flatMap { $0.items.compactMap(\.icon) }
         for name in Set(iconNames) { if let d = iconDataURL(name) { icons[name] = d } }
+        let tiles = Dictionary(uniqueKeysWithValues: Set(iconNames).filter { $0.hasPrefix("sf:") }.map { name in
+            let hue = SymbolHue.of(name)
+            return (name, [hue.top, hue.bottom])
+        })
         let running = engine.runningRecords.map { r in
             SurfaceSnapshot.Running(runID: r.id, name: r.commandName,
                                     detail: r.status == .queued ? "Waiting" : "Step \(r.steps.filter { $0.status != .pending }.count) of \(r.totalSteps)")
@@ -535,6 +539,7 @@ extension Workspace: SurfaceBackend {
         ]
         return SurfaceSnapshot(macName: library.macName, room: roomName, decks: views, activeDeckID: views.first { $0.parentID == nil }?.id,
                                running: running, transport: true, mixer: [], theme: colors, icons: icons.isEmpty ? nil : icons,
+                               iconTiles: tiles.isEmpty ? nil : tiles,
                                surfaces: surfaceViews.isEmpty ? nil : surfaceViews,
                                workingApp: working.flatMap { w in views.contains { $0.app == w && $0.parentID == nil } ? w : nil })
     }

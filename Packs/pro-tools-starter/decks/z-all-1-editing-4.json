@@ -48,8 +48,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-sdk-select-tracks",
-      "icon": "sf:scissors"
+      "icon": "sf:magnifyingglass",
+      "commandID": "pt-sdk-select-tracks"
     },
     {
       "id": "pt-all-editing-4-3",
@@ -123,8 +123,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-set-nudge",
-      "icon": "sf:scissors"
+      "icon": "sf:slider.horizontal.3",
+      "commandID": "pt-set-nudge"
     },
     {
       "id": "pt-all-editing-4-8",
@@ -138,8 +138,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-sdk-show-all",
-      "icon": "sf:scissors"
+      "icon": "sf:eye",
+      "commandID": "pt-sdk-show-all"
     },
     {
       "id": "pt-all-editing-4-9",

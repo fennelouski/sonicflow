@@ -67,6 +67,12 @@ work is on `claude/v1-rounds-3`.
   commands, the buffer size pop-up, the track header, searches that outlived
   their time limit, the Globe key.
 
+- 10:15 to 14:30 UTC: the owner wants one test copy, not a new one per build, so
+  `SonicFlow Check` is updated in place and signed by its ID. It waits for its
+  Accessibility switch; nothing in this branch has been tried in Logic yet.
+  About 70 commands passed in Logic with the code before it. Pull request 16
+  (color icons) is merged into this branch.
+
 ### Next round
 1. **Build `claude/v1-rounds-4` on the Mac and try it in Logic:** the 31 menu
    commands, Buffer size, Save track as patch, `ui.table` on the Key Commands

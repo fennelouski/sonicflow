@@ -93,7 +93,7 @@ struct BrandingScreen: View {
     }
 
     var body: some View {
-        Page(eyebrow: nil, title: "Branding") {
+        Page(eyebrow: nil, title: "Branding", art: .palette) {
             Button("Import kit") { importKit() }.buttonStyle(.pb)
             Button("Export brand kit") { exportKit() }.buttonStyle(.pbPrimary).disabled(BrandKits.load(model) == nil && !dirty)
         } content: {
@@ -125,7 +125,7 @@ struct BrandingScreen: View {
 
     var identity: some View {
         Card {
-            SectionTitle("Identity")
+            SectionTitle("Identity", art: .microphone)
             FieldLabel("Display name")
             PBTextField("[STUDIO NAME]", text: $kit.displayName)
             FieldLabel("Logo")
@@ -152,7 +152,7 @@ struct BrandingScreen: View {
     var colors: some View {
         let warnings = Contrast.check(draftTheme.dark, name: "dark")
         return Card {
-            SectionTitle("Colors and type")
+            SectionTitle("Colors and type", art: .palette)
             colorField("Accent", $accent)
             colorField("Background", $background)
             colorField("Text", $text)
@@ -177,19 +177,28 @@ struct BrandingScreen: View {
         }
     }
 
+    static let previewKeys = [(label: "Record", icon: "record.circle"), (label: "Bounce", icon: "waveform"), (label: "Print", icon: "doc.on.doc"),
+                              (label: "Upload", icon: "square.and.arrow.up"), (label: "Mix", icon: "slider.vertical.3"),
+                              (label: "Stems", icon: "square.stack.3d.up"), (label: "Notes", icon: "pencil"), (label: "Save", icon: "square.and.arrow.down")]
+
     var preview: some View {
         let theme = draftTheme
         let pal = Palette(theme: theme, darkAppearance: true)
         return Card {
-            HStack { SectionTitle("Live preview"); Spacer(); Tag("\(model.prefs.design.title) design") }
+            HStack { SectionTitle("Live preview", art: .decks); Spacer(); Tag("\(model.prefs.design.title) design") }
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     logoView.frame(width: 22, height: 22)
                     Text("\(kit.displayName.isEmpty ? "[STUDIO NAME]" : kit.displayName) Control").font(pal.ui(14, .bold)).foregroundStyle(pal.text)
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-                    ForEach(["Record", "Bounce", "Print", "Upload", "Mix", "Stems", "Notes", "Save"], id: \.self) { l in
-                        Text(l).font(pal.ui(12, .semibold)).frame(maxWidth: .infinity, minHeight: 44)
+                    ForEach(Self.previewKeys, id: \.label) { l, icon in
+                        VStack(spacing: 5) {
+                            // As on a deck: a key with a color of its own has a plain icon.
+                            if l == "Record" { Image(systemName: icon).font(.system(size: 18, weight: .semibold)).frame(height: 26) } else { IconTile(symbol: icon, size: 26) }
+                            Text(l).font(pal.ui(12, .semibold))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 66)
                             .foregroundStyle(l == "Record" ? pal.onAccent : pal.text)
                             .background(l == "Record" ? pal.accent : pal.surface, in: RoundedRectangle(cornerRadius: pal.radius))
                             .overlay(RoundedRectangle(cornerRadius: pal.radius).strokeBorder(pal.border))
@@ -202,7 +211,7 @@ struct BrandingScreen: View {
 
     var defaults: some View {
         Card {
-            SectionTitle("Defaults and locks")
+            SectionTitle("Defaults and locks", art: .lock)
             CheckRow("Install company decks on first run", isOn: $kit.installDecksOnFirstRun)
             CheckRow("Lock theme so members can't change it", isOn: $kit.lockTheme)
             CheckRow("Lock team triggers", isOn: lockBinding("triggers.team"))

@@ -70,3 +70,5 @@ It builds on a Mac (Apple silicon, macOS 26) and its engine tests pass there. It
 ## License
 
 SonicFlow is licensed under the GNU General Public License, version 3 (GPL-3.0). See [LICENSE](LICENSE). It's free for everyone, and anyone who shares a changed version must share its source under the same license, so every copy stays free.
+
+The color icons in `third_party/art` are from Microsoft's Fluent Emoji, under the MIT license; the fonts in `third_party/fonts` are IBM Plex, under the SIL Open Font License.

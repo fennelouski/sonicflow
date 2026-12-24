@@ -11,6 +11,8 @@ interface Snapshot {
   running: Running[]; transport: boolean; mixer: Channel[]; theme: Record<string, string>;
   /** data: URLs for icons the phone can't draw itself: SF Symbols and image files on the Mac. */
   icons?: Record<string, string>;
+  /** The gradient, top and bottom, behind each SF Symbol on a key without a color of its own. */
+  iconTiles?: Record<string, [string, string]>;
   surfaces?: SurfaceView[];
   /** The app being worked in: its decks, and decks for any app, are tabs; the rest wait under More decks. */
   workingApp?: string;
@@ -349,7 +351,7 @@ function deckView(): HTMLElement[] {
         if (b.opensDeck) { selectDeck(b.opensDeck); return; }
         send({ type: 'press', deckID: deck.id, position: i });
       },
-    }, iconFor(b.icon), b.label);
+    }, iconFor(b.icon, !b.color), b.label);
     grid.append(btn);
   }
   out.push(grid);
@@ -463,7 +465,7 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
         style: { ...place, fontSize: keyFontSize(it.label, it.width), background: it.color ?? '', borderColor: it.failed ? 'var(--error)' : it.active ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (it.active && !it.color ? 'var(--ok)' : '') },
         'aria-haspopup': it.opens ? 'true' : undefined,
         onclick: () => { tap(); if (it.opens) selectDeck(it.opens); else send({ type: 'pressItem', surfaceID: v.id, itemID: it.id }); },
-      }, iconFor(it.icon), it.label, it.opens ? h('span', { class: 'opens', 'aria-hidden': 'true' }, '›') : null);
+      }, iconFor(it.icon, !it.color), it.label, it.opens ? h('span', { class: 'opens', 'aria-hidden': 'true' }, '›') : null);
     }
   }
 }
@@ -733,7 +735,15 @@ const SYMBOL_GLYPHS: Record<string, string> = {
   'arrow.clockwise': '↻', 'music.note.list': '♫', 'magnifyingglass': '⌕',
 };
 
-function iconFor(icon: string | undefined): Child {
+/** An icon. With `tile`, a symbol sits on a tile in its own color, as on the Mac and the Stream Deck. */
+function iconFor(icon: string | undefined, tile = false): Child {
+  const child = drawIcon(icon);
+  const colors = icon ? state.snapshot?.iconTiles?.[icon] : undefined;
+  if (!tile || !child || !colors) return child;
+  return h('span', { class: 'tile', 'aria-hidden': 'true', style: { backgroundImage: `linear-gradient(${colors[0]}, ${colors[1]})` } }, child);
+}
+
+function drawIcon(icon: string | undefined): Child {
   if (!icon) return null;
   const data = state.snapshot?.icons?.[icon];
   // The data URL comes from the Mac, but only data:image URLs are used, never anything that loads from elsewhere.

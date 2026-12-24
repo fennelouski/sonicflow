@@ -38,6 +38,7 @@ enum ScreenTour {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             note("waiting for the main window")
             let window = try await mainWindow()
+            if !Art.missing.isEmpty { throw Problem(message: "Icons missing from the app: \(Art.missing.joined(separator: ", "))") }
             window.setContentSize(size)
             if let mode { model.prefs.mode = mode }
 

@@ -29,6 +29,8 @@ cd Surfaces && npm ci && npm run build
 
 The IBM Plex fonts in `third_party/fonts` (SIL Open Font License) are copied into the app. Add other `.ttf` or `.otf` files there to bundle them too.
 
+The color icons in `third_party/art` (Microsoft Fluent Emoji, MIT) are copied into the app with their license.
+
 ## Check that the app opens
 
 ```

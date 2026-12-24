@@ -18,8 +18,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-sdk-pick-solo",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:list.bullet",
+      "commandID": "pt-sdk-pick-solo"
     },
     {
       "id": "pt-all-mixing-4-1",
@@ -33,8 +33,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-sdk-toggle-mute",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:speaker.slash",
+      "commandID": "pt-sdk-toggle-mute"
     },
     {
       "id": "pt-all-mixing-4-2",
@@ -48,8 +48,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-sdk-toggle-solo",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:s.circle",
+      "commandID": "pt-sdk-toggle-solo"
     },
     {
       "id": "pt-all-mixing-4-3",
@@ -63,8 +63,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-sdk-unmute-all",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:speaker.wave.2",
+      "commandID": "pt-sdk-unmute-all"
     },
     {
       "id": "pt-all-mixing-4-4",
@@ -78,8 +78,8 @@
           "textColor": "#4FD1B5"
         }
       ],
-      "commandID": "pt-sdk-unsolo-all",
-      "icon": "sf:slider.vertical.3"
+      "icon": "sf:s.circle",
+      "commandID": "pt-sdk-unsolo-all"
     },
     {
       "id": "pt-all-mixing-4-5",

@@ -101,7 +101,7 @@ struct Sidebar: View {
         Hover { hovering in
             Button { model.gatherFeedback(); openWindow(id: FeedbackWindow.id) } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: "exclamationmark.bubble").font(.system(size: 13, weight: .medium)).frame(width: 18)
+                    ArtIcon(.megaphone, size: 19)
                     if labels { Text("Send feedback").lineLimit(1); Spacer(minLength: 0) }
                 }
                 .modifier(RailName(name: rail ? "Feedback" : nil))
@@ -123,9 +123,7 @@ struct Sidebar: View {
         return Hover { hovering in
             Button { model.screen = s } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: icon(s)).font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(on ? p.accent : hovering ? p.text : p.muted)
-                        .frame(width: 18)
+                    ArtIcon(s.art, size: 19)
                         .overlay(alignment: .topTrailing) {
                             // With labels off, a dot stands in for the count or the failed run.
                             if !labels, let color = badge(s)?.color { Lamp(color: color, size: 6).offset(x: 5, y: -4) }
@@ -159,23 +157,6 @@ struct Sidebar: View {
         if s == .packs, model.packUpdates > 0 { return (model.packUpdates, p.accent, "\(model.packUpdates) updates") }
         if s == .troubleshooting, model.runs.first?.status == .failed { return (nil, p.error, "the last run failed") }
         return nil
-    }
-
-    func icon(_ s: Screen) -> String {
-        switch s {
-        case .library: return "list.bullet.rectangle"
-        case .packs: return "shippingbox"
-        case .decks: return "square.grid.3x3"
-        case .surfaces: return "iphone.gen3"
-        case .triggers: return "bolt"
-        case .team: return "person.2"
-        case .branding: return "paintpalette"
-        case .sync: return "arrow.triangle.2.circlepath"
-        case .connections: return "cable.connector"
-        case .settings: return "gearshape"
-        case .troubleshooting: return "stethoscope"
-        case .help: return "questionmark.circle"
-        }
     }
 }
 
