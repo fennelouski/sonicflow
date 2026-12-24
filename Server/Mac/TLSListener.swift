@@ -106,15 +106,31 @@ public struct SelfSignedIdentity: @unchecked Sendable {
         // The password only protects the file format; the folder is the user's own.
         let password = "sonicflow"
         if !FileManager.default.fileExists(atPath: p12.path) {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let key = folder.appendingPathComponent("surface-key.pem"), cert = folder.appendingPathComponent("surface-cert.pem")
-            defer { try? FileManager.default.removeItem(at: key); try? FileManager.default.removeItem(at: cert) }
-            try run(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "3650", "-subj", "/CN=\(hostName)",
-                     "-addext", "subjectAltName=DNS:\(hostName),DNS:localhost,IP:127.0.0.1",
-                     "-keyout", key.path, "-out", cert.path])
-            try run(["pkcs12", "-export", "-inkey", key.path, "-in", cert.path, "-out", p12.path, "-passout", "pass:\(password)"])
-            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: p12.path)
+            try make(p12, hostName: hostName, password: password)
+            return try load(p12, password: password)
         }
+        let current = try load(p12, password: password)
+        guard current.needsReplacing else { return current }
+        // A certificate that can't be replaced still works as well as it did.
+        guard (try? make(p12, hostName: hostName, password: password)) != nil else { return current }
+        return try load(p12, password: password)
+    }
+
+    private static func make(_ p12: URL, hostName: String, password: String) throws {
+        let folder = p12.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let key = folder.appendingPathComponent("surface-key.pem"), cert = folder.appendingPathComponent("surface-cert.pem")
+        let fresh = folder.appendingPathComponent("surface-cert-new.p12")
+        defer { for f in [key, cert, fresh] { try? FileManager.default.removeItem(at: f) } }
+        try run(SurfaceCertificate.requestArguments(hostName: hostName, key: key.path, certificate: cert.path))
+        try run(["pkcs12", "-export", "-inkey", key.path, "-in", cert.path, "-out", fresh.path, "-passout", "pass:\(password)"])
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fresh.path)
+        // The old one goes only once the new one is whole.
+        if FileManager.default.fileExists(atPath: p12.path) { _ = try FileManager.default.replaceItemAt(p12, withItemAt: fresh) }
+        else { try FileManager.default.moveItem(at: fresh, to: p12) }
+    }
+
+    private static func load(_ p12: URL, password: String) throws -> SelfSignedIdentity {
         let data = try Data(contentsOf: p12)
         var items: CFArray?
         var options: [String: Any] = [kSecImportExportPassphrase as String: password]
@@ -130,6 +146,19 @@ public struct SelfSignedIdentity: @unchecked Sendable {
         SecIdentityCopyCertificate(identity, &cert)
         let der = cert.map { SecCertificateCopyData($0) as Data } ?? Data()
         return SelfSignedIdentity(identity: identity, fingerprint: SHA256.hex(der).uppercased())
+    }
+
+    /// Whether phones find fault with this certificate, or soon will.
+    var needsReplacing: Bool {
+        var cert: SecCertificate?
+        SecIdentityCopyCertificate(identity, &cert)
+        let oids = [kSecOIDX509V1ValidityNotBefore, kSecOIDX509V1ValidityNotAfter, kSecOIDExtendedKeyUsage]
+        guard let cert, let values = SecCertificateCopyValues(cert, oids as CFArray, nil) as? [String: [String: Any]] else { return false }
+        func date(_ oid: CFString) -> Date? {
+            (values[oid as String]?[kSecPropertyKeyValue as String] as? NSNumber).map { Date(timeIntervalSinceReferenceDate: $0.doubleValue) }
+        }
+        guard let from = date(kSecOIDX509V1ValidityNotBefore), let until = date(kSecOIDX509V1ValidityNotAfter) else { return false }
+        return SurfaceCertificate.needsReplacing(from: from, until: until, namesWebServer: values[kSecOIDExtendedKeyUsage as String] != nil)
     }
 
     static func run(_ args: [String]) throws {
