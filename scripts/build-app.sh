@@ -41,6 +41,9 @@ cp -R docs "$RES/Docs"
 mkdir -p "$RES/Fonts"
 # IBM Plex (OFL), and any other .ttf/.otf files put in third_party/fonts. The license goes with them.
 if [ -d third_party/fonts ]; then cp third_party/fonts/*.[ot]tf "$RES/Fonts/" 2>/dev/null || true; cp third_party/fonts/OFL.txt "$RES/Fonts/" 2>/dev/null || true; fi
+# Color icons (MIT), with their license.
+mkdir -p "$RES/Art"
+cp third_party/art/*.png third_party/art/LICENSE "$RES/Art/"
 # SwiftPM resource bundles (built-in themes and the like).
 for b in "$BIN"/*.bundle; do [ -e "$b" ] && cp -R "$b" "$RES/"; done
 

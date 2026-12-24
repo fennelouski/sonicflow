@@ -117,7 +117,7 @@ struct WelcomeStep: View {
             HStack(spacing: 8) { Tag("No account"); Tag("No password"); Tag("Works offline") }
             InstallLocationCard()
             Card {
-                SectionTitle("Set up this Mac")
+                SectionTitle("Set up this Mac", art: .laptop)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Your name (optional)").font(p.ui(14, .semibold)).foregroundStyle(p.text)
                     PBTextField("Your name", text: $name)
@@ -324,7 +324,7 @@ struct SetupStep: View {
         VStack(alignment: .leading, spacing: 24) {
             StepHeader(step: 3, title: "Make it yours", lead: nil)
             VStack(alignment: .leading, spacing: 10) {
-                SectionTitle("What do you work in?")
+                SectionTitle("What do you work in?", art: .headphones)
                 FlowChips(items: daws, selected: Set(model.prefs.daws)) { name in
                     if model.prefs.daws.contains(name) {
                         model.prefs.daws.removeAll { $0 == name }
@@ -364,14 +364,14 @@ struct SetupStep: View {
                 }
             }
             VStack(alignment: .leading, spacing: 10) {
-                SectionTitle("Starter packs")
+                SectionTitle("Starter packs", art: .package)
                 FlowChips(items: Self.packChips.map(\.chip), selected: Set(chipNames)) { toggle($0) }
             }
             Card {
-                SectionTitle("Devices found")
+                SectionTitle("Devices found", art: .plug)
                 ElgatoNotice()
                 Row(divider: false) {
-                    Text("Stream Deck").font(p.ui(14, .semibold)); Spacer()
+                    ArtIcon(.decks, size: 26); Text("Stream Deck").font(p.ui(14, .semibold)); Spacer()
                     if model.streamDecks.isEmpty { Tag("None found") } else { Tag("Connected", .ok) }
                 }
                 ForEach(model.streamDecks) { d in StreamDeckRow(device: d) }
@@ -379,11 +379,11 @@ struct SetupStep: View {
                     Muted("Plugged one in? Quit Elgato's Stream Deck app first: only one app can drive a Stream Deck at a time.", size: 13)
                 }
                 Row {
-                    Text("MIDI controller").font(p.ui(14, .semibold)); Spacer()
+                    ArtIcon(.keys, size: 26); Text("MIDI controller").font(p.ui(14, .semibold)); Spacer()
                     if model.midiDevices.isEmpty { Tag("None found") } else { Tag(model.midiDevices.first ?? "Connected", .ok) }
                 }
                 Row {
-                    Text("Phone or tablet").font(p.ui(14, .semibold)); Spacer()
+                    ArtIcon(.phone, size: 26); Text("Phone or tablet").font(p.ui(14, .semibold)); Spacer()
                     if let phone = model.connectedSurfaces.first { Tag(phone.name, .ok) }
                     else if model.pairingCode == nil { Button("Pair one") { model.startPairing() }.buttonStyle(.pb) }
                 }
@@ -532,7 +532,7 @@ struct MakeFirstCommandCard: View {
         let choices = FirstCommand.choices(app: app, menuPaths: menus[app])
         let picked = choice.flatMap { c in choices.contains(c) ? c : nil } ?? choices.first
         Card {
-            SectionTitle("Make your own")
+            SectionTitle("Make your own", art: .wand)
             Muted("A command is a list of steps. This one has two: bring an app forward, then choose one of its menu items.", size: 13)
             if apps.count > 1 {
                 ChoiceRow(options: apps, selection: Binding(get: { app }, set: { app = $0; choice = nil; made = nil })) { AppNames.display($0) }

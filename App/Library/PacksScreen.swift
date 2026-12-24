@@ -19,12 +19,12 @@ struct PacksScreen: View {
 
     var body: some View {
         let _ = model.libraryVersion
-        Page(eyebrow: nil, title: "Packs") {
+        Page(eyebrow: nil, title: "Packs", art: .package) {
             EmptyView()
         } content: {
             Card {
                 HStack {
-                    SectionTitle("Installed")
+                    SectionTitle("Installed", art: .library)
                     Tag("\(installed.count)")
                     if model.packUpdates > 0 { Tag("\(model.packUpdates) update\(model.packUpdates == 1 ? "" : "s")", .accent) }
                     Spacer()
@@ -38,7 +38,7 @@ struct PacksScreen: View {
                 }
             }
             Card {
-                SectionTitle("Get packs")
+                SectionTitle("Get packs", art: .outbox)
                 PackBrowser(inline: true)
             }
         }
@@ -50,6 +50,7 @@ struct PacksScreen: View {
         let entry = model.packIndex?.packs.first { $0.id == pack.id }
         let status = entry.map { PackIndex.status(of: $0, installed: [pack.id: m.version]) }
         Row(divider: divider) {
+            AppIcon(bundleID: m.app, size: 44)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(m.name).font(p.ui(14, .semibold)).foregroundStyle(p.text)

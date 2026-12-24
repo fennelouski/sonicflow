@@ -17,7 +17,7 @@ struct SyncScreen: View {
     var body: some View {
         @Bindable var model = model
         if let team {
-            Page(eyebrow: "Syncing", title: "\(team.name) library") {
+            Page(eyebrow: "Syncing", title: "\(team.name) library", art: .sync) {
                 statusTag
                 Button("Sync now") { model.syncNow(); model.conflicts = ConflictDetector.scan(model.library.url(for: .team(team.name))) }
                     .buttonStyle(.pbPrimary)
@@ -26,7 +26,7 @@ struct SyncScreen: View {
                 if team.method == .git { gitSettings(team) }
                 if case .sharedFolder = team.method {
                     Card {
-                        SectionTitle("Shared folder")
+                        SectionTitle("Shared folder", art: .folder)
                         Text(team.path).font(p.mono(13)).foregroundStyle(p.text).textSelection(.enabled)
                         HStack {
                             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: (team.path as NSString).expandingTildeInPath)]) }.buttonStyle(.pbSmall)
@@ -40,9 +40,9 @@ struct SyncScreen: View {
             .onAppear { remote = team.gitRemote ?? ""; branch = team.gitBranch ?? "main" }
             .sheet(item: $comparing) { c in CompareSheet(conflict: c) }
         } else {
-            Page(eyebrow: nil, title: "Sync") {
+            Page(eyebrow: nil, title: "Sync", art: .sync) {
                 Card {
-                    SectionTitle("Nothing to sync yet")
+                    SectionTitle("Nothing to sync yet", art: .cloud)
                     Muted("Your personal library stays on this Mac. Create or join a team library to share commands and decks between Macs.")
                     HStack {
                         Button("Create a team library") { showCreate = true }.buttonStyle(.pbPrimary)
@@ -94,9 +94,10 @@ struct SyncScreen: View {
         Card(highlight: selected == m ? p.accent : nil) {
             let name = Text(title).font(p.ui(15, .semibold)).foregroundStyle(p.text).fixedSize()
             let tag = Group { if selected == m { Tag("In use", .ok) } else if later { Tag("Later version") } }.fixedSize()
+            let art = ArtIcon(m == .git ? .history : m == .sharedFolder ? .folder : .antenna, size: 28)
             ViewThatFits(in: .horizontal) {
-                HStack { name; Spacer(); tag }
-                VStack(alignment: .leading, spacing: 4) { name; tag }
+                HStack { art; name; Spacer(); tag }
+                VStack(alignment: .leading, spacing: 4) { HStack { art; name }; tag }
             }
             Muted(text, size: 13)
         }
@@ -106,7 +107,7 @@ struct SyncScreen: View {
     func gitSettings(_ team: TeamConfig) -> some View {
         @Bindable var model = model
         return Card {
-            SectionTitle("Git settings")
+            SectionTitle("Git settings", art: .history)
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) { FieldLabel("Repository"); PBTextField("git@github.com:studio/library.git", text: $remote, mono: true) }
                 VStack(alignment: .leading, spacing: 6) { FieldLabel("Branch"); PBTextField("main", text: $branch, mono: true) }.frame(width: 160)
@@ -175,11 +176,11 @@ struct SyncScreen: View {
         let changes = model.library.recentChanges(limit: 12)
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                SectionTitle("Recent changes")
+                SectionTitle("Recent changes", art: .clock)
                 Spacer()
                 LinkButton("Full history") { NSWorkspace.shared.open(model.library.historyURL) }
             }.padding(.bottom, 8)
-            if changes.isEmpty { Row { Muted("No changes yet.") } }
+            if changes.isEmpty { Row { ArtIcon(.clock, size: 26); Muted("No changes yet.") } }
             ForEach(Array(changes.enumerated()), id: \.offset) { _, ch in
                 Row {
                     VStack(alignment: .leading, spacing: 2) {

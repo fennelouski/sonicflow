@@ -93,7 +93,7 @@ struct BrandingScreen: View {
     }
 
     var body: some View {
-        Page(eyebrow: nil, title: "Branding") {
+        Page(eyebrow: nil, title: "Branding", art: .palette) {
             Button("Import kit") { importKit() }.buttonStyle(.pb)
             Button("Export brand kit") { exportKit() }.buttonStyle(.pbPrimary).disabled(BrandKits.load(model) == nil && !dirty)
         } content: {
@@ -125,7 +125,7 @@ struct BrandingScreen: View {
 
     var identity: some View {
         Card {
-            SectionTitle("Identity")
+            SectionTitle("Identity", art: .microphone)
             FieldLabel("Display name")
             PBTextField("[STUDIO NAME]", text: $kit.displayName)
             FieldLabel("Logo")
@@ -152,7 +152,7 @@ struct BrandingScreen: View {
     var colors: some View {
         let warnings = Contrast.check(draftTheme.dark, name: "dark")
         return Card {
-            SectionTitle("Colors and type")
+            SectionTitle("Colors and type", art: .palette)
             colorField("Accent", $accent)
             colorField("Background", $background)
             colorField("Text", $text)
@@ -181,7 +181,7 @@ struct BrandingScreen: View {
         let theme = draftTheme
         let pal = Palette(theme: theme, darkAppearance: true)
         return Card {
-            HStack { SectionTitle("Live preview"); Spacer(); Tag("\(model.prefs.design.title) design") }
+            HStack { SectionTitle("Live preview", art: .decks); Spacer(); Tag("\(model.prefs.design.title) design") }
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     logoView.frame(width: 22, height: 22)
@@ -202,7 +202,7 @@ struct BrandingScreen: View {
 
     var defaults: some View {
         Card {
-            SectionTitle("Defaults and locks")
+            SectionTitle("Defaults and locks", art: .lock)
             CheckRow("Install company decks on first run", isOn: $kit.installDecksOnFirstRun)
             CheckRow("Lock theme so members can't change it", isOn: $kit.lockTheme)
             CheckRow("Lock team triggers", isOn: lockBinding("triggers.team"))

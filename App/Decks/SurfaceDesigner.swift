@@ -86,7 +86,7 @@ struct SurfaceDesignerScreen: View {
     var list: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                PageTitle(eyebrow: nil, title: "Surfaces")
+                PageTitle(eyebrow: nil, title: "Surfaces", art: .phone)
                 Spacer()
                 addSurface.pbMenu(.pbSmall).accessibilityLabel("New surface")
             }.padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 12)
@@ -104,7 +104,7 @@ struct SurfaceDesignerScreen: View {
         let on = draft?.id == s.id
         return Button { confirmLeave { select(s) } } label: {
             HStack(spacing: 10) {
-                IconTile(symbol: s.hasLayout ? "slider.vertical.3" : "square.grid.3x2", color: on ? p.accent : nil)
+                IconTile(symbol: s.hasLayout ? "slider.vertical.3" : "square.grid.3x2")
                 VStack(alignment: .leading, spacing: 1) {
                     Text(s.name).font(p.ui(13.5, on ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(1)
                     Text(s.hasLayout ? s.device.display : "Deck tabs").font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
@@ -558,7 +558,7 @@ struct SurfaceItemPreview: View {
             let b = item.asDeckButton.resolved(with: state)
             let fg = b.textColor.map { Color(hex: $0) } ?? p.text
             VStack(spacing: 4) {
-                if let icon = b.icon { DeckIcon(name: icon, base: model?.library.root).foregroundStyle(fg) }
+                if let icon = b.icon { KeyIcon(name: icon, base: model?.library.root, tile: b.color == nil, size: 28).foregroundStyle(fg) }
                 Text(SurfaceItem.liveText(b.label, state: state)).font(p.label(13)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)
                 if let o = item.opens { Text("Opens " + (o.hasPrefix("surface:") ? "surface" : "deck")).font(p.label(11)).foregroundStyle(p.muted) }
                 else if item.commandID == nil { Text("No command").font(p.label(11)).foregroundStyle(p.error) }

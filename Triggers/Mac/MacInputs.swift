@@ -413,7 +413,9 @@ public enum ButtonRenderer {
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = ns
         let fg = NSColor(cgColor: color(textColor ?? "#F2F3F4")) ?? .white
-        let image = icon.flatMap { iconImage($0, base: iconBase, pointSize: s * (label.isEmpty ? 0.42 : 0.3), color: fg) }
+        // A symbol on a key without a color of its own sits on a tile in the symbol's color, as in the app.
+        let hue = background == nil ? icon.flatMap { $0.hasPrefix("sf:") ? SymbolHue.of($0) : nil } : nil
+        let image = icon.flatMap { iconImage($0, base: iconBase, pointSize: s * (label.isEmpty ? 0.42 : 0.3), color: hue == nil ? fg : .white) }
         let para = NSMutableParagraphStyle()
         para.alignment = .center
         para.lineBreakMode = .byWordWrapping
@@ -426,10 +428,20 @@ public enum ButtonRenderer {
         let bounds = text.boundingRect(with: CGSize(width: s * 0.9, height: s), options: [.usesLineFragmentOrigin])
         if let image {
             // Icon in the upper part, label underneath; the icon alone is centred.
-            let box = label.isEmpty ? s * 0.5 : s * 0.38
+            var box = label.isEmpty ? s * 0.5 : s * 0.38
+            var bottom = label.isEmpty ? (s - box) / 2 : s * 0.52
+            if let hue {
+                let side = label.isEmpty ? s * 0.62 : s * 0.44
+                let tile = CGRect(x: (s - side) / 2, y: label.isEmpty ? (s - side) / 2 : s * 0.49, width: side, height: side)
+                if let top = NSColor(cgColor: color(hue.top)), let low = NSColor(cgColor: color(hue.bottom)) {
+                    NSGradient(starting: low, ending: top)?.draw(in: NSBezierPath(roundedRect: tile, xRadius: side * 0.28, yRadius: side * 0.28), angle: 90)
+                }
+                box = side * 0.6
+                bottom = tile.midY - box / 2
+            }
             let fit = min(box / max(image.size.width, 1), box / max(image.size.height, 1))
             let w = image.size.width * fit, h = image.size.height * fit
-            let top = label.isEmpty ? (s - h) / 2 : s * 0.52
+            let top = hue != nil || label.isEmpty ? bottom + (box - h) / 2 : bottom
             image.draw(in: CGRect(x: (s - w) / 2, y: top, width: w, height: h))
             if !label.isEmpty {
                 text.draw(with: CGRect(x: s * 0.05, y: s * 0.08, width: s * 0.9, height: min(bounds.height, s * 0.4)), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])

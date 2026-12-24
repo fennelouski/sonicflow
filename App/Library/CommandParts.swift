@@ -546,7 +546,7 @@ struct CommandHistory: View {
             VStack(alignment: .leading, spacing: 16) {
                 Card(padding: 6) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Row(divider: false) { SectionTitle("Saved versions"); Spacer(); Muted("Last \(Library.historyLimit) are kept", size: 12) }
+                        Row(divider: false) { SectionTitle("Saved versions", art: .history); Spacer(); Muted("Last \(Library.historyLimit) are kept", size: 12) }
                         ForEach(versions, id: \.self) { url in
                             Row {
                                 Text(url.deletingPathExtension().lastPathComponent).font(p.mono(13)).foregroundStyle(p.text)
@@ -565,7 +565,7 @@ struct CommandHistory: View {
                 }
                 Card(padding: 6) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Row(divider: false) { SectionTitle("Recent runs") }
+                        Row(divider: false) { SectionTitle("Recent runs", art: .clock) }
                         ForEach(Array(runs), id: \.id) { r in
                             Row {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -582,7 +582,7 @@ struct CommandHistory: View {
                 let used = model.library.usedBy(command.id)
                 if !used.isEmpty {
                     Card {
-                        SectionTitle("Used by")
+                        SectionTitle("Used by", art: .puzzle)
                         ForEach(Array(used.enumerated()), id: \.offset) { _, ref in Text(String(describing: ref)).font(p.ui(13)).foregroundStyle(p.muted) }
                     }
                 }

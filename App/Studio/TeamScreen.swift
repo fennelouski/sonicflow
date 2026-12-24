@@ -149,7 +149,7 @@ struct TeamScreen: View {
     var body: some View {
         let _ = (model.libraryVersion, tick)
         if let team {
-            Page(eyebrow: "Team library", title: team.name) {
+            Page(eyebrow: "Team library", title: team.name, art: .handshake) {
                 if model.library.teams.count > 1 {
                     Menu {
                         ForEach(Array(model.library.teams.enumerated()), id: \.offset) { i, t in Button(t.name) { teamIndex = i } }
@@ -170,9 +170,9 @@ struct TeamScreen: View {
             .sheet(isPresented: $showJoin) { JoinSheet() }
             .sheet(item: $editingRoom) { room in RoomSheet(room: room, team: team) { tick += 1 } }
         } else {
-            Page(eyebrow: nil, title: "Team") {
+            Page(eyebrow: nil, title: "Team", art: .handshake) {
                 Card {
-                    SectionTitle("You're working solo")
+                    SectionTitle("You're working solo", art: .headphones)
                     Muted("Everything here works without a team. Create a team library to share commands and decks across Macs, or join one with an invite.")
                     HStack {
                         Button("Create a team library") { showCreate = true }.buttonStyle(.pbPrimary)
@@ -180,7 +180,7 @@ struct TeamScreen: View {
                     }
                 }
                 Card {
-                    SectionTitle("Also for studios")
+                    SectionTitle("Also for studios", art: .microphone)
                     Muted("Branding puts your studio's logo and colours in SonicFlow's windows, menu bar and phone surfaces. Sync keeps a team library up to date across Macs.", size: 13)
                     HStack {
                         Button("Branding") { model.screen = .branding }.buttonStyle(.pb)
@@ -221,7 +221,7 @@ struct TeamScreen: View {
                     }.frame(width: 150, alignment: .leading)
                 }
             }
-            if members.isEmpty { Row { Muted("No one has joined yet. Invite someone to start.") } }
+            if members.isEmpty { Row { ArtIcon(.handshake, size: 26); Muted("No one has joined yet. Invite someone to start.") } }
         }
     }
 
@@ -257,7 +257,7 @@ struct TeamScreen: View {
     @ViewBuilder func reviews(_ team: TeamConfig) -> some View {
         let list = Teams.proposals(team, model)
         if !list.isEmpty {
-            SectionTitle("Waiting for review")
+            SectionTitle("Waiting for review", art: .memo)
             ForEach(list) { prop in
                 Card(highlight: p.accent) {
                     HStack(alignment: .top) {
@@ -286,7 +286,7 @@ struct TeamScreen: View {
 
     var roles: some View {
         Card {
-            SectionTitle("Roles")
+            SectionTitle("Roles", art: .key)
             roleLine("Admin", "edits the library, the brand kit and locked settings.")
             roleLine("Editor", "adds and changes team commands and decks.")
             roleLine("Member", "uses everything, keeps personal overrides and proposes changes.")
@@ -301,7 +301,7 @@ struct TeamScreen: View {
         let list = Teams.rooms(team, model)
         return Card {
             HStack {
-                SectionTitle("Rooms")
+                SectionTitle("Rooms", art: .microphone)
                 Spacer()
                 if team.role != .member { Button("Add room") { editingRoom = RoomProfile(name: "Room \(list.count + 1)") }.buttonStyle(.pbSmall) }
             }

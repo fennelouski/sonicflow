@@ -16,7 +16,7 @@ struct IconField: View {
         HStack(spacing: 6) {
             Button { open = true } label: {
                 Group {
-                    if let icon, !icon.isEmpty { DeckIcon(name: icon, base: model.library.root, size: 20).foregroundStyle(p.text) }
+                    if let icon, !icon.isEmpty { KeyIcon(name: icon, base: model.library.root, size: 26).foregroundStyle(p.text) }
                     else { Image(systemName: "photo").foregroundStyle(p.muted) }
                 }
                 .frame(width: 40, height: 40)

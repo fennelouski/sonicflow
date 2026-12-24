@@ -102,7 +102,7 @@ struct LibraryList: View {
         let symbols = model.commandSymbols
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                PageTitle(eyebrow: nil, title: "Library")
+                PageTitle(eyebrow: nil, title: "Library", art: .library)
                 Spacer()
                 Menu {
                     Button("New macro") { _ = model.newCommand() }
@@ -267,7 +267,7 @@ struct CommandRow: View {
     var body: some View {
         let c = item.value
         HStack(spacing: 10) {
-            IconTile(symbol: symbol, color: selected ? p.accent : nil)
+            IconTile(symbol: symbol)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
                     Text(c.name).font(p.ui(13.5, selected ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(1)
@@ -322,6 +322,7 @@ struct CommandDetail: View {
                     .id("\(id)-\(model.libraryVersion)")
             } else {
                 VStack(spacing: 12) {
+                    ArtIcon(.library, size: 72)
                     SectionTitle("Pick a command")
                     Muted("Or make a new one. Macros are a list of steps; scripts are JavaScript.")
                     HStack {

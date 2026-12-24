@@ -18,7 +18,7 @@ struct TriggersScreen: View {
     var body: some View {
         let _ = model.libraryVersion
         let conflicts = ConflictChecker.conflicts(in: triggers)
-        Page(eyebrow: nil, title: "Triggers") {
+        Page(eyebrow: nil, title: "Triggers", art: .bolt) {
             PBTextField("Filter", text: $filter).frame(width: 200)
             Button("Keyboard map") { showingMap = true }.buttonStyle(.pb)
             Button("Learn") { learn() }.buttonStyle(.pb).disabled(model.learning != nil)
@@ -75,7 +75,7 @@ struct TriggersScreen: View {
         let packs = model.library.packs.values.map(\.manifest).filter { !($0.shortcuts ?? []).isEmpty }.sorted { $0.name < $1.name }
         if !packs.isEmpty {
             Card {
-                SectionTitle("Shortcuts from packs")
+                SectionTitle("Shortcuts from packs", art: .package)
                 ForEach(packs, id: \.id) { pack in
                     let on = ShortcutSets.isOn(pack, in: triggers)
                     let review = ShortcutSets.review(pack, against: triggers)
@@ -483,7 +483,7 @@ struct KeyboardMapSheet: View {
         let uses = KeyboardMap.uses(triggers, modifiers: mods, app: appID)
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                SectionTitle("Keyboard map")
+                SectionTitle("Keyboard map", art: .keyboard)
                 Spacer()
                 PBTextField("Which key runs…", text: $query).frame(width: 220)
                     .accessibilityLabel("Find a shortcut by command name or key")
