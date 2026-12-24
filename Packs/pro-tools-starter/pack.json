@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.26.0",
+  "version": "1.27.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -46,6 +46,13 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.27.0",
+      "date": "2026-12-24",
+      "notes": [
+        "Bounce queue prints a folder of sessions unattended through Pro Tools' scripting interface: it shows the plan first, goes on past a failed bounce and lists what printed. Its key on the Delivery deck counts as it goes. Not yet tried in Pro Tools."
+      ]
+    },
     {
       "version": "1.26.0",
       "date": "2026-12-24",

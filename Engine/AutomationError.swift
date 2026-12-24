@@ -275,6 +275,8 @@ public enum StepDescriber {
         case "ptsl.selectTracks": return "Select \(s("tracks")) in Pro Tools"
         case "ptsl.trackState": return "\(s("state")) \(s("value").isEmpty ? "on" : s("value").lowercased()): \(s("tracks"))"
         case "ptsl.tracks": return "Get Pro Tools tracks"
+        case "ptsl.bouncePlan": return "Plan bounces for \(s("sessions"))"
+        case "ptsl.bounceQueue": return "Run the bounce queue"
         case "ptsl.session": return "Get Pro Tools session info"
         case "ptsl.send": return "Pro Tools SDK \(s("command"))"
         default:

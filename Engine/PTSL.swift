@@ -145,6 +145,7 @@ public enum PTSL {
         public let command: String
         public let type: String
         public let message: String
+        public init(command: String, type: String, message: String) { self.command = command; self.type = type; self.message = message }
         public var errorDescription: String? { message }
         /// Pro Tools lost or never had this client's registration.
         public var needsRegistration: Bool {
@@ -253,6 +254,44 @@ extension PTSL {
             let l = s.lowercased()
             return l == "true" || (l.contains("explicit") && !l.hasPrefix("none"))
         default: return false
+        }
+    }
+
+    /// What GetTrackList shows after a track state was set.
+    public enum StateCheck: Equatable, Sendable {
+        case done
+        /// These tracks still show the old state.
+        case unchanged([String])
+        /// These tracks, or this state on them, aren't in the answer, so it can't tell.
+        case unknown([String])
+    }
+
+    /// Compares a fresh GetTrackList with the state that was asked for. Only a state Pro Tools clearly shows counts as
+    /// unchanged: a missing track, attribute or a word we don't know is unknown.
+    public static func checkState(_ answer: JSONValue, tracks names: [String], state: TrackState, on: Bool) -> StateCheck {
+        let list = answer.objectValue?["track_list"]?.arrayValue ?? []
+        var unchanged: [String] = [], unknown: [String] = []
+        for name in names {
+            let shown = list.filter { $0.objectValue?["name"]?.stringValue == name }
+                .map { shows($0.objectValue?["track_attributes"]?.objectValue?[state.attribute], on: on) }
+            if shown.contains(true) { continue }
+            if shown.isEmpty || shown.contains(nil) { unknown.append(name) } else { unchanged.append(name) }
+        }
+        if !unchanged.isEmpty { return .unchanged(unchanged) }
+        return unknown.isEmpty ? .done : .unknown(unknown)
+    }
+
+    /// Whether an attribute shows the state asked for; nil when it can't be told. A track that is only muted, soloed or
+    /// hidden through its VCA or folder ("SetImplicitly") passes both ways: that part isn't the track's own to change.
+    static func shows(_ v: JSONValue?, on: Bool) -> Bool? {
+        switch v {
+        case .bool?, .number?: return isOn(v) == on
+        case .string(let s)?:
+            let l = s.lowercased()
+            if l.contains("implicit") && !l.contains("explicit") { return true }
+            guard l == "true" || l == "false" || l.hasSuffix("none") || l.contains("explicit") else { return nil }
+            return isOn(v) == on
+        default: return nil
         }
     }
 

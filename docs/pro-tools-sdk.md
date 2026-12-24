@@ -13,13 +13,15 @@ None of this has been tried against a real Pro Tools yet. It has been tested aga
 
 ## Steps in the editor
 
-The **Pro Tools SDK** group in the step list has five steps:
+The **Pro Tools SDK** group in the step list has seven steps:
 
 | Step | What it does | Pro Tools |
 |---|---|---|
 | **Select tracks** | Selects tracks by name. Replace, Add or Remove. | 2023.9 or later |
-| **Set track state** | Mute, Solo, Record arm, Hidden or Inactive: On, Off or Toggle, on any tracks by name, VCA masters included. Toggle follows the first track you name. | 2023.12 or later (Record arm 2025.10) |
+| **Set track state** | Mute, Solo, Record arm, Hidden or Inactive: On, Off or Toggle, on any tracks by name, VCA masters included. Toggle follows the first track you name. It reads the tracks back and fails if one still shows the old state. | 2023.12 or later (Record arm 2025.10) |
 | **Get tracks** | Reads the session's tracks with name, type (Audio, Aux, Vca and so on), selection, mute and solo, into a variable for For each or a condition. Only: All, Selected, Muted, Soloed, Hidden or VCA. | 2023.3 or later |
+| **Plan bounces** | Lists the files a folder of sessions would print, without opening any, as a plan and `{{plan.summary}}`. | 2023.3 or later |
+| **Run bounce queue** | Prints a plan with nobody there. See [Bounce queue](#bounce-queue). | 2023.3 or later |
 | **Get session info** | Reads the open session's name, file, folder, sample rate, bit depth and timecode rate, as `{{session.folder}}` or `{{session.summary}}` ("48 kHz · 24-bit · 29.97 fps drop"). | 2023.3 or later |
 | **Send SDK command** | Sends any SDK command by name or number with a JSON body, and saves Pro Tools' answer. | Depends on the command |
 
@@ -48,6 +50,22 @@ The **Pro Tools SDK** deck, on Stream Decks and phones, has these, each working 
 | Print mix (SDK) | The mix from one output (Out 1-2 to start), WAV or AIFF, 24-bit at the session's sample rate, online or offline, into the session folder, with no Bounce window. It waits until the print is done, up to an hour. Pro Tools 2025.6 renamed some of the export's settings; if yours refuses them, the step shows Pro Tools' own message | 2023.3 |
 
 None has been tried in a real Pro Tools yet.
+
+## Bounce queue
+
+**Bounce queue**, on the Delivery deck, prints a folder of sessions while you're away.
+
+1. Choose a folder (its subfolders count too) or one session. **Newest in each folder** prints only the session saved last in each folder, for songs saved as v1, v2, v3. Session File Backups are always left out.
+2. Name the outputs, such as `Out 1-2`, and any stem buses, as Pro Tools names them. Every session needs the same names.
+3. Read the plan. It lists the files, and says if a session is open: that one is saved and closed first. Nothing happens until you say yes.
+
+Each file is interleaved, 24-bit, at its session's sample rate, in **Bounced Files** next to the session. A name that's taken gets a number. Leave Pro Tools alone while it runs, because each session is closed without saving. We expect it to print the timeline selection saved in a session, as the Bounce window does, so check that before you leave.
+
+- **A bounce fails**, or its file isn't there afterwards: the queue notes why and goes on.
+- **Pro Tools stops answering, or waits for a person**, such as a missing-plugin dialog: the queue stops there and lists what it didn't start. Open each session once beforehand to see whether one asks something.
+- **You stop the command:** it stops after the bounce that's running, because Pro Tools has no way to cancel one from outside.
+
+The run log lists what printed and what didn't. The key counts as it goes, and any key can: use the label `{{bounce.progress}}`.
 
 ## In scripts
 
@@ -107,4 +125,5 @@ Avid's SDK has no commands for VCA or mix group assignment, send levels, or movi
 | Open a session in Pro Tools first | Open or make a session. |
 | ... needs Pro Tools 2025.10 or later | Update Pro Tools, or use the UI steps for that command. |
 | Pro Tools couldn't find that track | Check the name, including capitals and spaces. |
+| Pro Tools accepted the change, but Mute is still off for ... | Pro Tools said yes and the track didn't change within a second. Look at the track, then try again. |
 | Pro Tools is busy | Close any open dialog in Pro Tools and try again. |

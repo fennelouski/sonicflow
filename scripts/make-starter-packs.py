@@ -718,7 +718,7 @@ decks = [
               "selectedKey": "protools.selectedMarker", "selectedValue": "{{number}}"})),
     ("4-delivery", deck("pt-delivery", "Delivery", ["Print mix", "Print stems", "Alt versions", "Save copy",
                                                      "Save session", "Import audio", "Import session data", "Mix or Edit window",
-                                                     "Save as next version", None, None, "Play or stop"])),
+                                                     "Save as next version", "Bounce queue", None, "Play or stop"])),
 ]
 
 utilities = [
@@ -1262,7 +1262,7 @@ for _label, _icon in {
     "Refresh markers (SDK)": "arrow.clockwise", "Refresh track names": "arrow.clockwise", "Rename selected track": "character.cursor.ibeam",
     "Render RX Connect": "waveform", "Select tracks by name": "magnifyingglass", "Select track": "cursorarrow",
     "Set nudge": "slider.horizontal.3", "Show all tracks (SDK)": "eye", "Pin and replace": "pin", "Pin or unpin selected track": "pin",
-    "Pin track by name": "pin", "Print mix (SDK)": "waveform", "Solo a track from a list": "list.bullet", "Toggle mute by name": "speaker.slash",
+    "Pin track by name": "pin", "Print mix (SDK)": "waveform", "Bounce queue": "list.bullet", "Solo a track from a list": "list.bullet", "Toggle mute by name": "speaker.slash",
     "Toggle solo by name": "s.circle", "Unmute all (SDK)": "speaker.wave.2", "Unsolo all": "s.circle",
     "Consolidate time to new scene": "rectangle.compress.vertical", "Convert drums to new MIDI track": "pianokeys",
     "Convert harmony to new MIDI track": "pianokeys", "Convert melody to new MIDI track": "pianokeys", "Slice to new MIDI track": "pianokeys",
@@ -1453,6 +1453,21 @@ pro_tools += [
                 {"key": "output", "type": "text", "prompt": "Output to print, as Pro Tools names it", "default": "Out 1-2"},
                 {"key": "offline", "type": "choice", "prompt": "Offline (faster than real time)", "default": "True", "options": ["True", "False"]}],
         requires={"appVersion": ">=2023.3"}),
+    cmd("pt-bounce-queue", "Bounce queue", [
+        {"action": "ptsl.bouncePlan", "sessions": "{{sessions}}", "which": "{{which}}", "outputs": "{{outputs}}", "buses": "{{buses}}",
+         "fileType": "{{fileType}}", "saveAs": "plan"},
+        {"action": "input.confirm", "prompt": "{{plan.summary}}\n\nStart?"},
+        {"action": "ptsl.bounceQueue", "plan": "{{plan}}", "offline": "{{offline}}", "closeOpen": True, "saveAs": "bounced"},
+        {"action": "system.notify", "title": "Bounce queue finished", "message": "{{bounced.summary}}"}],
+        tags=["delivery", "mixing", "sdk"],
+        desc="Prints a folder of sessions unattended, through Pro Tools' scripting interface with no Bounce Mix window. It shows every file before it starts, opens each session in turn, prints each output and bus as an interleaved 24-bit file at the session's sample rate into Bounced Files next to the session, and closes the session without saving. If a bounce fails it goes on with the next, and the run log lists what printed and what didn't. Nothing is replaced: a name that's taken gets a number. Not yet tried in Pro Tools.",
+        inputs=[{"key": "sessions", "type": "file", "prompt": "Folder of sessions, or one session"},
+                {"key": "which", "type": "choice", "prompt": "Sessions to print", "default": "Newest in each folder", "options": ["Newest in each folder", "All"]},
+                {"key": "outputs", "type": "text", "prompt": "Outputs to print, as Pro Tools names them, separated by commas", "default": "Out 1-2"},
+                {"key": "buses", "type": "text", "prompt": "Stem buses to print, separated by commas (leave empty for none)", "default": ""},
+                {"key": "fileType", "type": "choice", "prompt": "File type", "default": "WAV", "options": ["WAV", "AIFF"]},
+                {"key": "offline", "type": "choice", "prompt": "Offline (faster than real time)", "default": "True", "options": ["True", "False"]}],
+        requires={"appVersion": ">=2023.3"}),
 ]
 
 # Track pinning (Pro Tools 2026.4 and later): Pin, Pin and Replace and Unpin are on a track name's right-click menu.
@@ -1508,12 +1523,18 @@ BANK = {"stateKey": "protools.mixTracks", "commandID": "pt-sdk-toggle-solo", "in
             {"commandID": "pt-sdk-toggle-arm", "icon": "sf:r.circle", "litBy": "recordArmed", "litColor": "#4A1F1F", "litTextColor": "#FF8A80", "onlyIf": "armable"}]}
 BANK_LABELS = {"Unmute all (SDK)": "Unmute all"}
 BANK_ICONS = {"Unsolo all": "s.circle", "Unmute all (SDK)": "speaker.wave.2"}
+# Bounce queue is defined after the Delivery deck. While it runs its key counts: "5 of 12, 1 failed".
+for _, d in decks:
+    for b in d["buttons"]:
+        if b["label"] == "Bounce queue":
+            b.update({"commandID": "pt-bounce-queue", "icon": "sf:list.bullet", "stateRules": [
+                {"key": "command.pt-bounce-queue.running", "equals": True, "color": "#1F3B35", "textColor": "#4FD1B5", "label": "{{bounce.progress}}"}]})
 decks.append(("9f-track-bank", dict(relabel(deck("pt-track-bank", "Track bank", [None] * 9 + ["Unsolo all"] + [None] * 4 + ["Unmute all (SDK)"], rows=3, columns=5),
                                             BANK_LABELS, BANK_ICONS), list=BANK)))
 decks.append(("9g-track-bank-xl", dict(relabel(deck("pt-track-bank-xl", "Track bank XL", [None] * 26 + ["Unsolo all", "Unmute all (SDK)", "Marker", "Loop playback on or off (SDK)", "Undo", "Play or stop"], rows=4, columns=8),
                                                dict(BANK_LABELS, **{"Loop playback on or off (SDK)": "Loop"}), dict(BANK_ICONS, **{"Loop playback on or off (SDK)": "repeat"})), list=BANK)))
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.26.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.27.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
@@ -1521,6 +1542,7 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
         {"key": "protools.mixTracks", "app": PT, "menu": [], "action": "ptsl.tracks", "params": {"only": "Mix"}, "label": "The session's tracks, with solo, mute and record arm"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.27.0", "date": "2026-12-24", "notes": ["Bounce queue prints a folder of sessions unattended through Pro Tools' scripting interface: it shows the plan first, goes on past a failed bounce and lists what printed. Its key on the Delivery deck counts as it goes. Not yet tried in Pro Tools."]},
         {"version": "1.26.0", "date": "2026-12-24", "notes": ["Icons of their own for 20 commands that showed scissors or a fader, such as a flag for Add marker named and a pin for Pin track by name."]},
         {"version": "1.25.0", "date": "2026-12-23", "notes": ["Track bank and Track bank XL decks: a column of keys per track with its own solo, mute and record arm, lit as Pro Tools has them, four tracks at a time on a 15-key Stream Deck and eight on an XL. They follow changes made in Pro Tools within about two seconds. Needs Pro Tools 2023.12 or later.", "Toggle record arm by name.", "Toggle solo, mute and record arm take a track name with a comma in it. Not yet tried in Pro Tools."]},
         {"version": "1.24.0", "date": "2026-12-16", "notes": ["Print mix (SDK) bounces the mix through Pro Tools' scripting interface, with no Bounce Mix window: interleaved 24-bit WAV or AIFF at the session's sample rate, named after the session, offline if you like. It takes the Select tracks key's place on the Pro Tools SDK deck. Not yet tried in Pro Tools.", "The Pro Tools SDK deck's keys now run their commands: in 1.21.0 to 1.23.0 they had labels and icons but no command.", "Pin or unpin selected track, Pin track by name and Pin and replace, for Pro Tools 2026.4 and later, from the track name's right-click menu. Not yet tried in Pro Tools."]},

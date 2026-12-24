@@ -24,6 +24,21 @@
     {
       "id": "pt-all-delivery-1-1",
       "position": 1,
+      "label": "Bounce queue",
+      "stateRules": [
+        {
+          "key": "command.pt-bounce-queue.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:list.bullet",
+      "commandID": "pt-bounce-queue"
+    },
+    {
+      "id": "pt-all-delivery-1-2",
+      "position": 2,
       "label": "Export selected clips to the session",
       "stateRules": [
         {
@@ -37,8 +52,8 @@
       "icon": "sf:square.and.arrow.up"
     },
     {
-      "id": "pt-all-delivery-1-2",
-      "position": 2,
+      "id": "pt-all-delivery-1-3",
+      "position": 3,
       "label": "Save as next version",
       "stateRules": [
         {
@@ -52,8 +67,8 @@
       "commandID": "pt-save-next-version"
     },
     {
-      "id": "pt-all-delivery-1-3",
-      "position": 3,
+      "id": "pt-all-delivery-1-4",
+      "position": 4,
       "label": "Save copy",
       "stateRules": [
         {
@@ -67,8 +82,8 @@
       "commandID": "pt-save-copy"
     },
     {
-      "id": "pt-all-delivery-1-4",
-      "position": 4,
+      "id": "pt-all-delivery-1-5",
+      "position": 5,
       "label": "Save session",
       "stateRules": [
         {
@@ -82,8 +97,8 @@
       "commandID": "pt-save"
     },
     {
-      "id": "pt-all-delivery-1-5",
-      "position": 5,
+      "id": "pt-all-delivery-1-6",
+      "position": 6,
       "label": "Session info",
       "stateRules": [
         {

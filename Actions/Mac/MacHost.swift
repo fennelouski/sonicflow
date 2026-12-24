@@ -95,9 +95,20 @@ public final class MacHost: AutomationHost, @unchecked Sendable {
 
     @MainActor
     public static func alertPrompt(_ input: CommandInput, commandName: String) async -> JSONValue? {
+        if input.type == .file {
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = true; panel.canChooseDirectories = true
+            panel.message = "\(commandName): \(input.prompt)"
+            panel.prompt = "Choose"
+            NSApp.activate()
+            guard panel.runModal() == .OK, let url = panel.url else { return nil }
+            return .string(url.path)
+        }
         let alert = NSAlert()
-        alert.messageText = input.prompt
-        alert.informativeText = commandName
+        // A question of several lines, such as Bounce queue's plan, has its first line as the title.
+        let lines = input.prompt.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        alert.messageText = lines[0]
+        alert.informativeText = lines.count > 1 ? lines[1] : commandName
         alert.addButton(withTitle: input.type == .bool ? "Yes" : "OK")
         alert.addButton(withTitle: input.type == .bool ? "No" : "Cancel")
         var field: NSTextField?

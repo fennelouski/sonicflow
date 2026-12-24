@@ -198,7 +198,7 @@ case "run":
     let dry = flag("--dry-run")
     var inputs: [String: JSONValue] = [:]
     while let kv = option("--input") {
-        let parts = kv.split(separator: "=", maxSplits: 1).map(String.init)
+        let parts = kv.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
         if parts.count == 2 {
             inputs[parts[0]] = Double(parts[1]).map(JSONValue.number) ?? .string(parts[1])
             terminalHost.answers[parts[0]] = parts[1]

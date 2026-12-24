@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "pt-bounce-queue",
+  "name": "Bounce queue",
+  "app": "com.avid.ProTools",
+  "version": 1,
+  "tags": [
+    "delivery",
+    "mixing",
+    "sdk"
+  ],
+  "steps": [
+    {
+      "action": "ptsl.bouncePlan",
+      "sessions": "{{sessions}}",
+      "which": "{{which}}",
+      "outputs": "{{outputs}}",
+      "buses": "{{buses}}",
+      "fileType": "{{fileType}}",
+      "saveAs": "plan"
+    },
+    {
+      "action": "input.confirm",
+      "prompt": "{{plan.summary}}\n\nStart?"
+    },
+    {
+      "action": "ptsl.bounceQueue",
+      "plan": "{{plan}}",
+      "offline": "{{offline}}",
+      "closeOpen": true,
+      "saveAs": "bounced"
+    },
+    {
+      "action": "system.notify",
+      "title": "Bounce queue finished",
+      "message": "{{bounced.summary}}"
+    }
+  ],
+  "onError": "stop",
+  "description": "Prints a folder of sessions unattended, through Pro Tools' scripting interface with no Bounce Mix window. It shows every file before it starts, opens each session in turn, prints each output and bus as an interleaved 24-bit file at the session's sample rate into Bounced Files next to the session, and closes the session without saving. If a bounce fails it goes on with the next, and the run log lists what printed and what didn't. Nothing is replaced: a name that's taken gets a number. Not yet tried in Pro Tools.",
+  "inputs": [
+    {
+      "key": "sessions",
+      "type": "file",
+      "prompt": "Folder of sessions, or one session"
+    },
+    {
+      "key": "which",
+      "type": "choice",
+      "prompt": "Sessions to print",
+      "default": "Newest in each folder",
+      "options": [
+        "Newest in each folder",
+        "All"
+      ]
+    },
+    {
+      "key": "outputs",
+      "type": "text",
+      "prompt": "Outputs to print, as Pro Tools names them, separated by commas",
+      "default": "Out 1-2"
+    },
+    {
+      "key": "buses",
+      "type": "text",
+      "prompt": "Stem buses to print, separated by commas (leave empty for none)",
+      "default": ""
+    },
+    {
+      "key": "fileType",
+      "type": "choice",
+      "prompt": "File type",
+      "default": "WAV",
+      "options": [
+        "WAV",
+        "AIFF"
+      ]
+    },
+    {
+      "key": "offline",
+      "type": "choice",
+      "prompt": "Offline (faster than real time)",
+      "default": "True",
+      "options": [
+        "True",
+        "False"
+      ]
+    }
+  ],
+  "requires": {
+    "appVersion": ">=2023.3"
+  }
+}

@@ -110,4 +110,22 @@ final class PTSLTests: XCTestCase {
         XCTAssertEqual(PTSL.trackNames(.string(" Vox , Gtr ,")), ["Vox", "Gtr"])
         XCTAssertEqual(PTSL.trackState("solo")?.command, "SetTrackSoloState")
     }
+
+    func testCheckState() throws {
+        let answer = try JSONValue.decode(#"""
+        {"track_list":[
+          {"name":"Vox","track_attributes":{"is_muted":"SetExplicitly","is_soloed":"None","is_record_enabled":true}},
+          {"name":"Gtr","track_attributes":{"is_muted":"None","is_soloed":"SetImplicitly","is_record_enabled":false}},
+          {"name":"Odd","track_attributes":{"is_muted":"Sometimes"}}
+        ]}
+        """#)
+        let mute = PTSL.trackState("Mute")!, solo = PTSL.trackState("Solo")!, arm = PTSL.trackState("Record arm")!
+        XCTAssertEqual(PTSL.checkState(answer, tracks: ["Vox"], state: mute, on: true), .done)
+        XCTAssertEqual(PTSL.checkState(answer, tracks: ["Vox", "Gtr"], state: mute, on: true), .unchanged(["Gtr"]))
+        XCTAssertEqual(PTSL.checkState(answer, tracks: ["Vox"], state: mute, on: false), .unchanged(["Vox"]))
+        XCTAssertEqual(PTSL.checkState(answer, tracks: ["Gtr"], state: arm, on: true), .unchanged(["Gtr"]))
+        XCTAssertEqual(PTSL.checkState(answer, tracks: ["Gtr"], state: solo, on: false), .done, "soloed only through its VCA")
+        XCTAssertEqual(PTSL.checkState(answer, tracks: ["Odd", "Gone"], state: mute, on: true), .unknown(["Odd", "Gone"]))
+        XCTAssertEqual(PTSL.checkState(try JSONValue.decode(#"{"track_list":{}}"#), tracks: ["Vox"], state: mute, on: true), .unknown(["Vox"]))
+    }
 }
