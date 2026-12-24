@@ -39,6 +39,10 @@ final class RemoteStore {
         currentID = UserDefaults.standard.string(forKey: "current") ?? macs.first?.id
         if current == nil { currentID = macs.first?.id }
         browser.onChange = { [weak self] in self?.noteAddresses($0) }
+        #if DEBUG
+        // Before the first screen, which would look for Macs and so ask for Local Network.
+        if ProcessInfo.processInfo.arguments.contains("-demo") { startDemo() }
+        #endif
     }
 
     // MARK: Connecting
@@ -49,7 +53,6 @@ final class RemoteStore {
         #if DEBUG
         // For trying the app in a simulator, which has no camera: -pair "https://…#pair=…&cert=…", or -demo.
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("-demo") { startDemo() }
         if let i = args.firstIndex(of: "-pair"), i + 1 < args.count, let link = PairingLink(args[i + 1]), let cert = link.certificate {
             Task { do { try await pair(link.address, code: link.code, certificate: cert, name: link.address.host, surfaceID: link.surfaceID) } catch { tell(error.localizedDescription, failed: true) } }
         }
@@ -137,6 +140,7 @@ final class RemoteStore {
 
     func startDemo() {
         connection?.stop(); connection = nil
+        browser.stop()
         let d = DemoMac()
         demo = d
         remote = RemoteState()

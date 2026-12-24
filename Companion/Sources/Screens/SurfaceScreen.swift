@@ -76,7 +76,7 @@ struct SurfaceScreen: View {
 
     @ViewBuilder private func picture(_ it: SurfaceSnapshot.LayoutItem) -> some View {
         if let name = it.icon, !name.hasPrefix("sf:"), let p = KeyPictures.image(store.remote.snapshot?.icons?[name]) { Image(uiImage: p).resizable().scaledToFit() }
-        else { KeyIcon(name: it.icon, tile: false, size: CGFloat(min(it.width, it.height))) }
+        else { KeyIcon(name: it.icon, tile: false, size: CGFloat(min(it.width, it.height)), picture: CGFloat(min(it.width, it.height))) }
     }
 }
 

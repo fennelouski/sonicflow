@@ -33,7 +33,7 @@ struct DeckGrid: View {
             if let sub = b.opensDeck { store.select(sub) } else { store.tick(); store.send(.press(deckID: deck.id, position: b.position)) }
         } label: {
             KeyFace(label: b.label, icon: b.icon, color: b.color, textColor: b.textColor, active: b.active, failed: b.failed ?? false,
-                    running: b.running ?? false, opens: b.opensDeck != nil, flash: store.flashes[KeyID.deck(deck.id, b.position)])
+                    running: b.running ?? false, opens: b.opensDeck != nil, linesUp: true, flash: store.flashes[KeyID.deck(deck.id, b.position)])
         }
         .buttonStyle(PressStyle())
     }
@@ -45,6 +45,8 @@ struct KeyFace: View {
     @Environment(\.accessibilityReduceMotion) private var still
     var label: String, icon: String?, color: String?, textColor: String?
     var active = false, failed = false, running = false, opens = false
+    /// Keeps the icons of a row level, whatever the length of their labels.
+    var linesUp = false
     /// Just finished: false for worked, true for failed.
     var flash: Bool?
     @State private var pulse = false
@@ -53,14 +55,21 @@ struct KeyFace: View {
         let own = Color(hex: color)
         let ink = Color(hex: textColor) ?? (active && own == nil ? look.success : look.text)
         let shape = RoundedRectangle(cornerRadius: look.radius + 4)
-        VStack(spacing: 6) {
-            KeyIcon(name: icon, tile: own == nil)
-            if !label.isEmpty {
-                Text(label).font(.system(size: 15, weight: .semibold)).lineLimit(3).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+        GeometryReader { space in
+            // Bigger keys, as on an iPad, get a bigger icon and label.
+            let side = min(space.size.width, space.size.height)
+            VStack(spacing: 6) {
+                KeyIcon(name: icon, tile: own == nil, size: min(max(side * 0.3, 34), 60))
+                if !label.isEmpty {
+                    let text = min(max(side * 0.11, 15), 22)
+                    Text(label).font(.system(size: text, weight: .semibold))
+                        .lineLimit(3, reservesSpace: linesUp && space.size.height > 115)
+                        .minimumScaleFactor(0.7).multilineTextAlignment(.center)
+                }
             }
+            .padding(6)
+            .frame(width: space.size.width, height: space.size.height)
         }
-        .padding(6)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .foregroundStyle(ink)
         .background(own ?? look.surface, in: shape)
         .overlay { if let flash { shape.fill((flash ? look.error : look.success).opacity(0.35)) } }
@@ -85,12 +94,14 @@ struct KeyIcon: View {
     var name: String?
     var tile: Bool
     var size: CGFloat = 34
+    /// The most room a picture gets. Symbols keep to their tile.
+    var picture: CGFloat?
 
     var body: some View {
         if let name, !name.isEmpty {
             if name.hasPrefix("sf:") { symbol(name) }
-            else if let picture = KeyPictures.image(store.remote.snapshot?.icons?[name]) {
-                Image(uiImage: picture).resizable().scaledToFit().frame(maxWidth: 44, maxHeight: 44)
+            else if let image = KeyPictures.image(store.remote.snapshot?.icons?[name]) {
+                Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: picture ?? size * 1.3, maxHeight: picture ?? size * 1.3)
             } else if !name.contains("/") && !name.contains(".") { Text(name).font(.system(size: size * 0.75)) }
         }
     }

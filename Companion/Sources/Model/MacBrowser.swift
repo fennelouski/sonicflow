@@ -15,6 +15,10 @@ final class MacBrowser {
 
     func start() {
         guard browser == nil else { return }
+        #if DEBUG
+        // A simulator given its Mac's address needn't look for one, and looking makes macOS ask for Local Network.
+        if ProcessInfo.processInfo.arguments.contains("-pair") { return }
+        #endif
         let b = NWBrowser(for: .bonjourWithTXTRecord(type: RemoteService.type, domain: nil), using: .tcp)
         b.browseResultsChangedHandler = { [weak self] results, _ in
             let found = results.compactMap { r -> DiscoveredMac? in
