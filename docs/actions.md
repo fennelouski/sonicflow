@@ -45,6 +45,16 @@ Example: Save as `running`, then If `running` is true, skip opening the app agai
 |---|---|---|
 | `app` | bundle ID | App, required |
 
+### `app.frontmost` App in front (Mac app, read-only)
+
+The bundle ID of the app in front, such as com.avid.ProTools. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Save as `front`, then If `front` is com.apple.logic10, press Logic's key, otherwise Pro Tools' one.
+
+| Setting | Kind | |
+|---|---|---|
+| `saveAs` | text | Save as |
+
 ## Menu
 
 ### `menu.click` Click menu item (Mac app)
@@ -130,6 +140,30 @@ Example: Open a clip's context menu, then choose an item in it.
 | `target` | control target | Control, required |
 | `item` | menu path | Menu item |
 | `modifiers` | text | Hold keys, e.g. `opt+shift` |
+
+### `ui.contextMenuSet` Set from right-click menu (Mac app)
+
+For a control whose right-click menu offers one of two opposite items: choose the one you want, or leave it alone if only the opposite is there. Stops if the menu has both or neither. Gives true if it changed. Default timeout 5000 ms. In a dry run it finds its target without acting on it.
+
+Example: Choose Make Inactive on an insert, and do nothing if it already is.
+
+| Setting | Kind | |
+|---|---|---|
+| `target` | control target | Control, required |
+| `wanted` | text | Item to choose, required, e.g. `Make Active` |
+| `opposite` | text | Its opposite, required, e.g. `Make Inactive` |
+| `saveAs` | text | Save as |
+
+### `ui.describe` Describe control (Mac app, read-only)
+
+One control's role, title, description, value, whether it's enabled, and its frame on screen as x, y, w and h. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Read whether a plug-in's Bypass button is enabled before pressing it.
+
+| Setting | Kind | |
+|---|---|---|
+| `target` | control target | Control, required |
+| `saveAs` | text | Save as |
 
 ### `ui.setValue` Set value (Mac app)
 
@@ -296,6 +330,18 @@ Example: Close a floating plug-in window when you're done with it.
 | Setting | Kind | |
 |---|---|---|
 | `title` | text | Window title, required |
+
+### `window.describe` Describe window (Mac app, read-only)
+
+A window's title and its frame on screen as x, y, w and h. The app's main window if you name none. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Save the Mix window as `mix`, then move the pointer to `{{mix.frame.x}}`, `{{mix.frame.y}}`.
+
+| Setting | Kind | |
+|---|---|---|
+| `title` | text | Window title |
+| `app` | bundle ID | App |
+| `saveAs` | text | Save as |
 
 ### `window.list` List (Mac app, read-only)
 
@@ -934,6 +980,7 @@ Example: Plan a WAV of `Out 1-2` for the newest session in each song's folder, s
 | `outputs` | text | Outputs, e.g. `Out 1-2` |
 | `buses` | text | Stem buses, e.g. `Drums, Vocals` |
 | `fileType` | WAV / AIFF | File type |
+| `skipLabel` | None / Gray / Green / Purple / Blue / Yellow / Red / Orange | Skip folders with this Finder label |
 | `saveAs` | text | Save as, e.g. `plan` |
 
 ### `ptsl.bounceQueue` Run bounce queue
@@ -948,6 +995,17 @@ Example: Print `{{plan}}` overnight, then show a notification.
 | `offline` | true/false | Offline |
 | `closeOpen` | true/false | Save and close the open session first |
 | `saveAs` | text | Save as |
+
+### `ptsl.nextSession` Plan next session (read-only)
+
+Find the session after the open one, for sessions kept one to a folder, side by side: its {{next.name}}, {{next.file}} and {{next.folder}}, in name order and round to the first after the last. A folder with more than one session is passed over. Nothing is opened. Pro Tools 2023.3 or later. Default timeout 5000 ms. Runs in a dry run too: it only reads.
+
+Example: Find the next song as `next`, skipping folders with a green label for done, and show `{{next.name}}` on a key.
+
+| Setting | Kind | |
+|---|---|---|
+| `skipLabel` | None / Gray / Green / Purple / Blue / Yellow / Red / Orange | Skip folders with this Finder label |
+| `saveAs` | text | Save as, e.g. `next` |
 
 ### `ptsl.session` Get session info (read-only)
 

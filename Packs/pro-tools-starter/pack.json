@@ -3,7 +3,7 @@
   "id": "pro-tools-starter",
   "name": "Pro Tools starter",
   "app": "com.avid.ProTools",
-  "version": "1.27.0",
+  "version": "1.28.0",
   "author": "SonicFlow",
   "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.",
   "permissions": [],
@@ -46,6 +46,13 @@
     "post"
   ],
   "changes": [
+    {
+      "version": "1.28.0",
+      "date": "2026-12-24",
+      "notes": [
+        "Bounce queue can skip folders with a Finder label you choose. It doesn't follow links, and won't search a whole startup disk. Not yet tried in Pro Tools."
+      ]
+    },
     {
       "version": "1.27.0",
       "date": "2026-12-24",

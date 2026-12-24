@@ -189,6 +189,8 @@ interface ProToolsSession {
 interface ProToolsTrack {
   name: string; type: string; id?: string; index?: number; color?: string;
   selected: boolean; muted: boolean; soloed: boolean; recordArmed: boolean; hidden: boolean;
+  /** These four are missing when Pro Tools doesn't say. isOpen is for folder tracks; selectedState is Pro Tools' own word, such as "SetExplicitly". */
+  isHidden?: boolean; isInactive?: boolean; isOpen?: boolean; selectedState?: string;
 }
 interface ProTools {
   /** The Main Counter's mode: "Bars|Beats", "Min:Secs", "Timecode", "Feet+Frames" or "Samples". */
@@ -235,6 +237,8 @@ interface ProTools {
   tracks(only?: "All" | "Selected" | "Muted" | "Soloed" | "Hidden" | "VCA"): ProToolsTrack[];
   /** The open session through the scripting interface: name, path, folder, sampleRate (48000), bitDepth ("24-bit"), timecode ("29.97 drop") and summary ("48 kHz · 24-bit · 29.97 fps drop"). */
   session(): ProToolsSession;
+  /** The session after the open one, for sessions kept one to a folder, side by side, or null when there's no other. Nothing is opened. skipLabel is a Finder label such as "Green". */
+  nextSession(options?: { skipLabel?: string }): { name: string; file: string; folder: string } | null;
   /** Selects tracks by name through the scripting interface, with no clicks. Pro Tools 2023.9 or later. */
   sdkSelectTracks(names: string | string[], options?: { add?: boolean }): void;
   /** Sets "Mute", "Solo", "Record arm", "Hidden" or "Inactive" on tracks, VCA masters included: true, false or "toggle". Gives the new state. */

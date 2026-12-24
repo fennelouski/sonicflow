@@ -257,6 +257,17 @@ extension PTSL {
         }
     }
 
+    /// `isOn`, but nil for an attribute that isn't there or a word we don't know.
+    static func knownState(_ v: JSONValue?) -> Bool? {
+        switch v {
+        case .bool?, .number?: return isOn(v)
+        case .string(let s)?:
+            let l = s.lowercased()
+            return l == "true" || l == "false" || l.hasSuffix("none") || l.contains("explicit") || l.contains("implicit") ? isOn(v) : nil
+        default: return nil
+        }
+    }
+
     /// What GetTrackList shows after a track state was set.
     public enum StateCheck: Equatable, Sendable {
         case done
@@ -311,6 +322,11 @@ extension PTSL {
                 "recordArmed": .bool(isOn(attrs["is_record_enabled"])), "hidden": .bool(isOn(attrs["is_hidden"])),
                 "armable": .bool(["audio", "instrument", "midi"].contains(type.lowercased())),
             ]
+            // Left out when Pro Tools doesn't say, or says something new, so a script can tell "no" from "not known".
+            for (k, name) in [("is_hidden", "isHidden"), ("is_inactive", "isInactive"), ("is_open", "isOpen")] {
+                if let b = knownState(attrs[k]) { r[name] = .bool(b) }
+            }
+            if let s = attrs["is_selected"]?.stringValue { r["selectedState"] = .string(s.replacingOccurrences(of: #"^(TAState|TAS)_"#, with: "", options: .regularExpression)) }
             for k in ["id", "index", "color", "format", "parent_folder_name"] { if let v = o[k] { r[PTSLNames.camel(k)] = v } }
             return .object(r)
         }

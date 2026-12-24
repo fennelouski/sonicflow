@@ -136,6 +136,10 @@ public enum MacActions {
             _ = try await ctx.poll(intervalMs: 200) { app.isTerminated ? true : nil }
             return .bool(app.isTerminated)
         }
+        r.register("app.frontmost") { _, _ in
+            guard let id = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else { throw AutomationError.actionFailed("macOS didn't say which app is in front.") }
+            return .string(id)
+        }
         r.register("app.isRunning") { step, ctx in
             guard let id = step["app"]?.stringValue ?? ctx.command.app else { throw AutomationError.invalidStep("Choose an app.") }
             return .bool(running(id) != nil)
@@ -241,6 +245,27 @@ public enum MacActions {
             }
             return .string(item.joined(separator: " > "))
         }
+        r.register("ui.contextMenuSet") { step, ctx in
+            guard let wanted = step["wanted"]?.stringValue, let opposite = step["opposite"]?.stringValue,
+                  !wanted.isEmpty, !opposite.isEmpty, !MenuMatch.loosely(wanted, opposite) else {
+                throw AutomationError.invalidStep("Name the menu item to choose and its opposite.")
+            }
+            let node = try await resolve(step, ctx)
+            if ctx.dryRun { return .null }
+            try await forward(step, ctx)
+            let items = try await contextMenu(of: node, in: try appNode(step, ctx).0, ctx: ctx).children
+            var chosen = false
+            defer { if !chosen { _ = try? SyntheticInput.press(KeyChord("escape")) } }
+            switch MenuToggle.choice(items.map { ($0.title, $0.isEnabled) }, wanted: wanted, opposite: opposite) {
+            case .choose(let i):
+                guard items[i].perform(kAXPressAction) else { throw AutomationError.actionFailed("The menu item didn't respond.") }
+                chosen = true
+                return .bool(true)
+            case .already: return .bool(false)
+            case .unclear: throw AutomationError.actionFailed("The right-click menu doesn't offer just one of \(wanted) and \(opposite), so nothing was changed.")
+            }
+        }
+        r.register("ui.describe") { step, ctx in describe(try await resolve(step, ctx)) }
         r.register("ui.setValue") { step, ctx in
             let node = try await resolve(step, ctx)
             let value = step["value"] ?? .null
@@ -445,6 +470,17 @@ public enum MacActions {
         }
     }
 
+    /// A control or window as a value for later steps. The frame is in points from the main display's top-left corner.
+    static func describe(_ n: AXNode) -> JSONValue {
+        var o: [String: JSONValue] = ["enabled": .bool(n.isEnabled)]
+        if let v = n.role { o["role"] = .string(v) }
+        if let v = n.title { o["title"] = .string(v) }
+        if let v = n.label { o["label"] = .string(v) }
+        if n.value != .null { o["value"] = n.value }
+        if let f = n.frame { o["frame"] = .object(["x": .number(f.minX), "y": .number(f.minY), "w": .number(f.width), "h": .number(f.height)]) }
+        return .object(o)
+    }
+
     static func menuItems(in parent: AXNode) -> [AXNode] { parent.children.filter { $0.role == kAXMenuRole }.flatMap(\.children) }
 
     static func heldKeys(_ step: Step) -> Set<KeyChord.Modifier> {
@@ -603,6 +639,13 @@ public enum MacActions {
             if ctx.dryRun { return .bool(true) }
             guard w.node(kAXCloseButtonAttribute)?.perform(kAXPressAction) == true else { throw AutomationError.actionFailed("The window has no close button.") }
             return .bool(true)
+        }
+        r.register("window.describe") { step, ctx in
+            let (app, _) = try appNode(step, ctx)
+            let title = step["title"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
+            let window = title == nil ? app.node(kAXMainWindowAttribute) ?? app.node(kAXFocusedWindowAttribute) : AXFinder.windows(of: app, title: title).first
+            guard let window else { throw AutomationError.windowNotFound(title ?? "main window", timeoutMs: 0) }
+            return describe(window)
         }
         r.register("window.list") { step, ctx in
             let (app, _) = try appNode(step, ctx)

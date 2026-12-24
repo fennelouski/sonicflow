@@ -13,15 +13,16 @@ None of this has been tried against a real Pro Tools yet. It has been tested aga
 
 ## Steps in the editor
 
-The **Pro Tools SDK** group in the step list has seven steps:
+The **Pro Tools SDK** group in the step list has eight steps:
 
 | Step | What it does | Pro Tools |
 |---|---|---|
 | **Select tracks** | Selects tracks by name. Replace, Add or Remove. | 2023.9 or later |
 | **Set track state** | Mute, Solo, Record arm, Hidden or Inactive: On, Off or Toggle, on any tracks by name, VCA masters included. Toggle follows the first track you name. It reads the tracks back and fails if one still shows the old state. | 2023.12 or later (Record arm 2025.10) |
-| **Get tracks** | Reads the session's tracks with name, type (Audio, Aux, Vca and so on), selection, mute and solo, into a variable for For each or a condition. Only: All, Selected, Muted, Soloed, Hidden or VCA. | 2023.3 or later |
+| **Get tracks** | Reads the session's tracks with name, type (Audio, Aux, Vca and so on), selection, mute and solo, and `isHidden`, `isInactive`, `isOpen` and `selectedState` when Pro Tools gives them, into a variable for For each or a condition. Only: All, Selected, Muted, Soloed, Hidden or VCA. | 2023.3 or later |
 | **Plan bounces** | Lists the files a folder of sessions would print, without opening any, as a plan and `{{plan.summary}}`. | 2023.3 or later |
 | **Run bounce queue** | Prints a plan with nobody there. See [Bounce queue](#bounce-queue). | 2023.3 or later |
+| **Plan next session** | For sessions kept one to a folder, side by side: finds the one after the open session, as `{{next.name}}`, `{{next.file}}` and `{{next.folder}}`. It can skip folders with a Finder label, passes over a folder with more than one session, and opens nothing. | 2023.3 or later |
 | **Get session info** | Reads the open session's name, file, folder, sample rate, bit depth and timecode rate, as `{{session.folder}}` or `{{session.summary}}` ("48 kHz · 24-bit · 29.97 fps drop"). | 2023.3 or later |
 | **Send SDK command** | Sends any SDK command by name or number with a JSON body, and saves Pro Tools' answer. | Depends on the command |
 
@@ -55,7 +56,8 @@ None has been tried in a real Pro Tools yet.
 
 **Bounce queue**, on the Delivery deck, prints a folder of sessions while you're away.
 
-1. Choose a folder (its subfolders count too) or one session. **Newest in each folder** prints only the session saved last in each folder, for songs saved as v1, v2, v3. Session File Backups are always left out.
+1. Choose a folder (its subfolders count too) or one session. **Newest in each folder** prints only the session saved last in each folder, for songs saved as v1, v2, v3. Session File Backups are always left out. Links inside the folder aren't followed, and it won't search a whole startup disk.
+   To leave some songs out, give their folders a label in Finder, such as green for finished, and choose it under **Skip folders with this Finder label**. The plan says how many it skipped. If a folder has several tags, macOS gives SonicFlow the color of one.
 2. Name the outputs, such as `Out 1-2`, and any stem buses, as Pro Tools names them. Every session needs the same names.
 3. Read the plan. It lists the files, and says if a session is open: that one is saved and closed first. Nothing happens until you say yes.
 

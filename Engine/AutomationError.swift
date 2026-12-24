@@ -277,6 +277,11 @@ public enum StepDescriber {
         case "ptsl.tracks": return "Get Pro Tools tracks"
         case "ptsl.bouncePlan": return "Plan bounces for \(s("sessions"))"
         case "ptsl.bounceQueue": return "Run the bounce queue"
+        case "ptsl.nextSession": return "Find the next Pro Tools session"
+        case "app.frontmost": return "Read which app is in front"
+        case "ui.contextMenuSet": return "\(s("wanted")) on " + (step.target?.plainDescription ?? "a control") + ", unless it already is"
+        case "ui.describe": return "Read " + (step.target?.plainDescription ?? "a control")
+        case "window.describe": return s("title").isEmpty ? "Read the main window" : "Read the \(s("title")) window"
         case "ptsl.session": return "Get Pro Tools session info"
         case "ptsl.send": return "Pro Tools SDK \(s("command"))"
         default:
