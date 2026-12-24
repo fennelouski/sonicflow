@@ -65,8 +65,9 @@ public struct AXNode: @unchecked Sendable, Hashable {
     public var parent: AXNode? { node(kAXParentAttribute) }
     public var isEnabled: Bool { (raw(kAXEnabledAttribute) as? Bool) ?? true }
 
-    public var value: JSONValue {
-        guard let v = raw(kAXValueAttribute) else { return .null }
+    public var value: JSONValue { raw(kAXValueAttribute).map(Self.json) ?? .null }
+
+    static func json(_ v: CFTypeRef) -> JSONValue {
         if let s = v as? String { return .string(s) }
         if let b = v as? Bool, CFGetTypeID(v) == CFBooleanGetTypeID() { return .bool(b) }
         if let n = v as? NSNumber { return .number(n.doubleValue) }
@@ -81,6 +82,20 @@ public struct AXNode: @unchecked Sendable, Hashable {
         }
         if role == kAXStaticTextRole, let v = value.stringValue, !v.isEmpty { return v }
         return nil
+    }
+
+    /// Role, title, label, value and children in one call to the app, instead of five. An attribute the control doesn't have comes back as an error value, which reads as nil here.
+    func snapshot() -> (node: UIDumpNode, children: [AXNode]) {
+        let names = [kAXRoleAttribute, kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute, kAXChildrenAttribute]
+        var out: CFArray?
+        guard AXUIElementCopyMultipleAttributeValues(element, names as CFArray, [], &out) == .success,
+              let v = out as? [AnyObject], v.count == names.count else {
+            return (UIDumpNode(role: role, title: title, label: label, value: value.stringValue ?? value.doubleValue.map { String($0) }), children)
+        }
+        let held = Self.json(v[3])
+        let kids = (v[4] as? [AnyObject])?.compactMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? AXNode($0 as! AXUIElement) : nil }
+        return (UIDumpNode(role: v[0] as? String, title: v[1] as? String, label: v[2] as? String,
+                           value: held.stringValue ?? held.doubleValue.map { String($0) }), kids ?? [])
     }
 
     public var frame: CGRect? {
@@ -253,6 +268,27 @@ public enum AXFinder {
                                       maxNodes: maxNodes, limit: (target.index ?? 0) + 1)
             if let n = hits.dropFirst(target.index ?? 0).first { return n }
         }
+        return beside(target, in: app)
+    }
+
+    /// Roles that hold a value, and so can have their caption beside them as a separate text.
+    static let captionedRoles: Set<String> = [kAXPopUpButtonRole, kAXTextFieldRole, kAXComboBoxRole, kAXSliderRole, kAXCheckBoxRole, kAXIncrementorRole]
+
+    /// A control with no name of its own, by the text shown to its left. Only tried when nothing has the name itself.
+    static func beside(_ target: Target, in app: AXNode) -> AXNode? {
+        guard let label = target.label, let role = target.role.map(axRole), captionedRoles.contains(role), target.index == nil, target.path == nil,
+              target.within == nil, target.identifier == nil, target.value == nil else { return nil }
+        for window in windows(of: app, title: target.window) {
+            let nodes = TreeSearch.all(from: window, children: { (n: AXNode) in n.children },
+                                       matches: { (n: AXNode) in n.role == kAXStaticTextRole || n.role == role }, maxNodes: 1500)
+            var texts: [(text: String, box: BesideText.Box)] = [], controls: [(node: AXNode, box: BesideText.Box)] = []
+            for n in nodes {
+                guard let f = n.frame else { continue }
+                let box = BesideText.Box(x: f.minX, y: f.minY, w: f.width, h: f.height)
+                if n.role == role { if n.bestLabel == nil { controls.append((n, box)) } } else if let t = n.bestLabel { texts.append((t, box)) }
+            }
+            if let i = BesideText.pick(label, texts: texts, controls: controls.map(\.box)) { return controls[i].node }
+        }
         return nil
     }
 
@@ -352,7 +388,7 @@ public enum AXMenu {
         guard let bar = app.node(kAXMenuBarAttribute) else { return [] }
         var out: [(path: [String], node: AXNode)] = []
         func walk(_ node: AXNode, _ prefix: [String]) {
-            guard out.count < limit else { return }
+            guard out.count < limit, !Task.isCancelled else { return }
             for child in node.children {
                 if child.role == kAXMenuRole { walk(child, prefix); continue }
                 guard let t = child.title, !t.isEmpty else { continue }

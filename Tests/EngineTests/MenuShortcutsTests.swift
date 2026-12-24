@@ -24,6 +24,10 @@ final class MenuShortcutsTests: XCTestCase {
         XCTAssertEqual(chord("⎋", 2), "opt+cmd+escape", "what Force Quit reports")
         XCTAssertEqual(chord("⌫"), "cmd+delete")
         XCTAssertNil(chord(nil))
+        XCTAssertEqual(chord("F", 4 | 8 | 16).flatMap(KeyChord.init(parsing:)), KeyChord("f", [.ctrl, .fn]))
+        let fill = [MenuShortcut(path: ["Window", "Fill"], key: chord("F", 4 | 8 | 16)!), MenuShortcut(path: ["Window", "Left"], key: chord("\u{F702}", 4 | 8 | 16)!)]
+        XCTAssertTrue(MenuShortcuts.items(for: KeyChord("f", [.ctrl]), in: fill).isEmpty, "the Globe key makes it another shortcut")
+        XCTAssertEqual(MenuShortcuts.items(for: KeyChord("left", [.ctrl]), in: fill).count, 1)
     }
 
     func testEveryGlyphAndCharacterIsAKeyAStepCanPress() {

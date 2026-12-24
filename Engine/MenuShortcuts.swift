@@ -25,13 +25,14 @@ public enum MenuShortcuts {
 
     /// The shortcut macOS reports for a menu item. `character` is the item's key as text, `glyph` its picture for a
     /// key that has none, such as an arrow, and `keyName` the key's name when the item gives a key code.
-    /// In `modifiers`, Command is on unless bit 8 is set.
+    /// In `modifiers`, Command is on unless bit 8 is set. Bit 16, the Globe key, isn't in Apple's headers.
     public static func chord(character: String?, glyph: Int?, keyName: String?, modifiers: Int) -> KeyChord? {
         var mods = Set<KeyChord.Modifier>()
         if modifiers & 1 != 0 { mods.insert(.shift) }
         if modifiers & 2 != 0 { mods.insert(.opt) }
         if modifiers & 4 != 0 { mods.insert(.ctrl) }
         if modifiers & 8 == 0 { mods.insert(.cmd) }
+        if modifiers & 16 != 0 { mods.insert(.fn) }
         // A keypad key shows the same character as the one above the letters, so its key code decides.
         if let k = keyName, k.hasPrefix("num") || k == "clear" || k == "enter" { return KeyChord(k, mods) }
         if let c = character?.unicodeScalars.first {
@@ -74,7 +75,11 @@ public enum MenuShortcuts {
     /// One spelling for chords that press the same keys.
     static func normal(_ c: KeyChord) -> KeyChord {
         if let base = shifted[c.key] { return KeyChord(base, c.modifiers.union([.shift])) }
-        return KeyChord(aliases[c.key] ?? c.key, c.modifiers.subtracting([.fn]))
+        let key = aliases[c.key] ?? c.key
+        // Laptops need Fn to reach F1 or Home, so there it says how the key is typed. With a letter it's another shortcut:
+        // Fn-Ctrl-F is macOS's Fill, whatever the app does with Ctrl-F.
+        let reachedWithFn = special.values.contains(key)
+        return KeyChord(key, reachedWithFn ? c.modifiers.subtracting([.fn]) : c.modifiers)
     }
 
     /// The menu items a shortcut belongs to. Several can share one, such as items that are only on in some windows.

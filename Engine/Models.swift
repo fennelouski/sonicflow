@@ -778,7 +778,8 @@ public enum TreeSearch {
         var queue: [(N, Bool)] = [(root, inside == nil)]
         var head = 0
         var out: [N] = []
-        while head < queue.count, head < maxNodes, out.count < limit {
+        // A step that has timed out stops here. Otherwise a slow app would keep the run waiting until the search ended.
+        while head < queue.count, head < maxNodes, out.count < limit, !Task.isCancelled {
             let (n, isInside) = queue[head]; head += 1
             if isInside, matches(n) { out.append(n) }
             let childInside = isInside || (inside?(n) ?? false)

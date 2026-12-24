@@ -309,41 +309,44 @@ public enum MacActions {
             if t.role == nil { t.role = "table" }
             let (app, _) = try appNode(step, ctx)
             var budget = 20000
-            func tree(_ n: AXNode, _ level: Int) -> UIDumpNode {
+            func tree(_ n: AXNode, _ level: Int) throws -> UIDumpNode {
+                try Task.checkCancellation()
                 budget -= 1
-                var out = UIDumpNode(role: n.role, title: n.title, label: n.label, value: n.value.stringValue ?? n.value.doubleValue.map { String($0) })
-                if level < 5, budget > 0 { out.children = n.children.prefix(budget).map { tree($0, level + 1) } }
+                let (node, children) = n.snapshot()
+                var out = node
+                if level < 5, budget > 0 { out.children = try children.prefix(budget).map { try tree($0, level + 1) } }
                 return out
             }
             let tables = AXFinder.findAll(t, in: app, limit: 4)
             guard !tables.isEmpty else { throw AutomationError.elementNotFound(t, window: t.window, timeoutMs: 0) }
-            return UITable.read(tables.map { tree($0, 0) }).json
+            return UITable.read(try tables.map { try tree($0, 0) }).json
         }
         // A window's controls as a tree, cut off at `depth` levels and `limit` controls so a big window stays readable.
         r.register("ui.dump") { step, ctx in
             let (app, _) = try appNode(step, ctx)
             let depth = max(1, step["depth"]?.intValue ?? 8), pattern = step["window"]?.stringValue ?? ""
             var budget = max(1, step["limit"]?.intValue ?? 2000)
-            func dump(_ n: AXNode, _ level: Int) -> UIDumpNode {
+            func dump(_ n: AXNode, _ level: Int) throws -> UIDumpNode {
+                try Task.checkCancellation()
                 budget -= 1
                 var out = UIDumpNode(role: n.role, subrole: n.subrole, title: n.title, label: n.label,
                                      value: n.value.stringValue ?? n.value.doubleValue.map { String($0) }, identifier: n.identifier,
                                      enabled: n.isEnabled ? nil : false)
                 if level < depth, budget > 0 {
                     var kids: [UIDumpNode] = []
-                    for c in n.children { guard budget > 0 else { break }; kids.append(dump(c, level + 1)) }
+                    for c in n.children { guard budget > 0 else { break }; kids.append(try dump(c, level + 1)) }
                     if !kids.isEmpty { out.children = kids }
                 }
                 return out
             }
-            if pattern == "*" { return .array(app.windows.map { dump($0, 0).json }) }
+            if pattern == "*" { return .array(try app.windows.map { try dump($0, 0).json }) }
             // An open context menu is the app's own child, not a window.
-            if pattern == "@menu" { return .array(app.children.filter { $0.role == kAXMenuRole }.map { dump($0, 0).json }) }
+            if pattern == "@menu" { return .array(try app.children.filter { $0.role == kAXMenuRole }.map { try dump($0, 0).json }) }
             let found: AXNode? = pattern.isEmpty ? app.node(kAXFocusedWindowAttribute)
                 : try await ctx.poll(intervalMs: 100, { app.windows.first { Wildcard.matches(pattern, $0.title ?? "") } })
             guard let window = found else { throw AutomationError.windowNotFound(pattern.isEmpty ? "the focused window" : pattern, timeoutMs: ctx.timeoutMs) }
             ctx.matchedTarget = "Window " + (window.title ?? pattern)
-            return dump(window, 0).json
+            return try dump(window, 0).json
         }
         r.register("ui.exists") { step, ctx in
             let t = try target(step)
