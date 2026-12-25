@@ -20,5 +20,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Opens or closes the patch Library: Y before Logic Pro 13. Logic 13 keeps patches in the Browser, B. From Apple's Logic Pro key commands (U.S. preset). Not yet confirmed in Logic."
+  "description": "Opens or closes the patch Library: Y before Logic Pro 13. Logic 13 keeps patches in the Browser, B. From Apple's Logic Pro key commands (U.S. preset)."
 }

@@ -17,7 +17,41 @@
     },
     {
       "action": "wait.time",
-      "ms": 300
+      "ms": 350
+    },
+    {
+      "action": "window.list",
+      "saveAs": "windows"
+    },
+    {
+      "action": "flow.if",
+      "condition": {
+        "var": "windows.0",
+        "notEquals": ""
+      },
+      "then": [
+        {
+          "action": "wait.time",
+          "ms": 1200
+        },
+        {
+          "action": "window.list",
+          "saveAs": "windows"
+        },
+        {
+          "action": "flow.if",
+          "condition": {
+            "var": "windows.0",
+            "notEquals": ""
+          },
+          "then": [
+            {
+              "action": "flow.stop",
+              "message": "Logic's plug-in search didn't open, so nothing was typed. Close any window or question Logic has open, select a track and try again."
+            }
+          ]
+        }
+      ]
     },
     {
       "action": "keys.type",
@@ -30,10 +64,52 @@
     {
       "action": "keys.press",
       "key": "return"
+    },
+    {
+      "action": "wait.time",
+      "ms": 350
+    },
+    {
+      "action": "window.list",
+      "saveAs": "windows"
+    },
+    {
+      "action": "flow.if",
+      "condition": {
+        "var": "windows.0",
+        "equals": ""
+      },
+      "then": [
+        {
+          "action": "wait.time",
+          "ms": 1200
+        },
+        {
+          "action": "window.list",
+          "saveAs": "windows"
+        },
+        {
+          "action": "flow.if",
+          "condition": {
+            "var": "windows.0",
+            "equals": ""
+          },
+          "then": [
+            {
+              "action": "keys.press",
+              "key": "escape"
+            },
+            {
+              "action": "flow.stop",
+              "message": "Logic found no plug-in called {{plugin}}, so none was added. Check the name in Logic's own plug-in menu."
+            }
+          ]
+        }
+      ]
     }
   ],
   "onError": "stop",
-  "description": "Adds a plug-in by name to the first free Audio Effect slot of the selected channel strip, through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), or to the instrument slot of an empty instrument track. Not yet confirmed in Logic.",
+  "description": "Adds a plug-in by name to the first free Audio Effect slot of the selected channel strip, through Mix > Search and Add Plug-in (Logic Pro 11.1 and later), or to the instrument slot of an empty instrument track.",
   "inputs": [
     {
       "key": "plugin",
