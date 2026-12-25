@@ -37,13 +37,14 @@ SonicFlow drives Logic Pro from outside, through its menus and key commands. The
 Each file goes in a **Bounces** folder next to its project, with the project's name. A name that's taken gets a number, and nothing is ever replaced. Each project is closed without saving.
 
 - **A project with an autosaved version** is left out, because Logic asks which version to open and choosing one throws the other away. Open and save it first.
-- **Logic asks something else**, such as where a missing file is: the queue cancels, notes what Logic asked and goes on with the next project. If there's no Cancel button, it stops and leaves the question for you.
+- **An audio file is missing:** the project isn't bounced. The queue names the file, closes the project and goes on.
+- **Logic asks something else:** the queue cancels, notes what Logic asked and goes on with the next project. If there's no Cancel button, it stops and leaves the question for you.
 - **Another project turns up**, or the queue can't tell what Logic is doing: it stops, and presses nothing more.
 - **You stop the command:** a bounce that's running goes on in Logic. Command-Period there cancels it.
 
 The run log lists what printed and what didn't, and the key counts as it goes. Afterwards Logic's save window opens on the folder it did before.
 
-Opening, bouncing, cancelling and closing were each tried in Logic Pro 13.0.1. A whole queue hasn't been run there yet, so try it on two or three songs first.
+Whole queues of three or four short projects have been run in Logic Pro 13.0.1, bouncing AIFF files offline, with missing audio, autosaved versions, labels and Stop. Not tried yet: other Logic versions, real-time bounces, MP3 and M4A, songs with missing plug-ins or sampler sounds, and long queues. Try it on two or three songs first.
 
 ## What isn't checked yet
 

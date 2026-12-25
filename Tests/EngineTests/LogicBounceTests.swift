@@ -17,9 +17,14 @@ private final class PretendLogic: LogicControl, @unchecked Sendable {
     var goToFinds: String?
     var saveQuestionNames: String?
     var openBesides: String?
+    var missingAudio: Set<String> = []
+    /// A menu that was left open: a project only opens once it's gone.
+    var menuOpen = false
+    /// Called once a bounce is running.
+    var onBounce: @Sendable () -> Void = {}
 
     private var name: String { projects.first.map(BounceQueue.name(ofSession:)) ?? "" }
-    private var save = Panel(), typed = ""
+    private var waiting: [String] = [], typed = ""
 
     func screen() async throws -> LogicScreen {
         let s = LogicScreen(projects: projects, panel: panels.last)
@@ -29,8 +34,15 @@ private final class PretendLogic: LogicControl, @unchecked Sendable {
     func open(_ p: String) async throws {
         log.append("open \(BounceQueue.name(ofSession: p))")
         if let q = onOpen[BounceQueue.name(ofSession: p)] { panels = [q] }
-        projects = [p] + (openBesides.map { [$0] } ?? [])
+        let all = [p] + (openBesides.map { [$0] } ?? [])
+        guard !missingAudio.contains(BounceQueue.name(ofSession: p)) else {
+            waiting = all
+            panels = [Panel(title: "Audio file not found", texts: ["The audio file “Kick.wav” was not found in its expected location:"], buttons: ["Locate", "Search", "Skip", "Skip All"])]
+            return
+        }
+        if menuOpen { waiting = all } else { projects = all }
     }
+    func dismissMenu() async throws { log.append("Escape"); if menuOpen { menuOpen = false; projects = waiting } }
     func choose(_ menu: [String]) async throws {
         log.append(menu.last!)
         if menu.last == "Close Project" {
@@ -45,7 +57,9 @@ private final class PretendLogic: LogicControl, @unchecked Sendable {
         case "OK": panels = [Panel(title: "Bounce “\(name)”", identifier: "save-panel", buttons: ["Cancel", "Bounce"], folder: folder, fileName: name)]
         case "Bounce":
             panels = [Panel(title: "Logic Pro", texts: ["Bouncing"], isProgress: true)]
+            onBounce()
             if !writesNothing.contains(name) { try Data("sound".utf8).write(to: URL(fileURLWithPath: typed + "/" + panel.fileName! + ".aif")) }
+        case "Skip All": panels = []; projects = waiting
         case "Don't Save": panels = []; projects = []
         default: panels = []
         }
@@ -80,7 +94,7 @@ final class LogicBounceTests: XCTestCase {
     }
     private func run(_ paths: [String]) async throws -> BounceQueueRunner.Result {
         var r = LogicBounceRunner(logic: logic)
-        r.tickMs = 1; r.openTimeoutMs = 300; r.windowTimeoutMs = 100; r.settleMs = 20; r.steadyMs = 5
+        r.tickMs = 1; r.openTimeoutMs = 300; r.windowTimeoutMs = 100; r.settleMs = 20; r.steadyMs = 5; r.nothingMs = 30
         return try await r.run(BounceQueue.plan(logicProjects: paths) { self.fm.fileExists(atPath: $0) })
     }
     private func failed(_ o: BounceQueue.Outcome, _ words: String, line: UInt = #line) {
@@ -133,6 +147,7 @@ final class LogicBounceTests: XCTestCase {
         XCTAssertEqual(LogicScreen.kind(P(title: "Bounce “A”", buttons: ["Cancel", "OK"])), .bounce)
         XCTAssertEqual(LogicScreen.kind(P(title: "Bounce “A”", identifier: "save-panel", buttons: ["Cancel", "Bounce"])), .save)
         XCTAssertEqual(LogicScreen.kind(P(texts: ["Audio files are missing"], buttons: ["OK"])), .other)
+        XCTAssertEqual(LogicScreen.kind(P(title: "Audio file not found", buttons: ["Locate", "Search", "Skip", "Skip All"])), .missingFile)
         let p = P(texts: ["changes made to the document “Song.logicx”?"])
         XCTAssertTrue(LogicScreen.names(p, project: "/A/Song.logicx")); XCTAssertFalse(LogicScreen.names(p, project: "/A/My Song.logicx"))
         XCTAssertFalse(LogicScreen.names(p, project: "/A/So.logicx"))
@@ -162,6 +177,41 @@ final class LogicBounceTests: XCTestCase {
         let r = try await run([try project("A.logicx"), try project("B.logicx")])
         failed(r.outcomes[0], "Kick.wav"); XCTAssertEqual(r.outcomes[1], .printed); XCTAssertNil(r.stopped)
         XCTAssertEqual(Array(logic.log.prefix(3)), ["open A", "Cancel", "Close Project"])
+    }
+
+    func testMissingAudioIsSkippedNotBounced() async throws {
+        logic.missingAudio = ["B"]
+        let r = try await run([try project("A.logicx"), try project("B.logicx"), try project("C.logicx")])
+        XCTAssertEqual([r.outcomes[0], r.outcomes[2]], [.printed, .printed]); failed(r.outcomes[1], "“Kick.wav”"); XCTAssertNil(r.stopped)
+        XCTAssertEqual(logic.log.drop { $0 != "open B" }.prefix(4), ["open B", "Skip All", "Close Project", "open C"])
+    }
+
+    func testStopLeavesLogicAsItIs() async throws {
+        let said = Recorder()
+        var r = LogicBounceRunner(logic: logic)
+        r.tickMs = 1; r.openTimeoutMs = 300; r.windowTimeoutMs = 100; r.settleMs = 5_000; r.steadyMs = 5; r.log = { said.add($0) }
+        let queue = BounceQueue.plan(logicProjects: [try project("A.logicx"), try project("B.logicx")]) { _ in false }, runner = r
+        let task = Task { try await runner.run(queue) }
+        logic.onBounce = { task.cancel() }
+        do { _ = try await task.value; XCTFail("went on") } catch { XCTAssertTrue(BounceQueueRunner.isCancel(error)) }
+        XCTAssertEqual(logic.log.last, "Bounce", "nothing is pressed after Stop"); XCTAssertTrue(logic.restored)
+        XCTAssertTrue(said.all.last?.hasPrefix("Stopped during A, with 0 of 2 done.") == true, said.all.last ?? "")
+    }
+
+    func testAMenuInTheWayIsClosed() async throws {
+        logic.menuOpen = true
+        let r = try await run([try project("A.logicx"), try project("B.logicx")])
+        XCTAssertEqual(r.outcomes, [.printed, .printed]); XCTAssertEqual(Array(logic.log.prefix(3)), ["open A", "Escape", "Project or Section..."])
+        XCTAssertEqual(logic.log.filter { $0 == "Escape" }.count, 1, "only when nothing opens")
+    }
+
+    func testAPlanStartsTheCountAgain() async throws {
+        try project("Set/A.logicx"); try project("Set/B.logicx")
+        let c = Command(id: "q", name: "q", steps: [Step(action: "logic.bouncePlan", ["projects": .string(root.appendingPathComponent("Set").path), "which": "All"])])
+        let (engine, _, _) = makeEngine([c])
+        engine.setState("bounce.progress", "9 of 9")
+        _ = await engine.run(c)
+        XCTAssertEqual(engine.state["bounce.progress"], "0 of 2")
     }
 
     func testAQuestionWithoutCancelStopsTheQueue() async throws {

@@ -64,7 +64,7 @@ public struct LogicScreen: Equatable, Sendable {
         }
     }
 
-    public enum Kind: Equatable, Sendable { case bounce, save, goTo, progress, saveChanges, fileExists, autosave, other }
+    public enum Kind: Equatable, Sendable { case bounce, save, goTo, progress, saveChanges, fileExists, autosave, missingFile, other }
 
     /// Each open project once, by the file its windows show, front first. A project that was never saved has no file: its window's title stands in.
     public var projects: [String]
@@ -85,10 +85,19 @@ public struct LogicScreen: Equatable, Sendable {
         if buttons.isSuperset(of: ["Save", "Don't Save", "Cancel"]) { return .saveChanges }
         if buttons.isSuperset(of: ["Save", "Replace", "Cancel"]) { return .fileExists }
         if buttons.isSuperset(of: ["Saved", "Auto-saved"]) { return .autosave }
+        if buttons.isSuperset(of: ["Locate", "Skip All"]) { return .missingFile }
         if p.title.hasPrefix("Bounce “"), buttons.isSuperset(of: ["OK", "Cancel"]) { return .bounce }
         return .other
     }
     public var kind: Kind? { panel.map(Self.kind) }
+
+    /// The first name a question gives in curly quotes, such as the file it can't find.
+    public static func quoted(_ p: Panel) -> String? {
+        for t in p.texts {
+            if let a = t.firstIndex(of: "“"), let b = t[a...].firstIndex(of: "”") { return String(t[t.index(after: a)..<b]) }
+        }
+        return nil
+    }
 
     /// Whether the panel names this project and no other. Logic writes a name in curly quotes, with .logicx or without.
     public static func names(_ p: Panel, project path: String) -> Bool {

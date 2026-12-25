@@ -984,7 +984,7 @@ logic.append(cmd("logic-bounce-queue", "Bounce queue", [
         {"action": "logic.bounceQueue", "plan": "{{plan}}", "saveAs": "bounced"},
         {"action": "system.notify", "title": "Bounce queue finished", "message": "{{bounced.summary}}"}],
     app=LOGIC, tags=["delivery", "mixing"],
-    desc="Bounces a folder of projects unattended. It shows the list before it starts, opens each project in turn, bounces it with the settings Logic's Bounce window has now into a Bounces folder next to the project, and closes it without saving. It only starts with no project open in Logic, and leaves out projects with an autosaved version, because Logic asks which to open. If Logic asks something else, it cancels and goes on with the next project, and the run log lists what printed and what didn't. Nothing is replaced: a name that's taken gets a number. It can skip folders and projects with a Finder label you choose, such as green for finished songs. Each window was tried in Logic Pro 13.0.1, but a whole queue hasn't been run there yet.",
+    desc="Bounces a folder of projects unattended. It shows the list before it starts, opens each project in turn, bounces it with the settings Logic's Bounce window has now into a Bounces folder next to the project, and closes it without saving. It only starts with no project open in Logic, and leaves out projects with an autosaved version, because Logic asks which to open. If Logic asks something else, it cancels and goes on with the next project, and the run log lists what printed and what didn't. Nothing is replaced: a name that's taken gets a number. It can skip folders and projects with a Finder label you choose, such as green for finished songs. A project with missing audio is named and left out. Short queues have been run in Logic Pro 13.0.1; other versions, real-time bounces, MP3 and M4A haven't been tried.",
     inputs=[{"key": "projects", "type": "file", "prompt": "Folder of projects, or one project"},
             {"key": "which", "type": "choice", "prompt": "Projects to bounce", "default": "Newest in each folder", "options": ["Newest in each folder", "All"]},
             {"key": "skipLabel", "type": "choice", "prompt": "Skip folders and projects with this Finder label", "default": "None", "options": ["None", "Gray", "Green", "Purple", "Blue", "Yellow", "Red", "Orange"]}]))
@@ -1689,11 +1689,13 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.14.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.14.1",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.14.0", "date": "2026-12-25", "notes": [
-                      "Bounce queue bounces a folder of projects while you're away, and its key, on a new Delivery deck, counts as it goes. A whole queue hasn't been run in Logic yet."]},
+      "changes": [{"version": "1.14.1", "date": "2026-12-25", "notes": [
+                      "Bounce queue has been run in Logic Pro 13.0.1 with short queues. A project with missing audio no longer stops it: it's named and left out, and the rest still print."]},
+                  {"version": "1.14.0", "date": "2026-12-25", "notes": [
+                      "Bounce queue bounces a folder of projects while you're away, and its key, on a new Delivery deck, counts as it goes."]},
                   {"version": "1.13.1", "date": "2026-12-25", "notes": [
                       "Insert plug-in stops with a message when Logic's plug-in search doesn't open or has no plug-in by that name. Before, it said it had worked.",
                       "22 more commands were tried in Logic Pro 13.0.1, such as Load patch by name, Buffer size, Go to marker and Screenset. The bounce, export and Save track as patch commands were tried as far as their windows. Record, Capture recording and Quick swipe comping aren't confirmed yet."]},
