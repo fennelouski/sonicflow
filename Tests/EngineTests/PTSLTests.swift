@@ -93,6 +93,19 @@ final class PTSLTests: XCTestCase {
         XCTAssertEqual(down.status, .notAnswering, "a message that mentions a session but says it isn't answering")
     }
 
+    func testTrackStatesProToolsDoesNotGiveAreLeftOut() throws {
+        let t = PTSL.tracks(try JSONValue.decode(#"""
+        {"track_list":[{"name":"Drums","type":"TT_RoutingFolder","track_attributes":{"is_open":true,"is_hidden":"None","is_inactive":"TAState_SetExplicitly","is_selected":"TAState_SetExplicitly"}},
+        {"name":"Vox","type":"TT_Audio","track_attributes":{"is_hidden":"Something new"}}]}
+        """#)).map { $0.objectValue ?? [:] }
+        XCTAssertEqual(t[0]["isOpen"], .bool(true))
+        XCTAssertEqual(t[0]["isHidden"], .bool(false))
+        XCTAssertEqual(t[0]["isInactive"], .bool(true))
+        XCTAssertEqual(t[0]["selectedState"], .string("SetExplicitly"))
+        XCTAssertEqual(t[1]["hidden"], .bool(false))
+        for k in ["isHidden", "isInactive", "isOpen", "selectedState"] { XCTAssertNil(t[1][k], k) }
+    }
+
     func testTrackListBecomesTrackRecords() throws {
         let answer = try JSONValue.decode(#"""
         {"track_list":[

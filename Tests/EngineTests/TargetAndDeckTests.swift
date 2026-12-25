@@ -20,6 +20,18 @@ final class TargetAndDeckTests: XCTestCase {
                        inside: inside.map { p in { Wildcard.matches(p, $0.title.trimmingCharacters(in: .whitespaces)) } })
     }
 
+    func testASearchStopsWhenItsStepIsStopped() async {
+        final class Seen: @unchecked Sendable { var count = 0 }
+        let seen = Seen()
+        let search = Task { () -> Int in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return TreeSearch.all(from: 0, children: { [$0 + 1] }, matches: { _ in seen.count += 1; return true }).count
+        }
+        let found = await search.value
+        XCTAssertEqual(found, 0)
+        XCTAssertEqual(seen.count, 0, "a stopped search asks the app about nothing more")
+    }
+
     func testWithinScopesTheSearchToOneContainer() {
         XCTAssertEqual(search("Mute").count, 3)
         let vocal = search("Mute", inside: "Vocal - * Track")

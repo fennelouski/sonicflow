@@ -19,5 +19,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Exports every track as an audio file."
+  "description": "Exports every track as an audio file. Not yet confirmed in Logic."
 }

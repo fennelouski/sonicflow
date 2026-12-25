@@ -31,7 +31,7 @@ public enum Calculation {
     /// "Take 099" gives "Take 100". A file extension is left alone, so "Mix v3.wav" gives "Mix v4.wav". A name with no
     /// number gets " 2" (or `start`) on the end, before any extension.
     public static func nextNumber(_ text: String, start: Int = 2) -> String {
-        let ext = text.range(of: #"\.[A-Za-z][A-Za-z0-9]{0,4}$"#, options: .regularExpression)
+        let ext = text.range(of: #"\.[A-Za-z][A-Za-z0-9]{0,5}$"#, options: .regularExpression)
         let stem = ext.map { String(text[..<$0.lowerBound]) } ?? text
         let tail = ext.map { String(text[$0]) } ?? ""
         guard let r = stem.range(of: #"[0-9]+(?=[^0-9]*$)"#, options: .regularExpression) else {

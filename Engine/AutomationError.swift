@@ -236,7 +236,8 @@ public enum StepDescriber {
             return path.isEmpty ? "List every menu item" : "List the items in " + path.joined(separator: " > ")
         case "keys.press":
             let menu = MenuShortcuts.menu(of: step)
-            return menu.isEmpty ? "Press \(s("key"))" : "Choose \(menu.joined(separator: " > ")), or press \(s("key"))"
+            let press = "ress \(s("key"))" + (s("logicKey").isEmpty ? "" : ", or your own key for it in Logic")
+            return menu.isEmpty ? "P" + press : "Choose \(menu.joined(separator: " > ")), or p" + press
         case "keys.type": return s("text").contains("{{") ? "Type \(s("text").replacingOccurrences(of: "{{", with: "").replacingOccurrences(of: "}}", with: ""))" : "Type \"\(s("text"))\""
         case "keys.hold": return "Hold \(s("key"))"
         case "keys.release": return "Release \(s("key"))"
@@ -279,6 +280,11 @@ public enum StepDescriber {
         case "ptsl.tracks": return "Get Pro Tools tracks"
         case "ptsl.bouncePlan": return "Plan bounces for \(s("sessions"))"
         case "ptsl.bounceQueue": return "Run the bounce queue"
+        case "ptsl.nextSession": return "Find the next Pro Tools session"
+        case "app.frontmost": return "Read which app is in front"
+        case "ui.contextMenuSet": return "\(s("wanted")) on " + (step.target?.plainDescription ?? "a control") + ", unless it already is"
+        case "ui.describe": return "Read " + (step.target?.plainDescription ?? "a control")
+        case "window.describe": return s("title").isEmpty ? "Read the main window" : "Read the \(s("title")) window"
         case "ptsl.session": return "Get Pro Tools session info"
         case "ptsl.send": return "Pro Tools SDK \(s("command"))"
         default:

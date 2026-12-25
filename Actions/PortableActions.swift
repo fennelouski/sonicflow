@@ -269,6 +269,14 @@ public enum PortableActions {
 
         BounceQueueRunner.register(r)
 
+        r.register("ptsl.nextSession") { step, _ in
+            let label = try FinderLabel.number(step["skipLabel"])
+            let info = PTSL.sessionInfo(["GetSessionPath": try PTSLClient.shared.send("GetSessionPath")])
+            guard let path = info["path"]?.stringValue else { throw AutomationError.actionFailed("Pro Tools didn't say where the open session is.") }
+            guard let next = try SessionQueue.next(after: path, skip: { url in try label.map { try FinderLabel.has($0, url) } ?? false }) else { return .null }
+            return .object(["name": .string(BounceQueue.name(ofSession: next.file.path)), "file": .string(next.file.path), "folder": .string(next.folder.path)])
+        }
+
         r.register("ptsl.session") { step, ctx in
             var answers: [String: JSONValue] = [:]
             for (i, command) in PTSL.sessionCommands.enumerated() {

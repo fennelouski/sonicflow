@@ -17,6 +17,7 @@
       "outputs": "{{outputs}}",
       "buses": "{{buses}}",
       "fileType": "{{fileType}}",
+      "skipLabel": "{{skipLabel}}",
       "saveAs": "plan"
     },
     {
@@ -37,7 +38,7 @@
     }
   ],
   "onError": "stop",
-  "description": "Prints a folder of sessions unattended, through Pro Tools' scripting interface with no Bounce Mix window. It shows every file before it starts, opens each session in turn, prints each output and bus as an interleaved 24-bit file at the session's sample rate into Bounced Files next to the session, and closes the session without saving. If a bounce fails it goes on with the next, and the run log lists what printed and what didn't. Nothing is replaced: a name that's taken gets a number. Not yet tried in Pro Tools.",
+  "description": "Prints a folder of sessions unattended, through Pro Tools' scripting interface with no Bounce Mix window. It shows every file before it starts, opens each session in turn, prints each output and bus as an interleaved 24-bit file at the session's sample rate into Bounced Files next to the session, and closes the session without saving. If a bounce fails it goes on with the next, and the run log lists what printed and what didn't. Nothing is replaced: a name that's taken gets a number. It can skip folders with a Finder label you choose, such as green for finished songs. Not yet tried in Pro Tools.",
   "inputs": [
     {
       "key": "sessions",
@@ -52,6 +53,22 @@
       "options": [
         "Newest in each folder",
         "All"
+      ]
+    },
+    {
+      "key": "skipLabel",
+      "type": "choice",
+      "prompt": "Skip folders with this Finder label",
+      "default": "None",
+      "options": [
+        "None",
+        "Gray",
+        "Green",
+        "Purple",
+        "Blue",
+        "Yellow",
+        "Red",
+        "Orange"
       ]
     },
     {

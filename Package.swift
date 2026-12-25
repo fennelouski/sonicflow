@@ -35,6 +35,7 @@ var targets: [Target] = [
     .executableTarget(name: "CLI", dependencies: ["Core", "Engine", "Actions", "Server", "Themes", "Triggers", "ScriptAPI"], path: "CLI"),
 
     .testTarget(name: "EngineTests", dependencies: ["Engine", "Actions"], path: "Tests/EngineTests"),
+    .testTarget(name: "ScriptRunnerTests", dependencies: ["ScriptAPI", "Engine", "Actions"], path: "Tests/ScriptRunnerTests"),
     .testTarget(name: "TriggersTests", dependencies: ["Triggers", "Engine", "Actions"], path: "Tests/TriggersTests"),
     .testTarget(name: "ServerTests", dependencies: ["Server", "Engine"], path: "Tests/ServerTests"),
     .testTarget(name: "RemoteTests", dependencies: ["Remote", "Server", "Engine", "SurfaceWire"], path: "Tests/RemoteTests"),

@@ -86,6 +86,36 @@ public enum SyntheticInput {
         post(key: k, down: true, flags: f, pid: pid)
         usleep(8_000)
         post(key: k, down: false, flags: f, pid: pid)
+        if pid == nil, !chord.modifiers.isEmpty { letGoOfModifiers() }
+    }
+
+    private static let modifierKeys: [(flag: CGEventFlags, keys: [CGKeyCode])] = [
+        (.maskCommand, [CGKeyCode(kVK_Command), CGKeyCode(kVK_RightCommand)]), (.maskShift, [CGKeyCode(kVK_Shift), CGKeyCode(kVK_RightShift)]),
+        (.maskAlternate, [CGKeyCode(kVK_Option), CGKeyCode(kVK_RightOption)]), (.maskControl, [CGKeyCode(kVK_Control), CGKeyCode(kVK_RightControl)]),
+    ]
+
+    private static var lastLetGo = Date.distantPast
+
+    /// Lets go of modifier keys and waits until the app has heard about it, before choosing a menu item. Logic Pro 13.0.1
+    /// needed more than 15 ms.
+    static func settleModifiers() {
+        letGoOfModifiers()
+        let left = 0.06 + lock.withLock { lastLetGo }.timeIntervalSinceNow
+        if left > 0 { usleep(useconds_t(left * 1_000_000)) }
+    }
+
+    /// Lets go of modifier keys macOS still counts as down, except ones a step holds. A shortcut leaves its own that way,
+    /// and so does a person who starts a command with one. It matters to menus: in Logic, choosing an item with Control
+    /// down opens Key Commands for it instead.
+    static func letGoOfModifiers() {
+        let kept = lock.withLock { held }
+        let down = CGEventSource.flagsState(.combinedSessionState).intersection([.maskCommand, .maskShift, .maskAlternate, .maskControl])
+        var left = down
+        for (flag, keys) in modifierKeys where left.contains(flag) && kept.isDisjoint(with: keys) {
+            left.remove(flag)
+            post(key: keys[0], down: false, flags: left, pid: nil)
+        }
+        if left != down { lock.withLock { lastLetGo = Date() } }
     }
 
     public static func hold(_ chord: KeyChord) throws {

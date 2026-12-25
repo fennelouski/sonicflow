@@ -248,6 +248,9 @@ async function runScript(source, results = {}) {
   ]);
   assert.deepStrictEqual(sdk.logs, ['info: 1 Song 1']);
   await assert.rejects(runScript('proTools.mute([]);'), /Name one or more tracks/);
+  const upNext = await runScript('log(proTools.nextSession({ skipLabel: "Green" }).name); proTools.nextSession();', { 'ptsl.nextSession': { name: 'Song 2' } });
+  assert.deepStrictEqual(upNext.calls, [{ action: 'ptsl.nextSession', skipLabel: 'Green' }, { action: 'ptsl.nextSession' }]);
+  assert.deepStrictEqual(upNext.logs, ['info: Song 2']);
 
   // Uncaught failures reject the script.
   await assert.rejects(runScript('await keys.press("cmd+s");', { 'keys.press': new Error('boom') }), /boom/);

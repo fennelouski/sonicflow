@@ -78,11 +78,12 @@ public struct BounceQueue: Equatable, Sendable {
     static func count(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n == 1 ? "" : "s")" }
 
     /// What the plan will do, to read before saying yes.
-    public func summary(openSession: String?, skipped: Int) -> String {
+    public func summary(openSession: String?, skipped: Int, labelled: Int = 0, label: String = "") -> String {
         var lines = ["\(Self.count(sessions.count, "session")), \(Self.count(items.count, "bounce"))"]
         lines += items.prefix(12).map { "• \($0.fileName).\(Self.extensions(fileType)[0])" }
         if items.count > 12 { lines.append("and \(items.count - 12) more") }
         if skipped > 0 { lines.append("\(Self.count(skipped, "older session file")) left out.") }
+        if labelled > 0 { lines.append("\(Self.count(labelled, "folder")) with a \(label.lowercased()) label skipped.") }
         lines.append("Each file goes in Bounced Files, next to its session.")
         if let openSession { lines.append("\(openSession) is open. It's saved and closed first.") }
         lines.append("Leave Pro Tools alone until it's done: each session is closed without saving.")

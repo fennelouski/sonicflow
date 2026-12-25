@@ -3,7 +3,7 @@
 // registration, re-registration after a "restart", errors, and the Pro Tools SDK steps.
 // swift build && node Tests/PTSL/ptsl.test.js
 const http2 = require('http2'), assert = require('assert'), path = require('path'), fs = require('fs'), os = require('os');
-const { execFile } = require('child_process');
+const { execFile, execFileSync } = require('child_process');
 const cli = path.join(__dirname, '../../.build/debug/sonicflow-cli');
 
 // Protobuf, just the envelope.
@@ -40,6 +40,7 @@ const err = (type, message) => JSON.stringify({ errors: [{ command_error_type: t
 // or 'unlisted' (done, but track lists are refused afterwards).
 let playback = 'PM_Normal', exported = null, setting = 'now', late = null, refuseLists = false;
 // The bounce queue's side: the open session's name, what was asked, and what goes wrong with which file.
+let sessionPath = '/Sessions/Song 1/Song 1.ptx';
 let openName = 'Song 1', queueLog = [], trouble = {};
 function handle(req) {
   const h = decode(decode(req)[1] || Buffer.alloc(0));
@@ -94,7 +95,7 @@ function handle(req) {
       if (setting === 'unlisted') refuseLists = true;
       return response(command, 3, '');
     }
-    case 43: return response(43, 3, JSON.stringify({ session_path: { path: '/Sessions/Song 1/Song 1.ptx' } }));
+    case 43: return response(43, 3, JSON.stringify({ session_path: { path: sessionPath } }));
     case 35: return response(35, 3, '{"sample_rate":"SR_48000"}');
     case 36: return response(36, 3, '{"current_setting":"Bit24","possible_settings":["Bit16","Bit24","Bit32Float"]}');
     case 38: return response(38, 3, '{"current_setting":"STCR_Fps2997Drop"}');
@@ -266,7 +267,7 @@ server.listen(0, '127.0.0.1', async () => {
     const env = { SONICFLOW_PTSL_PORT: port, SONICFLOW_PTSL_SETTLE_MS: '400', HOME: dir };
     const queue = (inputs, extra = []) => {
       pack('pt-bounce-queue'); queueLog = [];
-      const all = { sessions: album, which: 'Newest in each folder', outputs: 'Out 1-2', buses: '', fileType: 'WAV', offline: 'True', confirm: 'yes', ...inputs };
+      const all = { sessions: album, which: 'Newest in each folder', skipLabel: 'None', outputs: 'Out 1-2', buses: '', fileType: 'WAV', offline: 'True', confirm: 'yes', ...inputs };
       return sf(['run', file, ...Object.entries(all).flatMap(([k, v]) => ['--input', `${k}=${v}`]), ...extra], env);
     };
     // A dry run and a No change nothing, and both show the plan.
@@ -303,6 +304,42 @@ server.listen(0, '127.0.0.1', async () => {
     r = await queue({});
     assert.ok(!r.ok && /Something else instead of B/.test(r.out), r.out);
     assert.ok(!queueLog.some((l) => l.startsWith('bounce B')), 'nothing is bounced from the wrong session');
+
+    // Links aren't followed, the whole disk is refused, and an unknown label is refused.
+    trouble = {}; openName = null;
+    fs.mkdirSync(path.join(dir, 'Other')); fs.writeFileSync(path.join(dir, 'Other', 'Other.ptx'), 'x');
+    fs.symlinkSync(path.join(dir, 'Other'), path.join(album, 'Linked'));
+    r = await queue({}, ['--dry-run']);
+    assert.ok(r.ok && /4 sessions/.test(r.out) && !/Other/.test(r.out) && !/label/.test(r.out), r.out);
+    r = await queue({ sessions: path.join(album, 'Linked') }, ['--dry-run']);
+    assert.ok(!r.ok && /Linked is a link/.test(r.out), r.out);
+    r = await queue({ sessions: '/' }, ['--dry-run']);
+    assert.ok(!r.ok && /not the whole disk/.test(r.out), r.out);
+    r = await queue({ skipLabel: 'Teal' }, ['--dry-run']);
+    assert.ok(!r.ok && /Choose a Finder label/.test(r.out), r.out);
+    // Plan next session, one session to a folder. It opens nothing.
+    const set = path.join(dir, 'Set');
+    for (const n of ['One', 'Three', 'Two']) { fs.mkdirSync(path.join(set, n), { recursive: true }); fs.writeFileSync(path.join(set, n, n + '.ptx'), 'x'); }
+    const upNext = async (more = {}) => {
+      fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, id: 'next', name: 'Next', version: 1, tags: [], onError: 'stop',
+        steps: [{ action: 'ptsl.nextSession', ...more, saveAs: 'n' }, { action: 'system.log', message: 'NEXT {{n.name}} | {{n.folder}}' }] }));
+      queueLog = [];
+      return sf(['run', file, '--json'], env);
+    };
+    sessionPath = path.join(set, 'One', 'One.ptx');
+    r = await upNext();
+    assert.ok(r.ok && r.out.includes(`NEXT Three | `) && queueLog.length === 0, r.out);
+    // Finder labels, set the way Finder keeps them: byte 9 of its info holds the number, doubled. 2 is green.
+    if (process.platform === 'darwin') {
+      const green = (f) => execFileSync('xattr', ['-wx', 'com.apple.FinderInfo', '0'.repeat(18) + '04' + '0'.repeat(44), f]);
+      green(path.join(album, 'B')); green(path.join(album, 'C')); green(path.join(set, 'Three'));
+      r = await queue({ skipLabel: 'Green' }, ['--dry-run']);
+      assert.ok(r.ok && /2 sessions/.test(r.out) && /2 folders with a green label skipped/.test(r.out), r.out);
+      r = await queue({ skipLabel: 'Red' }, ['--dry-run']);
+      assert.ok(r.ok && /4 sessions/.test(r.out) && !/label skipped/.test(r.out), r.out);
+      r = await upNext({ skipLabel: 'Green' });
+      assert.ok(r.ok && r.out.includes('NEXT Two | '), r.out);
+    }
 
     // No open session.
     open = false;

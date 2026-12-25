@@ -18,5 +18,5 @@
     }
   ],
   "onError": "stop",
-  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "From Apple's Logic Pro key commands (U.S. preset). Not yet confirmed in Logic."
 }

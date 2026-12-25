@@ -63,6 +63,8 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
         var tasks: [Task<Void, Never>] = []
         /// The step a synchronous call is waiting on. Cancelled directly, since the script queue is blocked meanwhile.
         let syncTask = Locked<Task<Void, Never>?>(nil)
+        /// Set as soon as the run is stopped. A script that catches the error and carries on gets no more steps.
+        let stopped = Locked(false)
 
         /// Resumes once, on `queue`.
         func finish(_ result: Result<Void, Error>) {
@@ -70,7 +72,7 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
             cont = nil
             tasks.forEach { $0.cancel() }
             tasks = []
-            c.resume(with: result)
+            c.resume(with: stopped.get() ? .failure(AutomationError.stoppedByPanic) : result)
         }
 
         init(ctx: RunContext) { self.ctx = ctx }
@@ -84,6 +86,7 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
                     }
                 }
             } onCancel: {
+                self.stopped.set(true)
                 self.syncTask.get()?.cancel()
                 self.queue.async { self.finish(.failure(AutomationError.stoppedByPanic)) }
             }
@@ -133,6 +136,10 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
             let native: @convention(block) (String, String, JSValue?) -> JSValue = { [weak self] action, paramsJSON, lineValue in
                 guard let self, let js = JSContext.current() else { return JSValue(undefinedIn: JSContext.current()) }
                 return JSValue(newPromiseIn: js) { resolve, reject in
+                    guard !self.stopped.get() else {
+                        reject?.call(withArguments: [JSValue(newErrorFromMessage: "The script stopped.", in: js) as Any])
+                        return
+                    }
                     let params = (try? JSONValue.decode(paramsJSON))?.objectValue ?? [:]
                     var json = params
                     json["action"] = .string(action)
@@ -157,7 +164,7 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
                 }
             }
             let nativeSync: @convention(block) (String, String, JSValue?) -> String = { [weak self] action, paramsJSON, lineValue in
-                guard let self else { return #"{"ok":false,"error":"The script stopped."}"# }
+                guard let self, !self.stopped.get() else { return #"{"ok":false,"error":"The script stopped."}"# }
                 var json = (try? JSONValue.decode(paramsJSON))?.objectValue ?? [:]
                 json["action"] = .string(action)
                 let step = Step(json: .object(json))
@@ -170,6 +177,7 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
                     done.signal()
                 }
                 self.syncTask.set(task)
+                if self.stopped.get() { task.cancel() }  // Stopped between the check above and here.
                 done.wait()
                 self.syncTask.set(nil)
                 let reply: JSONValue
@@ -191,6 +199,8 @@ public final class JSRunner: ScriptRunner, @unchecked Sendable {
             let setState: @convention(block) (String, String) -> Void = { key, value in
                 ctx.engine.setState(key, (try? JSONValue.decode(value)) ?? .null)
             }
+            let isStopped: @convention(block) () -> Bool = { [weak self] in self?.stopped.get() ?? true }
+            js.setObject(isStopped, forKeyedSubscript: "__stopped" as NSString)
             js.setObject(nativeSync, forKeyedSubscript: "__nativeSync" as NSString)
             js.setObject(getState, forKeyedSubscript: "__getState" as NSString)
             js.setObject(setState, forKeyedSubscript: "__setState" as NSString)

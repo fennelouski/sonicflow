@@ -14,5 +14,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Loads the next patch, plug-in setting or sampler instrument. From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "Loads the next patch, plug-in setting or sampler instrument. From Apple's Logic Pro key commands (U.S. preset). Not yet confirmed in Logic."
 }

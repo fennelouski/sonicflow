@@ -783,6 +783,7 @@ logic_fixes = [{"app": LOGIC, "versions": "<12", "from": "Bounce or Join", "to":
 # command tables. Keys that differ between Apple's 11.2 and 13.0 tables, or that Apple gives to two
 # commands, are left out. See docs/research/logic-key-commands.md.
 APPLE = "From Apple's Logic Pro key commands (U.S. preset)."
+OWN_KEY = "Presses the key your Logic has for it, or Apple's default if you never changed or carried over your keys."
 def ak(id, name, k, tags, desc=None): return lk(id, name, k, tags, (desc + " " if desc else "") + APPLE)
 logic += [
     ak("logic-play-from-selection", "Play from selection", "shift+space", ["transport"]),
@@ -800,7 +801,7 @@ logic += [
     ak("logic-delete-marker", "Delete marker", "opt+delete", ["editing"]),
     ak("logic-rename-marker", "Rename marker", "shift+'", ["editing"]),
     ak("logic-unmute-all", "Unmute all", "ctrl+shift+m", ["mixing"]),
-    ak("logic-clear-solo", "Clear or recall solo", "opt+s", ["mixing"]),
+    cmd("logic-clear-solo", "Clear or recall solo", [dict(key("opt+s"), logicKey="1040")], app=LOGIC, tags=["mixing"], desc=OWN_KEY),
     ak("logic-input-monitoring", "Input monitoring", "ctrl+i", ["tracking"], "Turns input monitoring on or off for the selected track."),
     ak("logic-piano-roll", "Show piano roll", "p", ["editing"]),
     ak("logic-plugin-windows", "Show plug-in windows", "v", ["mixing"], "Shows or hides every open plug-in window."),
@@ -830,7 +831,11 @@ logic += [
     ak("logic-hide-view", "Hidden tracks on or off", "h", ["editing"]),
     ak("logic-unhide-all", "Unhide all tracks", "ctrl+shift+h", ["editing"]),
     ak("logic-track-on-off", "Track on or off", "opt+m", ["mixing"], "Turns the selected track off to free the CPU, or back on."),
-    ak("logic-folder-stack", "Create folder stack", "shift+cmd+h", ["mixing"]),
+    cmd("logic-folder-stack", "Create folder stack", [dict(key("shift+cmd+h"), appVersions="<13"),
+        dict(menu("Track", "Create Track Stack*"), appVersions=">=13"),
+        {"action": "ui.click", "target": {"role": "radioButton", "label": "Folder stack"}, "appVersions": ">=13"},
+        {"action": "ui.click", "target": {"role": "button", "label": "Create"}, "appVersions": ">=13"}], app=LOGIC, tags=["mixing"],
+        desc="Uses the Track menu in Logic Pro 13, so it works whatever your keys are."),
     ak("logic-summing-stack", "Create summing stack", "shift+cmd+g", ["mixing"]),
     ak("logic-flatten-stack", "Flatten stack", "shift+cmd+u", ["mixing"]),
     ak("logic-open-stack", "Open track stack", "ctrl+cmd+right", ["editing", "mixing"]),
@@ -869,7 +874,10 @@ logic += [
     ak("logic-duplicate-alternative", "Duplicate track alternative", "ctrl+opt+cmd+d", ["editing"]),
     ak("logic-next-alternative", "Next track alternative", "ctrl+opt+up", ["editing"]),
     ak("logic-previous-alternative", "Previous track alternative", "ctrl+opt+down", ["editing"]),
-    ak("logic-time-signature", "Time signature change", "ctrl+opt+shift+t", ["editing"]),
+    # On 13.0.1 this key was Toggle Activation of All Tracks, which turns every track off.
+    cmd("logic-time-signature", "Time signature change", [dict(key("ctrl+opt+shift+t"), appVersions="<13"),
+        {"action": "flow.stop", "message": "In Logic Pro 13 this key can turn every track off instead. Add the change in the signature track (Track > Global Tracks).", "appVersions": ">=13"}],
+        app=LOGIC, tags=["editing"], desc="Before Logic Pro 13. " + APPLE),
 ]
 
 # Go to marker 1 to 19: Apple's keys are 1-9 on the numeric keypad, and Control with keypad 0-9 for 10-19.
@@ -888,7 +896,7 @@ logic.append(cmd("logic-buffer-size", "Buffer size", [
     app=LOGIC, tags=["tracking", "mixing", "setup"],
     desc="Sets the I/O buffer size in Settings > Audio > Devices: small for recording, so what you hear isn't late, large for "
          "mixing, so plug-ins have room. It clicks Apply when Logic offers it, then closes Settings. If the pop-up isn't "
-         "found, or doesn't offer that size, it stops with Settings open and nothing changed. Not yet tried in Logic Pro.",
+         "found, or doesn't offer that size, it stops with Settings open and nothing changed.",
     inputs=[{"key": "size", "type": "choice", "prompt": "Buffer size in samples", "default": "1024",
              "options": ["32", "64", "128", "256", "512", "1024"]}],
     presets=[{"id": "tracking", "name": "Recording buffer (64)", "inputs": {"size": "64"}},
@@ -948,21 +956,21 @@ await app("com.apple.logic10").press("ctrl+opt+" + k);
 LOGIC_PLUGINS = [("channel-eq", "Channel EQ"), ("compressor", "Compressor"), ("chromaverb", "ChromaVerb"),
                  ("tape-delay", "Tape Delay"), ("limiter", "Limiter"), ("gain", "Gain")]
 logic.append(cmd("logic-insert-plugin", "Insert plug-in", [
-        menu("Mix", "Search and Add Plug-in"),
+        menu("Mix", "Search and Add Plug-in*"),
         {"action": "wait.time", "ms": 300},
         {"action": "keys.type", "text": "{{plugin}}"},
         {"action": "wait.time", "ms": 500},
         key("return")], app=LOGIC, tags=["mixing"],
     desc="Adds a plug-in by name to the first free Audio Effect slot of the selected channel strip, through Mix > Search and "
-         "Add Plug-in (Logic Pro 11.1 and later), or to the instrument slot of an empty instrument track. Not yet tried in Logic.",
+         "Add Plug-in (Logic Pro 11.1 and later), or to the instrument slot of an empty instrument track.",
     inputs=[{"key": "plugin", "type": "text", "prompt": "Plug-in name", "default": "Channel EQ"}],
     presets=[{"id": i, "name": n, "inputs": {"plugin": n}} for i, n in LOGIC_PLUGINS],
     requires={"appVersion": ">=11.1"}))
 
 # Keys that changed between Logic Pro versions: one step per version range, so the command presses the right key
 # on either side of the change (Apple's key command tables for 11.2, 12.3 and 13.0, and the Logic Pro 13 notes).
-def vk(id, name, variants, tags, desc, app=LOGIC, **kw):
-    return cmd(id, name, [{"action": "keys.press", "key": k, "appVersions": r} for r, k in variants], app=app, tags=tags, desc=desc, **kw)
+def vk(id, name, variants, tags, desc, app=LOGIC, own=None, **kw):
+    return cmd(id, name, [dict({"action": "keys.press", "key": k, "appVersions": r}, **({"logicKey": own} if own else {})) for r, k in variants], app=app, tags=tags, desc=desc, **kw)
 logic += [
     vk("logic-smart-controls", "Show Smart Controls", [("<13", "b"), (">=13", "y")], ["mixing"],
        "Shows or hides Smart Controls: B before Logic Pro 13, Y in 13. " + APPLE),
@@ -973,19 +981,20 @@ logic += [
     # Individual track zoom moved from Control-Option-Command to Option-Command in 12.3 (Apple's 12.0, 12.2 and 12.3
     # tables). Toggle stays out from 12.3, where Apple lists Option-Command-Z for Undo History too.
     vk("logic-track-zoom-in", "Track zoom in", [("<12.3", "ctrl+opt+cmd+down"), (">=12.3", "opt+cmd+down")], ["editing"],
-       "Makes the selected track taller: Control-Option-Command-Down before Logic Pro 12.3, Option-Command-Down from 12.3. " + APPLE),
+       "Makes the selected track taller: Control-Option-Command-Down before Logic Pro 12.3, Option-Command-Down from 12.3. " + OWN_KEY, own="589"),
     vk("logic-track-zoom-out", "Track zoom out", [("<12.3", "ctrl+opt+cmd+up"), (">=12.3", "opt+cmd+up")], ["editing"],
-       "Makes the selected track shorter: Control-Option-Command-Up before Logic Pro 12.3, Option-Command-Up from 12.3. " + APPLE),
+       "Makes the selected track shorter: Control-Option-Command-Up before Logic Pro 12.3, Option-Command-Up from 12.3. " + OWN_KEY, own="590"),
     vk("logic-track-zoom-reset", "Reset track zoom", [("<12.3", "ctrl+opt+cmd+delete"), (">=12.3", "opt+cmd+delete")], ["editing"],
-       "Puts the selected track back to the normal height: Control-Option-Command-Delete before Logic Pro 12.3, Option-Command-Delete from 12.3. " + APPLE),
+       "Puts the selected track back to the normal height: Control-Option-Command-Delete before Logic Pro 12.3, Option-Command-Delete from 12.3. " + OWN_KEY, own="591"),
     vk("logic-track-zoom-reset-all", "Reset zoom on all tracks", [("<12.3", "ctrl+opt+delete"), (">=12.3", "opt+shift+cmd+delete")], ["editing"],
-       "Puts every track back to the normal height: Control-Option-Delete before Logic Pro 12.3, Option-Shift-Command-Delete from 12.3. " + APPLE),
+       "Puts every track back to the normal height: Control-Option-Delete before Logic Pro 12.3, Option-Shift-Command-Delete from 12.3. " + OWN_KEY, own="592"),
     cmd("logic-track-zoom-toggle", "Toggle track zoom", [key("ctrl+opt+cmd+z")], app=LOGIC, tags=["editing"],
         desc="Zooms the selected track in or back out, before Logic Pro 12.3. From 12.3 Apple lists Option-Command-Z for both this and "
              "Undo History, so it isn't offered there until that's tried. " + APPLE, requires={"appVersion": "<12.3"}),
     # L in every version. Apple's 13.0 table gives Control-L, but in 13.0.1 that's Edit > Convert > Loops to Regions, both
     # in the menus and in the U.S. key commands that come with the app.
-    lk("logic-loop-regions", "Loop regions on or off", "l", ["editing"], "Turns looping on or off for the selected regions. " + APPLE),
+    cmd("logic-loop-regions", "Loop regions on or off", [dict(key("l"), logicKey="111")], app=LOGIC, tags=["editing"],
+        desc="Turns looping on or off for the selected regions. " + OWN_KEY),
 ]
 
 # Logic starter 1.10: patches. Before 13 they're in the Library (Y); 13 moved them to the Browser (B), where Command-F
@@ -995,26 +1004,29 @@ logic += [
     vk("logic-library", "Show Library", [("<13", "y"), (">=13", "b")], ["mixing"],
        "Opens or closes the patch Library: Y before Logic Pro 13. Logic 13 keeps patches in the Browser, B. " + APPLE),
     cmd("logic-load-patch", "Load patch by name", [
-            key("cmd+f"), {"action": "wait.time", "ms": 400},
-            {"action": "keys.type", "text": "{{patch}}"}, {"action": "wait.time", "ms": 600},
-            # Return here would run "Sounds like", Logic 13's search by description, so Name Contains is chosen instead.
-            {"action": "flow.try", "steps": [{"action": "ui.click", "target": {"label": "Name Contains*"}, "timeoutMs": 1500}],
-             "catch": [{"action": "flow.stop", "message": "Couldn't find Name Contains in the Browser's search list. Choose it, then pick the patch."}]},
-            {"action": "wait.time", "ms": 800},
-            key("down"), key("cmd+return")],
+            key("cmd+f"), {"action": "wait.time", "ms": 500},
+            # An earlier search stays on as a filter, and a new one would only look inside it. Command-Delete clears it too,
+            # but deletes the track if the Browser isn't in focus.
+            {"action": "flow.try", "steps": [{"action": "ui.click", "target": {"role": "button", "label": "Remove All Active Filters"}, "timeoutMs": 300},
+                                             key("cmd+f"), {"action": "wait.time", "ms": 300}], "catch": []},
+            {"action": "keys.type", "text": "{{patch}}"}, {"action": "wait.time", "ms": 900},
+            # Logic offers "Sounds like", its search by description, then Name Contains. Down chooses the second.
+            key("down"), {"action": "wait.time", "ms": 200}, key("return"), {"action": "wait.time", "ms": 1000},
+            # The first Down moves into the list, the second chooses its first patch.
+            key("down"), {"action": "wait.time", "ms": 250}, key("down"), {"action": "wait.time", "ms": 250}, key("cmd+return")],
         app=LOGIC, tags=["mixing"], requires={"appVersion": ">=13"},
         desc="Searches the Browser for patches whose name contains what you type, and loads the first on the selected track. Logic Pro 13: "
-             "before 13, choose it in the Library (Show Library). Not yet tried in Logic. From Apple's Logic Pro 13 guide and release notes.",
+             "before 13, choose it in the Library (Show Library). From Apple's Logic Pro 13 guide and release notes.",
         inputs=[{"key": "patch", "type": "text", "prompt": "Patch name", "default": "Classic Electric Piano"}]),
     lk("logic-next-patch", "Next patch", "]", ["mixing"], "Loads the next patch, plug-in setting or sampler instrument. " + APPLE),
     lk("logic-previous-patch", "Previous patch", "[", ["mixing"], "Loads the previous patch, plug-in setting or sampler instrument. " + APPLE),
     cmd("logic-save-patch", "Save track as patch", [
             {"action": "app.activate", "app": LOGIC},
-            # In 13.0.1 a header is named Track 1 “Audio 1”. The name alone finds the inspector's channel strip first.
-            {"action": "ui.rightClick", "target": {"label": "Track * \u201c{{track}}\u201d", "within": "Tracks header"}, "item": "Save as Patch*"}],
+            # Logic's name for a header: Track 2 “Vocal”. The track's name alone would match its channel strip too.
+            {"action": "ui.rightClick", "target": {"role": "layoutItem", "label": "Track * “{{track}}”"}, "item": "Save as Patch*"}],
         app=LOGIC, tags=["mixing"], requires={"appVersion": ">=13"},
         desc="Right-clicks the header of the track you name and chooses Save as Patch, then Logic asks for a name. "
-             "Logic Pro 13; before 13, use the Library's Save button. Not yet tried in Logic. " + LOGIC13,
+             "Logic Pro 13; before 13, use the Library's Save button. " + LOGIC13,
         inputs=[{"key": "track", "type": "text", "prompt": "Track name, as its header shows it (* for any characters)", "default": "Audio 1"}]),
 ]
 
@@ -1032,7 +1044,7 @@ LOGIC_MENUS = {
     "logic-new-track-duplicate": "Track > Other > New Track With Duplicate Settings and Content",
     "logic-rename-track": "Track > Rename Track", "logic-delete-track": "Track > Delete Track", "logic-find-track": "Track > Search and Select Track...",
     "logic-track-stack": "Track > Create Track Stack...", "logic-flatten-stack": "Track > Flatten Stack",
-    "logic-hide-selected": "Track > Hide/Show Selected Tracks", "logic-hide-view": "Track > Toggle Hide View", "logic-unhide-all": "Track > Unhide All Tracks",
+    "logic-hide-selected": "Track > Hide Selected Track*", "logic-hide-view": "Track > Toggle Hide View", "logic-unhide-all": "Track > Unhide All Tracks",
     "logic-left-locator": "Navigate > Go To > Left Locator", "logic-right-locator": "Navigate > Go To > Right Locator",
     "logic-next-marker": "Navigate > Go To > Next Marker", "logic-previous-marker": "Navigate > Go To > Previous Marker",
     "logic-marker": "Navigate > Create Marker", "logic-marker-from-selection": "Navigate > Other > Create Marker for Region/Marquee Selection",
@@ -1044,6 +1056,18 @@ for _c in logic:
         assert [s["action"] for s in _c["steps"]] == ["keys.press"], _c["id"]
         _c["steps"][0]["menu"] = _path.split(" > ")
 assert not LOGIC_MENUS, LOGIC_MENUS
+
+# Commands that haven't been seen to work in Logic Pro 13.0.1 as they are now. Take one off when it has.
+LOGIC_UNCONFIRMED = {
+    "logic-insert-plugin", "logic-buffer-size", "logic-split-at-locators", "logic-loop-regions", "logic-flatten-stack",
+    "logic-load-patch", "logic-save-patch", "logic-bounce-regions", "logic-bounce", "logic-export-tracks",
+    "logic-record", "logic-capture-recording", "logic-screenset", "logic-go-to-marker", "logic-next-patch", "logic-previous-patch",
+    "logic-next-channel-strip", "logic-previous-channel-strip", "logic-library", "logic-quick-swipe", "logic-unmute-all",
+    "logic-track-on-off", "logic-automation-latch-read", "logic-automation-off-read", "logic-play-from-selection",
+}
+for _c in logic:
+    if _c["id"] in LOGIC_UNCONFIRMED:
+        _c["description"] = (_c.get("description", "") + " Not yet confirmed in Logic.").strip()
 
 for _label, _icon in {"Load patch by name": "magnifyingglass", "Next patch": "chevron.right", "Previous patch": "chevron.left",
                       "Save track as patch": "square.and.arrow.down", "Show Library": "sidebar.left", "Open mixer window": "macwindow.on.rectangle"}.items():
@@ -1487,14 +1511,15 @@ pro_tools += [
         requires={"appVersion": ">=2023.3"}),
     cmd("pt-bounce-queue", "Bounce queue", [
         {"action": "ptsl.bouncePlan", "sessions": "{{sessions}}", "which": "{{which}}", "outputs": "{{outputs}}", "buses": "{{buses}}",
-         "fileType": "{{fileType}}", "saveAs": "plan"},
+         "fileType": "{{fileType}}", "skipLabel": "{{skipLabel}}", "saveAs": "plan"},
         {"action": "input.confirm", "prompt": "{{plan.summary}}\n\nStart?"},
         {"action": "ptsl.bounceQueue", "plan": "{{plan}}", "offline": "{{offline}}", "closeOpen": True, "saveAs": "bounced"},
         {"action": "system.notify", "title": "Bounce queue finished", "message": "{{bounced.summary}}"}],
         tags=["delivery", "mixing", "sdk"],
-        desc="Prints a folder of sessions unattended, through Pro Tools' scripting interface with no Bounce Mix window. It shows every file before it starts, opens each session in turn, prints each output and bus as an interleaved 24-bit file at the session's sample rate into Bounced Files next to the session, and closes the session without saving. If a bounce fails it goes on with the next, and the run log lists what printed and what didn't. Nothing is replaced: a name that's taken gets a number. Not yet tried in Pro Tools.",
+        desc="Prints a folder of sessions unattended, through Pro Tools' scripting interface with no Bounce Mix window. It shows every file before it starts, opens each session in turn, prints each output and bus as an interleaved 24-bit file at the session's sample rate into Bounced Files next to the session, and closes the session without saving. If a bounce fails it goes on with the next, and the run log lists what printed and what didn't. Nothing is replaced: a name that's taken gets a number. It can skip folders with a Finder label you choose, such as green for finished songs. Not yet tried in Pro Tools.",
         inputs=[{"key": "sessions", "type": "file", "prompt": "Folder of sessions, or one session"},
                 {"key": "which", "type": "choice", "prompt": "Sessions to print", "default": "Newest in each folder", "options": ["Newest in each folder", "All"]},
+                {"key": "skipLabel", "type": "choice", "prompt": "Skip folders with this Finder label", "default": "None", "options": ["None", "Gray", "Green", "Purple", "Blue", "Yellow", "Red", "Orange"]},
                 {"key": "outputs", "type": "text", "prompt": "Outputs to print, as Pro Tools names them, separated by commas", "default": "Out 1-2"},
                 {"key": "buses", "type": "text", "prompt": "Stem buses to print, separated by commas (leave empty for none)", "default": ""},
                 {"key": "fileType", "type": "choice", "prompt": "File type", "default": "WAV", "options": ["WAV", "AIFF"]},
@@ -1566,7 +1591,7 @@ decks.append(("9f-track-bank", dict(relabel(deck("pt-track-bank", "Track bank", 
 decks.append(("9g-track-bank-xl", dict(relabel(deck("pt-track-bank-xl", "Track bank XL", [None] * 26 + ["Unsolo all", "Unmute all (SDK)", "Marker", "Loop playback on or off (SDK)", "Undo", "Play or stop"], rows=4, columns=8),
                                                dict(BANK_LABELS, **{"Loop playback on or off (SDK)": "Loop"}), dict(BANK_ICONS, **{"Loop playback on or off (SDK)": "repeat"})), list=BANK)))
 
-write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.27.0",
+write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name": "Pro Tools starter", "app": PT, "version": "1.28.0",
       "author": "SonicFlow", "description": "Tracking, editing, mixing and delivery commands and decks for Pro Tools.", "permissions": [],
       "stateWatches": [
         {"key": "protools.loop", "app": PT, "menu": ["Options", "Loop Playback"], "label": "Loop Playback is on"},
@@ -1574,6 +1599,7 @@ write("pro-tools-starter", {"schemaVersion": 1, "id": "pro-tools-starter", "name
         {"key": "protools.mixTracks", "app": PT, "menu": [], "action": "ptsl.tracks", "params": {"only": "Mix"}, "label": "The session's tracks, with solo, mute and record arm"}],
       "tags": ["tracking", "editing", "mixing", "delivery", "stream-deck", "post"],
       "changes": [
+        {"version": "1.28.0", "date": "2026-12-24", "notes": ["Bounce queue can skip folders with a Finder label you choose. It doesn't follow links, and won't search a whole startup disk. Not yet tried in Pro Tools."]},
         {"version": "1.27.0", "date": "2026-12-24", "notes": ["Bounce queue prints a folder of sessions unattended through Pro Tools' scripting interface: it shows the plan first, goes on past a failed bounce and lists what printed. Its key on the Delivery deck counts as it goes. Not yet tried in Pro Tools."]},
         {"version": "1.26.0", "date": "2026-12-24", "notes": ["Icons of their own for 20 commands that showed scissors or a fader, such as a flag for Add marker named and a pin for Pin track by name."]},
         {"version": "1.25.0", "date": "2026-12-23", "notes": ["Track bank and Track bank XL decks: a column of keys per track with its own solo, mute and record arm, lit as Pro Tools has them, four tracks at a time on a 15-key Stream Deck and eight on an XL. They follow changes made in Pro Tools within about two seconds. Needs Pro Tools 2023.12 or later.", "Toggle record arm by name.", "Toggle solo, mute and record arm take a track name with a comma in it. Not yet tried in Pro Tools."]},
@@ -1638,10 +1664,14 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.12.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.13.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.12.0", "date": "2026-12-24", "notes": [
+      "changes": [{"version": "1.13.0", "date": "2026-12-24", "notes": [
+                      "Most commands run in Logic Pro 13.0.1. Track zoom, Clear or recall solo and Loop regions, which have no menu item, press the key your Logic has for them.",
+                      "Fixed: Insert plug-in didn't find its menu item (it types into Logic's plug-in search and doesn't check that the plug-in arrived), and Load patch by name didn't load the patch. Create folder stack uses the Track menu in Logic 13.",
+                      "Time signature stops on Logic 13, where its key can turn every track off."]},
+                  {"version": "1.12.0", "date": "2026-12-24", "notes": [
                       "Checked against Logic Pro 13.0.1's own menus and key commands. 31 commands, such as Find track, Split at locators and Next marker, choose Logic's menu item and only press the key when there is none, so a changed or older set of key commands can't make them do something else.",
                       "Fixed: Create folder stack (Shift-Command-H) and Loop regions (L, in every version). In Logic 13, Loop regions converted loops to regions.",
                       "Buffer size finds its pop-up, which Logic leaves without a name, and Save track as patch right-clicks the track's header instead of the channel strip in the inspector. Not yet tried again in Logic.",

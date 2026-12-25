@@ -14,5 +14,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Keeps what you just played while Logic wasn't recording. From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "Keeps what you just played while Logic wasn't recording. From Apple's Logic Pro key commands (U.S. preset). Not yet confirmed in Logic."
 }

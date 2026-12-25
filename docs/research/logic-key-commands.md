@@ -1,6 +1,8 @@
 # Logic Pro default key commands
 
-Where the Logic Pro starter's keys come from (1.2.0, 14 December 2026). Each key is Apple's U.S. preset, copied from the Logic Pro User Guide's key command tables, read as the 13.0 pages and compared with the 11.2 tables. Nothing here has been tried on a Mac yet.
+Where the Logic Pro starter's keys come from (1.2.0, 14 December 2026). Each key is Apple's U.S. preset, copied from the Logic Pro User Guide's key command tables, read as the 13.0 pages and compared with the 11.2 tables. Compared on 24 December 2026 with the key list of Logic Pro 13.0.1 on a Mac that had used Logic Pro X.
+
+**Keys survive updates.** That Mac still had older keys for some commands, though Logic showed the U.S. set. These 13 defaults were missing or belonged to another command: Go to Left and Right Locator, Create Group, New Track With Duplicate Settings and Content, Search and Select Track (Control-Command-T was Split at Locators), Clear Solo (Option-S was Solo Lock), Loop Regions (Control-L was Convert Loops to Regions), Individual Track Zoom (Option-Command-arrows), Create Folder Stack (Shift-Command-F) and time signature (Control-Option-Shift-T was Toggle Activation of All Tracks). The pack uses menus for these in Logic 13, or `logicKey`, which reads the saved key from `KeyCommands` in Logic's settings (`com.apple.logic10`). The other keys in the pack matched.
 
 Version differences, and what is still left out:
 

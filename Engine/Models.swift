@@ -778,7 +778,8 @@ public enum TreeSearch {
         var queue: [(N, Bool)] = includeRoot ? [(root, inside == nil)] : children(root).map { ($0, inside == nil) }
         var head = 0
         var out: [N] = []
-        // A step that has timed out stops here. Otherwise a slow app would keep the run waiting until the search ended.
+        // Each control can take an app several milliseconds to describe, and Logic's Browser has thousands. A step that was
+        // stopped, or has timed out, shouldn't keep the run waiting for the rest.
         while head < queue.count, head < maxNodes, out.count < limit, !Task.isCancelled {
             let (n, isInside) = queue[head]; head += 1
             if isInside, matches(n) { out.append(n) }

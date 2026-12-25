@@ -1098,7 +1098,7 @@ const sf = {
       __sync("mouse.click", p);
     }),
   },
-  engine: { checkForCancellation: () => {}, runInBackground: (fn) => fn() },
+  engine: { checkForCancellation: () => { if (typeof __stopped === "function" && __stopped()) throw new Error("The script stopped."); }, runInBackground: (fn) => fn() },
   // Avid's Pro Tools Scripting SDK: sf.app.proTools.selectTracksByName({ trackNames: [...] }) and any other command.
   app: {
     get proTools() { return __sdkProTools; },

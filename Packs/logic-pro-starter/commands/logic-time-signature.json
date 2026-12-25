@@ -10,9 +10,15 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "ctrl+opt+shift+t"
+      "key": "ctrl+opt+shift+t",
+      "appVersions": "<13"
+    },
+    {
+      "action": "flow.stop",
+      "message": "In Logic Pro 13 this key can turn every track off instead. Add the change in the signature track (Track > Global Tracks).",
+      "appVersions": ">=13"
     }
   ],
   "onError": "stop",
-  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "Before Logic Pro 13. From Apple's Logic Pro key commands (U.S. preset)."
 }

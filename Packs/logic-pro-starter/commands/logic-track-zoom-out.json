@@ -11,14 +11,16 @@
     {
       "action": "keys.press",
       "key": "ctrl+opt+cmd+up",
-      "appVersions": "<12.3"
+      "appVersions": "<12.3",
+      "logicKey": "590"
     },
     {
       "action": "keys.press",
       "key": "opt+cmd+up",
-      "appVersions": ">=12.3"
+      "appVersions": ">=12.3",
+      "logicKey": "590"
     }
   ],
   "onError": "stop",
-  "description": "Makes the selected track shorter: Control-Option-Command-Up before Logic Pro 12.3, Option-Command-Up from 12.3. From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "Makes the selected track shorter: Control-Option-Command-Up before Logic Pro 12.3, Option-Command-Up from 12.3. Presses the key your Logic has for it, or Apple's default if you never changed or carried over your keys."
 }

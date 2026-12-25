@@ -145,21 +145,22 @@ extension BounceQueueRunner {
         r.register("ptsl.bouncePlan") { step, ctx in
             guard let given = step["sessions"]?.stringValue, !given.isEmpty else { throw AutomationError.invalidStep("Choose a folder of Pro Tools sessions.") }
             let path = (given as NSString).expandingTildeInPath
+            let labelName = step["skipLabel"]?.stringValue ?? "", label = try FinderLabel.number(step["skipLabel"])
             var isFolder: ObjCBool = false
             guard FileManager.default.fileExists(atPath: path, isDirectory: &isFolder) else { throw AutomationError.actionFailed("There's nothing at \(path).") }
             let fileType = step["fileType"]?.stringValue == "AIFF" ? "AIFF" : "WAV"
             let outputs = PTSL.trackNames(step["outputs"]), buses = PTSL.trackNames(step["buses"])
             guard !outputs.isEmpty || !buses.isEmpty else { throw AutomationError.invalidStep("Name an output or a bus to print, such as Out 1-2.") }
 
-            let found = isFolder.boolValue
-                ? (FileManager.default.enumerator(atPath: path)?.compactMap { $0 as? String } ?? []).filter { !$0.split(separator: "/").contains { $0.hasPrefix(".") } }
-                    .map { (path as NSString).appendingPathComponent($0) }
-                : [path]
-            let files = found.filter { $0.lowercased().hasSuffix(".ptx") }.map { p in
-                (path: p, modified: (try? FileManager.default.attributesOfItem(atPath: p))?[.modificationDate] as? Date ?? .distantPast)
-            }
+            try SessionFolders.check(path)
+            let found = isFolder.boolValue ? try SessionFolders.sessions(in: path) { url in try label.map { try FinderLabel.has($0, url) } ?? false }
+                : path.lowercased().hasSuffix(".ptx") ? [SessionFolders.File(path: path, modified: .distantPast)] : []
+            let files = found.filter { $0.skippedFolder == nil }.map { (path: $0.path, modified: $0.modified) }
+            // Only folders that would have had something to print count as skipped.
+            let labelled = Set(found.filter { $0.skippedFolder != nil && !BounceQueue.sessions([($0.path, $0.modified)], newestPerFolder: false).isEmpty }.compactMap(\.skippedFolder)).count
             let all = BounceQueue.sessions(files, newestPerFolder: false)
             let sessions = isFolder.boolValue && step["which"]?.stringValue != "All" ? BounceQueue.sessions(files, newestPerFolder: true) : all
+            guard !sessions.isEmpty || labelled == 0 else { throw AutomationError.actionFailed("Every Pro Tools session in \(path) is in a folder with a \(labelName.lowercased()) label.") }
             guard !sessions.isEmpty else { throw AutomationError.actionFailed("There are no Pro Tools sessions (.ptx) in \(path).") }
 
             var open: String?
@@ -170,7 +171,7 @@ extension BounceQueueRunner {
                 ctx.log("Pro Tools wasn't asked which session is open: \(error.localizedDescription)")
             }
             let queue = BounceQueue.plan(sessions: sessions, outputs: outputs, buses: buses, fileType: fileType) { FileManager.default.fileExists(atPath: $0) }
-            let summary = queue.summary(openSession: open, skipped: all.count - sessions.count)
+            let summary = queue.summary(openSession: open, skipped: all.count - sessions.count, labelled: labelled, label: labelName)
             ctx.log(summary)
             var o = queue.json.objectValue ?? [:]
             o["summary"] = .string(summary); o["count"] = .number(Double(queue.items.count))

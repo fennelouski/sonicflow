@@ -10,9 +10,34 @@
   "steps": [
     {
       "action": "keys.press",
-      "key": "shift+cmd+h"
+      "key": "shift+cmd+h",
+      "appVersions": "<13"
+    },
+    {
+      "action": "menu.click",
+      "path": [
+        "Track",
+        "Create Track Stack*"
+      ],
+      "appVersions": ">=13"
+    },
+    {
+      "action": "ui.click",
+      "target": {
+        "role": "radioButton",
+        "label": "Folder stack"
+      },
+      "appVersions": ">=13"
+    },
+    {
+      "action": "ui.click",
+      "target": {
+        "role": "button",
+        "label": "Create"
+      },
+      "appVersions": ">=13"
     }
   ],
   "onError": "stop",
-  "description": "From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "Uses the Track menu in Logic Pro 13, so it works whatever your keys are."
 }
