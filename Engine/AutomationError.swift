@@ -280,6 +280,8 @@ public enum StepDescriber {
         case "ptsl.tracks": return "Get Pro Tools tracks"
         case "ptsl.bouncePlan": return "Plan bounces for \(s("sessions"))"
         case "ptsl.bounceQueue": return "Run the bounce queue"
+        case "logic.bouncePlan": return "Plan Logic bounces for \(s("projects"))"
+        case "logic.bounceQueue": return "Run the Logic bounce queue"
         case "ptsl.nextSession": return "Find the next Pro Tools session"
         case "app.frontmost": return "Read which app is in front"
         case "ui.contextMenuSet": return "\(s("wanted")) on " + (step.target?.plainDescription ?? "a control") + ", unless it already is"

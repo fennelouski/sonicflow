@@ -24,6 +24,21 @@
     {
       "id": "logic-all-delivery-1-1",
       "position": 1,
+      "label": "Bounce queue",
+      "stateRules": [
+        {
+          "key": "command.logic-bounce-queue.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:list.bullet",
+      "commandID": "logic-bounce-queue"
+    },
+    {
+      "id": "logic-all-delivery-1-2",
+      "position": 2,
       "label": "Export all tracks",
       "stateRules": [
         {
@@ -37,8 +52,8 @@
       "icon": "sf:square.and.arrow.up"
     },
     {
-      "id": "logic-all-delivery-1-2",
-      "position": 2,
+      "id": "logic-all-delivery-1-3",
+      "position": 3,
       "label": "Save as next version",
       "stateRules": [
         {
@@ -52,8 +67,8 @@
       "commandID": "logic-save-next-version"
     },
     {
-      "id": "logic-all-delivery-1-3",
-      "position": 3,
+      "id": "logic-all-delivery-1-4",
+      "position": 4,
       "label": "Save project",
       "stateRules": [
         {

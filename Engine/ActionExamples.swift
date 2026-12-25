@@ -89,6 +89,8 @@ public enum ActionExamples {
         "ptsl.tracks": "Read the soloed tracks as `tracks`, then For each one, unsolo it.",
         "ptsl.bouncePlan": "Plan a WAV of `Out 1-2` for the newest session in each song's folder, saved as `plan`, then Confirm with `{{plan.summary}}`.",
         "ptsl.bounceQueue": "Print `{{plan}}` overnight, then show a notification.",
+        "logic.bouncePlan": "Plan the newest project in each song's folder, saved as `plan`, then Confirm with `{{plan.summary}}`.",
+        "logic.bounceQueue": "Bounce `{{plan}}` overnight, then show a notification.",
         "ptsl.session": "Read the session as `session`, then export clips to `{{session.folder}}/Bounced Files`, or show `{{session.summary}}` on a key.",
         "ptsl.nextSession": "Find the next song as `next`, skipping folders with a green label for done, and show `{{next.name}}` on a key.",
         "ptsl.send": "Send `SetPlaybackMode` with `{\"playback_mode\": \"PM_Loop\"}`, or a command SonicFlow has no step for yet.",

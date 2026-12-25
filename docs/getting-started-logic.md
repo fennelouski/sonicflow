@@ -1,6 +1,6 @@
 # Getting started with Logic Pro
 
-SonicFlow drives Logic Pro from outside, through its menus and key commands. The Logic Pro starter pack has commands for tracking, editing, comping and mixing, and 8 decks, including Screensets, Plug-ins and All commands. Most of it has been run in Logic Pro 13.0.1. No other version has been tried, so tell us what doesn't work.
+SonicFlow drives Logic Pro from outside, through its menus and key commands. The Logic Pro starter pack has commands for tracking, editing, comping and mixing, and 9 decks, including Screensets, Plug-ins and All commands. Most of it has been run in Logic Pro 13.0.1. No other version has been tried, so tell us what doesn't work.
 
 ## Before you start
 
@@ -24,6 +24,26 @@ SonicFlow drives Logic Pro from outside, through its menus and key commands. The
 - **Autopunch on or off** and **Cycle on or off** toggle from a key.
 - **Automation mode for all tracks** sets every track to Off, Read, Touch or Latch.
 - The **Screensets** deck recalls screensets 1 to 5, as Logic's number keys do. Make each screenset first from the Screenset menu.
+
+## Bounce queue
+
+**Bounce queue**, on the Delivery deck, bounces a folder of projects while you're away. Logic has no scripting interface, so SonicFlow uses Logic's own windows, and the Mac can't be used for anything else meanwhile.
+
+1. Set up Logic's Bounce window once, for any project: format, bit depth, normalize and the rest. The queue uses those settings for every project. It stops if burning a disc is on.
+2. Save and close every project. The queue won't start while one is open, so it can't touch your work.
+3. Run it and choose a folder (its subfolders count too) or one project. **Newest in each folder** bounces only the project saved last in each folder. To leave songs out, give them or their folder a label in Finder and choose it.
+4. Read the plan. Nothing happens until you say yes.
+
+Each file goes in a **Bounces** folder next to its project, with the project's name. A name that's taken gets a number, and nothing is ever replaced. Each project is closed without saving.
+
+- **A project with an autosaved version** is left out, because Logic asks which version to open and choosing one throws the other away. Open and save it first.
+- **Logic asks something else**, such as where a missing file is: the queue cancels, notes what Logic asked and goes on with the next project. If there's no Cancel button, it stops and leaves the question for you.
+- **Another project turns up**, or the queue can't tell what Logic is doing: it stops, and presses nothing more.
+- **You stop the command:** a bounce that's running goes on in Logic. Command-Period there cancels it.
+
+The run log lists what printed and what didn't, and the key counts as it goes. Afterwards Logic's save window opens on the folder it did before.
+
+Opening, bouncing, cancelling and closing were each tried in Logic Pro 13.0.1. A whole queue hasn't been run there yet, so try it on two or three songs first.
 
 ## What isn't checked yet
 
