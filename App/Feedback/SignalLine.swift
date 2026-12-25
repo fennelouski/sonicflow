@@ -51,7 +51,7 @@ struct SignalLine: View {
         ForEach(timeline.marks, id: \.self) { mark in
             let on = mark.event == picked, ago = SessionTimeline.ago(mark.event.date, from: timeline.end)
             Button { picked = on ? nil : mark.event } label: { Circle().fill(Color.clear).frame(width: 40, height: 40).contentShape(Circle()) }
-                .buttonStyle(.plain)
+                .buttonStyle(PBPlainStyle(radius: 20))
                 .onHover { over in if over { hovered = mark.event } else if hovered == mark.event { hovered = nil } }
                 .accessibilityLabel("\(mark.event.text), \(ago). It happened here")
                 .accessibilityAddTraits(on ? .isSelected : [])

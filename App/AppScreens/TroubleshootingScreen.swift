@@ -24,7 +24,7 @@ struct TroubleshootingScreen: View {
     var body: some View {
         Page(eyebrow: nil, title: "Troubleshooting", art: .stethoscope) {
             Button("Copy diagnostic report") { copyReport() }.buttonStyle(.pb)
-            Button("Run all checks") { checksTick += 1; model.permissionsTick += 1; model.syncNow() }.buttonStyle(.pbPrimary)
+            Button("Run all checks") { checksTick += 1; model.permissionsTick += 1; model.syncNow(); model.did("Ran every check again") }.buttonStyle(.pbPrimary)
         } content: {
             checks
             // Check my DAW, for each DAW picked in setup, as in setup's last step.
@@ -131,7 +131,7 @@ struct TroubleshootingScreen: View {
                         Spacer()
                         Tag(statusText(r.status, dry: r.dryRun), statusKind(r.status))
                     }.contentShape(Rectangle())
-                }.buttonStyle(.plain)
+                }.buttonStyle(.pbPlain)
             }
         }
     }
@@ -157,7 +157,7 @@ struct TroubleshootingScreen: View {
                                 Spacer()
                                 Text(r.failure?.message ?? r.headline).font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
                             }
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.pbPlain)
                     }
                 }
             }
@@ -196,9 +196,7 @@ struct TroubleshootingScreen: View {
     // MARK: Report
 
     func copyReport() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(model.diagnosticText, forType: .string)
-        model.toast = "Diagnostic report copied"
+        model.copy(model.diagnosticText, saying: "Copied the diagnostic report")
     }
 }
 
@@ -307,8 +305,7 @@ struct RunDetail: View {
             return
         }
         guard let fixed = StepRepair.apply(replacement, replacing: wanted, at: f.stepIndex, in: item.value) else { return }
-        model.save(fixed, layer: item.layer)
-        model.toast = "Step \(f.stepIndex) now uses \(StepRepair.describe(control)). Running again from there."
+        model.save(fixed, layer: item.layer, saying: "Step \(f.stepIndex) now uses \(StepRepair.describe(control)). Running again from there.")
         model.run(fixed.id, trigger: "Troubleshooting", from: (f.topLevelStep ?? 0) + 1)
     }
 
@@ -317,9 +314,7 @@ struct RunDetail: View {
         let text = RunReport.markdown(run, appVersion: run.app.flatMap { model.host.appVersion($0) },
                                       macOS: "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)",
                                       command: model.library.command(run.commandID), includeCommand: withCommand)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-        model.toast = "Report copied."
+        model.copy(text, saying: "Copied the report")
     }
 
     func open(stepThrough: Bool = false) {

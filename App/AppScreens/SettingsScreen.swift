@@ -26,7 +26,7 @@ struct SettingsScreen: View {
 
     var body: some View {
         Page(eyebrow: nil, title: "Settings", art: .gear) {
-            HStack(spacing: 4) {
+            FlowRows(spacing: 4) {
                 ForEach(Tab.allCases, id: \.self) { t in
                     Button { tab = t } label: { HStack(spacing: 7) { ArtIcon(t.art, size: 18); Text(t.rawValue) } }
                         .buttonStyle(SelectableStyle(selected: tab == t))
@@ -67,15 +67,15 @@ struct AppearanceSettings: View {
                 setting("Accent") {
                     FlowRows {
                         ForEach(["#F2A93B", "#4FD1B5", "#7FB2FF", "#FF9B8C", "#C9A2FF"], id: \.self) { hex in
-                            Button { model.prefs.accent = hex } label: {
+                            Button { model.prefs.accent = hex; model.did("Accent changed") } label: {
                                 Circle().fill(Color(hex: hex)).frame(width: 26, height: 26)
                                     .overlay(Circle().strokeBorder(p.text, lineWidth: (model.prefs.accent ?? model.theme.dark.accent).uppercased() == hex ? 2 : 0))
-                            }.buttonStyle(.plain).accessibilityLabel("Accent \(hex)")
+                            }.buttonStyle(.pbPlain).accessibilityLabel("Accent \(hex)")
                         }
                         ColorDot("Custom accent", color: Binding(get: { Color(hex: model.prefs.accent ?? model.theme.dark.accent) },
                                                                  set: { model.prefs.accent = $0.hexString }))
                         Text("Custom").font(p.ui(13)).foregroundStyle(p.muted)
-                        if model.prefs.accent != nil { LinkButton("Theme's own") { model.prefs.accent = nil } }
+                        if model.prefs.accent != nil { LinkButton("Theme's own") { model.prefs.accent = nil; model.did("Back to the theme's accent", .undone) } }
                     }
                 }
                 setting("Density") { ChoiceRow(options: Theme.Density.allCases, selection: $model.prefs.density) { $0.rawValue.capitalized } }
@@ -109,7 +109,7 @@ struct AppearanceSettings: View {
                                 Spacer(minLength: 4)
                                 if model.prefs.themeID == t.id { Tag("Current theme", .ok).fixedSize() }
                             }.padding(.vertical, 4).contentShape(Rectangle())
-                        }.buttonStyle(.plain).disabled(themeLocked)
+                        }.buttonStyle(.pbPlain).disabled(themeLocked)
                     }
                     FlowRows {
                         Button("Import theme") { importTheme() }.buttonStyle(.pbSmall).disabled(themeLocked)
@@ -142,7 +142,8 @@ struct AppearanceSettings: View {
             let t = try model.workspace.themes.importTheme(from: url)
             model.prefs.themeID = t.id
             let warnings = Contrast.check(t)
-            model.toast = warnings.isEmpty ? "Imported \(t.name)" : "Imported \(t.name). \(warnings.count) color pair\(warnings.count == 1 ? "" : "s") fall below AA contrast."
+            if warnings.isEmpty { model.did("Imported \(t.name)", .added) }
+            else { model.toast = "Imported \(t.name). \(warnings.count) color pair\(warnings.count == 1 ? "" : "s") fall below AA contrast." }
         } catch { model.toast = "Couldn't import: \(error.localizedDescription)" }
     }
 
@@ -153,7 +154,7 @@ struct AppearanceSettings: View {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(t.id).json"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try model.workspace.themes.export(t, to: url) } catch { model.toast = "Couldn't export: \(error.localizedDescription)" }
+        do { try model.workspace.themes.export(t, to: url); model.did("Exported \(t.name)") } catch { model.toast = "Couldn't export: \(error.localizedDescription)" }
     }
 
     func reset() {
@@ -162,6 +163,7 @@ struct AppearanceSettings: View {
         model.prefs.density = model.theme.density
         model.prefs.buttonShape = model.theme.buttons.shape
         model.prefs.textScale = 1
+        model.did("Back to the theme's own look", .undone)
     }
 }
 
@@ -185,14 +187,14 @@ struct DeviceSettings: View {
                         Text(k).font(p.mono(13)).foregroundStyle(p.text).frame(width: 140, alignment: .leading)
                         TextField("", text: Binding(get: { model.prefs.machineVariables[k] ?? "" }, set: { model.prefs.machineVariables[k] = $0 }))
                             .textFieldStyle(.roundedBorder).font(p.mono(13))
-                        Button { model.prefs.machineVariables.removeValue(forKey: k) } label: { Image(systemName: "minus.circle") }
-                            .buttonStyle(.plain).foregroundStyle(p.muted).accessibilityLabel("Remove \(k)")
+                        Button { model.prefs.machineVariables.removeValue(forKey: k); model.did("Removed \(k)", .removed) } label: { Image(systemName: "minus.circle") }
+                            .buttonStyle(.pbPlain).foregroundStyle(p.muted).accessibilityLabel("Remove \(k)")
                     }
                 }
                 HStack {
                     TextField("bounceFolder", text: $newKey).textFieldStyle(.roundedBorder).font(p.mono(13)).frame(width: 140)
                     TextField("/Volumes/Mixes", text: $newValue).textFieldStyle(.roundedBorder).font(p.mono(13))
-                    Button("Add") { model.prefs.machineVariables[newKey] = newValue; newKey = ""; newValue = "" }
+                    Button("Add") { model.prefs.machineVariables[newKey] = newValue; model.did("Added \(newKey)", .added); newKey = ""; newValue = "" }
                         .buttonStyle(.pbSmall).disabled(newKey.isEmpty)
                 }
                 Muted("Paths and names that differ per Mac. Commands read them as {{name}}.", size: 13)
@@ -233,12 +235,12 @@ struct PermissionSettings: View {
                     } else if perm.isGranted {
                         Tag("Allowed", .ok)
                     } else {
-                        Button("Allow") { perm.request(); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { model.permissionsTick += 1 } }.buttonStyle(.pbSmall)
+                        Button("Allow") { model.ask(for: perm); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { model.permissionsTick += 1 } }.buttonStyle(.pbSmall)
                     }
                 }
             }
             HStack {
-                Button("Check again") { model.permissionsTick += 1; model.startTriggers() }.buttonStyle(.pbSmall)
+                Button("Check again") { model.tryShortcutsAgain() }.buttonStyle(.pbSmall)
                 Muted("macOS asks once. If you said no, turn it on in System Settings, Privacy & Security.", size: 13)
             }.padding(.top, 12)
         }
@@ -285,7 +287,7 @@ struct ShortcutSettings: View {
         }
     }
 
-    func saveTransport() { UserDefaults.standard.set(model.workspace.transportKeys, forKey: "transportKeys") }
+    func saveTransport() { UserDefaults.standard.set(model.workspace.transportKeys, forKey: "transportKeys"); model.did("Key saved") }
     func loadTransport() {
         if let saved = UserDefaults.standard.dictionary(forKey: "transportKeys") as? [String: String] { model.workspace.transportKeys = saved }
     }
@@ -339,9 +341,7 @@ struct PrivacySettings: View {
                     .background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
                 HStack {
                     Button("Copy") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(Self.agentSetupLine, forType: .string)
-                        model.toast = "Copied. Paste it in Terminal."
+                        model.copy(Self.agentSetupLine, saying: "Copied. Paste it in Terminal.")
                     }.buttonStyle(.pb)
                     Muted("Other agents take the same command in their MCP settings. Add --read-only to leave out writing.", size: 12)
                 }
@@ -367,6 +367,7 @@ struct PrivacySettings: View {
         try? FileManager.default.removeItem(at: model.workspace.runLog.screenshotsURL)
         model.sessionLog.clear()
         model.runs = []
+        model.did("Cleared the run log", .removed)
     }
 }
 

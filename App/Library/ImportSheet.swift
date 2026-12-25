@@ -187,7 +187,7 @@ struct PackReview: View {
         do {
             try PackIO.install(preview, into: model.library)
             model.reload()
-            model.toast = "Installed \(preview.manifest.name)"
+            model.did("Installed \(preview.manifest.name)", .added)
             dismiss()
         } catch { self.error = error.localizedDescription; self.preview = nil }
     }
@@ -235,7 +235,7 @@ struct ThemeImport: View {
         do {
             let t = try model.workspace.themes.importTheme(from: url)
             if use { model.prefs.themeID = t.id }
-            model.toast = "Imported \(t.name)"
+            model.did(use ? "Imported \(t.name), and using it now" : "Imported \(t.name)", .added)
             dismiss()
         } catch { self.error = error.localizedDescription }
     }
@@ -329,7 +329,7 @@ struct AppleScriptImportView: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(.pb)
                 Button("Add to library") {
-                    model.save(r.command); model.selectedCommandID = r.command.id; model.screen = .library; dismiss()
+                    model.save(r.command, saying: "Added \(r.command.name) to your library", .added); model.selectedCommandID = r.command.id; model.screen = .library; dismiss()
                 }.buttonStyle(.pbPrimary)
             }
         } else {
@@ -388,7 +388,7 @@ struct SoundFlowImportView: View {
             Spacer()
             Button("Cancel") { dismiss() }.buttonStyle(.pb)
             Button("Add to library") {
-                model.save(result.command); model.selectedCommandID = result.command.id; model.screen = .library; dismiss()
+                model.save(result.command, saying: "Added \(result.command.name) to your library", .added); model.selectedCommandID = result.command.id; model.screen = .library; dismiss()
             }
             .buttonStyle(.pbPrimary)
             .disabled(source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -417,7 +417,7 @@ struct CommandImport: View {
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(.pb)
-                Button("Add to library") { model.save(c); model.selectedCommandID = c.id; model.screen = .library; dismiss() }.buttonStyle(.pbPrimary)
+                Button("Add to library") { model.save(c, saying: "Added \(c.name) to your library", .added); model.selectedCommandID = c.id; model.screen = .library; dismiss() }.buttonStyle(.pbPrimary)
             }
         case .failure(let e):
             PageTitle(eyebrow: "Command", title: url.lastPathComponent)

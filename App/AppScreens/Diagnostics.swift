@@ -10,9 +10,9 @@ extension AppModel {
     var healthChecks: [Check] {
         var out: [Check] = []
         let ax = Permission.accessibility.isGranted
-        out.append(Check(name: "Accessibility", status: ax ? "OK" : "Not allowed", kind: ax ? .ok : .error, fix: ax ? nil : { Permission.accessibility.request() }))
+        out.append(Check(name: "Accessibility", status: ax ? "OK" : "Not allowed", kind: ax ? .ok : .error, fix: ax ? nil : { self.ask(for: .accessibility) }))
         out.append(Check(name: "Keyboard triggers", status: self.hotkeysActive ? "OK" : "Off", kind: self.hotkeysActive ? .ok : .error,
-                         fix: self.hotkeysActive ? nil : { Permission.inputMonitoring.request(); self.startTriggers() }))
+                         fix: self.hotkeysActive ? nil : { self.ask(for: .inputMonitoring); self.startTriggers() }))
         for daw in self.prefs.daws.isEmpty ? ["Pro Tools"] : self.prefs.daws {
             guard let id = AppNames.bundleID(forName: daw) else { continue }
             let installed = MacActions.installedURL(id) != nil

@@ -23,7 +23,7 @@ struct IconField: View {
                 .background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
                 .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.border))
             }
-            .buttonStyle(.plain).help("Choose an icon").accessibilityLabel("Choose an icon")
+            .buttonStyle(.pbPlain).help("Choose an icon").accessibilityLabel("Choose an icon")
             .popover(isPresented: $open) { IconPicker(icon: $icon, done: { open = false }) }
             PBTextField(placeholder, text: Binding(get: { icon ?? "" }, set: { icon = $0.isEmpty ? nil : $0 }), mono: true)
         }
@@ -94,7 +94,7 @@ struct IconPicker: View {
                         .background(icon == value ? p.accent.opacity(0.18) : p.surface, in: RoundedRectangle(cornerRadius: p.radius))
                         .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(icon == value ? p.accent : p.border))
                 }
-                .buttonStyle(.plain).help(help).accessibilityLabel(help)
+                .buttonStyle(.pbPlain).help(help).accessibilityLabel(help)
             }
         }
         return Group { if scrolls { ScrollView { g }.frame(height: 280) } else { g } }
@@ -130,7 +130,7 @@ struct IconPicker: View {
 
     func use(_ image: NSImage?, name: String) {
         guard let image, let png = Self.png(image, side: 144) else { problem = "That isn't a picture SonicFlow can read."; return }
-        do { icon = try model.library.addIcon(png, name: name); problem = nil; done() }
+        do { icon = try model.library.addIcon(png, name: name); problem = nil; done(); model.did("Icon added", .added) }
         catch { problem = error.localizedDescription }
     }
 

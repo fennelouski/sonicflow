@@ -69,7 +69,7 @@ struct EditorTourOverlay: View {
                 GroupLabel("Editor tour · \(tour.progress)")
                 Spacer()
                 Button { model.endEditorTour() } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)) }
-                    .buttonStyle(.plain).foregroundStyle(p.muted).help("End the tour").accessibilityLabel("End the tour")
+                    .buttonStyle(.pbPlain).foregroundStyle(p.muted).help("End the tour").accessibilityLabel("End the tour")
             }
             Text(stop.title).font(p.ui(16, .semibold)).foregroundStyle(p.text)
             Text(stop.body).font(p.ui(13)).foregroundStyle(p.text).fixedSize(horizontal: false, vertical: true)
