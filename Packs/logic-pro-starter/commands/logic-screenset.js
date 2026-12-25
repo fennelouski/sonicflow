@@ -1,7 +1,7 @@
 /* @command
 {
   "app": "com.apple.logic10",
-  "description": "Recalls screenset 1 to 9 with its number key, as Logic's global key commands do. Make a screenset first: arrange the windows, then choose it from the Screenset menu. From Apple's Logic Pro key commands (U.S. preset).",
+  "description": "Recalls screenset 1 to 9 with its number key, as Logic's global key commands do. Make a screenset first: arrange the windows, then choose it from the Screenset menu. From Apple's Logic Pro key commands (U.S. preset). Not yet confirmed in Logic.",
   "id": "logic-screenset",
   "inputs": [
     {

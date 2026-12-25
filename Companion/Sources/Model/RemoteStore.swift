@@ -1,0 +1,233 @@
+import SwiftUI
+import Observation
+import Remote
+import SurfaceWire
+
+@MainActor @Observable
+final class RemoteStore {
+    struct Notice: Equatable { var id = UUID(); var text: String; var failed: Bool }
+
+    private(set) var macs: [PairedMac] = []
+    private(set) var currentID: String?
+    private(set) var remote = RemoteState()
+    private(set) var status = MacConnection.Status.connecting
+    /// Keys that just finished, by KeyID; true when the command failed.
+    private(set) var flashes: [String: Bool] = [:]
+    private(set) var look = Look.standard
+    var notice: Notice? { didSet { expireNotice() } }
+    var prefs = DevicePreferences() { didSet { if prefs != oldValue { save(prefs, "prefs") } } }
+    /// A sheet is over the deck.
+    var isCovered = false
+    /// Fingers on faders and pads now.
+    private var touches = 0
+    private(set) var demo: DemoMac?
+    /// A pairing link opened from outside the app, waiting for the pairing screen.
+    var openedLink: PairingLink?
+
+    let browser = MacBrowser()
+    @ObservationIgnored private var connection: MacConnection?
+    @ObservationIgnored private var noticeTimer: Task<Void, Never>?
+    @ObservationIgnored private var started = false
+
+    var current: PairedMac? { macs.first { $0.id == currentID } }
+    var isDemo: Bool { demo != nil }
+    var isConnected: Bool { isDemo || status == .connected }
+
+    init() {
+        macs = load("macs") ?? []
+        prefs = load("prefs") ?? DevicePreferences()
+        currentID = UserDefaults.standard.string(forKey: "current") ?? macs.first?.id
+        if current == nil { currentID = macs.first?.id }
+        browser.onChange = { [weak self] in self?.noteAddresses($0) }
+        #if DEBUG
+        // Before the first screen, which would look for Macs and so ask for Local Network.
+        if ProcessInfo.processInfo.arguments.contains("-demo") { startDemo() }
+        #endif
+    }
+
+    // MARK: Connecting
+
+    func start() {
+        guard !started else { return }
+        started = true
+        #if DEBUG
+        // For trying the app in a simulator, which has no camera: -pair "https://…#pair=…&cert=…", or -demo.
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-pair"), i + 1 < args.count, let link = PairingLink(args[i + 1]), let cert = link.certificate {
+            Task { do { try await pair(link.address, code: link.code, certificate: cert, name: link.address.host, surfaceID: link.surfaceID) } catch { tell(error.localizedDescription, failed: true) } }
+        }
+        #endif
+        if !isDemo { connect() }
+    }
+
+    func resume() { if started, !isDemo, connection == nil { connect() } }
+
+    func pause() {
+        connection?.stop(); connection = nil
+        browser.stop()
+        if !isDemo { status = .connecting }
+    }
+
+    private func connect() {
+        connection?.stop(); connection = nil
+        browser.start()
+        guard let mac = current else { return }
+        guard let token = Keychain.token(for: mac.id) else { forget(mac, because: "Pair with \(mac.name) again."); return }
+        status = .connecting
+        let c = MacConnection(mac: mac, token: token, onEvent: { [weak self] in self?.receive($0) }, onStatus: { [weak self] in self?.status = $0 },
+                              onCertificate: { [weak self] in self?.renewed(mac.id, $0) })
+        connection = c
+        c.start()
+    }
+
+    func use(_ mac: PairedMac) {
+        demo = nil
+        if mac.id != currentID { remote = RemoteState(selected: UserDefaults.standard.string(forKey: "deck." + mac.id)) }
+        currentID = mac.id
+        UserDefaults.standard.set(mac.id, forKey: "current")
+        connect()
+    }
+
+    /// Pairs, saves the Mac and connects to it.
+    func pair(_ address: MacAddress, code: String, certificate: CertificateFingerprint, name: String, surfaceID: String? = nil) async throws {
+        let (token, key) = try await PairingClient.pair(address, code: code, certificate: certificate, deviceName: UIDevice.current.name)
+        guard Keychain.save(token, for: key.hex) else { throw PairingError.refused("Couldn't save the pairing on this device. Try again.") }
+        let mac = PairedMac(name: name, address: address, certificate: certificate, key: key)
+        macs.removeAll { $0.id == mac.id }
+        macs.append(mac)
+        save(macs, "macs")
+        if let surfaceID { UserDefaults.standard.set(KeyID.surfacePrefix + surfaceID, forKey: "deck." + mac.id) }
+        currentID = nil
+        use(mac)
+        tell("Paired with \(name)", failed: false)
+        buzz(.success)
+    }
+
+    func forget(_ mac: PairedMac, because reason: String? = nil) {
+        Keychain.remove(mac.id)
+        macs.removeAll { $0.id == mac.id }
+        save(macs, "macs")
+        if currentID == mac.id {
+            connection?.stop(); connection = nil
+            remote = RemoteState()
+            currentID = nil
+            if let next = macs.first { use(next) }
+        }
+        if let reason { tell(reason, failed: true) }
+    }
+
+    func open(_ url: URL) { openedLink = PairingLink(url.absoluteString) }
+
+    /// The Mac renewed its certificate and kept its key.
+    private func renewed(_ id: String, _ certificate: CertificateFingerprint) {
+        guard let i = macs.firstIndex(where: { $0.id == id }) else { return }
+        macs[i].certificate = certificate
+        save(macs, "macs")
+    }
+
+    /// A paired Mac that moved to another address is still the same Mac: its certificate says so, and the connection
+    /// checks its key.
+    private func noteAddresses(_ found: [DiscoveredMac]) {
+        for f in found {
+            guard let i = macs.firstIndex(where: { $0.certificate == f.certificate }), macs[i].address != f.address else { continue }
+            macs[i].address = f.address
+            save(macs, "macs")
+            if macs[i].id == currentID, status != .connected, !isDemo { connect() }
+        }
+    }
+
+    // MARK: Demo
+
+    func startDemo() {
+        connection?.stop(); connection = nil
+        browser.stop()
+        let d = DemoMac()
+        demo = d
+        remote = RemoteState()
+        receive(.welcome(d.snapshot))
+    }
+
+    func endDemo() {
+        demo = nil
+        remote = RemoteState()
+        look = .standard
+        if let current { use(current) }
+    }
+
+    // MARK: Talking to the Mac
+
+    /// Sends now or not at all.
+    @discardableResult func send(_ request: RemoteRequest) -> Bool {
+        if demo != nil {
+            let events = demo!.answer(request)
+            events.forEach(receive)
+            return true
+        }
+        if connection?.send(request) == true { return true }
+        tell("Not connected to the Mac. Nothing was sent.", failed: true)
+        buzz(.error)
+        return false
+    }
+
+    private func receive(_ event: RemoteEvent) {
+        for effect in remote.receive(event, busy: touches > 0 || isCovered) {
+            switch effect {
+            case .flash(let key, let failed): flash(key, failed)
+            case .notice(let text, let failed): tell(text, failed: failed); if failed { buzz(.error) }
+            case .forget(let why): if let current { forget(current, because: why) }
+            }
+        }
+        if case .welcome = event { rename() }
+        if let theme = remote.snapshot?.theme {
+            let next = Look(theme: theme)
+            if next != look { look = next }
+        }
+        rememberDeck()
+    }
+
+    func select(_ id: String) { remote.select(id); tick(); rememberDeck() }
+
+    var query: String {
+        get { remote.searchQuery }
+        set {
+            remote.searchQuery = newValue
+            if newValue.isEmpty { remote.clearSearch() } else if isConnected { send(.search(newValue)) }
+        }
+    }
+
+    func touchBegan() { touches += 1; tick() }
+    func touchEnded() { touches = max(0, touches - 1) }
+
+    private func rename() {
+        guard !isDemo, let s = remote.snapshot, let i = macs.firstIndex(where: { $0.id == currentID }) else { return }
+        let name = s.room ?? s.macName
+        if macs[i].name != name { macs[i].name = name; save(macs, "macs") }
+    }
+
+    private func rememberDeck() {
+        if !isDemo, let id = currentID, let deck = remote.selected { UserDefaults.standard.set(deck, forKey: "deck." + id) }
+    }
+
+    // MARK: Answering a touch
+
+    private func flash(_ key: String, _ failed: Bool) {
+        withAnimation(.easeOut(duration: 0.15)) { flashes[key] = failed }
+        Task { try? await Task.sleep(for: .milliseconds(700)); withAnimation(.easeOut(duration: 0.4)) { flashes[key] = nil } }
+    }
+
+    func tell(_ text: String, failed: Bool) { notice = Notice(text: text, failed: failed) }
+
+    private func expireNotice() {
+        noticeTimer?.cancel()
+        guard let shown = notice else { return }
+        noticeTimer = Task { try? await Task.sleep(for: .seconds(shown.failed ? 6 : 2.5)); if !Task.isCancelled { notice = nil } }
+    }
+
+    func tick() { if prefs.haptics { UIImpactFeedbackGenerator(style: .medium).impactOccurred() } }
+    private func buzz(_ kind: UINotificationFeedbackGenerator.FeedbackType) { if prefs.haptics { UINotificationFeedbackGenerator().notificationOccurred(kind) } }
+
+    // MARK: Storage
+
+    private func save(_ value: some Encodable, _ key: String) { UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: key) }
+    private func load<T: Decodable>(_ key: String) -> T? { UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) } }
+}

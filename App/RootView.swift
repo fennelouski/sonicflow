@@ -32,8 +32,13 @@ struct RootView: View {
         .preferredColorScheme(model.prefs.mode == .auto && model.theme.hasLight ? nil : palette.isDark ? .dark : .light)
         .background(palette.background)
         .tint(palette.accent)
-        .overlay(alignment: .bottom) { ToastView() }
-        .overlay(alignment: .top) { CrashNotice() }
+        // Outside the environment above, so these are given the palette too. Replies show in the bar along the bottom.
+        .overlay(alignment: .bottom) {
+            ToastView()
+                .padding(.bottom, palette.controlHeight + 24)
+                .environment(\.palette, palette)
+        }
+        .overlay(alignment: .top) { CrashNotice().environment(\.palette, palette) }
         .sheet(item: Binding(get: { model.pendingOpen.map(IdentifiedURL.init) }, set: { model.pendingOpen = $0?.url })) { item in
             ImportSheet(url: item.url).environment(\.palette, palette)
         }
@@ -111,7 +116,7 @@ struct Sidebar: View {
                 .modifier(ItemHeight())
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pbPlain)
             .help(labels ? "" : "Send feedback")
             .accessibilityLabel("Send feedback")
         }
@@ -141,10 +146,10 @@ struct Sidebar: View {
                 .foregroundStyle(on || hovering ? p.text : p.muted)
                 .padding(.horizontal, labels ? 10 : 0)
                 .modifier(ItemHeight())
-                .background(on ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 8))
+                .background(RoundedRectangle(cornerRadius: 8).fill(on ? p.selected : .clear).animation(.easeOut(duration: 0.18), value: on))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pbPlain)
             .help(labels ? "" : name)
             .accessibilityLabel(badge(s).map { "\(name), \($0.says)" } ?? name)
             .accessibilityAddTraits(on ? .isSelected : [])
@@ -209,6 +214,8 @@ private struct Shell<Content: View>: View {
                     content()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+                        // A new screen comes up out of the background, so a menu or shortcut that opens one is seen to.
+                        .overlay(Flare(trigger: model.screen, color: p.background, radius: 0, strength: 0.8, hold: 0.01, fade: 0.22))
                 }
                 TransportBar()
             }
@@ -246,7 +253,9 @@ struct MinimalShell: View {
                     ForEach([Screen.library, .decks, .triggers, .settings], id: \.self) { s in
                         LinkButton(s.title) { model.screen = s; full = true }
                     }
-                    Spacer()
+                    Spacer(minLength: 0)
+                    ReplyNote().layoutPriority(1)
+                    Spacer(minLength: 0)
                     Muted("Cmd-K from here, Ctrl-Opt-Space from any app", size: 12)
                 }
                 .padding(.horizontal, 20).frame(minHeight: 44).background(p.sidebar)
@@ -326,8 +335,9 @@ struct ToastView: View {
             .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 8)
             .floatingPanel(p, radius: 12)
             .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
-            .padding(.horizontal, 20).padding(.bottom, p.controlHeight + 24)
-            .task(id: t) {
+            .overlay(Flare(trigger: model.toastCount, color: p.accent, radius: 12))
+            .padding(.horizontal, 20)
+            .task(id: model.toastCount) {
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
                 if model.toast == t { model.toast = nil }
             }

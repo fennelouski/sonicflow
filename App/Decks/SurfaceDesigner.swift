@@ -115,7 +115,7 @@ struct SurfaceDesignerScreen: View {
             .background(on ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pbPlain)
         .accessibilityAddTraits(on ? .isSelected : [])
         .contextMenu {
             Button("Duplicate") { duplicate(s) }
@@ -139,7 +139,7 @@ struct SurfaceDesignerScreen: View {
                     if !compact, layerName != "Personal" { Tag(layerName) }
                     Spacer(minLength: 0)
                     if dirty {
-                        Button("Revert") { select(model.library.surfaces[s.wrappedValue.id]?.value) }.buttonStyle(.pb)
+                        Button("Revert") { select(model.library.surfaces[s.wrappedValue.id]?.value); model.did("Back to the saved version", .undone) }.buttonStyle(.pb)
                         Button("Save") { save() }.buttonStyle(.pbPrimary).keyboardShortcut("s", modifiers: .command)
                     }
                 }
@@ -203,7 +203,7 @@ struct SurfaceDesignerScreen: View {
 
     @ViewBuilder var duplicateItem: some View {
         if let id = selectedID {
-            Button("Duplicate") { if let c = draft?.duplicate(id) { dirty = true; selectedID = c } }.buttonStyle(.pbSmall)
+            Button("Duplicate") { duplicate(item: id) }.buttonStyle(.pbSmall)
         }
     }
 
@@ -232,7 +232,7 @@ struct SurfaceDesignerScreen: View {
                 RoundedRectangle(cornerRadius: 18).fill(p.background)
                     .overlay(GridDots(step: CGFloat(Surface.grid * 2) * k, color: p.border))
                     .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(p.border, lineWidth: 2))
-                    .onTapGesture { selectedID = nil }
+                    .onTapGesture { selectedID = nil } // Quiet: only lets go of the selection.
                 ForEach(surface.drawOrder) { item in
                     itemView(item, k: k)
                 }
@@ -282,13 +282,13 @@ struct SurfaceDesignerScreen: View {
                 }
             }
             .offset(x: CGFloat(item.x) * k, y: CGFloat(item.y) * k)
-            .onTapGesture { selectedID = item.id }
+            .onPress(radius: 8) { selectedID = item.id }
             .gesture(DragGesture(minimumDistance: 2).onChanged { g in move(item, g.translation, k: k) }.onEnded { _ in dragStart = nil })
             .contextMenu {
                 if item.kind == .button, let c = item.commandID { Button("Run now") { model.run(c, trigger: "Surface designer") } }
-                Button("Duplicate") { if let c = draft?.duplicate(item.id) { dirty = true; selectedID = c } }
-                Button("Bring to front") { draft?.bringToFront(item.id); dirty = true }
-                Button("Delete", role: .destructive) { draft?.remove(item.id); dirty = true; if selectedID == item.id { selectedID = nil } }
+                Button("Duplicate") { duplicate(item: item.id) }
+                Button("Bring to front") { draft?.bringToFront(item.id); dirty = true; model.did("Brought to the front") }
+                Button("Delete", role: .destructive) { remove(item.id) }
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel("\(item.kind.display) \(item.label)")
@@ -353,8 +353,21 @@ struct SurfaceDesignerScreen: View {
 
     func removeSelected() -> KeyPress.Result {
         guard let id = selectedID else { return .ignored }
-        draft?.remove(id); dirty = true; selectedID = nil
+        remove(id)
         return .handled
+    }
+
+    func remove(_ id: String) {
+        let kind = draft?.item(id)?.kind.display ?? "Item"
+        draft?.remove(id); dirty = true
+        if selectedID == id { selectedID = nil }
+        model.did("\(kind) removed", .removed)
+    }
+
+    func duplicate(item id: String) {
+        guard let copy = draft?.duplicate(id) else { return }
+        dirty = true; selectedID = copy
+        model.did("Duplicated", .added)
     }
 
     func dropCommand(_ commandID: String, at point: CGPoint, k: CGFloat, canvasSize: CGSize, surfaceSize: (Int, Int)) {
@@ -365,12 +378,14 @@ struct SurfaceDesignerScreen: View {
         let size = SurfaceItem.Kind.button.defaultSize
         draft!.move(id, x: Int((point.x - originX) / k) - size.width / 2, y: Int((point.y - originY) / k) - size.height / 2)
         dirty = true; selectedID = id
+        model.did("Added a button", .added)
     }
 
     func add(_ kind: SurfaceItem.Kind) {
         guard draft != nil else { return }
         selectedID = draft!.add(kind)
         dirty = true
+        model.did("\(kind.display) added", .added)
     }
 
     // MARK: Files
@@ -402,7 +417,7 @@ struct SurfaceDesignerScreen: View {
         confirmLeave {
             var s = deck.map { Surface.fromDeck($0) } ?? Surface(name: "New surface")
             if deck == nil { s.add(.label, label: "New surface") }
-            model.save(s)
+            model.save(s, saying: "Made \(s.name)", .added)
             select(s)
         }
     }
@@ -411,7 +426,7 @@ struct SurfaceDesignerScreen: View {
         var c = s
         c.id = IDGenerator.make(); c.name = s.name + " copy"
         c.items = c.items.map { var i = $0; i.id = IDGenerator.make(); return i }
-        model.save(c); select(c)
+        model.save(c, saying: "Made \(c.name)", .added); select(c)
     }
 
     func delete(_ s: Surface) {
@@ -420,7 +435,7 @@ struct SurfaceDesignerScreen: View {
         alert.informativeText = "Phones stop showing it. Its commands stay in the library."
         alert.addButton(withTitle: "Delete"); alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        do { try model.library.deleteSurface(s.id); model.reload(); if draft?.id == s.id { select(surfaces.first) } }
+        do { try model.library.deleteSurface(s.id); model.reload(); if draft?.id == s.id { select(surfaces.first) }; model.did("Deleted \(s.name)", .removed) }
         catch { model.toast = "Couldn't delete: \(error.localizedDescription)" }
     }
 }
@@ -700,7 +715,7 @@ struct SurfaceItemInspector: View {
             HStack(spacing: 6) {
                 ColorDot("Choose a color", color: Binding(get: { hex.wrappedValue.map { Color(hex: $0) } ?? p.surface },
                                                    set: { hex.wrappedValue = $0.hexString }), size: 22)
-                if hex.wrappedValue != nil { Button("Reset") { hex.wrappedValue = nil }.buttonStyle(.plain).font(p.ui(12)).foregroundStyle(p.accent) }
+                if hex.wrappedValue != nil { Button("Reset") { hex.wrappedValue = nil }.buttonStyle(.pbPlain).font(p.ui(12)).foregroundStyle(p.accent) }
             }
         }
     }
@@ -729,7 +744,7 @@ struct SurfacePresetsEditor: View {
                                 HStack(spacing: 4) {
                                     GroupLabel(k)
                                     Button { surface.removePresetKey(k) } label: { Image(systemName: "xmark.circle") }
-                                        .buttonStyle(.plain).foregroundStyle(p.muted).accessibilityLabel("Remove \(k) from every preset")
+                                        .buttonStyle(.pbPlain).foregroundStyle(p.muted).accessibilityLabel("Remove \(k) from every preset")
                                 }
                             }
                             Color.clear.frame(width: 1, height: 1)
@@ -749,7 +764,7 @@ struct SurfacePresetsEditor: View {
                                         .disabled(i == 0).accessibilityLabel("Move \(surface.presets[i].name) up")
                                     Button { surface.presets.remove(at: i) } label: { Image(systemName: "trash") }
                                         .accessibilityLabel("Remove \(surface.presets[i].name)")
-                                }.buttonStyle(.plain).foregroundStyle(p.muted)
+                                }.buttonStyle(.pbPlain).foregroundStyle(p.muted)
                             }
                         }
                     }

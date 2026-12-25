@@ -21,6 +21,8 @@
 	<string>Records what you say when you press Record in Send Feedback. The recording stays on this Mac until you send it.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Paired phones and tablets on this network connect to this Mac to show your decks and run commands, and commands can send OSC to other devices on the network.</string>
+	<!-- How the iPhone and iPad app finds this Mac. -->
+	<key>NSBonjourServices</key><array><string>_sonicflow._tcp</string></array>
 	<!-- The deck window loads the phone page from this Mac over loopback, plain HTTP. -->
 	<key>NSAppTransportSecurity</key>
 	<dict><key>NSAllowsLocalNetworking</key><true/></dict>

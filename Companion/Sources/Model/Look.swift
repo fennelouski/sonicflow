@@ -1,0 +1,49 @@
+import SwiftUI
+
+/// The Mac's theme, which it sends with every snapshot.
+struct Look: Equatable {
+    var background, surface, well, border, text, muted, accent, onAccent, success, error: Color
+    var radius: CGFloat
+
+    static let standard = Look(theme: [:])
+
+    init(theme t: [String: String]) {
+        func c(_ key: String, _ fallback: String) -> Color { Color(hex: t[key]) ?? Color(hex: fallback)! }
+        background = c("background", "#18212A"); surface = c("surface", "#222E39"); well = c("sidebar", "#10171D"); border = c("border", "#2C3945")
+        text = c("text", "#EDF2F5"); muted = c("textMuted", "#A4B1BC"); accent = c("accent", "#F2A93B"); onAccent = c("onAccent", "#141517")
+        success = c("success", "#4FD1B5"); error = c("error", "#FF9B8C")
+        radius = t["radius"].flatMap { Double($0.replacingOccurrences(of: "px", with: "")) }.map { CGFloat($0) } ?? 8
+    }
+}
+
+extension Color {
+    /// "#RGB", "#RRGGBB" or "#RRGGBBAA".
+    init?(hex: String?) {
+        guard var s = hex?.trimmingCharacters(in: .whitespaces), s.hasPrefix("#") else { return nil }
+        s.removeFirst()
+        if s.count == 3 { s = s.map { "\($0)\($0)" }.joined() }
+        if s.count == 6 { s += "FF" }
+        guard s.count == 8, let v = UInt32(s, radix: 16) else { return nil }
+        self.init(.sRGB, red: Double(v >> 24 & 255) / 255, green: Double(v >> 16 & 255) / 255, blue: Double(v >> 8 & 255) / 255, opacity: Double(v & 255) / 255)
+    }
+}
+
+private struct LookKey: EnvironmentKey { static let defaultValue = Look.standard }
+extension EnvironmentValues { var look: Look { get { self[LookKey.self] } set { self[LookKey.self] = newValue } } }
+
+/// The app's main button.
+struct MainButtonStyle: ButtonStyle {
+    @Environment(\.look) private var look
+    @Environment(\.isEnabled) private var on
+    var quiet = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.fontWeight(.semibold)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .foregroundStyle(quiet ? look.text : look.onAccent)
+            .background(quiet ? look.surface : look.accent, in: RoundedRectangle(cornerRadius: 12))
+            .opacity(on ? 1 : 0.5)
+            .brightness(configuration.isPressed ? 0.12 : 0)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+    }
+}

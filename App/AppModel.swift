@@ -68,6 +68,13 @@ struct Preferences: Codable, Equatable {
     /// The editor tour was taken or turned down, so the editor stops offering it.
     var editorTourDone = false
 
+    /// The settings you type, which are saved letter by letter with nothing on screen to show it. The rest are switches
+    /// and choices that move when you change them.
+    var typed: [String] {
+        [userName, roomName, paletteHotkey, panicKey, pauseShortcutsKey, "\(surfacePort)", "\(oscPort)"]
+            + [machineVariables, streamDeckNames].flatMap { d in d.sorted { $0.key < $1.key }.flatMap { [$0.key, $0.value] } }
+    }
+
     static let key = "preferences.v1"
     /// Saved values laid over the defaults, so adding a setting never resets the others.
     static func load() -> Preferences {
@@ -159,7 +166,23 @@ final class AppModel {
     var conflicts: [SyncConflict] = []
     var learning: ((TriggerInput) -> Void)?
     var lastLearned: TriggerInput?
-    var toast: String? { didSet { if let toast, toast != oldValue { sessionLog.record(.message, toast) } } }
+    /// A message that needs reading, such as what went wrong. For "that worked", call `did`.
+    var toast: String? {
+        didSet {
+            guard let toast else { return }
+            toastCount += 1
+            if toast != oldValue { sessionLog.record(.message, toast) }
+        }
+    }
+    /// Counts messages, so the same one twice in a row is shown, and timed, again.
+    private(set) var toastCount = 0
+    /// What the app last said back, while it shows. Set by `did`.
+    var reply: Reply?
+    @ObservationIgnored var lastReplyID = 0
+    @ObservationIgnored var settingsReply: Task<Void, Never>?
+    /// How often each input's light has blinked. Set by `saw`.
+    var blinks: [InputLight: Int] = [:]
+    @ObservationIgnored var lastBlink: [InputLight: Date] = [:]
     /// Screens, runs and messages since the app opened, kept on this Mac to go with feedback.
     @ObservationIgnored private(set) lazy var sessionLog = SessionLog(directory: library.logsURL)
     /// The feedback being written in Help > Send Feedback.
@@ -250,6 +273,9 @@ final class AppModel {
         }
         workspace.onPhonesChanged = { [weak self] in
             Task { @MainActor in guard let self else { return }; self.connectedSurfaces = self.workspace.server?.connectedDevices ?? [] }
+        }
+        workspace.onPhoneInput = { [weak self] in
+            Task { @MainActor in self?.saw(.phone) }
         }
         workspace.router.context = { Frontmost.context() }
         workspace.router.isTyping = { Frontmost.isTyping() }
@@ -465,6 +491,11 @@ final class AppModel {
     /// Every hardware and keyboard input comes through here, so learn mode can catch it.
     @discardableResult
     func input(_ event: InputEvent) -> Bool {
+        switch event {
+        case .key: saw(.shortcuts)
+        case .midi: saw(.midi)
+        default: break
+        }
         // Just after Learn caught a CC, its next messages say what kind of control it is.
         if var f = learnFollow, case .midi(.cc, let ch, let num, let value, let src) = event,
            f.input.number == num, f.input.channel == nil || f.input.channel == ch, f.input.source == nil || f.input.source == src {
@@ -508,13 +539,13 @@ final class AppModel {
     func toggleShortcutsPaused() {
         shortcutsPaused.toggle()
         let key = KeyChord(parsing: prefs.pauseShortcutsKey)?.display ?? prefs.pauseShortcutsKey
-        toast = shortcutsPaused ? "Keyboard shortcuts paused. Press \(key) to turn them back on." : "Keyboard shortcuts are on"
+        if shortcutsPaused { did("Keyboard shortcuts paused. Press \(key) to turn them back on.", .off) } else { did("Keyboard shortcuts are on") }
     }
 
     func panic() {
         finishChooser(.failure(AutomationError.stoppedByPanic))
         engine.panic()
-        toast = "Stopped everything"
+        did("Stopped everything", .stopped)
     }
 
     // MARK: Running
@@ -555,6 +586,8 @@ final class AppModel {
                 toast = "\(r.commandName): \(r.headline)"
                 if !r.dryRun { showFailure(r) }
             }
+            // The failure above stays longer, with what to do about it.
+            if r.status != .failed, !r.dryRun { showFinished(r) }
             refreshKeypadLights()
         case .stateChanged:
             refreshStreamDecks()
@@ -571,6 +604,18 @@ final class AppModel {
         let lit = XKeysLights.lit(library.decks.values.map(\.value), state: engine.state)
         for d in xkeys.devices {
             d.show(XKeysLights(model: d.model, bound: XKeysLights.bound(triggers, model: d.model), running: runningIDs, failed: failed, lit: lit))
+        }
+    }
+
+    /// A run that just ended without failing, shown for a moment over whatever app is in front: many commands are over
+    /// before their progress can be seen.
+    var recentFinish: RunRecord?
+
+    func showFinished(_ r: RunRecord) {
+        recentFinish = r
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_400_000_000)
+            if self.recentFinish?.id == r.id { self.recentFinish = nil }
         }
     }
 
@@ -627,8 +672,12 @@ final class AppModel {
         personalWatcher = w
     }
 
-    func save(_ command: Command, layer: Layer = .personal) {
-        do { _ = try library.save(command, to: layer); drafts[command.id] = nil; reload(); afterTeamSave(layer) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
+    /// Each save says so by name, or with `saying` where it did more than save.
+    func save(_ command: Command, layer: Layer = .personal, saying: String? = nil, _ kind: Reply.Kind = .done) {
+        do {
+            _ = try library.save(command, to: layer); drafts[command.id] = nil; reload(); afterTeamSave(layer)
+            did(saying ?? "Saved \(command.name)", kind)
+        } catch { toast = "Couldn't save: \(error.localizedDescription)" }
     }
 
     /// A deck with a key per command, paged with More when they don't fit, saved to your library and opened in the
@@ -644,26 +693,26 @@ final class AppModel {
             reload()
             selectedDeckID = id
             screen = .decks
-            toast = "Made \(name): \(commands.count) command\(commands.count == 1 ? "" : "s")" + (decks.count > 1 ? " on \(decks.count) pages." : ".")
+            did("Made \(name): \(commands.count) command\(commands.count == 1 ? "" : "s")" + (decks.count > 1 ? " on \(decks.count) pages" : ""), .added)
         } catch { toast = "Couldn't make the deck: \(error.localizedDescription)" }
     }
 
-    func save(_ deck: Deck, layer: Layer = .personal) {
-        do { _ = try library.save(deck, to: layer); reload(); afterTeamSave(layer) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
+    func save(_ deck: Deck, layer: Layer = .personal, saying: String? = nil, _ kind: Reply.Kind = .done) {
+        do { _ = try library.save(deck, to: layer); reload(); afterTeamSave(layer); did(saying ?? "Saved \(deck.name)", kind) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
     }
 
     /// Pins a preset to the top of search and the menu bar. Pins are kept in your personal folder.
     func setPinned(_ ref: String, _ on: Bool) {
-        do { try library.setPinned(ref, on); libraryVersion += 1 } catch { toast = "Couldn't pin the preset: \(error.localizedDescription)" }
+        do { try library.setPinned(ref, on); libraryVersion += 1; did(on ? "Pinned: shown first in search and the menu bar" : "Unpinned") } catch { toast = "Couldn't pin the preset: \(error.localizedDescription)" }
     }
 
     /// Your own presets on a pack or team command, kept beside it so updates don't wipe them.
     func saveMyPresets(_ presets: [CommandPreset], for commandID: String) {
-        do { try library.saveMyPresets(presets, for: commandID); reload() } catch { toast = "Couldn't save presets: \(error.localizedDescription)" }
+        do { try library.saveMyPresets(presets, for: commandID); reload(); did("Saved your presets") } catch { toast = "Couldn't save presets: \(error.localizedDescription)" }
     }
 
-    func saveTriggers(_ triggers: [Trigger]) {
-        do { try library.saveTriggers(triggers); reload() } catch { toast = "Couldn't save triggers: \(error.localizedDescription)" }
+    func saveTriggers(_ triggers: [Trigger], saying: String = "Saved the trigger", _ kind: Reply.Kind = .done) {
+        do { try library.saveTriggers(triggers); reload(); did(saying, kind) } catch { toast = "Couldn't save triggers: \(error.localizedDescription)" }
     }
 
     func newCommand(kind: Command.Kind = .macro) -> Command {
@@ -671,7 +720,7 @@ final class AppModel {
         if case .script = kind {
             c.kind = .script(source: "const daw = app(\"\(c.app ?? "com.avid.ProTools")\");\nawait daw.activate();\nlog.info(\"Hello\");\n")
         }
-        save(c)
+        save(c, saying: "Made \(c.name)", .added)
         selectedCommandID = c.id
         return c
     }
@@ -679,7 +728,7 @@ final class AppModel {
     /// A new script from a starting point, for your DAW, opened in the editor.
     func newCommand(from template: ScriptTemplate) -> Command {
         let c = template.make(app: prefs.daws.first.flatMap(AppNames.bundleID(forName:)))
-        save(c)
+        save(c, saying: "Made \(c.name)", .added)
         selectedCommandID = c.id
         return c
     }
@@ -687,18 +736,20 @@ final class AppModel {
     /// A new command from a starting point, for your DAW, opened in the editor.
     func newCommand(from template: CommandTemplate) -> Command {
         let c = template.make(app: prefs.daws.first.flatMap(AppNames.bundleID(forName:)))
-        save(c)
+        save(c, saying: "Made \(c.name)", .added)
         selectedCommandID = c.id
         return c
     }
 
     func delete(commandID: String) {
+        let name = library.displayName(commandID) ?? "the command"
         do {
             try library.deleteCommand(commandID)
             drafts[commandID] = nil
             let next = editorTabs.close(commandID)
             if selectedCommandID == commandID { selectedCommandID = next }
             reload()
+            did("Deleted \(name)", .removed)
         }
         catch { toast = "Couldn't delete: \(error.localizedDescription)" }
     }
@@ -721,6 +772,7 @@ final class AppModel {
                 let preview = try await PackIO.preview(src, library: library)
                 try PackIO.install(preview, into: library)
                 reload()
+                did("Installed \(preview.manifest.name)", .added)
             } catch { toast = "Couldn't install \(id): \(error)" }
         }
     }
@@ -769,22 +821,29 @@ final class AppModel {
     func surfaceLink(_ surfaceID: String) -> String? {
         guard let base = surfaceURL else { return nil }
         let id = surfaceID.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? surfaceID
-        return pairingCode.map { "\(base)/#pair=\($0)&surface=\(id)" } ?? "\(base)/#surface=\(id)"
+        return pairingCode.map { "\(base)/#pair=\($0)&surface=\(id)\(certificatePart)" } ?? "\(base)/#surface=\(id)"
     }
 
-    func save(_ surface: Surface, layer: Layer = .personal) {
-        do { _ = try library.save(surface, to: layer); reload(); afterTeamSave(layer) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
+    func save(_ surface: Surface, layer: Layer = .personal, saying: String? = nil, _ kind: Reply.Kind = .done) {
+        do { _ = try library.save(surface, to: layer); reload(); afterTeamSave(layer); did(saying ?? "Saved \(surface.name)", kind) } catch { toast = "Couldn't save: \(error.localizedDescription)" }
     }
 
     var pairingURL: String? {
         guard let base = surfaceURL, let code = pairingCode else { return nil }
-        return "\(base)/#pair=\(code)"
+        return "\(base)/#pair=\(code)\(certificatePart)"
+    }
+
+    /// The certificate's fingerprint for the QR code. The iPhone and iPad app trusts only that certificate; the
+    /// browser page ignores it.
+    private var certificatePart: String {
+        workspace.certificateFingerprint.map { "&\(RemoteService.certificateKey)=\($0)" } ?? ""
     }
 
     func revoke(_ device: PairedDevice) {
         workspace.pairing.revoke(device.id)
         workspace.server?.disconnect(deviceID: device.id)
         permissionsTick += 1
+        did("\(device.name) can't connect any more", .removed)
     }
 
     func startOSC() {
@@ -794,6 +853,7 @@ final class AppModel {
     // MARK: Stream Deck
 
     private func streamDeckPressed(_ device: StreamDeckManager.Device, _ key: Int) {
+        saw(.streamDeck)
         if var c = chooser, c.deviceID == device.id {
             let outcome = c.layout.press(key)
             chooser?.layout = c.layout
@@ -826,6 +886,7 @@ final class AppModel {
     }
 
     private func streamDeckDial(_ device: StreamDeckManager.Device, _ event: DialEvent) {
+        saw(.streamDeck)
         guard let deckID = deckOnStreamDeck[device.id] ?? defaultDeck(for: device)?.id, let deck = library.deck(deckID) else { return }
         let page = dialPage(device, deck: deck)
         if case .swipe(let from, let to) = event {
@@ -846,6 +907,25 @@ final class AppModel {
     func rescanHardware() {
         streamDeck.stop()
         streamDeck.start()
+    }
+
+    /// Scan again: looks for Stream Decks, then says what it found, also when that's what was there before.
+    func scanAgain() {
+        rescanHardware()
+        did("Looking for Stream Decks", .looking)
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            let n = self.streamDecks.count
+            if n == 0 { self.did("No Stream Deck found", .looking) } else { self.did("Found \(n) Stream Deck\(n == 1 ? "" : "s")") }
+        }
+    }
+
+    /// Starts listening for keyboard shortcuts again after a permission changed, and says how that went.
+    func tryShortcutsAgain() {
+        permissionsTick += 1
+        startTriggers()
+        if hotkeysActive { did("Keyboard shortcuts are on") }
+        else { toast = "macOS still blocks keyboard shortcuts. Turn on Input Monitoring and Accessibility for \(AppInfo.displayName) in System Settings." }
     }
 
     func defaultDeck(for device: StreamDeckManager.Device) -> Deck? {
@@ -870,6 +950,7 @@ final class AppModel {
 
     /// Flashes a Stream Deck so you can tell which one it is.
     func identify(_ device: StreamDeckManager.Device) {
+        did("Flashing \(name(of: device))")
         let steps = StreamDeckSetup.identifySteps(restoring: StreamDeckSetup.brightness(prefs.streamDeckBrightness[device.id]))
         Task { @MainActor in
             for level in steps { device.setBrightness(level); try? await Task.sleep(nanoseconds: 250_000_000) }
@@ -900,6 +981,7 @@ final class AppModel {
         prefs.streamDeckDecks[device.id] = deck.id
         deckOnStreamDeck[device.id] = deck.id
         refreshStreamDecks()
+        did("\(name(of: device)) now starts on \(deck.name)")
     }
 
     var elgatoAppRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: StreamDeckSetup.elgatoBundleID).isEmpty }
@@ -916,6 +998,7 @@ final class AppModel {
     func quitStreamDeckHolder(_ name: String) {
         for app in NSWorkspace.shared.runningApplications
         where StreamDeckSetup.isHolder(name, bundleID: app.bundleIdentifier, appName: app.localizedName) { app.terminate() }
+        did("Asked \(name) to quit", .stopped)
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             self.rescanHardware()
@@ -1041,10 +1124,16 @@ final class AppModel {
         conflicts = ConflictDetector.scan(library.root)
     }
 
-    func syncNow() {
+    /// `asked` when a person pressed Sync now: then it says how it went. The timer's own syncs stay quiet.
+    func syncNow(asked: Bool = false) {
         guard let team = library.teams.first else { return }
         let folder = library.url(for: .team(team.name))
-        if team.method != .git { syncStatus = FileManager.default.fileExists(atPath: folder.path) ? .synced(Date()) : .offline("The shared folder isn't reachable."); return }
+        if team.method != .git {
+            syncStatus = FileManager.default.fileExists(atPath: folder.path) ? .synced(Date()) : .offline("The shared folder isn't reachable.")
+            if asked { saySync() }
+            return
+        }
+        if asked { did("Syncing with \(team.name)", .looking) }
         syncStatus = .syncing
         let git = GitSync(repo: folder, branch: team.gitBranch ?? "main", author: prefs.userName, macName: library.macName)
         Task.detached {
@@ -1055,7 +1144,15 @@ final class AppModel {
             await MainActor.run {
                 self.syncStatus = result
                 self.reload()
+                if asked { self.saySync() }
             }
+        }
+    }
+
+    private func saySync() {
+        switch syncStatus {
+        case .offline(let why), .error(let why): toast = "Couldn't sync: \(why)"
+        default: did(syncStatus.label)
         }
     }
 
@@ -1066,8 +1163,18 @@ final class AppModel {
     // MARK: Preferences
 
     private func applyPreferences(old: Preferences) {
-        if prefs.surfaceServerOn != old.surfaceServerOn { prefs.surfaceServerOn ? startSurfaceServer() : stopSurfaceServer() }
-        if prefs.oscOn != old.oscOn || prefs.oscPort != old.oscPort { prefs.oscOn ? startOSC() : workspace.stopOSC() }
+        if prefs.surfaceServerOn != old.surfaceServerOn {
+            prefs.surfaceServerOn ? startSurfaceServer() : stopSurfaceServer()
+            // A server that can't start switches itself off again, which comes through here too.
+            if let serverError { toast = serverError }
+            else if prefs.surfaceServerOn { did("Phones and tablets can connect") }
+            else { did("Stopped sharing with phones and tablets", .off) }
+        }
+        if prefs.oscOn != old.oscOn || prefs.oscPort != old.oscPort {
+            prefs.oscOn ? startOSC() : workspace.stopOSC()
+            if prefs.oscOn != old.oscOn { prefs.oscOn ? did("Listening for OSC on port \(prefs.oscPort)") : did("Stopped listening for OSC", .off) }
+        }
+        if prefs.onboarded, prefs.typed != old.typed { settingTyped() }
         if prefs.userName != old.userName { library.author = prefs.userName }
         if prefs.roomName != old.roomName { workspace.roomName = prefs.roomName.isEmpty ? nil : prefs.roomName; workspace.server?.broadcastSnapshot() }
         if prefs.themeID != old.themeID { workspace.surfaceThemeID = prefs.themeID; workspace.server?.broadcastSnapshot() }

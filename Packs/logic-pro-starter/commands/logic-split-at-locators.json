@@ -19,5 +19,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Splits regions at the locators or the marquee selection. From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "Splits regions at the locators or the marquee selection. From Apple's Logic Pro key commands (U.S. preset). Not yet confirmed in Logic."
 }

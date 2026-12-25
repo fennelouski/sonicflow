@@ -19,7 +19,7 @@ struct SyncScreen: View {
         if let team {
             Page(eyebrow: "Syncing", title: "\(team.name) library", art: .sync) {
                 statusTag
-                Button("Sync now") { model.syncNow(); model.conflicts = ConflictDetector.scan(model.library.url(for: .team(team.name))) }
+                Button("Sync now") { model.syncNow(asked: true); model.conflicts = ConflictDetector.scan(model.library.url(for: .team(team.name))) }
                     .buttonStyle(.pbPrimary)
             } content: {
                 methods(team)
@@ -135,6 +135,7 @@ struct SyncScreen: View {
             p.arguments = ["-C", repo.path, "remote", "set-url", "origin", remote]
             try? p.run(); p.waitUntilExit()
             model.reload(); model.startSync()
+            model.did("Saved the repository")
         } catch { model.toast = "Couldn't save: \(error.localizedDescription)" }
     }
 
@@ -169,6 +170,7 @@ struct SyncScreen: View {
             try ConflictDetector.resolve(c, choice)
             model.reload()
             if model.library.teams.first?.method == .git { model.syncNow() }
+            model.did(choice == .keepMine ? "Kept your version" : "Kept the other version")
         } catch { model.toast = "Couldn't resolve: \(error.localizedDescription)" }
     }
 
@@ -208,7 +210,7 @@ struct SyncScreen: View {
 
     func restore(_ id: String) {
         guard let last = model.library.history(forCommand: id).first else { return }
-        do { try model.library.restore(commandID: id, from: last); model.reload(); model.toast = "Restored the previous version" }
+        do { try model.library.restore(commandID: id, from: last); model.reload(); model.did("Restored the previous version", .undone) }
         catch { model.toast = "Couldn't restore: \(error.localizedDescription)" }
     }
 }

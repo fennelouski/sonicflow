@@ -19,5 +19,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Opens the Bounce dialog for the project or cycle area."
+  "description": "Opens the Bounce dialog for the project or cycle area. Not yet confirmed in Logic."
 }

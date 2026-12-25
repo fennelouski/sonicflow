@@ -25,6 +25,9 @@ Macros, decks and control surfaces for your DAW and every other Mac app. Free fo
 | `Core` | Ties the above together; packs. Shared by the app and the CLI. |
 | `App` | The SwiftUI Mac app. |
 | `CLI` | `sonicflow-cli`: run, lint, serve, import and export from Terminal, and `mcp` for AI coding agents. |
+| `Companion` | The iPhone and iPad app (SwiftUI), built on `Remote` and `Wire`. |
+| `Remote` | The iPhone and iPad app's side of the connection, without its screens. |
+| `Wire` | What the Mac sends phones and tablets. |
 | `Surfaces` | The phone and tablet web app (TypeScript, no framework). |
 | `Packs` | Starter packs. |
 | `Site` | The project website, built by `scripts/build-site.mjs` into `Site/dist`. The home page's 3D scroll story is `Site/story/story.js` (three.js, vendored); `scripts/story-stills.mjs` retakes its still pictures. |

@@ -5,6 +5,8 @@ import PackageDescription
 
 var products: [Product] = [
     .library(name: "SonicFlowKit", targets: ["Engine", "Actions", "Triggers", "Server", "Sync", "Themes", "ScriptAPI", "Core"]),
+    // What the iPhone and iPad app in Companion/ is built on.
+    .library(name: "SonicFlowRemoteKit", targets: ["Remote", "SurfaceWire"]),
     .executable(name: "sonicflow-cli", targets: ["CLI"]),
 ]
 
@@ -16,7 +18,11 @@ var targets: [Target] = [
     // Trigger resolution, OSC/MIDI codecs, Stream Deck protocol, and the macOS listeners.
     .target(name: "Triggers", dependencies: ["Engine"], path: "Triggers"),
     // Local HTTP + WebSocket server for phone and tablet surfaces.
-    .target(name: "Server", dependencies: ["Engine"], path: "Server"),
+    .target(name: "Server", dependencies: ["Engine", "SurfaceWire"], path: "Server"),
+    // What the Mac sends phones and tablets. Foundation only, so the Mac and the iPhone and iPad app share it.
+    .target(name: "SurfaceWire", path: "Wire"),
+    // The iPhone and iPad app's side of the connection, without its screens. Foundation only, builds and tests on Linux.
+    .target(name: "Remote", dependencies: ["SurfaceWire"], path: "Remote"),
     // Shared folder and git sync, history and conflicts.
     .target(name: "Sync", dependencies: ["Engine"], path: "Sync"),
     // Theme model, built-in themes and WCAG contrast checks.
@@ -32,6 +38,7 @@ var targets: [Target] = [
     .testTarget(name: "ScriptRunnerTests", dependencies: ["ScriptAPI", "Engine", "Actions"], path: "Tests/ScriptRunnerTests"),
     .testTarget(name: "TriggersTests", dependencies: ["Triggers", "Engine", "Actions"], path: "Tests/TriggersTests"),
     .testTarget(name: "ServerTests", dependencies: ["Server", "Engine"], path: "Tests/ServerTests"),
+    .testTarget(name: "RemoteTests", dependencies: ["Remote", "Server", "Engine", "SurfaceWire"], path: "Tests/RemoteTests"),
     .testTarget(name: "SyncTests", dependencies: ["Sync", "Engine"], path: "Tests/SyncTests"),
     .testTarget(name: "ThemesTests", dependencies: ["Themes", "Engine"], path: "Tests/ThemesTests"),
     .testTarget(name: "CoreTests", dependencies: ["Core", "Engine", "Server", "Actions", "Triggers"], path: "Tests/CoreTests"),
@@ -53,7 +60,7 @@ targets.append(
 
 let package = Package(
     name: "SonicFlow",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v17)],
     products: products,
     targets: targets
 )

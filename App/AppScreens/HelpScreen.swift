@@ -97,7 +97,7 @@ struct HelpScreen: View {
                         }
                         Spacer()
                     }.contentShape(Rectangle())
-                }.buttonStyle(.plain)
+                }.buttonStyle(.pbPlain)
             }
         }
     }
@@ -181,7 +181,7 @@ struct HelpScreen: View {
                 .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(h ? p.muted : p.border))
                 .contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            }.buttonStyle(.pbPlain)
         }
     }
 }

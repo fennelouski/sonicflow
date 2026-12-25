@@ -1057,6 +1057,18 @@ for _c in logic:
         _c["steps"][0]["menu"] = _path.split(" > ")
 assert not LOGIC_MENUS, LOGIC_MENUS
 
+# Commands that haven't been seen to work in Logic Pro 13.0.1 as they are now. Take one off when it has.
+LOGIC_UNCONFIRMED = {
+    "logic-insert-plugin", "logic-buffer-size", "logic-split-at-locators", "logic-loop-regions", "logic-flatten-stack",
+    "logic-load-patch", "logic-save-patch", "logic-bounce-regions", "logic-bounce", "logic-export-tracks",
+    "logic-record", "logic-capture-recording", "logic-screenset", "logic-go-to-marker", "logic-next-patch", "logic-previous-patch",
+    "logic-next-channel-strip", "logic-previous-channel-strip", "logic-library", "logic-quick-swipe", "logic-unmute-all",
+    "logic-track-on-off", "logic-automation-latch-read", "logic-automation-off-read", "logic-play-from-selection",
+}
+for _c in logic:
+    if _c["id"] in LOGIC_UNCONFIRMED:
+        _c["description"] = (_c.get("description", "") + " Not yet confirmed in Logic.").strip()
+
 for _label, _icon in {"Load patch by name": "magnifyingglass", "Next patch": "chevron.right", "Previous patch": "chevron.left",
                       "Save track as patch": "square.and.arrow.down", "Show Library": "sidebar.left", "Open mixer window": "macwindow.on.rectangle"}.items():
     ICONS.setdefault(_label, _icon)
@@ -1657,7 +1669,7 @@ write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
       "changes": [{"version": "1.13.0", "date": "2026-12-24", "notes": [
                       "Most commands run in Logic Pro 13.0.1. Track zoom, Clear or recall solo and Loop regions, which have no menu item, press the key your Logic has for them.",
-                      "Fixed: Insert plug-in didn't find its menu item, and Load patch by name didn't load the patch. Create folder stack uses the Track menu in Logic 13.",
+                      "Fixed: Insert plug-in didn't find its menu item (it types into Logic's plug-in search and doesn't check that the plug-in arrived), and Load patch by name didn't load the patch. Create folder stack uses the Track menu in Logic 13.",
                       "Time signature stops on Logic 13, where its key can turn every track off."]},
                   {"version": "1.12.0", "date": "2026-12-24", "notes": [
                       "Checked against Logic Pro 13.0.1's own menus and key commands. 31 commands, such as Find track, Split at locators and Next marker, choose Logic's menu item and only press the key when there is none, so a changed or older set of key commands can't make them do something else.",

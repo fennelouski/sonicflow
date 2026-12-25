@@ -279,6 +279,7 @@ struct PermissionRow: View {
                         Button("Reset and ask again") {
                             if !Permission.accessibility.resetAndAskAgain() { Permission.accessibility.openSettings() }
                             model.permissionAskedAt["accessibility"] = Date()
+                            model.did("Reset. Asked macOS again", .undone)
                         }.buttonStyle(.pbPrimary)
                     }
                     Muted("Already on in System Settings? macOS may be holding on to an older copy of SonicFlow. Resetting asks again for this copy.", size: 12)
@@ -287,7 +288,7 @@ struct PermissionRow: View {
             } else {
                 Tag("Needed", .accent)
                 Button("Open System Settings") {
-                    Permission.accessibility.request()
+                    model.ask(for: .accessibility)
                     model.permissionAskedAt["accessibility"] = Date()
                 }.buttonStyle(.pbPrimary)
             }
@@ -296,7 +297,7 @@ struct PermissionRow: View {
         case let perm?:
             if perm.isGranted { Tag("On", .ok) } else {
                 Tag("Optional")
-                Button("Turn on") { perm.request() }.buttonStyle(.pb)
+                Button("Turn on") { model.ask(for: perm) }.buttonStyle(.pb)
             }
         case nil:
             if model.prefs.surfaceServerOn { Tag("On", .ok) } else {
@@ -615,6 +616,7 @@ extension MakeFirstCommandCard {
         } catch {
             shown = "On \(key) of \(deck.name)."
         }
+        model.did("On \(key) of \(deck.name)")
         model.selectedDeckID = deck.id
     }
 }
@@ -782,7 +784,7 @@ struct ShowSetupDeckCard: View {
                 Muted("A layout made for \(ListFormatter.localizedString(byJoining: model.connectedSurfaces.map(\.name))) with big keys, shown now. Its keys can open your decks too.", size: 13)
                 HStack {
                     Button("Show \(surface.name)") {
-                        do { surfaceResult = try model.showDeck(surface.id, on: nil) } catch { surfaceResult = "\(error)" }
+                        do { surfaceResult = try model.showDeck(surface.id, on: nil); model.did("Showed \(surface.name)") } catch { surfaceResult = "\(error)" }
                     }.buttonStyle(.pb)
                     if let surfaceResult { Muted(surfaceResult, size: 13) }
                 }
@@ -799,7 +801,7 @@ struct ShowSetupDeckCard: View {
                 }
                 HStack {
                     Button("Show \(deck.name)") {
-                        do { result = try model.showDeck(deck.id, on: nil) } catch { result = "\(error)" }
+                        do { result = try model.showDeck(deck.id, on: nil); model.did("Showed \(deck.name)") } catch { result = "\(error)" }
                     }.buttonStyle(.pb).disabled(devices.isEmpty)
                     if let result { Muted(result, size: 13) }
                 }

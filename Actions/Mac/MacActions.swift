@@ -96,7 +96,7 @@ public enum MacActions {
         try await bringForward(running, ctx: ctx)
         SyntheticInput.settleModifiers()
         if !item.isEnabled, let top = path.first.flatMap({ AXMenu.item([$0], in: app) }) {
-            top.perform(kAXPressAction)
+            top.perform(kAXPressAction, wait: AXNode.menuWait)
             var open = true
             defer { if open { top.children.first { $0.role == kAXMenuRole }?.perform(kAXCancelAction) } }
             guard let ready = try await ctx.poll(intervalMs: 80, timeoutMs: 800, { AXMenu.item(path, in: app).flatMap { $0.isEnabled ? $0 : nil } }) else {

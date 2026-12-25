@@ -14,5 +14,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Toggles the selected tracks between Off and Read. From Apple's Logic Pro key commands (U.S. preset)."
+  "description": "Toggles the selected tracks between Off and Read. From Apple's Logic Pro key commands (U.S. preset). Not yet confirmed in Logic."
 }

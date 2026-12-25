@@ -1,6 +1,8 @@
 .build/
 .swiftpm/
 *.xcodeproj/
+!Companion/SonicFlowRemote.xcodeproj/
+xcuserdata/
 DerivedData/
 dist/
 build/
