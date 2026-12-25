@@ -124,11 +124,19 @@ struct LogicWindows: LogicControl {
 
     func open(_ project: String) async throws {
         guard let logic = MacActions.running(Self.bundleID)?.bundleURL ?? MacActions.installedURL(Self.bundleID) else { throw AutomationError.appNotInstalled(Self.bundleID) }
+        // A pointer left where the green button turns up makes macOS open its window menu there, and Logic waits for that.
+        let main = CGDisplayBounds(CGMainDisplayID())
+        SyntheticInput.move(to: CGPoint(x: main.midX, y: main.midY))
         let config = NSWorkspace.OpenConfiguration()
         config.activates = true
         // Logic only answers this once the project is open and its questions are answered, so it isn't waited for.
         let url = URL(fileURLWithPath: project)
         Task.detached { _ = try? await NSWorkspace.shared.open([url], withApplicationAt: logic, configuration: config) }
+    }
+
+    func dismissMenu() async throws {
+        guard MacActions.running(Self.bundleID) != nil else { return }
+        try await key("escape")
     }
 
     func choose(_ menu: [String]) async throws {

@@ -5,6 +5,8 @@ import Engine
 protocol LogicControl: Sendable {
     func screen() async throws -> LogicScreen
     func open(_ project: String) async throws
+    /// Closes a menu that was left open. Logic does nothing else while one is.
+    func dismissMenu() async throws
     func choose(_ menu: [String]) async throws
     /// Presses a button in a panel, if that panel is still the one on top.
     func press(_ button: String, in panel: LogicScreen.Panel) async throws
@@ -29,6 +31,8 @@ struct LogicBounceRunner<Control: LogicControl> {
     var tickMs = 250
     var openTimeoutMs = 300_000
     var windowTimeoutMs = 15_000
+    /// How long Logic may show nothing at all after it's asked to open a project before a menu is taken to be in the way.
+    var nothingMs = 30_000
     var bounceTimeoutMs = 4 * 3_600_000
     /// How long nothing may be on screen before a missing file counts as missing.
     var settleMs = 5_000
@@ -65,7 +69,7 @@ struct LogicBounceRunner<Control: LogicControl> {
                 try await tidy(item.session)
             } catch {
                 if BounceQueueRunner.isCancel(error) {
-                    log("Stopped at \(BounceQueue.progress(outcomes, total: outcomes.count)). Logic was left as it was.")
+                    log("Stopped during \(item.fileName), with \(BounceQueue.progress(outcomes, total: outcomes.count)) done. Logic was left as it was: a bounce that's running goes on, and \(item.sessionName) can still be open.")
                     throw AutomationError.stoppedByPanic
                 }
                 let why = (error as? Stop)?.message ?? BounceQueueRunner.words(error)
@@ -122,7 +126,8 @@ struct LogicBounceRunner<Control: LogicControl> {
     }
 
     func waitUntilOpen(_ path: String, _ name: String) async throws {
-        var steady: Date?
+        var steady: Date?, missing: String?, dismissed = false
+        let asked = Date()
         let opened = try await wait(openTimeoutMs) { s -> Bool? in
             try onlyOurs(s, path)
             if let p = s.panel {
@@ -130,14 +135,27 @@ struct LogicBounceRunner<Control: LogicControl> {
                 switch LogicScreen.kind(p) {
                 case .progress: return nil
                 case .autosave: throw Stop(message: "Logic asks which version of \(name) to open, and can't be told neither. Choose one in Logic.")
+                case .missingFile where missing == nil:
+                    // It has no Cancel. Skipping lets the project open, so it can be closed: it isn't bounced without its audio.
+                    missing = "Audio is missing: “\(LogicScreen.quoted(p) ?? "a file")” isn't where the project expects it. Open the project and find it first."
+                    try await logic.press("Skip All", in: p)
+                    guard try await wait(windowTimeoutMs, { $0.panel?.isSame(as: p) == true ? nil : true }) != nil else { throw Stop(message: "Logic kept asking for missing audio.") }
+                    return nil
                 default: throw Skip(message: "Logic asked: \(p.words)")
                 }
             }
-            guard !s.projects.isEmpty else { return nil }
+            guard !s.projects.isEmpty else {
+                if !dismissed, missing == nil, Date().timeIntervalSince(asked) * 1000 >= Double(nothingMs) {
+                    dismissed = true
+                    try await logic.dismissMenu()
+                }
+                return nil
+            }
             let since = steady ?? Date()
             steady = since
             return Date().timeIntervalSince(since) * 1000 >= Double(steadyMs) ? true : nil
         }
+        if opened != nil, let missing { throw Skip(message: missing) }
         guard opened != nil else { throw Stop(message: "\(name) didn't open in \(openTimeoutMs / 60_000) minutes.") }
     }
 

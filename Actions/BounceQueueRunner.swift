@@ -178,6 +178,8 @@ extension BounceQueueRunner {
     /// A plan step's value: the plan, and the words to confirm.
     static func planned(_ queue: BounceQueue, summary: String, ctx: RunContext) -> JSONValue {
         ctx.log(summary)
+        // Or the key shows the last queue's count while someone reads this one.
+        ctx.engine.setState("bounce.progress", .string(BounceQueue.progress([], total: queue.items.count)))
         var o = queue.json.objectValue ?? [:]
         o["summary"] = .string(summary); o["count"] = .number(Double(queue.items.count))
         return .object(o)
