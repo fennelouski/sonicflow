@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fixed: Insert plug-in for Logic said it had worked when it hadn't.** It now stops with a message when Logic's plug-in search doesn't open, or has no plug-in by that name. (Logic Pro starter 1.13.1)
 - **Logic Pro starter 1.13.0, tried in Logic Pro 13.0.1.** Logic keeps your keys when you update it, so on a Mac that had an older Logic some commands pressed another command's key. 31 commands now choose Logic's menu item, and track zoom, Clear or recall solo and Loop regions, which have none, press the key your Logic has saved. Fixed: Create folder stack, Insert plug-in, Load patch by name and Save track as patch. Time signature stops on Logic 13, where its key can turn every track off.
 - **Right-click menus work in Logic.** SonicFlow looked for the menu in the wrong place, so every right-click step failed there. A control that shows no menu gets a real right-click.
 - **Fixed: a menu item chosen just after a shortcut could do something else.** macOS still counted the shortcut's Control key as down, and Logic opens Key Commands when you choose a menu item that way. SonicFlow now lets go of it first, also when you start a command with a Control shortcut.

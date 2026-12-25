@@ -84,7 +84,7 @@
     }
   ],
   "onError": "stop",
-  "description": "Searches the Browser for patches whose name contains what you type, and loads the first on the selected track. Logic Pro 13: before 13, choose it in the Library (Show Library). From Apple's Logic Pro 13 guide and release notes. Not yet confirmed in Logic.",
+  "description": "Searches the Browser for patches whose name contains what you type, and loads the first on the selected track. Logic Pro 13: before 13, choose it in the Library (Show Library). From Apple's Logic Pro 13 guide and release notes.",
   "inputs": [
     {
       "key": "patch",

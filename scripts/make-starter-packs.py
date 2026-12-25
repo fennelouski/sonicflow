@@ -955,12 +955,22 @@ await app("com.apple.logic10").press("ctrl+opt+" + k);
 # "Search for plug-ins in the Mixer"). Whether Return picks the first result is not yet checked.
 LOGIC_PLUGINS = [("channel-eq", "Channel EQ"), ("compressor", "Compressor"), ("chromaverb", "ChromaVerb"),
                  ("tape-delay", "Tape Delay"), ("limiter", "Limiter"), ("gain", "Gain")]
+# The search is a window without a title or anything in it that Accessibility shows, so its place in the window list is the
+# only sign of it. Without the checks, a save window left open took the typing, and a name Logic doesn't have looked added.
+def logic_search(is_open, message, before=[]):
+    look = [{"action": "window.list", "saveAs": "windows"}]
+    wrong = {"var": "windows.0", "notEquals" if is_open else "equals": ""}
+    return look + [{"action": "flow.if", "condition": wrong, "then": [{"action": "wait.time", "ms": 1200}] + look + [
+        {"action": "flow.if", "condition": wrong, "then": before + [{"action": "flow.stop", "message": message}]}]}]
 logic.append(cmd("logic-insert-plugin", "Insert plug-in", [
         menu("Mix", "Search and Add Plug-in*"),
-        {"action": "wait.time", "ms": 300},
+        {"action": "wait.time", "ms": 350},
+        *logic_search(True, "Logic's plug-in search didn't open, so nothing was typed. Close any window or question Logic has open, select a track and try again."),
         {"action": "keys.type", "text": "{{plugin}}"},
         {"action": "wait.time", "ms": 500},
-        key("return")], app=LOGIC, tags=["mixing"],
+        key("return"),
+        {"action": "wait.time", "ms": 350},
+        *logic_search(False, "Logic found no plug-in called {{plugin}}, so none was added. Check the name in Logic's own plug-in menu.", [key("escape")])], app=LOGIC, tags=["mixing"],
     desc="Adds a plug-in by name to the first free Audio Effect slot of the selected channel strip, through Mix > Search and "
          "Add Plug-in (Logic Pro 11.1 and later), or to the instrument slot of an empty instrument track.",
     inputs=[{"key": "plugin", "type": "text", "prompt": "Plug-in name", "default": "Channel EQ"}],
@@ -1058,13 +1068,7 @@ for _c in logic:
 assert not LOGIC_MENUS, LOGIC_MENUS
 
 # Commands that haven't been seen to work in Logic Pro 13.0.1 as they are now. Take one off when it has.
-LOGIC_UNCONFIRMED = {
-    "logic-insert-plugin", "logic-buffer-size", "logic-split-at-locators", "logic-loop-regions", "logic-flatten-stack",
-    "logic-load-patch", "logic-save-patch", "logic-bounce-regions", "logic-bounce", "logic-export-tracks",
-    "logic-record", "logic-capture-recording", "logic-screenset", "logic-go-to-marker", "logic-next-patch", "logic-previous-patch",
-    "logic-next-channel-strip", "logic-previous-channel-strip", "logic-library", "logic-quick-swipe", "logic-unmute-all",
-    "logic-track-on-off", "logic-automation-latch-read", "logic-automation-off-read", "logic-play-from-selection",
-}
+LOGIC_UNCONFIRMED = {"logic-record", "logic-capture-recording", "logic-quick-swipe"}
 for _c in logic:
     if _c["id"] in LOGIC_UNCONFIRMED:
         _c["description"] = (_c.get("description", "") + " Not yet confirmed in Logic.").strip()
@@ -1664,12 +1668,15 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.13.0",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.13.1",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.13.0", "date": "2026-12-24", "notes": [
+      "changes": [{"version": "1.13.1", "date": "2026-12-25", "notes": [
+                      "Insert plug-in stops with a message when Logic's plug-in search doesn't open or has no plug-in by that name. Before, it said it had worked.",
+                      "22 more commands were tried in Logic Pro 13.0.1, such as Load patch by name, Buffer size, Go to marker and Screenset. The bounce, export and Save track as patch commands were tried as far as their windows. Record, Capture recording and Quick swipe comping aren't confirmed yet."]},
+                  {"version": "1.13.0", "date": "2026-12-24", "notes": [
                       "Most commands run in Logic Pro 13.0.1. Track zoom, Clear or recall solo and Loop regions, which have no menu item, press the key your Logic has for them.",
-                      "Fixed: Insert plug-in didn't find its menu item (it types into Logic's plug-in search and doesn't check that the plug-in arrived), and Load patch by name didn't load the patch. Create folder stack uses the Track menu in Logic 13.",
+                      "Fixed: Insert plug-in didn't find its menu item, and Load patch by name didn't load the patch. Create folder stack uses the Track menu in Logic 13.",
                       "Time signature stops on Logic 13, where its key can turn every track off."]},
                   {"version": "1.12.0", "date": "2026-12-24", "notes": [
                       "Checked against Logic Pro 13.0.1's own menus and key commands. 31 commands, such as Find track, Split at locators and Next marker, choose Logic's menu item and only press the key when there is none, so a changed or older set of key commands can't make them do something else.",

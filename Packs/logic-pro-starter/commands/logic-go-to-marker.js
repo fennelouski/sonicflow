@@ -1,7 +1,7 @@
 /* @command
 {
   "app": "com.apple.logic10",
-  "description": "Moves the playhead to marker 1 to 19 and sets the locators, using the numeric keypad keys Apple gives. From Apple's Logic Pro key commands (U.S. preset). Not yet confirmed in Logic.",
+  "description": "Moves the playhead to marker 1 to 19 and sets the locators, using the numeric keypad keys Apple gives. From Apple's Logic Pro key commands (U.S. preset).",
   "id": "logic-go-to-marker",
   "inputs": [
     {

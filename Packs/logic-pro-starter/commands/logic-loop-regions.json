@@ -15,5 +15,5 @@
     }
   ],
   "onError": "stop",
-  "description": "Turns looping on or off for the selected regions. Presses the key your Logic has for it, or Apple's default if you never changed or carried over your keys. Not yet confirmed in Logic."
+  "description": "Turns looping on or off for the selected regions. Presses the key your Logic has for it, or Apple's default if you never changed or carried over your keys."
 }

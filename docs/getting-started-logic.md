@@ -28,7 +28,7 @@ SonicFlow drives Logic Pro from outside, through its menus and key commands. The
 ## What isn't checked yet
 
 - Only Logic Pro 13.0.1 has been tried. A command that hasn't been seen to work there says "Not yet confirmed in Logic" in its description.
-- **Insert plug-in** types into Logic's plug-in search and doesn't check that the plug-in arrived, so look at the channel strip.
+- **Insert plug-in** stops if Logic's plug-in search doesn't open or finds nothing by that name. It adds the first match, so use the plug-in's full name.
 - **Time signature** stops on Logic 13 without doing anything: on a Mac with older keys, its key turned every track off.
 - Settings that hide features on Logic 11 aren't visible to SonicFlow, nor are changed keys, except for track zoom, Clear or recall solo and Loop regions.
 
