@@ -977,6 +977,18 @@ logic.append(cmd("logic-insert-plugin", "Insert plug-in", [
     presets=[{"id": i, "name": n, "inputs": {"plugin": n}} for i, n in LOGIC_PLUGINS],
     requires={"appVersion": ">=11.1"}))
 
+# Unattended bounces through Logic's own windows, since Logic has no scripting interface (Actions/LogicBounceRunner.swift).
+logic.append(cmd("logic-bounce-queue", "Bounce queue", [
+        {"action": "logic.bouncePlan", "projects": "{{projects}}", "which": "{{which}}", "skipLabel": "{{skipLabel}}", "saveAs": "plan"},
+        {"action": "input.confirm", "prompt": "{{plan.summary}}\n\nStart?"},
+        {"action": "logic.bounceQueue", "plan": "{{plan}}", "saveAs": "bounced"},
+        {"action": "system.notify", "title": "Bounce queue finished", "message": "{{bounced.summary}}"}],
+    app=LOGIC, tags=["delivery", "mixing"],
+    desc="Bounces a folder of projects unattended. It shows the list before it starts, opens each project in turn, bounces it with the settings Logic's Bounce window has now into a Bounces folder next to the project, and closes it without saving. It only starts with no project open in Logic, and leaves out projects with an autosaved version, because Logic asks which to open. If Logic asks something else, it cancels and goes on with the next project, and the run log lists what printed and what didn't. Nothing is replaced: a name that's taken gets a number. It can skip folders and projects with a Finder label you choose, such as green for finished songs. Each window was tried in Logic Pro 13.0.1, but a whole queue hasn't been run there yet.",
+    inputs=[{"key": "projects", "type": "file", "prompt": "Folder of projects, or one project"},
+            {"key": "which", "type": "choice", "prompt": "Projects to bounce", "default": "Newest in each folder", "options": ["Newest in each folder", "All"]},
+            {"key": "skipLabel", "type": "choice", "prompt": "Skip folders and projects with this Finder label", "default": "None", "options": ["None", "Gray", "Green", "Purple", "Blue", "Yellow", "Red", "Orange"]}]))
+
 # Keys that changed between Logic Pro versions: one step per version range, so the command presses the right key
 # on either side of the change (Apple's key command tables for 11.2, 12.3 and 13.0, and the Logic Pro 13 notes).
 def vk(id, name, variants, tags, desc, app=LOGIC, own=None, **kw):
@@ -1099,11 +1111,20 @@ logic_decks = [
                                                  "Groups on or off", "Copy channel strip setting", "Paste channel strip setting", "Next channel strip setting", "Previous channel strip setting",
                                                  "Unmute all", "Clear or recall solo", "Input monitoring", "Show plug-in windows", "Track on or off"],
                       rows=3, columns=5, commands=logic, app=LOGIC)),
+    ("8-delivery", deck("logic-delivery", "Delivery", ["Bounce queue", "Bounce project", "Export all tracks", "Bounce track in place", "Bounce regions in place", "Save project"],
+                        rows=2, columns=3, commands=logic, app=LOGIC)),
     ("7-plugins", deck("logic-plugins", "Plug-ins", [n for _, n in LOGIC_PLUGINS], rows=2, columns=3,
                        commands=logic + [{"name": n, "id": f"logic-insert-plugin#{i}"} for i, n in LOGIC_PLUGINS], app=LOGIC)),
     ("6-screensets", deck("logic-screensets", "Screensets", [f"Screenset {n}" for n in range(1, 6)], rows=1, columns=5,
                           commands=logic + [{"name": f"Screenset {n}", "id": f"logic-screenset#{n}"} for n in range(1, 6)], app=LOGIC)),
 ]
+
+for _, d in logic_decks:
+    for b in d["buttons"]:
+        if b["label"] == "Export all tracks": b["icon"] = "sf:square.and.arrow.up"
+        if b["label"] == "Bounce queue":
+            b["icon"] = "sf:list.bullet"
+            b["stateRules"] = [{"key": "command.logic-bounce-queue.running", "equals": True, "color": "#1F3B35", "textColor": "#4FD1B5", "label": "{{bounce.progress}}"}]
 
 # Ableton Live 12: Mac shortcuts and menu items from the Live 12 Reference Manual.
 def ak(id, name, k, tags, desc=None): return cmd(id, name, [key(k)], app=LIVE, tags=tags, desc=desc)
@@ -1668,10 +1689,12 @@ write("studio-utilities", {"schemaVersion": 1, "id": "studio-utilities", "name":
       "description": "Session folders, archiving and test commands. Work with any DAW.", "permissions": ["shell"],
       "tags": ["files", "archiving", "any-daw"],
       "changes": [{"version": "1.0.0", "date": "2026-12-13", "notes": ["First version."]}]}, utilities)
-write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.13.1",
+write("logic-pro-starter", {"schemaVersion": 1, "id": "logic-pro-starter", "name": "Logic Pro starter", "app": LOGIC, "version": "1.14.0",
       "author": "SonicFlow", "description": "Tracking, editing and bounce commands for Logic Pro 11 and later, using its default key commands.",
       "permissions": [], "tags": ["tracking", "editing", "bounce"],
-      "changes": [{"version": "1.13.1", "date": "2026-12-25", "notes": [
+      "changes": [{"version": "1.14.0", "date": "2026-12-25", "notes": [
+                      "Bounce queue bounces a folder of projects while you're away, and its key, on a new Delivery deck, counts as it goes. A whole queue hasn't been run in Logic yet."]},
+                  {"version": "1.13.1", "date": "2026-12-25", "notes": [
                       "Insert plug-in stops with a message when Logic's plug-in search doesn't open or has no plug-in by that name. Before, it said it had worked.",
                       "22 more commands were tried in Logic Pro 13.0.1, such as Load patch by name, Buffer size, Go to marker and Screenset. The bounce, export and Save track as patch commands were tried as far as their windows. Record, Capture recording and Quick swipe comping aren't confirmed yet."]},
                   {"version": "1.13.0", "date": "2026-12-24", "notes": [

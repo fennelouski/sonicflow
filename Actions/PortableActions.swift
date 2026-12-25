@@ -268,6 +268,7 @@ public enum PortableActions {
         }
 
         BounceQueueRunner.register(r)
+        LogicBounceQueue.register(r)
 
         r.register("ptsl.nextSession") { step, _ in
             let label = try FinderLabel.number(step["skipLabel"])

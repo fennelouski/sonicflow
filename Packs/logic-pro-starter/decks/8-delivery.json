@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-delivery",
+  "name": "Delivery",
+  "rows": 2,
+  "columns": 3,
+  "app": "com.apple.logic10",
+  "buttons": [
+    {
+      "id": "logic-delivery-0",
+      "position": 0,
+      "label": "Bounce queue",
+      "stateRules": [
+        {
+          "key": "command.logic-bounce-queue.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5",
+          "label": "{{bounce.progress}}"
+        }
+      ],
+      "commandID": "logic-bounce-queue",
+      "icon": "sf:list.bullet"
+    },
+    {
+      "id": "logic-delivery-1",
+      "position": 1,
+      "label": "Bounce project",
+      "stateRules": [
+        {
+          "key": "command.logic-bounce.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.down",
+      "commandID": "logic-bounce"
+    },
+    {
+      "id": "logic-delivery-2",
+      "position": 2,
+      "label": "Export all tracks",
+      "stateRules": [
+        {
+          "key": "command.logic-export-tracks.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "commandID": "logic-export-tracks",
+      "icon": "sf:square.and.arrow.up"
+    },
+    {
+      "id": "logic-delivery-3",
+      "position": 3,
+      "label": "Bounce track in place",
+      "stateRules": [
+        {
+          "key": "command.logic-bounce-track.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.down.doc",
+      "commandID": "logic-bounce-track"
+    },
+    {
+      "id": "logic-delivery-4",
+      "position": 4,
+      "label": "Bounce regions in place",
+      "stateRules": [
+        {
+          "key": "command.logic-bounce-regions.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:arrow.down.doc",
+      "commandID": "logic-bounce-regions"
+    },
+    {
+      "id": "logic-delivery-5",
+      "position": 5,
+      "label": "Save project",
+      "stateRules": [
+        {
+          "key": "command.logic-save.running",
+          "equals": true,
+          "color": "#1F3B35",
+          "textColor": "#4FD1B5"
+        }
+      ],
+      "icon": "sf:square.and.arrow.down",
+      "commandID": "logic-save"
+    }
+  ]
+}

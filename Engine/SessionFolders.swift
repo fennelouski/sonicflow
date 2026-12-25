@@ -24,7 +24,7 @@ public enum FinderLabel {
     }
 }
 
-/// Looks through a folder for Pro Tools sessions without following links, so nothing outside the folder is opened.
+/// Looks through a folder for Pro Tools sessions or Logic projects without following links, so nothing outside the folder is opened.
 public enum SessionFolders {
     public struct File: Equatable, Sendable {
         public var path: String
@@ -49,9 +49,10 @@ public enum SessionFolders {
         }
     }
 
-    /// Every .ptx file in a folder and its subfolders. Links and anything hidden are left out. `skip` is asked about each
-    /// subfolder, not about the folder itself: that one was chosen.
-    public static func sessions(in folder: String, skip: (URL) throws -> Bool = { _ in false }) throws -> [File] {
+    /// Every .ptx file, or Logic project, in a folder and its subfolders. Links and anything hidden are left out. `skip` is asked about each
+    /// subfolder, not about the folder itself: that one was chosen. A Logic project is a folder that Finder shows as a file,
+    /// so it isn't searched.
+    public static func sessions(in folder: String, for app: BounceQueue.App = .proTools, skip: (URL) throws -> Bool = { _ in false }) throws -> [File] {
         guard let all = FileManager.default.enumerator(atPath: folder) else { return [] }
         var out: [File] = [], skipped: [String] = []
         while let name = all.nextObject() as? String {
@@ -62,9 +63,13 @@ public enum SessionFolders {
                 continue
             }
             let inside = skipped.first { path.hasPrefix($0 + "/") }
-            if type == .typeDirectory {
+            if app == .logic, type == .typeDirectory, name.lowercased().hasSuffix(app.ending) {
+                all.skipDescendants()
+                let labelled = try inside == nil && skip(URL(fileURLWithPath: path))
+                out.append(File(path: path, modified: LogicProject.saved(path), skippedFolder: labelled ? path : inside))
+            } else if type == .typeDirectory {
                 if inside == nil, try skip(URL(fileURLWithPath: path)) { skipped.append(path) }
-            } else if type == .typeRegular, name.lowercased().hasSuffix(".ptx") {
+            } else if app == .proTools, type == .typeRegular, name.lowercased().hasSuffix(".ptx") {
                 out.append(File(path: path, modified: all.fileAttributes?[.modificationDate] as? Date ?? .distantPast, skippedFolder: inside))
             }
         }

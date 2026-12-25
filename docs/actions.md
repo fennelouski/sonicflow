@@ -1044,6 +1044,32 @@ Example: Send `SetPlaybackMode` with `{"playback_mode": "PM_Loop"}`, or a comman
 | `saveAs` | text | Save answer as |
 | `timeoutMs` | number | Time limit (ms), e.g. `5000` |
 
+## Logic Pro
+
+### `logic.bouncePlan` Plan Logic bounces (read-only)
+
+List the bounces a folder of Logic projects would give, without opening or changing any. Gives {{plan.summary}} to confirm and a plan for Run Logic bounce queue. Default timeout 120000 ms. Runs in a dry run too: it only reads.
+
+Example: Plan the newest project in each song's folder, saved as `plan`, then Confirm with `{{plan.summary}}`.
+
+| Setting | Kind | |
+|---|---|---|
+| `projects` | path | Folder or project, required |
+| `which` | Newest in each folder / All | Projects |
+| `skipLabel` | None / Gray / Green / Purple / Blue / Yellow / Red / Orange | Skip folders and projects with this Finder label |
+| `saveAs` | text | Save as, e.g. `plan` |
+
+### `logic.bounceQueue` Run Logic bounce queue (Mac app)
+
+Bounce a plan from Plan Logic bounces with nobody there, through Logic's own windows: open each project, bounce, close it without saving, and go on past a project that fails. Needs Logic with no project open. Shows its count as {{bounce.progress}} on deck keys. Default timeout 172800000 ms. Skipped in a dry run, so a check can't tell whether it would work.
+
+Example: Bounce `{{plan}}` overnight, then show a notification.
+
+| Setting | Kind | |
+|---|---|---|
+| `plan` | JSON | Plan, required, e.g. `{{plan}}` |
+| `saveAs` | text | Save as |
+
 ## Image
 
 ### `image.find` Find (V2)

@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "id": "logic-bounce-queue",
+  "name": "Bounce queue",
+  "app": "com.apple.logic10",
+  "version": 1,
+  "tags": [
+    "delivery",
+    "mixing"
+  ],
+  "steps": [
+    {
+      "action": "logic.bouncePlan",
+      "projects": "{{projects}}",
+      "which": "{{which}}",
+      "skipLabel": "{{skipLabel}}",
+      "saveAs": "plan"
+    },
+    {
+      "action": "input.confirm",
+      "prompt": "{{plan.summary}}\n\nStart?"
+    },
+    {
+      "action": "logic.bounceQueue",
+      "plan": "{{plan}}",
+      "saveAs": "bounced"
+    },
+    {
+      "action": "system.notify",
+      "title": "Bounce queue finished",
+      "message": "{{bounced.summary}}"
+    }
+  ],
+  "onError": "stop",
+  "description": "Bounces a folder of projects unattended. It shows the list before it starts, opens each project in turn, bounces it with the settings Logic's Bounce window has now into a Bounces folder next to the project, and closes it without saving. It only starts with no project open in Logic, and leaves out projects with an autosaved version, because Logic asks which to open. If Logic asks something else, it cancels and goes on with the next project, and the run log lists what printed and what didn't. Nothing is replaced: a name that's taken gets a number. It can skip folders and projects with a Finder label you choose, such as green for finished songs. Each window was tried in Logic Pro 13.0.1, but a whole queue hasn't been run there yet.",
+  "inputs": [
+    {
+      "key": "projects",
+      "type": "file",
+      "prompt": "Folder of projects, or one project"
+    },
+    {
+      "key": "which",
+      "type": "choice",
+      "prompt": "Projects to bounce",
+      "default": "Newest in each folder",
+      "options": [
+        "Newest in each folder",
+        "All"
+      ]
+    },
+    {
+      "key": "skipLabel",
+      "type": "choice",
+      "prompt": "Skip folders and projects with this Finder label",
+      "default": "None",
+      "options": [
+        "None",
+        "Gray",
+        "Green",
+        "Purple",
+        "Blue",
+        "Yellow",
+        "Red",
+        "Orange"
+      ]
+    }
+  ]
+}

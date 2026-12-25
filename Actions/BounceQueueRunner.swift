@@ -140,28 +140,69 @@ struct BounceQueueRunner {
     }
 }
 
+// MARK: Shared with the Logic queue
+
+extension BounceQueueRunner {
+    struct Found {
+        /// The session files to print.
+        var sessions: [String]
+        /// How many older ones, and how many labelled folders, were left out.
+        var older: Int, labelled: Int, label: String
+    }
+
+    /// The sessions in the folder a step names, or the one session it names.
+    static func find(_ given: JSONValue?, which: JSONValue?, skipLabel: JSONValue?, app: BounceQueue.App) throws -> Found {
+        let kind = "\(app.name) \(app.session)"
+        guard let given = given?.stringValue, !given.isEmpty else { throw AutomationError.invalidStep("Choose a folder of \(kind)s.") }
+        let path = (given as NSString).expandingTildeInPath
+        let labelName = skipLabel?.stringValue ?? "", label = try FinderLabel.number(skipLabel)
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isFolder) else { throw AutomationError.actionFailed("There's nothing at \(path).") }
+        try SessionFolders.check(path)
+        // A Logic project is a folder on disk.
+        let isOne = path.lowercased().hasSuffix(app.ending), isMany = isFolder.boolValue && !isOne
+        let found = isMany ? try SessionFolders.sessions(in: path, for: app) { url in try label.map { try FinderLabel.has($0, url) } ?? false }
+            : isOne ? [SessionFolders.File(path: path, modified: .distantPast)] : []
+        let files = found.filter { $0.skippedFolder == nil }.map { (path: $0.path, modified: $0.modified) }
+        // Only folders that would have had something to print count as skipped.
+        let labelled = Set(found.filter { $0.skippedFolder != nil && !BounceQueue.sessions([($0.path, $0.modified)], newestPerFolder: false, app: app).isEmpty }.compactMap(\.skippedFolder)).count
+        let all = BounceQueue.sessions(files, newestPerFolder: false, app: app)
+        let sessions = isMany && which?.stringValue != "All" ? BounceQueue.sessions(files, newestPerFolder: true, app: app) : all
+        guard !sessions.isEmpty || labelled == 0 else {
+            throw AutomationError.actionFailed("Every \(kind) in \(path) \(app == .logic ? "has a \(labelName.lowercased()) label or is in a folder with one" : "is in a folder with a \(labelName.lowercased()) label").")
+        }
+        guard !sessions.isEmpty else { throw AutomationError.actionFailed("There are no \(kind)s (\(app.ending)) in \(path).") }
+        return Found(sessions: sessions, older: all.count - sessions.count, labelled: labelled, label: labelName)
+    }
+
+    /// A plan step's value: the plan, and the words to confirm.
+    static func planned(_ queue: BounceQueue, summary: String, ctx: RunContext) -> JSONValue {
+        ctx.log(summary)
+        var o = queue.json.objectValue ?? [:]
+        o["summary"] = .string(summary); o["count"] = .number(Double(queue.items.count))
+        return .object(o)
+    }
+
+    /// Writes the report and gives the queue step's value, or fails with what didn't print.
+    static func finished(_ queue: BounceQueue, _ result: Result, ctx: RunContext) throws -> JSONValue {
+        for line in queue.report(result.outcomes) { ctx.log(line) }
+        let printed = result.outcomes.filter { $0 == .printed }.count
+        guard printed == queue.items.count, result.stopped == nil else {
+            let bad = zip(queue.items, result.outcomes).filter { $0.1 != .printed }.map(\.0.fileName)
+            throw AutomationError.actionFailed(["Printed \(printed) of \(queue.items.count).", bad.isEmpty ? nil : "Not printed: \(BounceQueue.list(bad)).",
+                                                result.stopped, "The run log says why for each."].compactMap { $0 }.joined(separator: " "))
+        }
+        return .object(["printed": .number(Double(printed)), "summary": .string("Printed all \(printed)")])
+    }
+}
+
 extension BounceQueueRunner {
     static func register(_ r: ActionRegistry) {
         r.register("ptsl.bouncePlan") { step, ctx in
-            guard let given = step["sessions"]?.stringValue, !given.isEmpty else { throw AutomationError.invalidStep("Choose a folder of Pro Tools sessions.") }
-            let path = (given as NSString).expandingTildeInPath
-            let labelName = step["skipLabel"]?.stringValue ?? "", label = try FinderLabel.number(step["skipLabel"])
-            var isFolder: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: path, isDirectory: &isFolder) else { throw AutomationError.actionFailed("There's nothing at \(path).") }
             let fileType = step["fileType"]?.stringValue == "AIFF" ? "AIFF" : "WAV"
             let outputs = PTSL.trackNames(step["outputs"]), buses = PTSL.trackNames(step["buses"])
             guard !outputs.isEmpty || !buses.isEmpty else { throw AutomationError.invalidStep("Name an output or a bus to print, such as Out 1-2.") }
-
-            try SessionFolders.check(path)
-            let found = isFolder.boolValue ? try SessionFolders.sessions(in: path) { url in try label.map { try FinderLabel.has($0, url) } ?? false }
-                : path.lowercased().hasSuffix(".ptx") ? [SessionFolders.File(path: path, modified: .distantPast)] : []
-            let files = found.filter { $0.skippedFolder == nil }.map { (path: $0.path, modified: $0.modified) }
-            // Only folders that would have had something to print count as skipped.
-            let labelled = Set(found.filter { $0.skippedFolder != nil && !BounceQueue.sessions([($0.path, $0.modified)], newestPerFolder: false).isEmpty }.compactMap(\.skippedFolder)).count
-            let all = BounceQueue.sessions(files, newestPerFolder: false)
-            let sessions = isFolder.boolValue && step["which"]?.stringValue != "All" ? BounceQueue.sessions(files, newestPerFolder: true) : all
-            guard !sessions.isEmpty || labelled == 0 else { throw AutomationError.actionFailed("Every Pro Tools session in \(path) is in a folder with a \(labelName.lowercased()) label.") }
-            guard !sessions.isEmpty else { throw AutomationError.actionFailed("There are no Pro Tools sessions (.ptx) in \(path).") }
+            let found = try find(step["sessions"], which: step["which"], skipLabel: step["skipLabel"], app: .proTools)
 
             var open: String?
             do { open = try openSession(PTSLClient.shared) }
@@ -170,30 +211,19 @@ extension BounceQueueRunner {
                 guard ctx.dryRun else { throw error }
                 ctx.log("Pro Tools wasn't asked which session is open: \(error.localizedDescription)")
             }
-            let queue = BounceQueue.plan(sessions: sessions, outputs: outputs, buses: buses, fileType: fileType) { FileManager.default.fileExists(atPath: $0) }
-            let summary = queue.summary(openSession: open, skipped: all.count - sessions.count, labelled: labelled, label: labelName)
-            ctx.log(summary)
-            var o = queue.json.objectValue ?? [:]
-            o["summary"] = .string(summary); o["count"] = .number(Double(queue.items.count))
-            return .object(o)
+            let queue = BounceQueue.plan(sessions: found.sessions, outputs: outputs, buses: buses, fileType: fileType) { FileManager.default.fileExists(atPath: $0) }
+            return planned(queue, summary: queue.summary(openSession: open, skipped: found.older, labelled: found.labelled, label: found.label), ctx: ctx)
         }
 
         r.register("ptsl.bounceQueue") { step, ctx in
-            guard let queue = BounceQueue(json: step["plan"]), !queue.items.isEmpty else { throw AutomationError.invalidStep("Give it a plan from Plan bounces, such as {{plan}}.") }
+            guard let queue = BounceQueue(json: step["plan"]), !queue.items.isEmpty, queue.app == .proTools else {
+                throw AutomationError.invalidStep("Give it a plan from Plan bounces, such as {{plan}}.")
+            }
             let engine = ctx.engine
             var runner = BounceQueueRunner()
             runner.log = { ctx.log($0) }
             runner.progress = { engine.setState("bounce.progress", .string($0)) }
-            let result = try await runner.run(queue, offline: step["offline"]?.boolValue ?? true, closeOpen: step["closeOpen"]?.boolValue ?? false)
-            for line in queue.report(result.outcomes) { ctx.log(line) }
-            let printed = result.outcomes.filter { $0 == .printed }.count
-            guard printed == queue.items.count, result.stopped == nil else {
-                let bad = zip(queue.items, result.outcomes).filter { $0.1 != .printed }.map(\.0.fileName)
-                let names = bad.prefix(5).joined(separator: ", ") + (bad.count > 5 ? " and \(bad.count - 5) more" : "")
-                throw AutomationError.actionFailed(["Printed \(printed) of \(queue.items.count).", bad.isEmpty ? nil : "Not printed: \(names).",
-                                                    result.stopped, "The run log says why for each."].compactMap { $0 }.joined(separator: " "))
-            }
-            return .object(["printed": .number(Double(printed)), "summary": .string("Printed all \(printed)")])
+            return try finished(queue, try await runner.run(queue, offline: step["offline"]?.boolValue ?? true, closeOpen: step["closeOpen"]?.boolValue ?? false), ctx: ctx)
         }
     }
 }

@@ -41,7 +41,7 @@
     {
       "id": "logic-all-4",
       "position": 4,
-      "label": "Delivery (4)",
+      "label": "Delivery (5)",
       "icon": "sf:square.and.arrow.up",
       "subDeckID": "logic-all-delivery-1",
       "stateRules": []
