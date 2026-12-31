@@ -308,7 +308,7 @@ struct IconTile: View {
     /// Filled with the color, and glowing: happening now.
     var live = false
     var body: some View {
-        Image(systemName: symbol).font(.system(size: size * 0.48, weight: .medium))
+        Image(systemName: SFSymbols.drawn(symbol)).font(.system(size: size * 0.48, weight: .medium))
             .foregroundStyle(live ? p.onAccent : color ?? .white)
             .frame(width: size, height: size)
             .background {

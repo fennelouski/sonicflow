@@ -514,7 +514,7 @@ extension Workspace: SurfaceBackend {
                                          let failed = raw.commandID.flatMap { $0.split(separator: "#").first }.map { state["command.\($0).failed"]?.isTruthy ?? false } ?? false
                                          // A failed key keeps its own colors; phones outline it in red instead.
                                          let shown = failed ? raw.resolvedIgnoringFailure(with: state) : b
-                                         return .init(position: b.position, label: SurfaceItem.liveText(shown.label, state: state), color: shown.color, textColor: shown.textColor, icon: shown.icon,
+                                         return .init(position: b.position, label: SurfaceItem.liveText(shown.label, state: state), color: shown.color, textColor: shown.ink, icon: shown.icon,
                                                       opensDeck: b.subDeckID, active: running || shown.color != raw.color, failed: failed ? true : nil,
                                                       running: running ? true : nil)
                                      }, app: deck.app, appName: deck.app.map(AppNames.display))
@@ -562,7 +562,7 @@ extension Workspace: SurfaceBackend {
                 let failed = commandID.map { state["command.\($0).failed"]?.isTruthy ?? false } ?? false
                 let running = commandID.map { state["command.\($0).running"]?.isTruthy ?? false } ?? false
                 let shown = raw.resolvedIgnoringFailure(with: state)
-                view.label = SurfaceItem.liveText(shown.label, state: labelState); view.color = shown.color; view.textColor = shown.textColor; view.icon = shown.icon
+                view.label = SurfaceItem.liveText(shown.label, state: labelState); view.color = shown.color; view.textColor = shown.ink; view.icon = shown.icon
                 view.active = running || shown.color != raw.color ? true : nil
                 view.failed = failed ? true : nil
                 view.running = running ? true : nil

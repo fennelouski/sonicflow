@@ -433,12 +433,12 @@ public enum ButtonRenderer {
             .paragraphStyle: para,
         ]
         var text = NSAttributedString(string: label, attributes: attrs)
-        var bounds = text.boundingRect(with: CGSize(width: s * 0.9, height: s), options: [.usesLineFragmentOrigin])
+        var bounds = text.boundingRect(with: CGSize(width: s * 0.82, height: s), options: [.usesLineFragmentOrigin])
         if image != nil, bounds.height > s * 0.38 {
             // Three lines or more under an icon: smaller, so the end isn't cut off.
             attrs[.font] = NSFont.systemFont(ofSize: s * 0.115, weight: .semibold)
             text = NSAttributedString(string: label, attributes: attrs)
-            bounds = text.boundingRect(with: CGSize(width: s * 0.9, height: s), options: [.usesLineFragmentOrigin])
+            bounds = text.boundingRect(with: CGSize(width: s * 0.82, height: s), options: [.usesLineFragmentOrigin])
         }
         if let image {
             // Icon in the upper part, label underneath; the icon alone is centred.
@@ -459,12 +459,12 @@ public enum ButtonRenderer {
             image.draw(in: CGRect(x: (s - w) / 2, y: top, width: w, height: h))
             if !label.isEmpty {
                 // In the middle of the room under the icon, whether it's one line or three.
-                let room = CGRect(x: s * 0.05, y: s * 0.04, width: s * 0.9, height: s * 0.44)
+                let room = CGRect(x: s * 0.09, y: s * 0.04, width: s * 0.82, height: s * 0.44)
                 let h = min(bounds.height, room.height)
                 text.draw(with: CGRect(x: room.minX, y: room.midY - h / 2, width: room.width, height: h), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
             }
         } else {
-            text.draw(with: CGRect(x: s * 0.05, y: (s - bounds.height) / 2, width: s * 0.9, height: bounds.height), options: [.usesLineFragmentOrigin])
+            text.draw(with: CGRect(x: s * 0.09, y: (s - bounds.height) / 2, width: s * 0.82, height: bounds.height), options: [.usesLineFragmentOrigin])
         }
         NSGraphicsContext.restoreGraphicsState()
         return ctx.makeImage()
@@ -490,7 +490,7 @@ public enum ButtonRenderer {
     static func iconImage(_ name: String, base: URL?, pointSize: CGFloat, color: NSColor) -> NSImage? {
         if name.hasPrefix("sf:") {
             let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold).applying(.init(paletteColors: [color]))
-            return NSImage(systemSymbolName: String(name.dropFirst(3)), accessibilityDescription: nil)?.withSymbolConfiguration(config)
+            return NSImage(systemSymbolName: SFSymbols.drawn(String(name.dropFirst(3))), accessibilityDescription: nil)?.withSymbolConfiguration(config)
         }
         if name.count <= 2 {
             let str = NSAttributedString(string: name, attributes: [.font: NSFont.systemFont(ofSize: pointSize)])

@@ -64,7 +64,7 @@ struct DecksScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(Deck.outline(decks), id: \.deck.id) { row in deckRow(row.deck, indent: row.depth) }
                 }.padding(.horizontal, 10).padding(.bottom, 12)
-            }
+            }.fadedFoot()
         }
     }
 
@@ -548,8 +548,8 @@ struct CommandDragList: View {
                         .onDrag { NSItemProvider(object: (DecksScreen.commandDragPrefix + c.id) as NSString) }
                         .accessibilityHint("Drag onto a deck button")
                     }
-                }
-            }
+                }.padding(.bottom, 12)
+            }.fadedFoot()
         }
         .padding(.horizontal, inset).padding(.top, 10)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -655,7 +655,7 @@ struct DeckKey: View {
 
     var body: some View {
         let bg = button?.color.map { Color(hex: $0) } ?? (button == nil ? p.background.opacity(0.6) : p.isDark ? p.raised : p.surface)
-        let fg = button?.textColor.map { Color(hex: $0) } ?? p.text
+        let fg = button?.ink.map { Color(hex: $0) } ?? p.text
         // Square whatever is on it, or nothing: what's on the key is laid over the square and has no say in its size.
         Color.clear.aspectRatio(1, contentMode: .fit).overlay {
             GeometryReader { g in
@@ -719,7 +719,7 @@ struct DeckIcon: View {
     var size: CGFloat = 24
     var body: some View {
         if name.hasPrefix("sf:") {
-            Image(systemName: String(name.dropFirst(3))).font(.system(size: size * 0.75))
+            Image(systemName: SFSymbols.drawn(String(name.dropFirst(3)))).font(.system(size: size * 0.75))
         } else if name.count <= 2 {
             Text(name).font(.system(size: size * 0.83))
         } else if let img = NSImage(contentsOfFile: name.hasPrefix("/") ? name : base.map { $0.appendingPathComponent(name).path } ?? name) {

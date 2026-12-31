@@ -91,8 +91,8 @@ struct SurfaceDesignerScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(surfaces) { s in row(s) }
-                }.padding(.horizontal, 10)
-            }
+                }.padding(.horizontal, 10).padding(.bottom, 12)
+            }.fadedFoot()
             Muted("Phones show each surface as a tab beside your decks.", size: 12).padding(20)
         }
     }
@@ -157,8 +157,8 @@ struct SurfaceDesignerScreen: View {
                         .popover(isPresented: $showPresets) { SurfacePresetsEditor(surface: s).environment(\.palette, p) }
                         .help("One layout for several inserts, tracks or sends: phones choose a preset above the layout, and {{key}} in labels and command inputs takes its value.")
                     Button { showLink = true } label: {
-                        // Only its icon where there's no room for the words.
-                        if addMenu { Image(systemName: "qrcode") } else { Label("Open on a device", systemImage: "qrcode") }
+                        // Fewer words where there's less room.
+                        if addMenu { Label("Open", systemImage: "qrcode") } else { Label("Open on a device", systemImage: "qrcode") }
                     }.buttonStyle(.pb).help("Open on a device").accessibilityLabel("Open on a device")
                         .popover(isPresented: $showLink) { linkPopover }
                     if addMenu { duplicateItem }
@@ -193,7 +193,7 @@ struct SurfaceDesignerScreen: View {
         HStack(spacing: 6) {
             Image(systemName: symbol).font(.system(size: 11, weight: .medium)).foregroundStyle(p.muted)
                 .padding(.horizontal, 6).frame(minHeight: 20)
-                .background(RaisedFill(top: p.raisedTop, fill: p.raised, radius: p.smallCorner))
+                .overlay(RoundedRectangle(cornerRadius: p.smallCorner).strokeBorder(p.controlBorder))
             Text(does).font(p.ui(12)).foregroundStyle(p.muted)
         }
         .accessibilityElement().accessibilityLabel("\(key): \(does.lowercased()) the selected item")
@@ -279,9 +279,10 @@ struct SurfaceDesignerScreen: View {
 
     func itemView(_ item: SurfaceItem, k: CGFloat) -> some View {
         let selected = selectedID == item.id
-        // Drawn at the phone's own size and text size, then shrunk whole, so labels fit here as they do there.
+        // Drawn at the phone's own size, then shrunk whole, so labels fit here as they do there. In a small window the
+        // words are a little larger than the phone's, to stay readable.
         var phone = p
-        phone.textScale = 1
+        phone.textScale = min(1.45, max(1, 0.68 / k))
         return SurfaceItemPreview(item: item, surfaceID: draft?.id ?? "", state: model.engine.state, selected: selected)
             .environment(\.palette, phone)
             .frame(width: CGFloat(item.width), height: CGFloat(item.height))
@@ -586,7 +587,7 @@ struct SurfaceItemPreview: View {
             .overlay(outline.strokeBorder(ring, lineWidth: selected ? 2 : 1))
         case .button:
             let b = item.asDeckButton.resolved(with: state)
-            let fg = b.textColor.map { Color(hex: $0) } ?? p.text
+            let fg = b.ink.map { Color(hex: $0) } ?? p.text
             VStack(spacing: 4) {
                 if let icon = b.icon { KeyIcon(name: icon, base: model?.library.root, tile: b.color == nil, size: 28).foregroundStyle(fg) }
                 Text(SurfaceItem.liveText(b.label, state: state)).font(p.label(13)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)

@@ -46,11 +46,13 @@ struct TriggersScreen: View {
                     }
                 }
             }
-            shortcutSets
+            // What to do first comes first; with triggers of your own, packs' suggestions go above them.
+            if !triggers.isEmpty { shortcutSets }
             if triggers.isEmpty {
                 EmptyState(art: .bolt, title: "No triggers yet", text: "Press Learn, then touch the key, pad or pedal you want to use. Or add one by hand.") {
                     Button("Learn a key") { learn() }.buttonStyle(.pbPrimary).disabled(model.learning != nil)
                 }
+                shortcutSets
             } else {
                 table(conflicts)
             }

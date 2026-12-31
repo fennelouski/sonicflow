@@ -172,6 +172,18 @@ public struct DeckButton: Codable, Identifiable, Hashable, Sendable {
     /// Hex color such as #22252A.
     public var color: String?
     public var textColor: String?
+    /// The color its text is drawn in: its own, or else dark or light, whichever reads better on its color.
+    /// Nil on a key without a color, which each surface draws in its theme.
+    public var ink: String? { textColor ?? color.flatMap { Self.ink(on: $0) } }
+    public static func ink(on hex: String) -> String? {
+        guard let v = Int(hex.hasPrefix("#") ? String(hex.dropFirst()) : hex, radix: 16), hex.count >= 6 else { return nil }
+        let c = [v >> 16 & 255, v >> 8 & 255, v & 255].map { x -> Double in
+            let s = Double(x) / 255
+            return s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+        }
+        // Mid tones keep light text, as most keys have; dark text starts where light falls below 3 to 1.
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.27 ? "#141517" : "#F2F3F4"
+    }
     /// Rules that change the look from live app state, such as "red while record is armed".
     public var stateRules: [StateRule]
     /// On a key a list deck made: the inputs its command gets, from the list item (see `DeckList`). Not saved by hand.

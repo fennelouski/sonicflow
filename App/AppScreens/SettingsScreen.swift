@@ -119,7 +119,7 @@ struct AppearanceSettings: View {
                                 // Its light side unless it's a dark theme in a dark window, outlined so a color like the card's still shows.
                                 let c = t.mode == .dark && p.isDark ? t.dark : t.light ?? t.dark
                                 HStack(spacing: 0) {
-                                    ForEach(Array([c.background, c.surface, c.accent, c.text].enumerated()), id: \.offset) { _, hex in
+                                    ForEach(Array([c.background, c.surface, t.dark.accent, c.text].enumerated()), id: \.offset) { _, hex in
                                         Rectangle().fill(Color(hex: hex)).frame(width: 15, height: 18)
                                     }
                                 }

@@ -246,6 +246,7 @@ private struct DockStyle: ButtonStyle {
                 .frame(minWidth: size, minHeight: size).frame(height: size)
                 .background(fill ?? (hovering ? p.raised : p.background), in: Capsule())
                 .overlay(Capsule().strokeBorder(p.hairline))
+                .compositingGroup()
                 .shadow(color: (fill ?? .clear).opacity(hovering ? 0.5 : 0.3), radius: size * 0.4)
                 .opacity(enabled ? 1 : p.isDark ? 0.4 : 0.6)
                 .answersPress(configuration.isPressed, radius: size / 2)

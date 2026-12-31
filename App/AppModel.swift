@@ -1095,7 +1095,7 @@ final class AppModel {
                 let b = position
                     .flatMap { $0 == shown.backPosition ? shown.hardwareButton(at: $0) : deck.button(at: $0) }?.resolved(with: state)
                 guard let b else { return .empty }
-                return .init(label: b.label, icon: b.icon, background: b.color, textColor: b.textColor,
+                return .init(label: b.label, icon: b.icon, background: b.color, textColor: b.ink,
                              commandID: b.commandID ?? position.flatMap { triggered[$0] })
             }, scene: "\(shown.id)/\(state[shown.listPageKey]?.intValue ?? 0)", iconBase: library.root, on: device)
             if device.model.touchStripSize != nil {

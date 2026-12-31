@@ -54,6 +54,7 @@ struct StepList: View {
             .listStyle(.plain)
             .accessibilityLabel("Steps")
             .scrollContentBackground(.hidden)
+            .fadedFoot()
             // Steps make room for a new one and close up after a deleted one.
             .animation(.move.unless(calm), value: steps.map(\.id))
             .onDeleteCommand { if !locked, let s = selection { steps.removeAll { $0.id == s }; model.did("Deleted the step", .removed) } }
