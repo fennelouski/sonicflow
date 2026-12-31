@@ -211,8 +211,9 @@ final class RemoteStore {
     // MARK: Answering a touch
 
     private func flash(_ key: String, _ failed: Bool) {
-        withAnimation(.easeOut(duration: 0.15)) { flashes[key] = failed }
-        Task { try? await Task.sleep(for: .milliseconds(700)); withAnimation(.easeOut(duration: 0.4)) { flashes[key] = nil } }
+        withAnimation(.move) { flashes[key] = failed }
+        // A failure stays a little longer.
+        Task { try? await Task.sleep(for: .milliseconds(failed ? 1300 : 750)); withAnimation(.fade) { flashes[key] = nil } }
     }
 
     func tell(_ text: String, failed: Bool) { notice = Notice(text: text, failed: failed) }

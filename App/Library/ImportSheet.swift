@@ -210,7 +210,7 @@ struct ThemeImport: View {
             PageTitle(eyebrow: "Theme", title: t.name, art: .palette)
             HStack(spacing: 4) {
                 ForEach([t.dark.background, t.dark.surface, t.dark.border, t.dark.accent, t.dark.text], id: \.self) { c in
-                    RoundedRectangle(cornerRadius: 4).fill(Color(hex: c)).frame(width: 36, height: 36)
+                    RoundedRectangle(cornerRadius: p.smallCorner).fill(Color(hex: c)).frame(width: 36, height: 36)
                 }
             }
             Muted("\(t.design.title) design, \(t.mode.rawValue) mode.")
@@ -367,8 +367,8 @@ struct SoundFlowImportView: View {
                 .scrollContentBackground(.hidden)
                 .padding(10)
                 .frame(height: 220)
-                .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.border))
+                .background(p.surface, in: RoundedRectangle(cornerRadius: p.cardCorner))
+                .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.border))
         }
         HStack(spacing: 8) {
             if let app = result.command.app { Tag(AppNames.display(app)) }

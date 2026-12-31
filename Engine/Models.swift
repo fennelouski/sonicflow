@@ -148,7 +148,7 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
         b.subDeckID = nil
         b.label = label
         b.stateRules.removeAll { $0.key.hasPrefix("command.") && $0.key.hasSuffix(".running") }
-        b.stateRules.append(StateRule(key: "command.\(commandID).running", equals: .bool(true), color: "#1F3B35", textColor: "#4FD1B5"))
+        b.stateRules.append(StateRule(key: "command.\(commandID).running", equals: .bool(true), color: StateRule.runningColor, textColor: StateRule.runningTextColor))
         set(b)
     }
 
@@ -205,8 +205,9 @@ public struct DeckButton: Codable, Identifiable, Hashable, Sendable {
     public func resolvedIgnoringFailure(with state: [String: JSONValue]) -> DeckButton {
         var b = self
         for rule in stateRules where rule.matches(state) {
-            if let c = rule.color { b.color = c }
-            if let t = rule.textColor { b.textColor = t }
+            let look = rule.look
+            if let c = look.color { b.color = c }
+            if let t = look.textColor { b.textColor = t }
             if let l = rule.label { b.label = l }
             if let i = rule.icon { b.icon = i }
             break
@@ -244,6 +245,15 @@ public struct StateRule: Codable, Hashable, Sendable {
 
     public init(key: String, equals: JSONValue = true, color: String? = nil, textColor: String? = nil, label: String? = nil, icon: String? = nil) {
         self.key = key; self.equals = equals; self.color = color; self.textColor = textColor; self.label = label; self.icon = icon
+    }
+
+    /// Amber is for what's happening now, as everywhere in the app; green is for on and done.
+    public static let runningColor = "#3B2D14", runningTextColor = "#F2A93B"
+
+    /// The rule's colors. Decks and packs made before amber gave a running command the green of something that's on.
+    var look: (color: String?, textColor: String?) {
+        let isOld = key.hasPrefix("command.") && key.hasSuffix(".running") && color == "#1F3B35"
+        return isOld ? (Self.runningColor, textColor == "#4FD1B5" ? Self.runningTextColor : textColor) : (color, textColor)
     }
 
     public func matches(_ state: [String: JSONValue]) -> Bool {

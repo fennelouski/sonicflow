@@ -146,7 +146,7 @@ struct Sidebar: View {
                 .foregroundStyle(on || hovering ? p.text : p.muted)
                 .padding(.horizontal, labels ? 10 : 0)
                 .modifier(ItemHeight())
-                .background(RoundedRectangle(cornerRadius: 8).fill(on ? p.selected : .clear).animation(.easeOut(duration: 0.18), value: on))
+                .selectedBlock(on, hovering: hovering)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.pbPlain)
@@ -333,9 +333,9 @@ struct ToastView: View {
                 Button("Dismiss") { model.toast = nil }.buttonStyle(.pbSmall)
             }
             .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 8)
-            .floatingPanel(p, radius: 12)
+            .floatingPanel(p, radius: p.cardCorner)
             .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
-            .overlay(Flare(trigger: model.toastCount, color: p.accent, radius: 12))
+            .overlay(Flare(trigger: model.toastCount, color: p.accent, radius: p.cardCorner))
             .padding(.horizontal, 20)
             .task(id: model.toastCount) {
                 try? await Task.sleep(nanoseconds: 5_000_000_000)

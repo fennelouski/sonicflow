@@ -107,6 +107,6 @@ struct SettingsScreen: View {
 
     private func toggle(_ id: String) {
         store.tick()
-        withAnimation { if store.prefs.hidden.remove(id) == nil { store.prefs.hidden.insert(id) } }
+        withAnimation(.move) { if store.prefs.hidden.remove(id) == nil { store.prefs.hidden.insert(id) } }
     }
 }

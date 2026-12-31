@@ -62,8 +62,8 @@ struct ScriptEditor: View {
                            },
                            currentLine: stepper?.pending?.line)
                     .padding(8)
-                    .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(problem == nil ? p.border : p.error))
+                    .background(p.surface, in: RoundedRectangle(cornerRadius: p.cardCorner))
+                    .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(problem == nil ? p.border : p.error))
                     .onChange(of: source) { _, new in
                         checked = false; markedRun = nil; shownMark = nil; model.tour(.codeChanged)
                         if let stepper { stepper.breakpoints = ScriptBreakpoints.pruned(stepper.breakpoints, lineCount: new.components(separatedBy: "\n").count) }
@@ -535,7 +535,7 @@ struct CommandHistory: View {
                     }.padding(8)
                 }
                 .frame(maxHeight: 260)
-                .background(p.background, in: RoundedRectangle(cornerRadius: 6))
+                .background(p.background, in: RoundedRectangle(cornerRadius: p.smallCorner))
             }
             .padding(.vertical, 6)
         } else {
@@ -577,7 +577,7 @@ struct CommandHistory: View {
                                     Text("\(r.startedAt.formatted(date: .abbreviated, time: .standard)) · \(r.trigger ?? "")").font(p.ui(12)).foregroundStyle(p.muted)
                                 }
                                 Spacer()
-                                Tag(statusText(r.status), statusKind(r.status))
+                                Tag(r.status)
                             }
                         }
                         if runs.isEmpty { Row { Muted("Not run yet.", size: 13) } }
@@ -612,7 +612,7 @@ struct RunLogPanel: View {
                             Text(r.headline).font(p.ui(12)).foregroundStyle(p.muted)
                         }
                         Spacer()
-                        Tag(statusText(r.status), statusKind(r.status))
+                        Tag(r.status)
                     }
                     .contentShape(Rectangle())
                     .onPress { model.selectedCommandID = r.commandID }

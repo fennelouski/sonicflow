@@ -73,15 +73,16 @@ struct NoticeView: View {
                     Text(n.text).font(.subheadline).foregroundStyle(look.text).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(14)
-                .background(look.surface, in: RoundedRectangle(cornerRadius: 14))
+                .background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
                 .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
                 .padding()
                 .frame(maxWidth: 520)
                 .onTapGesture { store.notice = nil }
+                .accessibilityElement(children: .combine)
+                .accessibilityAction(named: "Dismiss") { store.notice = nil }
                 .transition(still ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                .accessibilityAddTraits(.isStaticText)
             }
         }
-        .animation(.snappy, value: store.notice)
+        .animation(still ? .fade : .move, value: store.notice)
     }
 }

@@ -25,8 +25,8 @@ struct SettingsScreen: View {
     }
 
     var body: some View {
-        Page(eyebrow: nil, title: "Settings", art: .gear) {
-            FlowRows(spacing: 4) {
+        Page(eyebrow: nil, title: "Settings", art: .gear, subtitle: Screen.settings.purpose) {
+            FlowRows(spacing: 6) {
                 ForEach(Tab.allCases, id: \.self) { t in
                     Button { tab = t } label: { HStack(spacing: 7) { ArtIcon(t.art, size: 18); Text(t.rawValue) } }
                         .buttonStyle(SelectableStyle(selected: tab == t))
@@ -103,8 +103,8 @@ struct AppearanceSettings: View {
                                         Rectangle().fill(Color(hex: hex)).frame(width: 15, height: 18)
                                     }
                                 }
-                                .clipShape(RoundedRectangle(cornerRadius: 5))
-                                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(p.controlBorder))
+                                .clipShape(RoundedRectangle(cornerRadius: p.smallCorner))
+                                .overlay(RoundedRectangle(cornerRadius: p.smallCorner).strokeBorder(p.controlBorder))
                                 Text(t.name).font(p.ui(14)).foregroundStyle(p.text).lineLimit(1).minimumScaleFactor(0.8)
                                 Spacer(minLength: 4)
                                 if model.prefs.themeID == t.id { Tag("Current theme", .ok).fixedSize() }

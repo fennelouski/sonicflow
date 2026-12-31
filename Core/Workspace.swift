@@ -565,6 +565,7 @@ extension Workspace: SurfaceBackend {
                 view.label = SurfaceItem.liveText(shown.label, state: labelState); view.color = shown.color; view.textColor = shown.textColor; view.icon = shown.icon
                 view.active = running || shown.color != raw.color ? true : nil
                 view.failed = failed ? true : nil
+                view.running = running ? true : nil
                 view.opens = it.opens.flatMap { $0.isEmpty ? nil : $0 }
             case .fader:
                 view.value = it.relative == true ? 0.5 : min(1, max(0, state[it.valueStateKey(surfaceID: surface.id)]?.doubleValue ?? 0))

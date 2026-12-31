@@ -132,7 +132,7 @@ private struct MenuBarContent: View {
                     if let s = model.shortcut(for: c.id) { KeyCap(s) }
                 }
                 .padding(.horizontal, 6).padding(.vertical, 5)
-                .background(h ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 8))
+                .background(h ? p.selected : .clear, in: RoundedRectangle(cornerRadius: p.radius))
                 .contentShape(Rectangle())
             }.buttonStyle(.pbPlain)
         }
@@ -179,8 +179,8 @@ struct MiniDeck: View {
                         .foregroundStyle(r.textColor.map { Color(hex: $0) } ?? p.text)
                         .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, minHeight: 46)
-                        .background(fill, in: RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.hairline))
+                        .background(KeyCapFill(color: r.color.map { Color(hex: $0) }, icon: r.icon, radius: p.radius))
+                        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.hairline))
                         .shadow(color: lit ? fill.opacity(0.5) : .clear, radius: lit ? 7 : 0)
                         .contentShape(Rectangle())
                 }
@@ -190,8 +190,8 @@ struct MiniDeck: View {
             }
         }
         .padding(8)
-        .background(p.well, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(p.hairline))
+        .background(p.well, in: RoundedRectangle(cornerRadius: p.cardCorner))
+        .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.hairline))
     }
 
     func press(_ b: DeckButton) {
@@ -260,7 +260,7 @@ private struct PaletteContent: View {
                                     }
                                 }
                                 .padding(.horizontal, 12).padding(.vertical, 7)
-                                .background(i == index ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 10))
+                                .background(i == index ? p.selected : .clear, in: RoundedRectangle(cornerRadius: p.cardCorner))
                                 .contentShape(Rectangle())
                             }.buttonStyle(.pbPlain).id(i)
                         }
@@ -276,7 +276,7 @@ private struct PaletteContent: View {
             .padding(.horizontal, 20).frame(height: 40)
             .background(p.sidebar)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .clipShape(RoundedRectangle(cornerRadius: p.cardCorner))
         .floatingPanel(p)
         .onAppear { query = ""; index = 0; focused = true }
         .onKeyPress(.downArrow) { index = min(index + 1, max(list.count - 1, 0)); return .handled }

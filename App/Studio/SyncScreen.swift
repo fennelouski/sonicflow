@@ -40,14 +40,11 @@ struct SyncScreen: View {
             .onAppear { remote = team.gitRemote ?? ""; branch = team.gitBranch ?? "main" }
             .sheet(item: $comparing) { c in CompareSheet(conflict: c) }
         } else {
-            Page(eyebrow: nil, title: "Sync", art: .sync) {
-                Card {
-                    SectionTitle("Nothing to sync yet", art: .cloud)
-                    Muted("Your personal library stays on this Mac. Create or join a team library to share commands and decks between Macs.")
-                    HStack {
-                        Button("Create a team library") { showCreate = true }.buttonStyle(.pbPrimary)
-                        Button("Join a team") { showJoin = true }.buttonStyle(.pb)
-                    }
+            Page(eyebrow: nil, title: "Sync", art: .sync, subtitle: Screen.sync.purpose) {
+                HeroCard(art: .cloud, title: "Nothing to sync yet",
+                         text: "Your personal library stays on this Mac. Create or join a team library to share commands and decks between Macs.") {
+                    Button("Create a team library") { showCreate = true }.buttonStyle(.pbPrimary)
+                    Button("Join a team") { showJoin = true }.buttonStyle(.pb)
                 }
                 methodCards(selected: nil)
             }
@@ -182,7 +179,7 @@ struct SyncScreen: View {
                 Spacer()
                 LinkButton("Full history") { NSWorkspace.shared.open(model.library.historyURL) }
             }.padding(.bottom, 8)
-            if changes.isEmpty { Row { ArtIcon(.clock, size: 26); Muted("No changes yet.") } }
+            if changes.isEmpty { EmptyRow(.clock, "No changes yet.") }
             ForEach(Array(changes.enumerated()), id: \.offset) { _, ch in
                 Row {
                     VStack(alignment: .leading, spacing: 2) {
@@ -249,7 +246,7 @@ struct CompareSheet: View {
                     }
                 }.padding(8)
             }
-            .background(p.surface, in: RoundedRectangle(cornerRadius: 8))
+            .background(p.surface, in: RoundedRectangle(cornerRadius: p.radius))
         }
     }
 }

@@ -6,6 +6,9 @@ import Engine
 struct SonicFlowApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
 
+    /// Before any window is made, since macOS reads the choice once.
+    init() { ScrollBars.setUp() }
+
     var body: some Scene {
         Window(AppInfo.displayName, id: "main") {
             RootView()

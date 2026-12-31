@@ -74,13 +74,13 @@ struct OnboardingFaceplate: View {
                 let on = i < lit
                 Image(systemName: symbol).font(.system(size: 20, weight: .medium)).foregroundStyle(on ? p.onAccent : p.muted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity).aspectRatio(1, contentMode: .fit)
-                    .background(on ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: 12))
+                    .background(KeyCapFill(color: on ? p.accent : nil, icon: nil))
                     .shadow(color: on ? p.accent.opacity(0.4) : .clear, radius: on ? 9 : 0)
             }
         }
         .padding(16)
-        .background(p.well, in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(p.hairline))
+        .background(DeckBody(radius: p.bodyCorner, shadow: 0.35))
+        .environment(\.palette, p)
         .accessibilityHidden(true)
     }
 }

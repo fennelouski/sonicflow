@@ -171,14 +171,11 @@ struct TeamScreen: View {
             .sheet(isPresented: $showJoin) { JoinSheet() }
             .sheet(item: $editingRoom) { room in RoomSheet(room: room, team: team) { tick += 1 } }
         } else {
-            Page(eyebrow: nil, title: "Team", art: .handshake) {
-                Card {
-                    SectionTitle("You're working solo", art: .headphones)
-                    Muted("Everything here works without a team. Create a team library to share commands and decks across Macs, or join one with an invite.")
-                    HStack {
-                        Button("Create a team library") { showCreate = true }.buttonStyle(.pbPrimary)
-                        Button("Join a team") { showJoin = true }.buttonStyle(.pb)
-                    }
+            Page(eyebrow: nil, title: "Team", art: .handshake, subtitle: Screen.team.purpose) {
+                HeroCard(art: .headphones, title: "You're working solo",
+                         text: "Everything here works without a team. Create a team library to share commands and decks across Macs, or join one with an invite.") {
+                    Button("Create a team library") { showCreate = true }.buttonStyle(.pbPrimary)
+                    Button("Join a team") { showJoin = true }.buttonStyle(.pb)
                 }
                 Card {
                     SectionTitle("Also for studios", art: .microphone)
@@ -222,7 +219,7 @@ struct TeamScreen: View {
                     }.frame(width: 150, alignment: .leading)
                 }
             }
-            if members.isEmpty { Row { ArtIcon(.handshake, size: 26); Muted("No one has joined yet. Invite someone to start.") } }
+            if members.isEmpty { EmptyRow(.handshake, "No one has joined yet. Invite someone to start.") }
         }
     }
 

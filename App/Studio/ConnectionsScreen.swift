@@ -23,7 +23,7 @@ struct ConnectionsScreen: View {
     ]
 
     var body: some View {
-        Page(eyebrow: nil, title: "Devices", art: .keys) {
+        Page(eyebrow: nil, title: "Devices", art: .keys, subtitle: Screen.connections.purpose) {
             Button("Scan again") { model.scanAgain() }.buttonStyle(.pb)
         } content: {
             hardware
@@ -42,7 +42,7 @@ struct ConnectionsScreen: View {
             SectionTitle("Hardware", art: .plug).padding(.bottom, 8)
             ElgatoNotice()
             if model.streamDecks.isEmpty {
-                Row { ArtIcon(.decks, size: 26); Muted("No Stream Deck found. Plug one in and it shows up here. Close the Elgato app first: only one app can use a Stream Deck at a time.") }
+                EmptyRow(.decks, "No Stream Deck found. Plug one in and it shows up here. Close the Elgato app first: only one app can use a Stream Deck at a time.")
             }
             ForEach(model.streamDecks) { d in StreamDeckRow(device: d, showDeck: true) }
             // X-keys keypads and the foot pedal, by model. Their keys are set on Triggers, with Learn.
@@ -75,7 +75,7 @@ struct ConnectionsScreen: View {
                 }
             }.padding(.bottom, 8)
             if model.learning != nil { Row { Muted("Press any pad to learn it.") } }
-            if model.midiDevices.isEmpty { Row { ArtIcon(.keys, size: 26); Muted("No MIDI controllers found.") } }
+            if model.midiDevices.isEmpty { EmptyRow(.keys, "No MIDI controllers found.") }
             ForEach(model.midiDevices, id: \.self) { name in
                 Row {
                     Text(name).font(p.ui(14)).foregroundStyle(p.text)
@@ -231,7 +231,7 @@ struct PhonesSection: View {
             PairingCard()
             let devices = model.workspace.pairing.devices
             if devices.isEmpty && model.pairingCode == nil {
-                Row { ArtIcon(.phone, size: 26); Muted("No phones or tablets paired. Pair one to run commands and see your decks from anywhere in the room.") }
+                EmptyRow(.phone, "No phones or tablets paired. Pair one to run commands and see your decks from anywhere in the room.")
             }
             ForEach(devices) { d in
                 Row {
@@ -250,12 +250,13 @@ struct PhonesSection: View {
 }
 
 struct QRCode: View {
+    @Environment(\.palette) var p
     let text: String
     var label = "QR code for pairing"
     var body: some View {
         if let img = Self.image(text) {
             Image(nsImage: img).interpolation(.none).resizable().scaledToFit()
-                .padding(8).background(.white, in: RoundedRectangle(cornerRadius: 8))
+                .padding(8).background(.white, in: RoundedRectangle(cornerRadius: p.radius))
                 .accessibilityLabel(label)
         }
     }

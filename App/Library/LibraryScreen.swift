@@ -152,7 +152,7 @@ struct LibraryList: View {
                                     .padding(.leading, 48).padding(.trailing, 10).padding(.bottom, 4)
                             }
                         }
-                            .onPress(radius: 9) { model.selectedCommandID = item.value.id }
+                            .onPress(radius: p.radius) { model.selectedCommandID = item.value.id }
                             .accessibilityAction { model.selectedCommandID = item.value.id }
                             .accessibilityAction(named: "Run") { model.run(item.value.id) }
                             .accessibilityAction(named: "Dry run") { model.run(item.value.id, dryRun: true) }
@@ -193,7 +193,7 @@ struct LibraryList: View {
             }
         }
         .padding(.horizontal, 14).padding(.top, 14)
-        .background(p.background)
+        .washed(.amber, over: p.background)
         .onChange(of: model.pendingAppleScriptImport) { _, v in if v { model.pendingAppleScriptImport = false; importAppleScript() } }
         .onAppear {
             // Onboarding sets these before the library is on screen, so onChange alone would miss them.
@@ -265,8 +265,14 @@ struct CommandRow: View {
     var symbol = "list.bullet"
 
     var body: some View {
+        Hover { row(hovering: $0) }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    func row(hovering: Bool) -> some View {
         let c = item.value
-        HStack(spacing: 10) {
+        return HStack(spacing: 10) {
             IconTile(symbol: symbol)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
@@ -289,10 +295,8 @@ struct CommandRow: View {
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 7 * p.spacing)
-        .background(selected ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
+        .selectedBlock(selected, hovering: hovering)
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
     func detail(_ c: Command) -> String {
@@ -321,19 +325,14 @@ struct CommandDetail: View {
                 CommandEditor(original: item.value, layer: item.layer, url: item.url, draft: model.drafts[id].flatMap { $0 == item.value ? nil : $0 })
                     .id("\(id)-\(model.libraryVersion)")
             } else {
-                VStack(spacing: 12) {
-                    ArtIcon(.library, size: 72)
-                    SectionTitle("Pick a command")
-                    Muted("Or make a new one. Macros are a list of steps; scripts are JavaScript.")
-                    HStack {
-                        Button("New macro") { _ = model.newCommand() }.buttonStyle(.pbPrimary)
-                        Button("New script") { _ = model.newCommand(kind: .script(source: "")) }.buttonStyle(.pb)
-                        Menu {
-                            ForEach(ScriptTemplate.all) { t in
-                                Button(t.title) { _ = model.newCommand(from: t) }.help(t.summary)
-                            }
-                        } label: { MenuLabel("Start from a script") }.pbMenu()
-                    }
+                EmptyState(art: .library, title: "Pick a command", text: "Or make a new one. Macros are a list of steps; scripts are JavaScript.") {
+                    Button("New macro") { _ = model.newCommand() }.buttonStyle(.pbPrimary)
+                    Button("New script") { _ = model.newCommand(kind: .script(source: "")) }.buttonStyle(.pb)
+                    Menu {
+                        ForEach(ScriptTemplate.all) { t in
+                            Button(t.title) { _ = model.newCommand(from: t) }.help(t.summary)
+                        }
+                    } label: { MenuLabel("Start from a script") }.pbMenu()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -370,9 +369,9 @@ struct EditorTabBar: View {
                 .buttonStyle(.pbPlain).foregroundStyle(p.muted).help("Close tab").accessibilityLabel("Close \(c.name)")
         }
         .padding(.horizontal, 12).frame(height: 32).frame(maxWidth: 220)
-        .background(on ? p.background : .clear, in: UnevenRoundedRectangle(topLeadingRadius: 7, topTrailingRadius: 7))
+        .background(on ? p.background : .clear, in: UnevenRoundedRectangle(topLeadingRadius: p.radius, topTrailingRadius: p.radius))
         .contentShape(Rectangle())
-        .onPress(radius: 7) { model.selectedCommandID = c.id }
+        .onPress(radius: p.radius) { model.selectedCommandID = c.id }
         .contextMenu {
             Button("Close tab") { close(c.id) }
             Button("Close other tabs") { closeOthers(c.id) }
@@ -487,6 +486,7 @@ struct CommandEditor: View {
             case .history: CommandHistory(command: command)
             }
         }
+        .washed(SymbolHue.of(symbol), over: p.background)
         .sheet(isPresented: $addingShortcut) {
             AddShortcutSheet(command: command) { addingShortcut = false; added = $0 }.environment(\.palette, p)
         }
@@ -525,10 +525,14 @@ struct CommandEditor: View {
         }
     }
 
+    /// The icon the command has in the list.
+    var symbol: String { AppModel.symbol(for: command, in: model.commandSymbols) }
+
     var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             if layer != .personal { GroupLabel(layerLabel) }
             HStack(spacing: 8) {
+                IconTile(symbol: symbol, size: 38 * p.textScale).padding(.trailing, 4)
                 ThemedField("Name", text: $command.name, size: 22, weight: .semibold).disabled(locked)
                 Button { command.favorite.toggle(); save(saying: command.favorite ? "Added to favorites" : "Removed from favorites") } label: {
                     Image(systemName: command.favorite ? "star.fill" : "star").foregroundStyle(command.favorite ? p.accent : p.muted)
@@ -566,7 +570,7 @@ struct CommandEditor: View {
                 } label: {
                     Label(chipText(ref), systemImage: chipIcon(ref)).font(p.ui(12, .medium)).lineLimit(1)
                         .padding(.horizontal, 9).frame(minHeight: 24)
-                        .background(p.raised, in: Capsule())
+                        .background(RaisedFill(top: p.raisedTop, fill: p.raised, radius: p.cardCorner))
                 }
                 .buttonStyle(.pbPlain).foregroundStyle(p.text)
                 .help("Open \(ref.display)")

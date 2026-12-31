@@ -71,7 +71,7 @@ struct HelpScreen: View {
         if let topic = model.helpTopic {
             ArticleView(file: topic) { model.helpTopic = nil }
         } else {
-            Page(eyebrow: nil, title: "Help", art: .idea) {
+            Page(eyebrow: nil, title: "Help", art: .idea, subtitle: Screen.help.purpose) {
                 HStack {
                     PBTextField("Search help", text: $query).frame(width: 280)
                 }
@@ -178,8 +178,8 @@ struct HelpScreen: View {
                     }
                 }
                 .padding(16).frame(maxWidth: .infinity, minHeight: 90, alignment: .topLeading)
-                .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(h ? p.muted : p.border))
+                .background(RaisedFill(top: h ? p.raisedTop : p.surfaceTop, fill: h ? p.raised : p.surface, radius: p.cardCorner, lift: .high))
+                .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.hairline))
                 .contentShape(Rectangle())
             }.buttonStyle(.pbPlain)
         }
@@ -237,7 +237,7 @@ struct ArticleView: View {
             Text(t).font(p.ui(level <= 2 ? 20 : 16, .semibold)).foregroundStyle(p.text).padding(.top, 8)
         case .code(let c):
             Text(c).font(p.mono(12)).foregroundStyle(p.text).padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                .background(p.surface, in: RoundedRectangle(cornerRadius: 8))
+                .background(p.surface, in: RoundedRectangle(cornerRadius: p.radius))
         case .para(let t):
             Text((try? AttributedString(markdown: t, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(t))
                 .font(p.ui(14)).foregroundStyle(p.text).tint(p.accent)

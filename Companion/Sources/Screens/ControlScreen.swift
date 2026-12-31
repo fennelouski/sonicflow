@@ -17,7 +17,7 @@ struct ControlScreen: View {
                     // Out of range, the last layout stays up with its keys off.
                     .disabled(!store.isConnected)
                     .opacity(store.isConnected ? 1 : 0.45)
-                    .animation(.easeInOut(duration: 0.25), value: store.isConnected)
+                    .animation(.fade, value: store.isConnected)
                 if s.transport && store.remote.surface == nil { TransportBar().disabled(!store.isConnected).opacity(store.isConnected ? 1 : 0.45) }
             } else {
                 Spacer()
@@ -114,8 +114,8 @@ struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .brightness(configuration.isPressed ? 0.18 : 0)
-            .scaleEffect(configuration.isPressed && !still ? 0.95 : 1)
-            .animation(configuration.isPressed ? .easeOut(duration: 0.05) : .spring(duration: 0.3, bounce: 0.4), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !still ? 0.92 : 1)
+            .animation(.press, value: configuration.isPressed)
     }
 }
 
@@ -142,7 +142,7 @@ struct TabStrip: View {
                 }
                 .padding(.horizontal)
             }
-            .onChange(of: store.remote.selected, initial: true) { _, id in withAnimation { scroll.scrollTo(id, anchor: .center) } }
+            .onChange(of: store.remote.selected, initial: true) { _, id in withAnimation(.move) { scroll.scrollTo(id, anchor: .center) } }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -153,8 +153,8 @@ struct TabStrip: View {
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14).frame(minHeight: 44)
                 .foregroundStyle(on ? look.accent : look.text)
-                .background(look.surface, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? look.accent : .clear, lineWidth: 1.5))
+                .background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
+                .overlay(RoundedRectangle(cornerRadius: look.cardCorner).strokeBorder(on ? look.accent : .clear, lineWidth: 1.5))
         }
         .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -168,7 +168,7 @@ struct TabStrip: View {
             }
         } label: {
             Text("More (\(tabs.count))").font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 44)
-                .foregroundStyle(look.muted).background(look.surface, in: RoundedRectangle(cornerRadius: 10))
+                .foregroundStyle(look.muted).background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
         }
     }
 }
@@ -182,7 +182,7 @@ struct TransportBar: View {
                 Button { store.tick(); store.send(.transport(t)) } label: {
                     Image(systemName: symbol(t)).font(.title3).frame(maxWidth: .infinity, minHeight: 52)
                         .foregroundStyle(t == .record ? look.error : look.text)
-                        .background(look.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel(name(t))

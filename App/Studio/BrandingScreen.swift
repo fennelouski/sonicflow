@@ -93,7 +93,7 @@ struct BrandingScreen: View {
     }
 
     var body: some View {
-        Page(eyebrow: nil, title: "Branding", art: .palette) {
+        Page(eyebrow: nil, title: "Branding", art: .palette, subtitle: Screen.branding.purpose) {
             Button("Import kit") { importKit() }.buttonStyle(.pb)
             Button("Export brand kit") { exportKit() }.buttonStyle(.pbPrimary).disabled(BrandKits.load(model) == nil && !dirty)
         } content: {
@@ -145,7 +145,7 @@ struct BrandingScreen: View {
         if let url = BrandKits.logoURL(kit, model), let img = NSImage(contentsOf: url) {
             Image(nsImage: img).resizable().scaledToFit()
         } else {
-            RoundedRectangle(cornerRadius: 8).fill(p.background).overlay(Image(systemName: "photo").font(.system(size: 14)).foregroundStyle(p.muted).accessibilityLabel("No logo"))
+            RoundedRectangle(cornerRadius: p.radius).fill(p.background).overlay(Image(systemName: "photo").font(.system(size: 14)).foregroundStyle(p.muted).accessibilityLabel("No logo"))
         }
     }
 
@@ -200,12 +200,13 @@ struct BrandingScreen: View {
                         }
                         .frame(maxWidth: .infinity, minHeight: 66)
                             .foregroundStyle(l == "Record" ? pal.onAccent : pal.text)
-                            .background(l == "Record" ? pal.accent : pal.surface, in: RoundedRectangle(cornerRadius: pal.radius))
-                            .overlay(RoundedRectangle(cornerRadius: pal.radius).strokeBorder(pal.border))
+                            .background(KeyCapFill(color: l == "Record" ? pal.accent : nil, icon: "sf:" + icon, radius: pal.radius))
+                            .overlay(RoundedRectangle(cornerRadius: pal.radius).strokeBorder(pal.isDark ? .clear : pal.border))
                     }
                 }
             }
-            .padding(16).background(pal.background, in: RoundedRectangle(cornerRadius: 10))
+            .padding(16).background(pal.background, in: RoundedRectangle(cornerRadius: p.cardCorner))
+            .environment(\.palette, pal)
         }
     }
 

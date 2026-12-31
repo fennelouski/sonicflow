@@ -19,7 +19,7 @@ interface Snapshot {
 }
 interface LayoutItem {
   id: string; kind: 'button' | 'fader' | 'label' | 'group' | 'image' | 'xyPad' | 'textField' | 'list'; x: number; y: number; width: number; height: number; label: string;
-  color?: string; textColor?: string; icon?: string; active?: boolean; failed?: boolean; value?: number;
+  color?: string; textColor?: string; icon?: string; active?: boolean; failed?: boolean; running?: boolean; value?: number;
   /** A deck ID, or "surface:" and a surface ID, shown when pressed instead of running a command. */
   opens?: string;
   /** Faders: percent (the default), midi, decibels or pan. */
@@ -63,6 +63,8 @@ const state = {
   moreDecks: false,
   scanning: false,
   flashes: new Map<string, string>(),
+  /** When each key was last pressed and last flashed, and the toast came: a redraw picks its animation up where it was. */
+  since: new Map<string, number>(),
   /** A fader being dragged: snapshots wait until it's let go, so the drag isn't redrawn away. */
   dragging: false,
   heldSnapshot: null as Snapshot | null,
@@ -235,14 +237,34 @@ function guessDeviceName(): string {
 function tap(): void { if (state.settings.haptic && 'vibrate' in navigator) navigator.vibrate(10); }
 
 function toast(text: string, kind: 'ok' | 'er' = 'ok', tag = kind === 'er' ? 'Failed' : 'Note'): void {
-  state.toast = text; state.toastKind = kind; state.toastTag = tag; render();
+  state.toast = text; state.toastKind = kind; state.toastTag = tag; state.since.set('toast', Date.now()); render();
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => { state.toast = ''; render(); }, 3500);
 }
 
 function flash(key: string, cls: string): void {
-  state.flashes.set(key, cls); render();
-  setTimeout(() => { state.flashes.delete(key); render(); }, 700);
+  const now = Date.now();
+  state.flashes.set(key, cls); state.since.set(`flash ${key}`, now); render();
+  // A failure stays a little longer. A newer flash on the same key has its own end.
+  setTimeout(() => { if (state.since.get(`flash ${key}`) === now) { state.flashes.delete(key); render(); } }, cls === 'flash-er' ? 1500 : 950);
+}
+
+/** The key dips and springs back, also when the Mac's answer redraws the page meanwhile. */
+function press(el: HTMLElement, key: string): void {
+  tap();
+  state.since.set(`tap ${key}`, Date.now());
+  el.style.setProperty('--tap', '0ms');
+  el.classList.remove('tapped'); void el.offsetWidth; el.classList.add('tapped');
+}
+
+/** Classes and start times for what a key is doing: pressed, running, or just ended (styles.css, "How keys move"). */
+function motion(el: HTMLElement, key: string, running: boolean): HTMLElement {
+  const now = Date.now();
+  const ago = (what: string) => now - (state.since.get(`${what} ${key}`) ?? 0);
+  if (ago('tap') < 450) { el.classList.add('tapped'); el.style.setProperty('--tap', `-${ago('tap')}ms`); }
+  if (running) { el.classList.add('running'); el.style.setProperty('--turn', `-${now % 1200}ms`); }
+  if (state.flashes.has(key)) el.style.setProperty('--mark', `-${ago('flash')}ms`);
+  return el;
 }
 
 async function updateWakeLock(): Promise<void> {
@@ -267,7 +289,7 @@ function render(): void {
   // A redraw replaces the text box being typed in; put the caret back where it was.
   const caret = active instanceof HTMLInputElement ? [active.selectionStart, active.selectionEnd] : null;
   root.replaceChildren(...(state.token && state.view !== 'macs' ? appView() : [pairView()]), ...(state.token ? [bottomNav()] : [pairNavPlaceholder()]));
-  if (state.toast) root.append(h('div', { class: `c toast f`, role: 'status' }, h('span', { class: `t ${state.toastKind}` }, state.toastTag), h('span', { class: 'g' }, state.toast)));
+  if (state.toast) root.append(h('div', { class: `c toast f`, role: 'status', style: { animationDelay: `-${Date.now() - (state.since.get('toast') ?? 0)}ms` } }, h('span', { class: `t ${state.toastKind}` }, state.toastTag), h('span', { class: 'g' }, state.toast)));
   // Scale a designed surface now it's on the page, so it never shows a frame at full size.
   fitLayout();
   if (focused) {
@@ -343,16 +365,16 @@ function deckView(): HTMLElement[] {
     // Told by command ID on the Mac, so two keys that share a label don't both light.
     const isRunning = b.running === true;
     const btn = h('button', {
-      class: `b ${flashCls}${isRunning ? ' running' : ''}${b.failed ? ' failed' : ''}`, type: 'button', 'aria-pressed': b.active ? 'true' : undefined,
-      'aria-description': b.failed ? 'Failed just now' : undefined,
-      style: { background: b.color ?? '', borderColor: b.failed ? 'var(--error)' : b.active ? 'var(--ok)' : (b.color ?? ''), color: b.textColor ?? (b.active && !b.color ? 'var(--ok)' : '') },
+      class: `b ${flashCls}${b.failed ? ' failed' : ''}`, type: 'button', 'aria-pressed': b.active && !isRunning ? 'true' : undefined,
+      'aria-description': isRunning ? 'Running' : b.failed ? 'Failed just now' : undefined,
+      style: { backgroundColor: b.color ?? '', borderColor: b.failed ? 'var(--error)' : b.active && !isRunning ? 'var(--ok)' : (b.color ?? ''), color: b.textColor ?? (b.active && !isRunning && !b.color ? 'var(--ok)' : '') },
       onclick: () => {
-        tap();
+        press(btn, `${deck.id}:${i}`);
         if (b.opensDeck) { selectDeck(b.opensDeck); return; }
         send({ type: 'press', deckID: deck.id, position: i });
       },
     }, iconFor(b.icon, !b.color), b.label);
-    grid.append(btn);
+    grid.append(motion(btn, `${deck.id}:${i}`, isRunning));
   }
   out.push(grid);
 
@@ -459,13 +481,15 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
         style: { ...place, color: it.textColor ?? '', background: it.color ?? '' } }, iconFor(it.icon));
     default: {
       const flashCls = state.flashes.get(`${SURFACE}${v.id}:${it.id}`) ?? '';
-      return h('button', {
-        id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}`, type: 'button', 'aria-pressed': it.active ? 'true' : undefined,
-        'aria-description': it.failed ? 'Failed just now' : undefined,
-        style: { ...place, fontSize: keyFontSize(it.label, it.width), background: it.color ?? '', borderColor: it.failed ? 'var(--error)' : it.active ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (it.active && !it.color ? 'var(--ok)' : '') },
+      const itemKey = `${SURFACE}${v.id}:${it.id}`, on = it.active === true && !it.running;
+      const key: HTMLButtonElement = h('button', {
+        id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}`, type: 'button', 'aria-pressed': on ? 'true' : undefined,
+        'aria-description': it.running ? 'Running' : it.failed ? 'Failed just now' : undefined,
+        style: { ...place, fontSize: keyFontSize(it.label, it.width), backgroundColor: it.color ?? '', borderColor: it.failed ? 'var(--error)' : on ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (on && !it.color ? 'var(--ok)' : '') },
         'aria-haspopup': it.opens ? 'true' : undefined,
-        onclick: () => { tap(); if (it.opens) selectDeck(it.opens); else send({ type: 'pressItem', surfaceID: v.id, itemID: it.id }); },
+        onclick: () => { press(key, itemKey); if (it.opens) selectDeck(it.opens); else send({ type: 'pressItem', surfaceID: v.id, itemID: it.id }); },
       }, iconFor(it.icon, !it.color), it.label, it.opens ? h('span', { class: 'opens', 'aria-hidden': 'true' }, '›') : null);
+      return motion(key, itemKey, it.running === true);
     }
   }
 }
@@ -740,7 +764,11 @@ function iconFor(icon: string | undefined, tile = false): Child {
   const child = drawIcon(icon);
   const colors = icon ? state.snapshot?.iconTiles?.[icon] : undefined;
   if (!tile || !child || !colors) return child;
-  return h('span', { class: 'tile', 'aria-hidden': 'true', style: { backgroundImage: `linear-gradient(${colors[0]}, ${colors[1]})` } }, child);
+  return h('span', { class: 'tile', 'aria-hidden': 'true', style: {
+    backgroundImage: `linear-gradient(${colors[0]}, ${colors[1]})`,
+    // Lights the key around it, as in the app. 47 is 28% in hex.
+    boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.35), 0 1px 2px rgb(0 0 0 / 0.3), 0 0 34px 8px ${colors[0]}47`,
+  } }, child);
 }
 
 function drawIcon(icon: string | undefined): Child {

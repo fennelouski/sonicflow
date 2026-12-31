@@ -32,17 +32,14 @@ struct SurfaceDesignerScreen: View {
                     // Too short for a row or two of items as well: they become a menu, which leaves the height to the canvas.
                     editor(compact: compact, addMenu: compact || geo.size.height < 600 * max(1, p.textScale)).frame(maxWidth: .infinity)
                 } else {
-                    VStack(spacing: 12) {
-                        Muted("Lay out buttons, faders and labels for a phone or tablet. Start blank or from one of your decks.")
-                        HStack {
-                            Button("New surface") { newSurface(nil) }.buttonStyle(.pbPrimary)
-                            newMenu
-                        }
+                    EmptyState(art: .phone, title: "No surfaces yet", text: "Lay out buttons, faders and labels for a phone or tablet. Start blank or from one of your decks.") {
+                        Button("New surface") { newSurface(nil) }.buttonStyle(.pbPrimary)
+                        newMenu
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
         }
-        .background(p.background)
+        .washed(.purple, over: p.background)
         .onAppear { if draft == nil { select(surfaces.first) } }
     }
 
@@ -64,6 +61,7 @@ struct SurfaceDesignerScreen: View {
                 Button("From \(d.name)") { newSurface(d) }
             }
         } label: { Image(systemName: "plus") }
+        .accessibilityLabel("New surface")
     }
 
     /// The list as a menu, for a narrow window.
@@ -97,7 +95,6 @@ struct SurfaceDesignerScreen: View {
             }
             Muted("Phones show each surface as a tab beside your decks.", size: 12).padding(20)
         }
-        .background(p.background)
     }
 
     func row(_ s: Surface) -> some View {
@@ -112,7 +109,7 @@ struct SurfaceDesignerScreen: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10).padding(.vertical, 7 * p.spacing)
-            .background(on ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
+            .selectedBlock(on)
             .contentShape(Rectangle())
         }
         .buttonStyle(.pbPlain)
@@ -229,16 +226,16 @@ struct SurfaceDesignerScreen: View {
             let k = min(geo.size.width / CGFloat(w), geo.size.height / CGFloat(h), 1.25)
             ZStack(alignment: .topLeading) {
                 // The screen, with grid dots every 16 points.
-                RoundedRectangle(cornerRadius: 18).fill(p.background)
+                RoundedRectangle(cornerRadius: p.bodyCorner).fill(p.background)
                     .overlay(GridDots(step: CGFloat(Surface.grid * 2) * k, color: p.border))
-                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(p.border, lineWidth: 2))
+                    .overlay(RoundedRectangle(cornerRadius: p.bodyCorner).strokeBorder(p.border, lineWidth: 2))
                     .onTapGesture { selectedID = nil } // Quiet: only lets go of the selection.
                 ForEach(surface.drawOrder) { item in
                     itemView(item, k: k)
                 }
             }
             .frame(width: CGFloat(w) * k, height: CGFloat(h) * k)
-            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .clipShape(RoundedRectangle(cornerRadius: p.bodyCorner))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onDrop(of: [.text], isTargeted: nil) { providers, location in
                 providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
@@ -282,7 +279,7 @@ struct SurfaceDesignerScreen: View {
                 }
             }
             .offset(x: CGFloat(item.x) * k, y: CGFloat(item.y) * k)
-            .onPress(radius: 8) { selectedID = item.id }
+            .onPress(radius: p.radius) { selectedID = item.id }
             .gesture(DragGesture(minimumDistance: 2).onChanged { g in move(item, g.translation, k: k) }.onEnded { _ in dragStart = nil })
             .contextMenu {
                 if item.kind == .button, let c = item.commandID { Button("Run now") { model.run(c, trigger: "Surface designer") } }
@@ -481,7 +478,7 @@ struct SurfaceItemPreview: View {
                 Text(item.label.isEmpty ? "XY pad" : item.label).font(p.ui(11, .semibold)).foregroundStyle(p.text).lineLimit(1)
                 GeometryReader { g in
                     ZStack(alignment: .topLeading) {
-                        RoundedRectangle(cornerRadius: 6).fill(p.background).overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(p.border))
+                        RoundedRectangle(cornerRadius: p.smallCorner).fill(p.background).overlay(RoundedRectangle(cornerRadius: p.smallCorner).strokeBorder(p.border))
                         Circle().fill(item.color.map { Color(hex: $0) } ?? p.accent).frame(width: 18, height: 18)
                             .offset(x: g.size.width * x - 9, y: g.size.height * (1 - y) - 9)
                     }
@@ -498,10 +495,10 @@ struct SurfaceItemPreview: View {
                     Text(item.keyboard == .timecode ? "00:00:00:00" : item.keyboard == .number ? "123" : "Type here")
                         .font(p.mono(11)).foregroundStyle(p.muted).lineLimit(1)
                         .padding(.horizontal, 6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                        .background(p.background, in: RoundedRectangle(cornerRadius: 6)).overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(p.border))
+                        .background(p.background, in: RoundedRectangle(cornerRadius: p.smallCorner)).overlay(RoundedRectangle(cornerRadius: p.smallCorner).strokeBorder(p.border))
                     Text("Go").font(p.ui(12, .semibold)).foregroundStyle(p.onAccent)
                         .frame(width: 40).frame(maxHeight: .infinity)
-                        .background(item.color.map { Color(hex: $0) } ?? p.accent, in: RoundedRectangle(cornerRadius: 6))
+                        .background(item.color.map { Color(hex: $0) } ?? p.accent, in: RoundedRectangle(cornerRadius: p.smallCorner))
                 }
                 if item.commandID == nil { Text("No command").font(p.label(11)).foregroundStyle(p.error) }
             }
@@ -529,7 +526,7 @@ struct SurfaceItemPreview: View {
                     Text(r.item.title).font(p.ui(13, .semibold)).lineLimit(1)
                         .foregroundStyle(r.selected ? Color(hex: DeckList.selectedTextColor) : p.text)
                         .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-                        .background(r.selected ? Color(hex: DeckList.selectedColor) : p.background, in: RoundedRectangle(cornerRadius: 6))
+                        .background(r.selected ? Color(hex: DeckList.selectedColor) : p.background, in: RoundedRectangle(cornerRadius: p.smallCorner))
                 }
                 Spacer(minLength: 0)
                 if (item.list?.stateKey ?? "").isEmpty || (item.list?.commandID ?? "").isEmpty {
@@ -579,8 +576,8 @@ struct SurfaceItemPreview: View {
                 else if item.commandID == nil { Text("No command").font(p.label(11)).foregroundStyle(p.error) }
             }
             .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(b.color.map { Color(hex: $0) } ?? p.surface, in: outline)
-            .overlay(outline.strokeBorder(ring, lineWidth: selected ? 2 : 1))
+            .background(KeyCapFill(color: b.color.map { Color(hex: $0) }, icon: b.icon, radius: p.cardCorner))
+            .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(selected || !p.isDark ? ring : .clear, lineWidth: selected ? 2 : 1))
         }
     }
 }

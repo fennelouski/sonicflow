@@ -4,6 +4,10 @@ import SwiftUI
 struct Look: Equatable {
     var background, surface, well, border, text, muted, accent, onAccent, success, error: Color
     var radius: CGFloat
+    /// The Mac app's corner sizes: small parts, controls, cards and keys, and whole decks. Pills are capsules.
+    var smallCorner: CGFloat { radius * 0.625 }
+    var cardCorner: CGFloat { radius * 1.5 }
+    var bodyCorner: CGFloat { radius * 3 }
 
     static let standard = Look(theme: [:])
 
@@ -31,19 +35,27 @@ extension Color {
 private struct LookKey: EnvironmentKey { static let defaultValue = Look.standard }
 extension EnvironmentValues { var look: Look { get { self[LookKey.self] } set { self[LookKey.self] = newValue } } }
 
+/// The same three ways to move as the Mac app (App/Design/Motion.swift).
+extension Animation {
+    static let press = Animation.spring(response: 0.25, dampingFraction: 0.6)
+    static let move = Animation.spring(response: 0.34, dampingFraction: 0.74)
+    static let fade = Animation.easeInOut(duration: 0.2)
+}
+
 /// The app's main button.
 struct MainButtonStyle: ButtonStyle {
     @Environment(\.look) private var look
     @Environment(\.isEnabled) private var on
+    @Environment(\.accessibilityReduceMotion) private var still
     var quiet = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.fontWeight(.semibold)
             .frame(maxWidth: .infinity, minHeight: 50)
             .foregroundStyle(quiet ? look.text : look.onAccent)
-            .background(quiet ? look.surface : look.accent, in: RoundedRectangle(cornerRadius: 12))
+            .background(quiet ? look.surface : look.accent, in: RoundedRectangle(cornerRadius: look.cardCorner))
             .opacity(on ? 1 : 0.5)
             .brightness(configuration.isPressed ? 0.12 : 0)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !still ? 0.96 : 1)
+            .animation(.press, value: configuration.isPressed)
     }
 }

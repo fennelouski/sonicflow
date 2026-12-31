@@ -98,14 +98,14 @@ extension AppModel {
 struct Flare<T: Equatable>: View {
     let trigger: T
     var color: Color?
-    var radius: CGFloat = 8
+    var radius: CGFloat?
     var strength = 0.2
     /// How long it stays lit, and then takes to fade.
     var hold = 0.07, fade = 0.35
     @Environment(\.palette) var p
 
     var body: some View {
-        RoundedRectangle(cornerRadius: radius).fill(color ?? p.text)
+        RoundedRectangle(cornerRadius: radius ?? p.radius).fill(color ?? p.text)
             .keyframeAnimator(initialValue: 0.0, trigger: trigger) { light, lit in
                 light.opacity(lit * strength)
             } keyframes: { _ in
@@ -123,37 +123,50 @@ struct Flare<T: Equatable>: View {
 private struct PressAnswer: ViewModifier {
     @Environment(\.accessibilityReduceMotion) var calm
     let pressed: Bool
-    let radius: CGFloat
+    let radius: CGFloat?
     let outset: CGFloat
     @State private var presses = 0
     func body(content: Content) -> some View {
         content
             .overlay(Flare(trigger: presses, radius: radius).padding(-outset))
             .scaleEffect(pressed && !calm ? 0.97 : 1)
-            .animation(calm ? nil : .spring(response: 0.25, dampingFraction: 0.6), value: pressed)
+            .animation(.press.unless(calm), value: pressed)
             .onChange(of: pressed) { _, down in if down { presses += 1 } }
     }
 }
 
 private struct TapAnswer: ViewModifier {
-    let radius: CGFloat
+    @Environment(\.accessibilityReduceMotion) var calm
+    let radius: CGFloat?
     let action: () -> Void
     @State private var presses = 0
     func body(content: Content) -> some View {
         content
             .overlay(Flare(trigger: presses, radius: radius))
+            // A click is over before a dip could follow it, so it dips and springs back on its own.
+            .keyframeAnimator(initialValue: 1.0, trigger: presses) { view, size in
+                view.scaleEffect(calm ? 1 : size)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(0.96, duration: 0.07)
+                    SpringKeyframe(1.0, duration: 0.4, spring: Spring(response: 0.25, dampingRatio: 0.5))
+                }
+            }
             .onTapGesture { presses += 1; action() }
+            // VoiceOver and Voice Control see a button.
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { action() }
     }
 }
 
 extension View {
     /// Lights and dips as it's pressed. Every button style ends with this.
-    func answersPress(_ pressed: Bool, radius: CGFloat, outset: CGFloat = 0) -> some View {
+    func answersPress(_ pressed: Bool, radius: CGFloat? = nil, outset: CGFloat = 0) -> some View {
         modifier(PressAnswer(pressed: pressed, radius: radius, outset: outset))
     }
 
     /// A click on something that isn't a button, such as a key in the deck designer, answered the same way.
-    func onPress(radius: CGFloat = 8, _ action: @escaping () -> Void) -> some View {
+    func onPress(radius: CGFloat? = nil, _ action: @escaping () -> Void) -> some View {
         modifier(TapAnswer(radius: radius, action: action))
     }
 
@@ -166,7 +179,7 @@ extension View {
 /// A button drawn only by its label, such as a row, a picture or a small icon.
 struct PBPlainStyle: ButtonStyle {
     @Environment(\.isEnabled) var enabled
-    var radius: CGFloat = 8
+    var radius: CGFloat?
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(enabled ? 1 : 0.5)
@@ -202,7 +215,7 @@ struct ReplyNote: View {
                 .transition(calm ? .opacity : .offset(y: 14).combined(with: .opacity))
             }
         }
-        .animation(calm ? .easeOut(duration: 0.15) : .spring(response: 0.3, dampingFraction: 0.72), value: reply == nil)
+        .animation(calm ? .fade : .move, value: reply == nil)
         .allowsHitTesting(false)
         // Announced when it was given.
         .accessibilityHidden(true)

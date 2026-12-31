@@ -68,6 +68,8 @@ public struct SurfaceSnapshot: Codable, Hashable, Sendable {
         public var icon: String?
         public var active: Bool?
         public var failed: Bool?
+        /// The button's command is running now.
+        public var running: Bool?
         /// Faders: 0 to 1.
         public var value: Double?
         /// Buttons that show a deck or surface on the phone instead of running a command.

@@ -18,7 +18,7 @@ struct TriggersScreen: View {
     var body: some View {
         let _ = model.libraryVersion
         let conflicts = ConflictChecker.conflicts(in: triggers)
-        Page(eyebrow: nil, title: "Triggers", art: .bolt) {
+        Page(eyebrow: nil, title: "Triggers", art: .bolt, subtitle: Screen.triggers.purpose) {
             PBTextField("Filter", text: $filter).frame(width: 200)
             Button("Keyboard map") { showingMap = true }.buttonStyle(.pb)
             Button("Learn") { learn() }.buttonStyle(.pb).disabled(model.learning != nil)
@@ -46,7 +46,13 @@ struct TriggersScreen: View {
                 }
             }
             shortcutSets
-            table(conflicts)
+            if triggers.isEmpty {
+                EmptyState(art: .bolt, title: "No triggers yet", text: "Press Learn, then touch the key, pad or pedal you want to use. Or add one by hand.") {
+                    Button("Learn a key") { learn() }.buttonStyle(.pbPrimary).disabled(model.learning != nil)
+                }
+            } else {
+                table(conflicts)
+            }
             Muted("Triggers stay on this Mac. If two triggers share an input, the one scoped to the front app or window wins.", size: 13)
         }
         .onAppear { triggers = model.library.triggers; pickUpLearned() }
@@ -116,14 +122,14 @@ struct TriggersScreen: View {
                 Spacer().frame(width: 60)
             }.padding(.bottom, 8)
             if shown.isEmpty {
-                Row { Muted(triggers.isEmpty ? "No triggers yet. Add one, or press Learn and touch the key or pad you want to use." : "Nothing matches.") }
+                EmptyRow(.search, "Nothing matches.")
             }
             ForEach(shown) { t in
                 let mine = conflicts.filter { $0.triggerID == t.id }
                 Row {
                     Toggle("", isOn: Binding(get: { t.enabled }, set: { on in
                         if let i = triggers.firstIndex(where: { $0.id == t.id }) { triggers[i].enabled = on; model.saveTriggers(triggers, saying: "\(t.input.displayName) is \(on ? "on" : "off")", on ? .done : .off) }
-                    })).labelsHidden().toggleStyle(.checkbox).frame(width: 30, alignment: .leading)
+                    })).labelsHidden().toggleStyle(.pbCheck).frame(width: 30, alignment: .leading)
                     HStack(spacing: 6) {
                         Tag(t.input.kindName)
                         Text(t.input.displayName).font(p.mono(13)).foregroundStyle(p.text).lineLimit(1)
@@ -264,7 +270,7 @@ struct TriggerEditor: View {
             if case .hotkey(let k) = trigger.input, TypingGuard.isTypingKey(k) {
                 Toggle("Fire while typing in a text field", isOn: Binding(get: { trigger.firesWhileTyping == true },
                                                                           set: { trigger.firesWhileTyping = $0 ? true : nil }))
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(.pbCheck)
                 Muted("\(k.display) types or moves the cursor, so in a search box, a name field or any other text field it types as usual and the command doesn't run. Turn this on to run the command there too.", size: 12)
             }
         }
@@ -407,7 +413,7 @@ struct TriggerEditor: View {
                     ForEach(1...16, id: \.self) { Text("\($0)").tag($0) }
                 }.labelsHidden().frame(width: 80)
                 Toggle("Only from \(m.source ?? "any controller")", isOn: Binding(get: { m.source != nil }, set: { if !$0 { var c = m; c.source = nil; set(c) } }))
-                    .toggleStyle(.checkbox).disabled(m.source == nil)
+                    .toggleStyle(.pbCheck).disabled(m.source == nil)
             }
             if m.kind != .programChange {
                 ChoiceRow(options: modes, selection: Binding(get: { m.effectiveMode }, set: { var c = m; c.mode = $0 == .press ? nil : $0; set(c) })) { $0.display }
@@ -565,8 +571,8 @@ struct KeyboardMapSheet: View {
             }
             .padding(4)
             .frame(width: wide, height: 46, alignment: .topLeading)
-            .background(used.isEmpty ? p.surface.opacity(0.5) : p.surface, in: RoundedRectangle(cornerRadius: 5))
-            .overlay(RoundedRectangle(cornerRadius: 5).stroke(stroke, style: StrokeStyle(lineWidth: 1, dash: status == .overrides ? [3, 2] : [])))
+            .background(used.isEmpty ? p.surface.opacity(0.5) : p.surface, in: RoundedRectangle(cornerRadius: p.smallCorner))
+            .overlay(RoundedRectangle(cornerRadius: p.smallCorner).stroke(stroke, style: StrokeStyle(lineWidth: 1, dash: status == .overrides ? [3, 2] : [])))
         }
         .buttonStyle(.pbPlain)
         .disabled(used.isEmpty)

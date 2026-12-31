@@ -39,14 +39,14 @@ struct FeedbackWindow: View {
         }
         .disabled(!writing)
         .overlay { if let state = draft.delivery { delivery(state).transition(.opacity) } }
-        .animation(calm ? nil : .easeOut(duration: 0.3), value: writing)
+        .animation(.fade.unless(calm), value: writing)
         .frame(minWidth: 620, minHeight: 600)
         .background(p.well)
         .overlay {
             if dropping {
                 ZStack {
                     Rectangle().fill(p.well.opacity(0.8))
-                    RoundedRectangle(cornerRadius: 12).strokeBorder(p.accent, lineWidth: 2).padding(6).shadow(color: p.accent, radius: 24)
+                    RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.accent, lineWidth: 2).padding(6).shadow(color: p.accent, radius: 24)
                     Text("Let go to add it").font(p.ui(28)).foregroundStyle(p.text)
                 }
                 .allowsHitTesting(false)
@@ -83,7 +83,7 @@ struct FeedbackWindow: View {
                 .frame(minWidth: geo.size.width, minHeight: geo.size.height)
             }
             .scrollIndicators(.never)
-            .animation(calm ? nil : .spring(response: 0.45, dampingFraction: 0.65), value: draft.attachments.count)
+            .animation(.move.unless(calm), value: draft.attachments.count)
         }
     }
 
@@ -284,8 +284,8 @@ private struct AttachmentTile: View {
         if let image = attachment.thumbnail {
             Image(nsImage: image).resizable().aspectRatio(contentMode: .fill).frame(width: 134, height: Self.height)
                 .overlay(alignment: .bottom) { PictureName((attachment.name as NSString).deletingPathExtension) }
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.border))
+                .clipShape(RoundedRectangle(cornerRadius: p.cardCorner))
+                .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.border))
                 .contentShape(Rectangle())
         } else {
             HStack(spacing: 10) {
@@ -305,8 +305,8 @@ private struct AttachmentTile: View {
                 }
             }
             .padding(.horizontal, 16).frame(height: Self.height)
-            .background(p.background, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.hairline))
+            .background(p.background, in: RoundedRectangle(cornerRadius: p.cardCorner))
+            .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.hairline))
             .contentShape(Rectangle())
         }
     }
@@ -338,7 +338,7 @@ private struct OfferTile: View {
                 }
             }
             .padding(.horizontal, 14).frame(height: 84)
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.controlBorder, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+            .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.controlBorder, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
             .contentShape(Rectangle())
         }
         .buttonStyle(.pbPlain)
@@ -402,7 +402,7 @@ struct CrashNotice: View {
                 Button("Not now") { model.crashToReport = nil }.buttonStyle(.pbSmall)
             }
             .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 8)
-            .floatingPanel(p, radius: 12)
+            .floatingPanel(p, radius: p.cardCorner)
             .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
             .padding(.top, 14).padding(.horizontal, 20)
         }
