@@ -344,7 +344,7 @@ function serve() {
     // With the Mac out of reach, a pressed key lights up among the gray ones, with a cross that can be seen.
     await page.click('nav.bottom button:has-text("Deck")');
     await page.evaluate(() => { document.querySelector('main').parentElement.classList.add('away'); });
-    const seen = (sel) => page.waitForFunction((s) => getComputedStyle(document.querySelector(s)).opacity === '0.7', sel);
+    const seen = (sel) => page.waitForFunction((s) => getComputedStyle(document.querySelector(s)).opacity === '0.85', sel);
     await seen('main.layout .fader');
     await page.evaluate(() => document.querySelector('main.layout .key').classList.add('flash-er'));
     assert.strictEqual(await page.$eval('main.layout .key', (e) => { e.style.transition = 'none'; return getComputedStyle(e).opacity; }), '1');

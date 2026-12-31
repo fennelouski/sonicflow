@@ -141,7 +141,7 @@ header.top { padding: 16px 16px 12px; }
 .asking { animation: shake .45s ease-in-out both; }
 /* Out of reach of the Mac: keys and controls go gray, but can still be read. One that's pressed lights up, shakes and shows a cross. */
 :is(.grid .b, .transport .b, .layout .li:not(.list), .list .row) { transition: transform .3s var(--spring), filter .2s ease-in-out, opacity .2s ease-in-out; }
-.away :is(.grid .b:not(.empty), .transport .b, .layout .li:not(.list, :has(.flash-er)), .list .row):not(.flash-er) { opacity: .7; filter: saturate(.25); }
+.away :is(.grid .b:not(.empty), .transport .b, .layout .li:not(.list, :has(.flash-er)), .list .row):not(.flash-er) { opacity: .85; filter: saturate(.15); }
 @media (prefers-reduced-motion: reduce) {
   .b, .switch::before, .thumb, .dot, .more-tab svg, .room svg { transition: none !important; } .b:active { transform: none; }
   .flash-er, .toast.again, .trying i, .hero::before { animation: none; }

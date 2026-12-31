@@ -61,7 +61,7 @@ struct MainButtonStyle: ButtonStyle {
         let quiet = quiet || !ready
         return configuration.label.fontWeight(.semibold)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(!ready ? look.muted : quiet ? look.text : look.onAccent)
+            .foregroundStyle(!ready ? look.text.opacity(0.8) : quiet ? look.text : look.onAccent)
             .background {
                 let shape = RoundedRectangle(cornerRadius: look.radius)
                 shape.fill(quiet ? look.surface : look.accent)

@@ -49,6 +49,7 @@ struct RootView: View {
                 case .pair:
                     NavigationStack {
                         PairScreen(done: { sheet = nil }).background(look.background).navigationBarTitleDisplayMode(.inline)
+                            .toolbarBackground(look.background, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
                             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { sheet = nil } } }
                     }
                 }

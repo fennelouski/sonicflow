@@ -163,7 +163,7 @@ private struct Dims: ViewModifier {
     let flash: Bool?
     func body(content: Content) -> some View {
         let away = !store.isConnected && flash == nil
-        content.saturation(away ? 0.25 : 1).opacity(away ? 0.7 : 1).animation(.fade, value: away)
+        content.saturation(away ? 0.15 : 1).opacity(away ? 0.85 : 1).animation(.fade, value: away)
     }
 }
 

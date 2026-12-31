@@ -29,7 +29,7 @@ struct PairScreen: View {
     private var hasCamera: Bool { AVCaptureDevice.default(for: .video) != nil }
 
     var body: some View {
-        ScrollView {
+        ScrollViewReader { scroll in ScrollView {
             VStack(spacing: 20) {
                 VStack(spacing: 10) {
                     Hero(art: .phone).padding(.top, done == nil ? 28 : 0).padding(.bottom, 6)
@@ -59,6 +59,11 @@ struct PairScreen: View {
             .animation(still ? .fade : .move, value: typing)
             .animation(.fade, value: problem)
         }
+        // Room for the boxes and Pair over the keyboard, once it's up.
+        .onChange(of: field) { _, now in
+            guard now != nil else { return }
+            Task { try? await Task.sleep(for: .milliseconds(350)); withAnimation(.move.unless(still)) { scroll.scrollTo("pair", anchor: .bottom) } }
+        } }
         .disabled(busy)
         .overlay {
             ZStack {
@@ -115,7 +120,7 @@ struct PairScreen: View {
             Text("Pairing code").font(.subheadline.weight(.semibold)).foregroundStyle(look.muted).accessibilityHidden(true)
             TextField("", text: $code, prompt: hint("6 digits")).focused($field, equals: .code).accessibilityLabel("Pairing code, 6 digits").keyboardType(.numberPad).font(.title2.monospacedDigit()).modifier(Box()).modifier(Shake(count: noCode))
             Button { store.tick(); submit() } label: { Label("Pair", systemImage: "link") }
-                .buttonStyle(MainButtonStyle(ready: MacAddress(typed: address) != nil && PairingLink.code(code) != nil))
+                .buttonStyle(MainButtonStyle(ready: MacAddress(typed: address) != nil && PairingLink.code(code) != nil)).id("pair")
         }
     }
 
