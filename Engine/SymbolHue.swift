@@ -48,19 +48,19 @@ public enum SymbolHue: String, CaseIterable, Sendable {
     }
 
     private static let exact: [String: SymbolHue] = [
-        "s.circle": .amber, "m.circle": .orange, "r.circle": .red, "xmark.circle": .red,
+        "s.circle": .amber, "m.circle": .orange, "r.circle": .red, "xmark.circle": .pink,
         "square.and.arrow.down": .blue, "square.and.arrow.down.on.square": .blue, "square.and.arrow.up": .amber,
-        "square.and.pencil": .pink, "arrow.down.doc": .blue, "waveform.badge.minus": .red,
+        "square.and.pencil": .pink, "arrow.down.doc": .blue, "waveform.badge.minus": .pink,
         "arrow.triangle.branch": .pink, "clock.arrow.circlepath": .orange, "arrow.triangle.2.circlepath": .teal,
     ]
 
     private static let families: [String: SymbolHue] = [
         // Recording and stopping.
-        "record": .red, "stop": .red, "power": .red, "trash": .red, "xmark": .red, "mic": .red, "exclamationmark": .red,
+        "record": .red, "stop": .red, "trash": .red, "power": .orange, "xmark": .pink, "mic": .red, "exclamationmark": .red,
         // Transport.
         "play": .green, "playpause": .green, "pause": .green, "forward": .green, "backward": .green, "checkmark": .green,
         // Time and silence.
-        "metronome": .orange, "timer": .orange, "clock": .orange, "speaker.slash": .orange, "hand": .orange, "graduationcap": .orange,
+        "timer": .orange, "clock": .orange, "speaker.slash": .orange, "hand": .orange, "graduationcap": .orange,
         // Marks.
         "flag": .amber, "star": .amber, "bolt": .amber, "bell": .amber, "folder": .amber, "lock": .amber, "lightbulb": .amber, "pin": .amber,
         // Cutting and drawing.
@@ -68,7 +68,7 @@ public enum SymbolHue: String, CaseIterable, Sendable {
         "textformat": .pink, "character": .pink,
         // Moving, repeating, sending.
         "arrow": .teal, "repeat": .teal, "shuffle": .teal, "link": .teal, "dot": .teal, "scope": .teal, "ear": .teal, "computermouse": .teal,
-        "rectangle.2": .teal, "wind": .teal, "switch": .teal,
+        "rectangle.2": .teal, "wind": .teal, "switch": .teal, "metronome": .teal,
         // Levels, listening, windows, looking.
         "slider": .blue, "speaker": .blue, "headphones": .blue, "doc": .blue, "keyboard": .blue, "macwindow": .blue, "cursorarrow": .blue,
         "snowflake": .blue, "magnifyingglass": .blue, "plus.magnifyingglass": .blue, "minus.magnifyingglass": .blue, "info": .blue,

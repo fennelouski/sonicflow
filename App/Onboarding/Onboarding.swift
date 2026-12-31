@@ -133,7 +133,7 @@ struct WelcomeStep: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Join a team").font(p.ui(14, .semibold)).foregroundStyle(p.text)
                         HStack {
-                            PBTextField("Paste an invite code", text: $invite, mono: true)
+                            PBTextField("Paste an invite code", text: $invite, mono: true).named("Invite code")
                             Button("Join") { join() }.buttonStyle(.pb).disabled(invite.isEmpty)
                             Button("Open invite file") { openInvite() }.buttonStyle(.pb)
                         }
@@ -548,7 +548,7 @@ struct MakeFirstCommandCard: View {
                     Text("2  Choose \(picked.menuTitle)").font(p.mono(13)).foregroundStyle(p.text)
                 }
                 HStack {
-                    PBTextField(FirstCommand.suggestedName(picked), text: $name)
+                    PBTextField(FirstCommand.suggestedName(picked), text: $name).named("Command name")
                     Button(made == nil ? "Save and run" : "Run again") {
                         if made == nil {
                             let c = FirstCommand.make(picked, name: name)

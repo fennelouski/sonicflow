@@ -76,6 +76,8 @@ struct NoticeView: View {
                 .background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
                 .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
                 .padding()
+                // Clear of the transport keys.
+                .padding(.bottom, store.remote.snapshot?.transport == true && store.remote.surface == nil ? 68 : 0)
                 .frame(maxWidth: 520)
                 .onTapGesture { store.notice = nil }
                 .accessibilityElement(children: .combine)

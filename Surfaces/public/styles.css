@@ -77,16 +77,20 @@ header.top { padding: 16px 16px 12px; }
 @keyframes tap { 0% { transform: none; filter: none; animation-timing-function: ease-in-out; } 18% { transform: scale(.9); filter: brightness(1.35); animation-timing-function: var(--spring); } 100% { transform: none; filter: none; } }
 @property --at { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .running::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 3px; pointer-events: none;
-  background: conic-gradient(from var(--at), transparent 50%, var(--accent)), color-mix(in srgb, var(--accent) 28%, transparent);
+  background: conic-gradient(from var(--at), transparent 50%, var(--accent)), rgb(16 23 29 / .75);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   animation: turn 1.2s var(--turn, 0ms) linear infinite; }
 @keyframes turn { to { --at: 360deg; } }
-.flash-ok::after, .flash-er::after { content: ''; position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%;
-  background: var(--sign) center / 26px no-repeat var(--ok); box-shadow: 0 2px 10px rgb(0 0 0 / .4); pointer-events: none; animation: mark .95s var(--mark, 0ms) both; }
+/* Over the icon, or in the corner of a key with only a label, so the label can still be read. */
+.flash-ok .tile, .flash-er .tile { position: relative; }
+:is(.flash-ok, .flash-er):not(:has(.tile))::after, :is(.flash-ok, .flash-er) .tile::after { content: ''; position: absolute; border-radius: 50%;
+  background: var(--sign) center / 52% no-repeat var(--ok); box-shadow: 0 0 0 2px #10171D, 0 2px 10px rgb(0 0 0 / .4); pointer-events: none; animation: mark .95s var(--mark, 0ms) both; }
 .flash-ok { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310171D' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l5 5L19 7'/%3E%3C/svg%3E"); }
 .flash-er { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310171D' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); animation: shake .45s var(--mark, 0ms) ease-in-out both; }
-.flash-er::after { background-color: var(--error); animation-duration: 1.5s; }
+:is(.flash-ok, .flash-er):not(:has(.tile))::after { top: 7px; right: 7px; width: 22px; height: 22px; }
+:is(.flash-ok, .flash-er) .tile::after { inset: -3px; }
+.flash-er:not(:has(.tile))::after, .flash-er .tile::after { background-color: var(--error); animation-duration: 1.5s; }
 @keyframes mark { 0% { transform: scale(.4); opacity: 0; animation-timing-function: var(--spring); } 35% { transform: none; opacity: 1; } 80% { transform: none; opacity: 1; animation-timing-function: ease-in-out; } 100% { transform: none; opacity: 0; } }
 @keyframes shake { 20% { transform: translateX(6px); } 45% { transform: translateX(-5px); } 70% { transform: translateX(3px); } }
 @keyframes rise { from { transform: translateY(20px); opacity: 0; } }
@@ -94,7 +98,7 @@ header.top { padding: 16px 16px 12px; }
   .b { transition: none; } .b:active, .b.pressed { transform: none; }
   .tapped, .flash-er, .toast { animation: none; }
   .running::before { animation: none; background: var(--accent); }
-  .flash-ok::after, .flash-er::after { animation-name: glow; }
+  :is(.flash-ok, .flash-er)::after, :is(.flash-ok, .flash-er) .tile::after { animation-name: glow !important; }
   @keyframes glow { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 1; } }
 }
 .transport { padding: 14px 16px; gap: 10px; }
@@ -129,7 +133,6 @@ video.scan { width: 100%; border-radius: var(--corner-c); background: #000; }
 .layout .key.short .tile .ic.sym { width: 16px; height: 16px; }
 .layout .key.short.stack { flex-direction: column; gap: 3px; padding: 4px 6px; }
 .layout .key.short.stack .tile { width: 24px; height: 24px; }
-.layout .key.short::after { width: 34px; height: 34px; margin: -17px; background-size: 18px; }
 .layout .key.short > .ic { margin: 0; flex: 0 0 auto; }
 .layout .key.short > .ic.sym, .layout .key.short > .ic.img { width: 20px; height: 20px; }
 .layout .key .opens { position: absolute; top: 4px; right: 8px; font-size: 18px; color: var(--muted); }

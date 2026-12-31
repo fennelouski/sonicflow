@@ -27,7 +27,7 @@ struct PackBrowser: View {
             DisclosureGroup("Use another index", isExpanded: $otherIndex) {
                 Muted("A pack index is one file anyone can publish: a studio's, a school's, or a folder on this Mac.", size: 12)
                 HStack {
-                    PBTextField("Index address", text: $address, mono: true)
+                    PBTextField("Index address", text: $address, mono: true).named("Pack index address")
                     Button(loading ? "Loading…" : "Load") { load(asked: true) }.buttonStyle(.pb).disabled(loading)
                     if address != AppInfo.packIndexURL { Button("Back to the website's") { address = AppInfo.packIndexURL; load(asked: true) }.buttonStyle(.pb) }
                 }

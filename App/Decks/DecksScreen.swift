@@ -172,7 +172,7 @@ struct DecksScreen: View {
 
     func layerName(_ deck: Deck) -> String {
         guard let item = model.library.decks[deck.id] else { return "New deck" }
-        return "\(item.layer)"
+        return model.layerName(item.layer)
     }
 
     func settings(_ deck: Binding<Deck>) -> some View {
@@ -199,7 +199,7 @@ struct DecksScreen: View {
                 }
                 if deck.wrappedValue.app != nil {
                     field("Only in windows named") {
-                        PBTextField("Any window, or such as Mix: *", text: Binding(get: { deck.wrappedValue.window ?? "" }, set: { deck.wrappedValue.window = $0.isEmpty ? nil : $0 }))
+                        PBTextField("Any window, or such as Mix: *", text: Binding(get: { deck.wrappedValue.window ?? "" }, set: { deck.wrappedValue.window = $0.isEmpty ? nil : $0 })).named("Window title this deck is for")
                     }
                 }
                 field("Opens from") {
@@ -516,7 +516,10 @@ struct DecksScreen: View {
 struct CommandDragList: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
+    /// Room at the sides; none where the panel has its own.
+    var inset: CGFloat
     @State private var query = ""
+    init(inset: CGFloat = 16) { self.inset = inset }
 
     var commands: [Command] {
         let all = model.library.sortedCommands
@@ -534,7 +537,7 @@ struct CommandDragList: View {
                         Hover { h in
                             HStack(spacing: 10) {
                                 IconTile(symbol: AppModel.symbol(for: c, in: symbols), size: 24)
-                                Text(c.name).font(p.ui(13)).foregroundStyle(p.text).lineLimit(1)
+                                Text(c.name).font(p.ui(13)).foregroundStyle(p.text).lineLimit(2)
                                 Spacer(minLength: 0)
                                 Image(systemName: "line.3.horizontal").font(.system(size: 10)).foregroundStyle(h ? p.muted : .clear).accessibilityHidden(true)
                             }
@@ -548,7 +551,7 @@ struct CommandDragList: View {
                 }
             }
         }
-        .padding(.horizontal, 16).padding(.top, 10)
+        .padding(.horizontal, inset).padding(.top, 10)
         .frame(maxHeight: .infinity, alignment: .top)
     }
 }
@@ -748,7 +751,7 @@ struct ButtonInspector: View {
             VStack(alignment: .leading, spacing: 14) {
                 GroupLabel("Key \(position + 1)")
                 FieldLabel("Label")
-                PBTextField("Label", text: b.label)
+                PBTextField("Label", text: b.label).named("Label")
                 FieldLabel("Does")
                 ChoiceRow(options: Action.allCases, selection: Binding(
                     get: { b.wrappedValue.subDeckID != nil ? .subDeck : .command },
@@ -897,7 +900,7 @@ struct DialInspector: View {
             VStack(alignment: .leading, spacing: 14) {
                 GroupLabel(index >= 4 ? "Dial \(index % 4 + 1), page \(index / 4 + 1)" : "Dial \(index + 1)")
                 FieldLabel("Label on the strip")
-                PBTextField("Vocal level", text: Binding(get: { dial.wrappedValue.label }, set: { var d = dial.wrappedValue; d.label = $0; dial.wrappedValue = d }))
+                PBTextField("Vocal level", text: Binding(get: { dial.wrappedValue.label }, set: { var d = dial.wrappedValue; d.label = $0; dial.wrappedValue = d })).named("Label on the strip")
                 FieldLabel("Turn left")
                 CommandPicker(commandID: ref(\.left)) { title in if dial.wrappedValue.label.isEmpty, let title { var d = dial.wrappedValue; d.label = title; dial.wrappedValue = d } }
                 FieldLabel("Turn right")
@@ -1072,7 +1075,7 @@ struct DeckListEditor: View {
             }))
             if deck.list != nil {
                 FieldLabel("List in state key")
-                PBTextField("such as live.trackNames", text: list.stateKey, mono: true)
+                PBTextField("such as live.trackNames", text: list.stateKey, mono: true).named("List in state key")
                 Muted("A list of names, or of objects with a title or name: state.set(\"markers\", [\"Verse\", \"Chorus\"]).", size: 12)
                 FieldLabel("Each key runs")
                 CommandPicker(commandID: Binding(get: { list.wrappedValue.commandID.isEmpty ? nil : list.wrappedValue.commandID },
@@ -1088,14 +1091,14 @@ struct DeckListEditor: View {
                 FieldLabel("Light the key named by state key")
                 HStack(spacing: 8) {
                     PBTextField("Optional, such as live.selectedTrack", text: Binding(get: { list.wrappedValue.selectedKey ?? "" },
-                                                                                set: { list.wrappedValue.selectedKey = $0.isEmpty ? nil : $0 }), mono: true)
+                                                                                set: { list.wrappedValue.selectedKey = $0.isEmpty ? nil : $0 }), mono: true).named("Light the key named by state key")
                     ListLitPicker(selectedValue: list.selectedValue, fields: list.wrappedValue.fields(in: model.engine.state)).frame(width: 150)
                 }
                 Muted("Such as the selected track, so its key lights while it's selected.", size: 12)
                 FieldLabel("Icon")
                 IconField(icon: list.icon)
                 FieldLabel("While the list is empty")
-                PBTextField("Nothing listed yet", text: Binding(get: { list.wrappedValue.emptyLabel ?? "" }, set: { list.wrappedValue.emptyLabel = $0.isEmpty ? nil : $0 }))
+                PBTextField("Nothing listed yet", text: Binding(get: { list.wrappedValue.emptyLabel ?? "" }, set: { list.wrappedValue.emptyLabel = $0.isEmpty ? nil : $0 })).named("While the list is empty")
                 let lib = model.library
                 ForEach(deck.listProblems(commandExists: { lib.command($0) != nil }), id: \.self) { line in
                     Label(line, systemImage: "exclamationmark.triangle").font(p.ui(12)).foregroundStyle(p.error)

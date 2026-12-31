@@ -52,6 +52,7 @@ struct StepList: View {
                 .onDelete { idx in if !locked { steps.remove(atOffsets: idx); model.did("Deleted the step", .removed) } }
             }
             .listStyle(.plain)
+            .accessibilityLabel("Steps")
             .scrollContentBackground(.hidden)
             // Steps make room for a new one and close up after a deleted one.
             .animation(.move.unless(calm), value: steps.map(\.id))
@@ -440,20 +441,20 @@ struct StepInspector: View {
                 CheckRow("Keep going if this step fails", isOn: Binding(get: { step.optional }, set: { step.optional = $0 }))
                 if !step.optional {
                     FieldLabel("If this fails, say")
-                    PBTextField("Such as: Select a track first", text: Binding(get: { step.json["failMessage"]?.stringValue ?? "" }, set: { step.failMessage = $0 }))
+                    PBTextField("Such as: Select a track first", text: Binding(get: { step.json["failMessage"]?.stringValue ?? "" }, set: { step.failMessage = $0 })).named("If this fails, say")
                 }
                 CheckRow("Turned off", isOn: Binding(get: { step.disabled }, set: { step.disabled = $0 }))
                 FieldLabel("Only on app versions")
-                PBTextField("Every version, or such as <13 or >=12.3", text: Binding(get: { step.appVersions ?? "" }, set: { step.appVersions = $0 }), mono: true)
+                PBTextField("Every version, or such as <13 or >=12.3", text: Binding(get: { step.appVersions ?? "" }, set: { step.appVersions = $0 }), mono: true).named("Only on app versions")
                 if let v = step.appVersions, !VersionRequirement.isValid(v) {
                     Text("Write a range such as <13, >=12.3 or >=12, <12.3.").font(p.ui(12)).foregroundStyle(p.error)
                 }
                 if !(spec?.params.contains { $0.key == "saveAs" } ?? false) {
                     FieldLabel("Save result as")
-                    PBTextField("variable name", text: Binding(get: { step.saveAs ?? "" }, set: { step.saveAs = $0.isEmpty ? nil : $0 }), mono: true)
+                    PBTextField("variable name", text: Binding(get: { step.saveAs ?? "" }, set: { step.saveAs = $0.isEmpty ? nil : $0 }), mono: true).named("Save result as")
                 }
                 FieldLabel("Note")
-                PBTextField("Why this step is here", text: Binding(get: { step.note ?? "" }, set: { step.note = $0.isEmpty ? nil : $0 }))
+                PBTextField("Why this step is here", text: Binding(get: { step.note ?? "" }, set: { step.note = $0.isEmpty ? nil : $0 })).named("Note")
             }
         }
     }
@@ -474,7 +475,7 @@ struct LabeledNumber: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             FieldLabel(label)
-            PBTextField(placeholder, text: Binding(get: { value.map(String.init) ?? "" }, set: { value = Int($0.filter(\.isNumber)) }), mono: true)
+            PBTextField(placeholder, text: Binding(get: { value.map(String.init) ?? "" }, set: { value = Int($0.filter(\.isNumber)) }), mono: true).named(label)
         }
     }
 }
@@ -510,7 +511,7 @@ struct ParamField: View {
         switch param.kind {
         case .text, .file:
             HStack {
-                PBTextField(param.placeholder ?? "", text: text(param.key))
+                PBTextField(param.placeholder ?? "", text: text(param.key)).named(param.label)
                 if param.kind == .file { Button("Choose…") { chooseFile() }.buttonStyle(.pbSmall) }
             }
         case .multiline:
@@ -519,9 +520,10 @@ struct ParamField: View {
                 .scrollContentBackground(.hidden)
                 .padding(8).background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
                 .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.border))
+                .accessibilityLabel(param.label)
         case .number:
             PBTextField(param.placeholder ?? "", text: Binding(get: { text(param.key).wrappedValue },
-                                                               set: { step[param.key] = Double($0).map(JSONValue.number) ?? ($0.isEmpty ? nil : .string($0)) }), mono: true)
+                                                               set: { step[param.key] = Double($0).map(JSONValue.number) ?? ($0.isEmpty ? nil : .string($0)) }), mono: true).named(param.label)
         case .bool:
             CheckRow(param.label, isOn: Binding(get: { step[param.key]?.boolValue ?? false }, set: { step[param.key] = .bool($0) }))
         case .choice(let options):
@@ -648,7 +650,7 @@ struct KeyRecorder: View {
 
     var body: some View {
         HStack {
-            PBTextField("cmd+shift+n", text: $value, mono: true)
+            PBTextField("cmd+shift+n", text: $value, mono: true).named("Shortcut")
             Button(recording ? "Press keys…" : "Record") { recording ? stop() : start() }.buttonStyle(.pbSmall)
         }
         .onDisappear { stop() }
@@ -718,7 +720,7 @@ struct AppField: View {
                 Spacer()
                 Button(advanced ? "Hide ID" : "Advanced") { advanced.toggle() }.buttonStyle(.pbSmall)
             }
-            if advanced { PBTextField(placeholder, text: $value, mono: true) }
+            if advanced { PBTextField(placeholder, text: $value, mono: true).named("App ID") }
         }
     }
 
@@ -742,7 +744,7 @@ struct MenuPathField: View {
     var body: some View {
         HStack {
             PBTextField("Track > New...", text: Binding(get: { path.joined(separator: " > ") },
-                                                         set: { path = $0.components(separatedBy: ">").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }))
+                                                         set: { path = $0.components(separatedBy: ">").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } })).named("Menu item")
             Button("Browse") { load(); showing = true }.buttonStyle(.pbSmall).disabled(app == nil)
                 .popover(isPresented: $showing) {
                     VStack(alignment: .leading) {

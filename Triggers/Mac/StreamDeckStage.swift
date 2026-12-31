@@ -21,6 +21,7 @@ public final class StreamDeckStage {
     private struct Spot {
         var content: AnyHashable?
         var commands: Set<String> = []
+        var place = MarkPlace.corner
         var picture: CGImage?
         /// Counts pictures, to tell what was last sent.
         var version = 0
@@ -73,6 +74,7 @@ public final class StreamDeckStage {
                 spot.picture = ButtonRenderer.image(label: content.label, background: content.background, textColor: content.textColor,
                                                     icon: content.icon, iconBase: iconBase, size: size)
                 spot.content = AnyHashable(content); spot.version += 1
+                spot.place = content.label.isEmpty ? .middle : content.icon == nil ? .corner : .icon
             }
             spot.commands = content.commandID.map { [CommandRef($0).commandID] } ?? []
             if isNew { spot.motion.arrive(at: now, delay: KeyMotion.delay(for: i, from: screen.pressed, columns: device.model.columns)); spot.moving = true }
@@ -174,7 +176,7 @@ public final class StreamDeckStage {
         var again = false
         for screen in screens.values {
             if screen.busy { again = true; continue }
-            var out: [(spot: Int, picture: CGImage, frame: KeyFrame)] = []
+            var out: [(spot: Int, picture: CGImage, frame: KeyFrame, place: MarkPlace)] = []
             for (i, spot) in screen.spots {
                 guard let picture = spot.picture else { continue }
                 let over = !spot.moving || spot.motion.isOver(at: now)
@@ -182,7 +184,7 @@ public final class StreamDeckStage {
                 var frame = spot.moving ? spot.motion.frame(at: now) : spot.sent?.frame ?? .still
                 if over, abs(frame.scale - 1) < 0.02 { frame = .still }
                 let sent = Sent(version: spot.version, frame: frame)
-                if spot.sent != sent { out.append((i, picture, frame)); screen.spots[i]!.sent = sent }
+                if spot.sent != sent { out.append((i, picture, frame, spot.place)); screen.spots[i]!.sent = sent }
                 if over { screen.spots[i]!.moving = false } else { again = true }
             }
             guard !out.isEmpty else { continue }
@@ -190,7 +192,7 @@ public final class StreamDeckStage {
             let device = screen.device, pictures = out.sorted { $0.spot < $1.spot }
             screen.queue.async {
                 for o in pictures {
-                    guard let jpeg = ButtonRenderer.jpeg(o.picture, frame: o.frame, rotate180: o.spot < Self.dial && device.model.rotate180) else { continue }
+                    guard let jpeg = ButtonRenderer.jpeg(o.picture, frame: o.frame, mark: o.place, rotate180: o.spot < Self.dial && device.model.rotate180) else { continue }
                     if o.spot < Self.dial { device.setImage(key: o.spot, jpeg: jpeg) }
                     else { device.setTouchStrip(jpeg: jpeg, x: (o.spot - Self.dial) * o.picture.width, width: o.picture.width) }
                 }
@@ -208,9 +210,18 @@ public final class StreamDeckStage {
     }
 }
 
+/// Where the mark for how a command ended goes, so a key's label can still be read.
+public enum MarkPlace: Sendable {
+    /// Over the icon, above the label.
+    case icon
+    /// The top right corner, on a key with only a label and on the touch strip.
+    case corner
+    case middle
+}
+
 extension ButtonRenderer {
     /// A key's picture as it looks at one moment, as a JPEG turned the way the device wants it.
-    public nonisolated static func jpeg(_ picture: CGImage, frame f: KeyFrame, rotate180: Bool) -> Data? {
+    public nonisolated static func jpeg(_ picture: CGImage, frame f: KeyFrame, mark place: MarkPlace = .middle, rotate180: Bool) -> Data? {
         guard f != .still || rotate180 else { return jpeg(picture) }
         let w = CGFloat(picture.width), h = CGFloat(picture.height), side = min(w, h)
         guard let ctx = CGContext(data: nil, width: picture.width, height: picture.height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -230,11 +241,13 @@ extension ButtonRenderer {
         ctx.restoreGState()
 
         if f.ring > 0 {
-            let line = side * 0.06, r = side * 0.16, box = all.insetBy(dx: line, dy: line)
+            let line = side * 0.05, r = side * 0.16, box = all.insetBy(dx: line * 0.8, dy: line * 0.8)
             let around = 2 * (box.width + box.height) - 8 * r + 2 * .pi * r
             ctx.addPath(CGPath(roundedRect: box, cornerWidth: r, cornerHeight: r, transform: nil))
-            ctx.setLineWidth(line); ctx.setLineCap(.round)
-            ctx.setStrokeColor(tone("#F2A93B", f.ring * 0.28)); ctx.strokePath()
+            // A dark track under the light, so amber shows on an amber key too.
+            ctx.setLineWidth(line * 1.6); ctx.setLineCap(.round)
+            ctx.setStrokeColor(tone("#10171D", f.ring * 0.75)); ctx.strokePath()
+            ctx.setLineWidth(line)
             ctx.addPath(CGPath(roundedRect: box, cornerWidth: r, cornerHeight: r, transform: nil))
             // The path runs against the clock, so the light's place is counted back.
             ctx.setLineDash(phase: around * f.turn, lengths: [around * 0.3, around * 0.7])
@@ -243,9 +256,17 @@ extension ButtonRenderer {
         }
 
         if let mark = f.mark, f.markOpacity > 0 {
-            ctx.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 0.5 * f.markOpacity)); ctx.fill(all)
-            let r = side * 0.3 * f.markScale, u = r * 0.42
-            ctx.translateBy(x: w / 2 + f.shift * w, y: h / 2)
+            ctx.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 0.2 * f.markOpacity)); ctx.fill(all)
+            let size, x, y: CGFloat
+            switch place {
+            case .icon: (size, x, y) = (0.23, w / 2, h * 0.71)
+            case .corner: (size, x, y) = (0.15, w - side * 0.2, h - side * 0.2)
+            case .middle: (size, x, y) = (0.32, w / 2, h / 2)
+            }
+            let r = side * size * f.markScale, u = r * 0.42
+            ctx.translateBy(x: x + f.shift * w, y: y)
+            // A dark rim, so the mark stands off a key of any color.
+            ctx.setFillColor(tone("#10171D", f.markOpacity)); ctx.fillEllipse(in: CGRect(x: -r * 1.14, y: -r * 1.14, width: 2.28 * r, height: 2.28 * r))
             ctx.setFillColor(tone(mark.color, f.markOpacity)); ctx.fillEllipse(in: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r))
             let ink = tone("#10171D", f.markOpacity)
             ctx.setStrokeColor(ink); ctx.setFillColor(ink)

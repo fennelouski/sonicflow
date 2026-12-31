@@ -70,7 +70,12 @@ struct TransportBar: View {
     func light(_ title: String, _ input: InputLight, on: Bool, screen: Screen, help: String) -> some View {
         Button { model.screen = screen } label: {
             HStack(spacing: 7) {
-                Lamp(color: on ? p.ok : nil, blink: model.blinks[input] ?? 0)
+                // The device itself, lit green with a lamp on it while it's connected.
+                Image(systemName: input.symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(on ? p.ok : p.muted.opacity(0.8))
+                    .frame(width: 17)
+                    .background(Flare(trigger: model.blinks[input] ?? 0, color: p.accent, radius: 6, strength: 0.6, hold: 0.09, fade: 0.25).padding(-3))
+                    .overlay(alignment: .topTrailing) { if on { Lamp(color: p.ok, size: 5).offset(x: 3, y: -2) } }
+                    .accessibilityHidden(true)
                 Text(title).font(p.ui(12)).foregroundStyle(on ? p.text : p.muted)
             }
             .padding(.horizontal, 7).frame(minHeight: p.controlHeight - 4).contentShape(Rectangle())

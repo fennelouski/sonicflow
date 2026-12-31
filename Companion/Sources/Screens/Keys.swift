@@ -68,7 +68,7 @@ struct KeyFace: View {
             if linesUp && hasIcon && space.size.height > 115 {
                 // The icon stays at one height, a little above the middle, and the label hangs under it.
                 VStack(spacing: 6) {
-                    KeyIcon(name: icon, tile: own == nil, size: mark).frame(height: mark)
+                    badge(mark, own: own != nil).frame(height: mark)
                     caption(side).frame(maxHeight: .infinity, alignment: .top)
                 }
                 .padding(.top, space.size.height * 0.38 - mark / 2)
@@ -79,14 +79,14 @@ struct KeyFace: View {
                 let stacked = space.size.height >= 54
                 let layout = stacked ? AnyLayout(VStackLayout(spacing: 3)) : AnyLayout(HStackLayout(spacing: 7))
                 layout {
-                    KeyIcon(name: icon, tile: own == nil, size: stacked ? 24 : 26)
+                    badge(stacked ? 24 : 26, own: own != nil)
                     Text(label).font(.system(size: stacked ? 13 : 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .padding(.horizontal, 6)
                 .frame(width: space.size.width, height: space.size.height)
             } else {
                 VStack(spacing: 6) {
-                    KeyIcon(name: icon, tile: own == nil, size: mark)
+                    badge(mark, own: own != nil)
                     if !label.isEmpty { caption(side) }
                 }
                 .padding(6)
@@ -102,7 +102,7 @@ struct KeyFace: View {
         }
         .overlay { if !running { shape.strokeBorder(failed ? look.error : active ? look.success : .clear, lineWidth: 2) } }
         .overlay { if running { RunningRing(corner: look.cardCorner).transition(.opacity) } }
-        .overlay { if let flash { EndMark(failed: flash).transition(still ? .opacity : .scale(scale: 0.4).combined(with: .opacity)) } }
+        .overlay(alignment: .topTrailing) { if (icon ?? "").isEmpty { mark(26).padding(6) } }
         .animation(.fade, value: running)
         .overlay(alignment: .topTrailing) { if opens { Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(look.muted).padding(8) } }
         .contentShape(shape)
@@ -120,6 +120,15 @@ struct KeyFace: View {
         .accessibilityValue(running ? "Running" : failed ? "Failed just now" : active ? "On" : "")
     }
 
+    /// The icon, and over it how the command ended, so the label can still be read.
+    private func badge(_ size: CGFloat, own: Bool) -> some View {
+        KeyIcon(name: icon, tile: !own, size: size).overlay { if !(icon ?? "").isEmpty { mark(size * 1.12) } }
+    }
+
+    @ViewBuilder private func mark(_ size: CGFloat) -> some View {
+        if let flash { EndMark(failed: flash, size: size).transition(still ? .opacity : .scale(scale: 0.4).combined(with: .opacity)) }
+    }
+
     private func caption(_ side: CGFloat) -> some View {
         Text(label).font(.system(size: min(max(side * 0.11, 15), 22), weight: .semibold))
             .lineLimit(3).minimumScaleFactor(0.7).multilineTextAlignment(.center)
@@ -135,7 +144,9 @@ private struct RunningRing: View {
         let shape = RoundedRectangle(cornerRadius: corner)
         TimelineView(.animation(paused: still)) { now in
             let turn = still ? 0 : (now.date.timeIntervalSinceReferenceDate / 1.2).truncatingRemainder(dividingBy: 1)
-            shape.strokeBorder(look.accent.opacity(still ? 1 : 0.28), lineWidth: 3)
+            // A dark track under the light, so amber shows on an amber key too.
+            shape.strokeBorder(look.well.opacity(0.75), lineWidth: 4)
+            if still { shape.strokeBorder(look.accent, lineWidth: 3) }
             if !still {
                 shape.strokeBorder(AngularGradient(stops: [.init(color: look.accent.opacity(0), location: 0.5), .init(color: look.accent, location: 1)],
                                                    center: .center, angle: .degrees(turn * 360)), lineWidth: 3)
@@ -150,9 +161,12 @@ private struct RunningRing: View {
 private struct EndMark: View {
     @Environment(\.look) private var look
     let failed: Bool
+    let size: CGFloat
     var body: some View {
-        Image(systemName: failed ? "xmark" : "checkmark").font(.system(size: 24, weight: .heavy)).foregroundStyle(look.well)
-            .frame(width: 52, height: 52).background(failed ? look.error : look.success, in: Circle())
+        Image(systemName: failed ? "xmark" : "checkmark").font(.system(size: size * 0.46, weight: .heavy)).foregroundStyle(look.well)
+            .frame(width: size, height: size).background(failed ? look.error : look.success, in: Circle())
+            // A dark rim, so it stands off a key of any color.
+            .background(Circle().fill(look.well).padding(-2))
             .shadow(color: .black.opacity(0.4), radius: 8, y: 2)
             .accessibilityHidden(true)
     }

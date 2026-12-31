@@ -115,7 +115,7 @@ struct FeedbackWindow: View {
                     .disabled(!(draft.canSend || recorder.isRecording) || draft.adding > 0)
             }
             Button { record() } label: { Image(systemName: recorder.isRecording ? "stop.fill" : "mic.fill").font(.system(size: 26, weight: .medium)) }
-                .buttonStyle(DockStyle(size: 76, fill: recorder.isRecording ? p.error : p.accent))
+                .buttonStyle(DockStyle(size: 76, fill: recorder.isRecording ? p.error : p.accentFill))
                 .help(recorder.isRecording ? "Stop" : "Say it, up to 10 minutes").accessibilityLabel(recorder.isRecording ? "Stop recording" : "Record")
         }
         .padding(.horizontal, 32).padding(.bottom, 12)
@@ -156,12 +156,12 @@ struct FeedbackWindow: View {
             case .sent:
                 title("Sent. Thank you.")
                 Muted("Only \(AppInfo.displayName)'s maker can open it.", size: 14)
-                Button { close() } label: { action("Done") }.buttonStyle(DockStyle(fill: p.accent)).keyboardShortcut(.defaultAction)
+                Button { close() } label: { action("Done") }.buttonStyle(DockStyle(fill: p.accentFill)).keyboardShortcut(.defaultAction)
             case .failed(let why):
                 title("It didn't send")
                 Muted("\(why) Everything is still here.", size: 14).multilineTextAlignment(.center)
                 HStack(spacing: 10) {
-                    Button { draft.send() } label: { action("Try again") }.buttonStyle(DockStyle(fill: p.accent)).keyboardShortcut(.defaultAction)
+                    Button { draft.send() } label: { action("Try again") }.buttonStyle(DockStyle(fill: p.accentFill)).keyboardShortcut(.defaultAction)
                     if let zip = draft.packed {
                         ShareLink(item: zip) { action("Share") }.buttonStyle(DockStyle())
                         Button { save(zip) } label: { action("Save") }.buttonStyle(DockStyle())
@@ -242,12 +242,12 @@ private struct DockStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Hover { hovering in
             configuration.label
-                .foregroundStyle(fill == nil ? p.text : p.onAccent)
+                .foregroundStyle(fill == nil ? p.text : p.onAccentFill)
                 .frame(minWidth: size, minHeight: size).frame(height: size)
                 .background(fill ?? (hovering ? p.raised : p.background), in: Capsule())
                 .overlay(Capsule().strokeBorder(p.hairline))
                 .shadow(color: (fill ?? .clear).opacity(hovering ? 0.5 : 0.3), radius: size * 0.4)
-                .opacity(enabled ? 1 : 0.35)
+                .opacity(enabled ? 1 : p.isDark ? 0.4 : 0.6)
                 .answersPress(configuration.isPressed, radius: size / 2)
                 .contentShape(Capsule())
         }
@@ -430,7 +430,7 @@ private struct FeedbackTextField: View {
                          color: NSColor(p.text), caret: NSColor(p.accent), label: "What happened?", onPaste: onPaste)
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
-                    Text(placeholder).font(p.ui(30)).foregroundStyle(p.muted.opacity(0.6)).padding(.leading, 13).padding(.top, 10)
+                    Text(placeholder).font(p.ui(30)).foregroundStyle(p.muted).padding(.leading, 13).padding(.top, 10)
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
             }

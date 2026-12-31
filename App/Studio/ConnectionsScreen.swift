@@ -71,7 +71,7 @@ struct ConnectionsScreen: View {
                     Tag("Listening", .accent)
                     Button("Cancel") { model.learning = nil }.buttonStyle(.pbSmall)
                 } else {
-                    Button("Add") { learnMIDI() }.buttonStyle(.pbSmall)
+                    Button("Add") { learnMIDI() }.buttonStyle(.pbSmall).accessibilityLabel("Add a MIDI controller")
                 }
             }.padding(.bottom, 8)
             if model.learning != nil { Row { Muted("Press any pad to learn it.") } }
@@ -157,12 +157,12 @@ struct ConnectionsScreen: View {
             Tag("Not installed")
         } else if !Permission.accessibility.isGranted {
             Muted("Needs Accessibility permission", size: 13)
-            Button("Allow") { model.ask(for: .accessibility) }.buttonStyle(.pbSmall)
+            Button("Allow") { model.ask(for: .accessibility) }.buttonStyle(.pbSmall).accessibilityLabel("Allow Accessibility for \(AppNames.display(family))")
         } else if NSRunningApplication.runningApplications(withBundleIdentifier: bundle).isEmpty {
             Tag("Ready", .ok)
         } else if !Permission.automation(for: bundle, ask: false) {
             Muted("Needs Automation permission", size: 13)
-            Button("Allow") { _ = Permission.automation(for: bundle, ask: true); automationTick += 1; model.did("Asked macOS for Automation", .looking) }.buttonStyle(.pbSmall)
+            Button("Allow") { _ = Permission.automation(for: bundle, ask: true); automationTick += 1; model.did("Asked macOS for Automation", .looking) }.buttonStyle(.pbSmall).accessibilityLabel("Allow Automation for \(AppNames.display(family))")
         } else {
             Tag("Ready", .ok)
         }
@@ -192,7 +192,7 @@ struct ConnectionsScreen: View {
                     ArtIcon(s == "Frame.io" ? .clapper : .cloud, size: 26)
                     Text(s).font(p.ui(14)).foregroundStyle(p.text)
                     Spacer()
-                    Button("Connect") {}.buttonStyle(.pbSmall).disabled(true)
+                    Button("Connect") {}.buttonStyle(.pbSmall).disabled(true).accessibilityLabel("Connect \(s)")
                 }
             }
             Row {

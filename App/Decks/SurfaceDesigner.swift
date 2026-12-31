@@ -103,7 +103,7 @@ struct SurfaceDesignerScreen: View {
             HStack(spacing: 10) {
                 IconTile(symbol: s.hasLayout ? "slider.vertical.3" : "square.grid.3x2")
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(s.name).font(p.ui(13.5, on ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(1)
+                    Text(s.name).font(p.ui(13.5, on ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     Text(s.hasLayout ? s.device.display : "Deck tabs").font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -141,6 +141,13 @@ struct SurfaceDesignerScreen: View {
                     }
                 }
                 FlowRows {
+                    if addMenu {
+                        Menu {
+                            ForEach(SurfaceItem.Kind.allCases, id: \.self) { kind in
+                                Button { add(kind) } label: { Label(kind.display, systemImage: icon(kind)) }
+                            }
+                        } label: { MenuLabel("Add", icon: "plus") }.pbMenu().accessibilityLabel("Add item")
+                    }
                     Menu {
                         ForEach(SurfaceDevice.allCases, id: \.self) { d in
                             Button("\(d.display) (\(d.size.width) × \(d.size.height))") { s.wrappedValue.changeDevice(to: d) }
@@ -149,16 +156,12 @@ struct SurfaceDesignerScreen: View {
                     Button(s.wrappedValue.presets.isEmpty ? "Presets" : "Presets (\(s.wrappedValue.presets.count))") { showPresets = true }.buttonStyle(.pb)
                         .popover(isPresented: $showPresets) { SurfacePresetsEditor(surface: s).environment(\.palette, p) }
                         .help("One layout for several inserts, tracks or sends: phones choose a preset above the layout, and {{key}} in labels and command inputs takes its value.")
-                    Button("Open on a device") { showLink = true }.buttonStyle(.pb)
+                    Button { showLink = true } label: {
+                        // Only its icon where there's no room for the words.
+                        if addMenu { Image(systemName: "qrcode") } else { Label("Open on a device", systemImage: "qrcode") }
+                    }.buttonStyle(.pb).help("Open on a device").accessibilityLabel("Open on a device")
                         .popover(isPresented: $showLink) { linkPopover }
-                    if addMenu {
-                        Menu {
-                            ForEach(SurfaceItem.Kind.allCases, id: \.self) { kind in
-                                Button { add(kind) } label: { Label(kind.display, systemImage: icon(kind)) }
-                            }
-                        } label: { MenuLabel("Add", icon: "plus") }.pbMenu().accessibilityLabel("Add item")
-                        duplicateItem
-                    }
+                    if addMenu { duplicateItem }
                 }
                 if !addMenu { palette }
                 canvas
@@ -170,9 +173,12 @@ struct SurfaceDesignerScreen: View {
                     SurfaceItemInspector(surface: s, itemID: id) { selectedID = nil }
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
-                        Muted("Add items from above the canvas, or drag a command onto the canvas to make a button for it. Drag an item to move it and its corner to resize. Items snap to an 8-point grid.", size: 13)
-                        Muted("Arrow keys nudge the selected item. Delete removes it.", size: 13)
-                        CommandDragList()
+                        SectionTitle("Drag onto the screen", art: .phone)
+                        CommandDragList(inset: 0)
+                        FlowRows(spacing: 14) {
+                            keyHint("arrow.up.and.down.and.arrow.left.and.right", "Arrow keys", "Move")
+                            keyHint("delete.left", "Delete", "Remove")
+                        }
                     }
                     .padding(20)
                 }
@@ -182,9 +188,20 @@ struct SurfaceDesignerScreen: View {
         }
     }
 
+    /// A key and what it does to the selected item.
+    func keyHint(_ symbol: String, _ key: String, _ does: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 11, weight: .medium)).foregroundStyle(p.muted)
+                .padding(.horizontal, 6).frame(minHeight: 20)
+                .background(RaisedFill(top: p.raisedTop, fill: p.raised, radius: p.smallCorner))
+            Text(does).font(p.ui(12)).foregroundStyle(p.muted)
+        }
+        .accessibilityElement().accessibilityLabel("\(key): \(does.lowercased()) the selected item")
+    }
+
     var layerName: String {
         guard let id = draft?.id, let item = model.library.surfaces[id] else { return "New surface" }
-        return "\(item.layer)"
+        return model.layerName(item.layer)
     }
 
     var palette: some View {
@@ -279,6 +296,7 @@ struct SurfaceDesignerScreen: View {
                 }
             }
             .offset(x: CGFloat(item.x) * k, y: CGFloat(item.y) * k)
+            .help(item.label)
             .onPress(radius: p.radius) { selectedID = item.id }
             .gesture(DragGesture(minimumDistance: 2).onChanged { g in move(item, g.translation, k: k) }.onEnded { _ in dragStart = nil })
             .contextMenu {
@@ -640,7 +658,7 @@ struct SurfaceItemInspector: View {
                     }
                     if it.wrappedValue.kind == .fader && it.wrappedValue.relative != true {
                         FieldLabel("Value key")
-                        PBTextField("surface.\(surface.id).\(it.wrappedValue.id)", text: Binding(get: { it.wrappedValue.valueKey ?? "" }, set: { it.wrappedValue.valueKey = $0.isEmpty ? nil : $0 }), mono: true)
+                        PBTextField("surface.\(surface.id).\(it.wrappedValue.id)", text: Binding(get: { it.wrappedValue.valueKey ?? "" }, set: { it.wrappedValue.valueKey = $0.isEmpty ? nil : $0 }), mono: true).named("Value key")
                         Muted("Optional. The state key that holds the fader's position, from 0 to 1. A script or command that sets it, such as state.set mix.vocal 0.75, moves the fader on every phone.", size: 12)
                     }
                     if it.wrappedValue.kind == .textField {
@@ -804,7 +822,7 @@ struct SurfaceListFields: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             FieldLabel("Rows from state key")
-            PBTextField("such as protools.markers", text: $list.stateKey, mono: true)
+            PBTextField("such as protools.markers", text: $list.stateKey, mono: true).named("Rows from state key")
             Muted("A list of names, or of objects with a title or name, that a script, a State set step or OSC replies keep up to date. The list scrolls on the phone.", size: 12)
             FieldLabel("Tapping a row runs")
             CommandPicker(commandID: Binding(get: { list.commandID.isEmpty ? nil : list.commandID }, set: { list.commandID = $0 ?? "" }))
@@ -821,7 +839,7 @@ struct SurfaceListFields: View {
                                                       var all = list.inputs ?? [:]
                                                       all[input.key] = v.isEmpty ? nil : .string(v)
                                                       list.inputs = all.isEmpty ? nil : all
-                                                  }), mono: true)
+                                                  }), mono: true).named("Its inputs, from the row")
                     }
                 }
                 ForEach(list.unfilledInputs(command).filter { input in !fields.contains(input.key) }, id: \.key) { input in
@@ -831,11 +849,11 @@ struct SurfaceListFields: View {
             }
             FieldLabel("Light the row named by state key")
             HStack(spacing: 8) {
-                PBTextField("Optional, such as protools.selectedTrack", text: Binding(get: { list.selectedKey ?? "" }, set: { list.selectedKey = $0.isEmpty ? nil : $0 }), mono: true)
+                PBTextField("Optional, such as protools.selectedTrack", text: Binding(get: { list.selectedKey ?? "" }, set: { list.selectedKey = $0.isEmpty ? nil : $0 }), mono: true).named("Light the row named by state key")
                 ListLitPicker(selectedValue: $list.selectedValue, fields: fields).frame(width: 140)
             }
             FieldLabel("While the list is empty")
-            PBTextField("Nothing listed yet", text: Binding(get: { list.emptyLabel ?? "" }, set: { list.emptyLabel = $0.isEmpty ? nil : $0 }))
+            PBTextField("Nothing listed yet", text: Binding(get: { list.emptyLabel ?? "" }, set: { list.emptyLabel = $0.isEmpty ? nil : $0 })).named("While the list is empty")
             let items = list.items(in: model.engine.state)
             Muted(items.isEmpty ? "The list is empty right now." : "Now: \(items.prefix(6).map(\.title).joined(separator: ", "))\(items.count > 6 ? " and \(items.count - 6) more" : "").", size: 12)
         }

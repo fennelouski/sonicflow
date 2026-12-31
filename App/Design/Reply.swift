@@ -43,7 +43,17 @@ struct Reply: Equatable, Identifiable {
 }
 
 /// An input whose light blinks along the bottom of the window.
-enum InputLight { case shortcuts, streamDeck, midi, phone }
+enum InputLight {
+    case shortcuts, streamDeck, midi, phone
+    var symbol: String {
+        switch self {
+        case .shortcuts: return "keyboard"
+        case .streamDeck: return "square.grid.3x2.fill"
+        case .midi: return "pianokeys"
+        case .phone: return "iphone"
+        }
+    }
+}
 
 extension AppModel {
     /// Says that something the person did has happened, such as "Saved Print stems". For what went wrong, or needs

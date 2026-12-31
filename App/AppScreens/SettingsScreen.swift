@@ -15,22 +15,38 @@ struct SettingsScreen: View {
         var art: Art {
             switch self {
             case .appearance: return .palette
-            case .devices: return .decks
+            case .devices: return .keys
             case .permissions: return .key
             case .shortcuts: return .keyboard
-            case .updates: return .sync
+            case .updates: return .outbox
             case .privacy: return .lock
             }
         }
     }
 
+    func tabs(icons: Bool) -> some View {
+        ForEach(Tab.allCases, id: \.self) { t in
+            let on = tab == t
+            Hover { hovering in
+                Button { tab = t } label: {
+                    HStack(spacing: 7) { if icons { ArtIcon(t.art, size: 18) }; Text(t.rawValue).lineLimit(1).fixedSize() }
+                        .font(p.ui(13, on ? .semibold : .regular)).foregroundStyle(on || hovering ? p.text : p.muted)
+                        .padding(.horizontal, 12).frame(minHeight: p.controlHeight)
+                        .selectedBlock(on, hovering: hovering)
+                        .contentShape(Rectangle())
+                }.buttonStyle(.pbPlain)
+            }
+            .accessibilityAddTraits(on ? .isSelected : [])
+        }
+    }
+
     var body: some View {
         Page(eyebrow: nil, title: "Settings", art: .gear, subtitle: Screen.settings.purpose) {
-            FlowRows(spacing: 6) {
-                ForEach(Tab.allCases, id: \.self) { t in
-                    Button { tab = t } label: { HStack(spacing: 7) { ArtIcon(t.art, size: 18); Text(t.rawValue) } }
-                        .buttonStyle(SelectableStyle(selected: tab == t))
-                }
+            // Without icons where they'd push the last tab onto a row alone.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) { tabs(icons: true) }
+                HStack(spacing: 2) { tabs(icons: false) }
+                FlowRows(spacing: 4) { tabs(icons: true) }
             }
             switch tab {
             case .appearance: AppearanceSettings()
@@ -49,6 +65,8 @@ struct SettingsScreen: View {
 }
 
 struct AppearanceSettings: View {
+    private static let accents = ["#F2A93B", "#4FD1B5", "#7FB2FF", "#FF9B8C", "#C9A2FF"]
+    private static let accentNames = ["#F2A93B": "Amber", "#4FD1B5": "Teal", "#7FB2FF": "Blue", "#FF9B8C": "Coral", "#C9A2FF": "Violet"]
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
     @Environment(\.openWindow) var openWindow
@@ -66,14 +84,16 @@ struct AppearanceSettings: View {
                 }
                 setting("Accent") {
                     FlowRows {
-                        ForEach(["#F2A93B", "#4FD1B5", "#7FB2FF", "#FF9B8C", "#C9A2FF"], id: \.self) { hex in
+                        ForEach(Self.accents, id: \.self) { hex in
                             Button { model.prefs.accent = hex; model.did("Accent changed") } label: {
                                 Circle().fill(Color(hex: hex)).frame(width: 26, height: 26)
                                     .overlay(Circle().strokeBorder(p.text, lineWidth: (model.prefs.accent ?? model.theme.dark.accent).uppercased() == hex ? 2 : 0))
-                            }.buttonStyle(.pbPlain).accessibilityLabel("Accent \(hex)")
+                            }.buttonStyle(.pbPlain).accessibilityLabel("\(Self.accentNames[hex] ?? hex) accent")
+                                .accessibilityAddTraits((model.prefs.accent ?? model.theme.dark.accent).uppercased() == hex ? .isSelected : [])
                         }
                         ColorDot("Custom accent", color: Binding(get: { Color(hex: model.prefs.accent ?? model.theme.dark.accent) },
-                                                                 set: { model.prefs.accent = $0.hexString }))
+                                                                 set: { model.prefs.accent = $0.hexString }),
+                                 isOpen: Self.accents.contains((model.prefs.accent ?? model.theme.dark.accent).uppercased()))
                         Text("Custom").font(p.ui(13)).foregroundStyle(p.muted)
                         if model.prefs.accent != nil { LinkButton("Theme's own") { model.prefs.accent = nil; model.did("Back to the theme's accent", .undone) } }
                     }
@@ -179,7 +199,7 @@ struct DeviceSettings: View {
             Card {
                 SectionTitle("This Mac", art: .laptop)
                 FieldLabel("Room name")
-                PBTextField("Room A", text: $model.prefs.roomName)
+                PBTextField("Room A", text: $model.prefs.roomName).named("Room name")
                 Muted("Shown on paired phones, and available to commands as {{room}}.", size: 13)
                 FieldLabel("Variables")
                 ForEach(model.prefs.machineVariables.keys.sorted(), id: \.self) { k in

@@ -76,7 +76,7 @@ struct ArtIcon: View {
         }
         .frame(width: size, height: size)
         // Some are pale: a thin shadow draws their edge on light panels.
-        .shadow(color: .black.opacity(p.isDark ? 0.25 : 0.4), radius: size < 24 ? 0.5 : 1.5, y: size < 24 ? 0.5 : 1)
+        .shadow(color: .black.opacity(p.isDark ? 0.25 : 0.3), radius: size < 24 ? 0.5 : 1, y: size < 24 ? 0.5 : 1)
         .accessibilityHidden(true)
     }
 }

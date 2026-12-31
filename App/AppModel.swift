@@ -163,6 +163,12 @@ final class AppModel {
     var surfaceURL: String?
     var serverError: String?
     var syncStatus: SyncStatus = .off
+
+    /// Where something is saved, by the name people know: a pack's own name, not its ID.
+    func layerName(_ layer: Layer) -> String {
+        if case .pack(let id) = layer { return library.packs[id]?.manifest.name ?? id }
+        return "\(layer)"
+    }
     var conflicts: [SyncConflict] = []
     var learning: ((TriggerInput) -> Void)?
     var lastLearned: TriggerInput?

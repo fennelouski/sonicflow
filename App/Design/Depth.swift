@@ -94,8 +94,20 @@ struct Wash: View {
             RadialGradient(colors: [color.opacity(strength), color.opacity(strength * 0.4), color.opacity(0)],
                            center: UnitPoint(x: 0.24, y: -0.12), startRadius: 0, endRadius: 430)
                 .frame(height: 400)
+                // Comes up over the first points, so it doesn't start with an edge under the title bar.
+                .mask(LinearGradient(stops: [.init(color: .black.opacity(0.15), location: 0), .init(color: .black, location: 0.16)], startPoint: .top, endPoint: .bottom))
                 .allowsHitTesting(false).accessibilityHidden(true)
         }
+    }
+}
+
+extension View {
+    /// Fades a scrolling list out at its foot, so what's cut there reads as more to come and not as a mistake.
+    func fadedFoot(_ height: CGFloat = 22) -> some View {
+        mask(VStack(spacing: 0) {
+            Color.black
+            LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: height)
+        })
     }
 }
 
@@ -191,8 +203,8 @@ struct PBCheckStyle: ToggleStyle {
                 let side = 17 * max(1, p.textScale)
                 ZStack {
                     if configuration.isOn {
-                        RaisedFill(top: p.accentTop, fill: p.accent, radius: side * Palette.tileCorner, rim: .white.opacity(0.3))
-                        Image(systemName: "checkmark").font(.system(size: side * 0.56, weight: .heavy)).foregroundStyle(p.onAccent)
+                        RaisedFill(top: p.accentTop, fill: p.accentFill, radius: side * Palette.tileCorner, rim: .white.opacity(0.3))
+                        Image(systemName: "checkmark").font(.system(size: side * 0.56, weight: .heavy)).foregroundStyle(p.onAccentFill)
                     } else {
                         RoundedRectangle(cornerRadius: side * Palette.tileCorner).fill(p.field)
                         RoundedRectangle(cornerRadius: side * Palette.tileCorner).strokeBorder(p.controlBorder)

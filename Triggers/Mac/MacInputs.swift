@@ -517,7 +517,7 @@ public enum ButtonRenderer {
         NSGraphicsContext.current = ns
         for (i, dial) in dials.enumerated() {
             let rect = CGRect(x: CGFloat(i) * w, y: 0, width: w, height: h)
-            if let c = dial?.color { ctx.setFillColor(color(c)); ctx.fill(rect.insetBy(dx: 4, dy: 4)) }
+            if let c = dial?.color { ctx.setFillColor(color(c)); ctx.addPath(CGPath(roundedRect: rect.insetBy(dx: 4, dy: 4), cornerWidth: 14, cornerHeight: 14, transform: nil)); ctx.fillPath() }
             if i > 0 { ctx.setFillColor(color("#33373D")); ctx.fill(CGRect(x: rect.minX, y: 10, width: 1, height: h - 20)) }
             let para = NSMutableParagraphStyle(); para.alignment = .center
             let text = NSAttributedString(string: dial?.label ?? "", attributes: [

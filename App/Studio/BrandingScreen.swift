@@ -127,7 +127,7 @@ struct BrandingScreen: View {
         Card {
             SectionTitle("Identity", art: .microphone)
             FieldLabel("Display name")
-            PBTextField("[STUDIO NAME]", text: $kit.displayName)
+            PBTextField("[STUDIO NAME]", text: $kit.displayName).named("Display name")
             FieldLabel("Logo")
             HStack(spacing: 12) {
                 logoView.frame(width: 44, height: 44)
@@ -135,9 +135,9 @@ struct BrandingScreen: View {
             }
             Muted("SVG or PNG. Used in the menu bar, windows and surfaces.", size: 13)
             FieldLabel("Welcome message")
-            PBTextField("Shown to new members first", text: Binding(get: { kit.welcomeText ?? "" }, set: { kit.welcomeText = $0.isEmpty ? nil : $0 }))
+            PBTextField("Shown to new members first", text: Binding(get: { kit.welcomeText ?? "" }, set: { kit.welcomeText = $0.isEmpty ? nil : $0 })).named("Welcome message")
             FieldLabel("Support contact")
-            PBTextField("Name or email for help", text: Binding(get: { kit.supportContact ?? "" }, set: { kit.supportContact = $0.isEmpty ? nil : $0 }))
+            PBTextField("Name or email for help", text: Binding(get: { kit.supportContact ?? "" }, set: { kit.supportContact = $0.isEmpty ? nil : $0 })).named("Support contact")
         }
     }
 
@@ -172,7 +172,7 @@ struct BrandingScreen: View {
         HStack(spacing: 10) {
             FieldLabel(label).frame(width: 90, alignment: .leading)
             ColorDot(label, color: Binding(get: { Color(hex: norm(value.wrappedValue)) }, set: { value.wrappedValue = hex($0) }))
-            PBTextField("F2A93B", text: Binding(get: { value.wrappedValue.replacingOccurrences(of: "#", with: "") }, set: { value.wrappedValue = $0 }), mono: true)
+            PBTextField("F2A93B", text: Binding(get: { value.wrappedValue.replacingOccurrences(of: "#", with: "") }, set: { value.wrappedValue = $0 }), mono: true).named(label)
                 .frame(width: 130)
         }
     }
@@ -218,7 +218,7 @@ struct BrandingScreen: View {
             CheckRow("Lock team triggers", isOn: lockBinding("triggers.team"))
             CheckRow("Hide the community pack index", isOn: $kit.hideCommunityIndex)
             FieldLabel("Address for phones and tablets")
-            PBTextField("control.local", text: Binding(get: { kit.surfaceHost ?? "" }, set: { kit.surfaceHost = $0.isEmpty ? nil : $0 }), mono: true)
+            PBTextField("control.local", text: Binding(get: { kit.surfaceHost ?? "" }, set: { kit.surfaceHost = $0.isEmpty ? nil : $0 }), mono: true).named("Address for phones and tablets")
         }
     }
 

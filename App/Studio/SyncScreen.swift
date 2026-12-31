@@ -106,8 +106,8 @@ struct SyncScreen: View {
         return Card {
             SectionTitle("Git settings", art: .history)
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) { FieldLabel("Repository"); PBTextField("git@github.com:studio/library.git", text: $remote, mono: true) }
-                VStack(alignment: .leading, spacing: 6) { FieldLabel("Branch"); PBTextField("main", text: $branch, mono: true) }.frame(width: 160)
+                VStack(alignment: .leading, spacing: 6) { FieldLabel("Repository"); PBTextField("git@github.com:studio/library.git", text: $remote, mono: true).named("Repository") }
+                VStack(alignment: .leading, spacing: 6) { FieldLabel("Branch"); PBTextField("main", text: $branch, mono: true).named("Branch") }.frame(width: 160)
             }
             if remote != (team.gitRemote ?? "") || branch != (team.gitBranch ?? "main") {
                 Button("Save repository") { saveGit(team) }.buttonStyle(.pbSmall)
