@@ -127,6 +127,8 @@ video.scan { width: 100%; border-radius: var(--corner-c); background: #000; }
 .layout .key.short { flex-direction: row; gap: 7px; line-height: 1.1; }
 .layout .key.short .tile { width: 26px; height: 26px; margin: 0; }
 .layout .key.short .tile .ic.sym { width: 16px; height: 16px; }
+.layout .key.short.stack { flex-direction: column; gap: 3px; padding: 4px 6px; }
+.layout .key.short.stack .tile { width: 24px; height: 24px; }
 .layout .key.short::after { width: 34px; height: 34px; margin: -17px; background-size: 18px; }
 .layout .key.short > .ic { margin: 0; flex: 0 0 auto; }
 .layout .key.short > .ic.sym, .layout .key.short > .ic.img { width: 20px; height: 20px; }

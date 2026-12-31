@@ -73,6 +73,16 @@ struct KeyFace: View {
                 .padding(.top, space.size.height * 0.38 - mark / 2)
                 .padding([.horizontal, .bottom], 6)
                 .frame(width: space.size.width, height: space.size.height)
+            } else if hasIcon && space.size.height < 80 {
+                // A low key on a designed surface: a small icon over one line, or beside the label when it's lower still.
+                let stacked = space.size.height >= 54
+                let layout = stacked ? AnyLayout(VStackLayout(spacing: 3)) : AnyLayout(HStackLayout(spacing: 7))
+                layout {
+                    KeyIcon(name: icon, tile: own == nil, size: stacked ? 24 : 26)
+                    Text(label).font(.system(size: stacked ? 13 : 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .padding(.horizontal, 6)
+                .frame(width: space.size.width, height: space.size.height)
             } else {
                 VStack(spacing: 6) {
                     KeyIcon(name: icon, tile: own == nil, size: mark)

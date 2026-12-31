@@ -482,10 +482,14 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
     default: {
       const flashCls = state.flashes.get(`${SURFACE}${v.id}:${it.id}`) ?? '';
       const itemKey = `${SURFACE}${v.id}:${it.id}`, on = it.active === true && !it.running;
+      // A low key stacks a small icon and one line; a lower one has its icon beside the label, which takes 33 points
+      // of the label's room.
+      const low = !it.icon || it.height >= 80 ? '' : it.height >= 54 ? ' short stack' : ' short';
+      const room = it.width - (low === ' short' ? 33 : 0);
       const key: HTMLButtonElement = h('button', {
-        id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}${it.icon && it.height < 80 ? ' short' : ''}`, type: 'button', 'aria-pressed': on ? 'true' : undefined,
+        id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}${low}`, type: 'button', 'aria-pressed': on ? 'true' : undefined,
         'aria-description': it.running ? 'Running' : it.failed ? 'Failed just now' : undefined,
-        style: { ...place, fontSize: keyFontSize(it.label, it.width), backgroundColor: it.color ?? '', borderColor: it.failed ? 'var(--error)' : on ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (on && !it.color ? 'var(--ok)' : '') },
+        style: { ...place, fontSize: keyFontSize(it.label, room, low === ' short stack' ? 13 : 15), backgroundColor: it.color ?? '', borderColor: it.failed ? 'var(--error)' : on ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (on && !it.color ? 'var(--ok)' : '') },
         'aria-haspopup': it.opens ? 'true' : undefined,
         onclick: () => { press(key, itemKey); if (it.opens) selectDeck(it.opens); else send({ type: 'pressItem', surfaceID: v.id, itemID: it.id }); },
       }, iconFor(it.icon, !it.color), it.label, it.opens ? h('span', { class: 'opens', 'aria-hidden': 'true' }, '›') : null);
@@ -497,15 +501,15 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
 /** A smaller font for a key whose longest word wouldn't fit its width, so "Metronome" isn't split over two
  * lines on a narrow phone key. Measured in the page's own font; down to 11 points, past which the word breaks. */
 let measurer: CanvasRenderingContext2D | null = null;
-function keyFontSize(label: string | undefined, width: number): string {
+function keyFontSize(label: string | undefined, width: number, size = 15): string {
   const words = (label ?? '').split(/\s+/).filter(Boolean);
   if (!words.length) return '';
   measurer ??= document.createElement('canvas').getContext('2d');
   if (!measurer) return '';
-  measurer.font = `600 15px ${getComputedStyle(document.querySelector(".r") ?? document.body).fontFamily}`;
+  measurer.font = `600 ${size}px ${getComputedStyle(document.querySelector(".r") ?? document.body).fontFamily}`;
   const widest = Math.max(...words.map((w) => measurer!.measureText(w).width));
   const room = width - 14; // 6 points of padding and a 1-point border each side
-  return widest <= room ? '' : `${Math.max(11, Math.floor((15 * room / widest) * 2) / 2)}px`;
+  return widest <= room ? (size === 15 ? '' : `${size}px`) : `${Math.max(11, Math.floor((size * room / widest) * 2) / 2)}px`;
 }
 
 /** Where each list was scrolled to, so a new snapshot redrawing it doesn't jump back to the top. */
