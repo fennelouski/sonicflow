@@ -27,9 +27,14 @@ node scripts/build-site.mjs
 node Tests/Site/site.test.js
 
 echo "• Copying Site/dist to $DEST"
+# Keep the releases already served, so an ordinary site update doesn't break the download link.
+KEEP="$(mktemp -d)"
+if [ -d "$DEST/download" ]; then mv "$DEST/download" "$KEEP/"; fi
 rm -rf "$DEST"
 mkdir -p "$DEST"
 cp -R Site/dist/. "$DEST/"
+if [ -d "$KEEP/download" ]; then mv "$KEEP/download" "$DEST/"; fi
+rm -rf "$KEEP"
 if [ -n "${RELEASE_ZIP:-}" ]; then
   mkdir -p "$DEST/download"
   cp "$RELEASE_ZIP" "$DEST/download/"
