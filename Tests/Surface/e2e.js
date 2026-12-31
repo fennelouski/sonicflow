@@ -157,7 +157,7 @@ function serve() {
     await page.waitForSelector('.presets [role=radio][aria-checked=true]:has-text("Insert C")');
     await shot(page, 'surface-presets');
     await page.click('main.layout button:has-text("Bypass C")');
-    assert.match(await (await page.waitForSelector('.toast')).textContent(), /Bypass insert: .*only works in the Mac app/);
+    assert.match(await (await page.waitForSelector('.toast')).textContent(), /Bypass insert: .*(only works in the Mac app|Pro Tools isn.t running)/);
     await page.waitForSelector('.toast', { state: 'detached', timeout: 10000 });
 
     // All commands: a key per kind of command opens its sub-decks, which aren't tabs; More pages on, Back goes up.
@@ -179,7 +179,7 @@ function serve() {
 
     // Pro Tools steps are Mac only, so on Linux the press fails and the surface says why.
     await page.click('.grid button:has-text("Print mix")');
-    assert.match(await (await page.waitForSelector('.toast')).textContent(), /Print mix: .*only works in the Mac app/);
+    assert.match(await (await page.waitForSelector('.toast')).textContent(), /Print mix: .*(only works in the Mac app|Pro Tools isn.t running)/);
     // The failed key gets a red outline from the snapshot, as on a Stream Deck, not only a toast.
     await page.waitForSelector('.grid button.failed:has-text("Print mix")');
     await shot(page, 'deck-failed');

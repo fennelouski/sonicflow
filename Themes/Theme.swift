@@ -242,7 +242,7 @@ public final class ThemeStore {
     }
 
     public static var builtins: [Theme] {
-        guard let dir = Bundle.module.url(forResource: "Builtin", withExtension: nil),
+        guard let dir = ThemeResources.bundle.url(forResource: "Builtin", withExtension: nil),
               let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return [] }
         return files.filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
             .compactMap { try? JSONDecoder().decode(Theme.self, from: Data(contentsOf: $0)) }

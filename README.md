@@ -68,7 +68,7 @@ swift run sonicflow-cli actions --markdown > docs/actions.md
 
 Version 0.1.0. The V1 feature set from the product requirements is in place: library and editors, run log and troubleshooting, triggers, Stream Deck, phone surfaces and the surface designer, teams and sync, themes and brand kits, packs and AppleScript import. Voice commands, the assistant, direct delivery integrations, and local-network sync are later versions and are marked that way in the app.
 
-It builds on a Mac (Apple silicon, macOS 26) and its engine tests pass there. It hasn't yet been launched there or tried with a real DAW or Stream Deck, and none of it is signed or released. If you can try it, see [Building from source](docs/building.md) and its section on the first run.
+It builds and runs on a Mac (Apple silicon, macOS 26), where its Logic Pro commands are run in Logic Pro 13. To install it, see [Building from source](docs/building.md).
 
 ## License
 

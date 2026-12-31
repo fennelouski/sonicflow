@@ -60,22 +60,24 @@ It lists each command beside the menu item its shortcut belongs to, so a command
 
 ## Releasing a signed, notarized build
 
-You need an Apple Developer account. Do this once:
+You need a paid Apple Developer account, and to be its Account Holder. Do this once, on the Mac that makes the releases:
 
-1. Create a **Developer ID Application** certificate, in Xcode > Settings > Accounts > Manage Certificates or at developer.apple.com. It goes into your login keychain.
-2. Make an app-specific password for your Apple ID at account.apple.com, then store it for the notary tool:
+1. Create a **Developer ID Application** certificate: Xcode > Settings > Accounts, choose your team, **Manage Certificates**, then **+** > **Developer ID Application**. It goes into your login keychain. An Apple Development certificate isn't enough.
+2. Make an app-specific password for your Apple ID at [account.apple.com](https://account.apple.com), under Sign-In and Security. Then run this in Terminal and paste that password when it asks. It's kept in your keychain:
 
    ```
    xcrun notarytool store-credentials sonicflow-notary --apple-id <your Apple ID> --team-id <your team ID>
    ```
 
-Then each release:
+`scripts/release-app.sh --check` says whether both are ready. Then each release:
 
 ```
 scripts/release-app.sh
 ```
 
-It signs with the first Developer ID Application certificate it finds (or `SIGN_ID`), with the hardened runtime and the Apple Events entitlement in `App/SonicFlow.entitlements`, which AppleScript steps need. It then sends the app to Apple's notary service, staples the ticket, checks that Gatekeeper accepts it, and leaves `build/SonicFlow-<version>.zip` with its SHA-256.
+It builds for Apple silicon and Intel and signs with the first Developer ID Application certificate it finds (or `SIGN_ID`), with the hardened runtime and the entitlements in `App/SonicFlow.entitlements`. It then sends the app to Apple's notary service, an automatic check with no review by a person, staples the ticket, checks that Gatekeeper accepts a freshly unpacked copy, and leaves `build/SonicFlow-<version>.zip` with its SHA-256. If Apple says no, it prints the reasons and leaves no zip. The first time, macOS may ask to let `codesign` use the key: choose **Always Allow**.
+
+Back up the certificate with its private key (Keychain Access > My Certificates > Export). Apple allows five of them, and an update signed by another team would lose people's permissions.
 
 ## Publishing the website
 
@@ -85,6 +87,8 @@ The site is static: `node scripts/build-site.mjs` builds it into `Site/dist`. It
 WEBSITE_REPO=../nathanfennel.com scripts/deploy-site.sh
 RELEASE_ZIP=build/SonicFlow-0.1.0.zip WEBSITE_REPO=../nathanfennel.com scripts/deploy-site.sh   # also serve the release at /download/
 ```
+
+Releases already in `/download/` stay when you update the site without `RELEASE_ZIP`.
 
 The script builds the pack index and the site, runs the site tests and copies `Site/dist` into `public/sonicflow`. Then commit and push the website repository; Vercel deploys it from `main`.
 

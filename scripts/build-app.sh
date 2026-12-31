@@ -2,6 +2,7 @@
 # Builds SonicFlow.app from source. macOS 14+, Xcode 15.3+ command line tools, Node 18+.
 #   scripts/build-app.sh            release build into build/SonicFlow.app, ad-hoc signed
 #   SIGN_ID="Developer ID Application: …" scripts/build-app.sh   sign for distribution
+#   UNIVERSAL=1 scripts/build-app.sh   build for Intel Macs too (release-app.sh does this)
 #   BUNDLE_ID=com.example.SonicFlowTest APP_NAME="SonicFlow Test" scripts/build-app.sh   a test copy that macOS keeps
 #                                   apart from your own SonicFlow, with its own permissions and preferences.
 #                                   Start it with SONICFLOW_LIBRARY=/some/folder to keep it off your own library too.
@@ -16,17 +17,33 @@ echo "• Building the phone and tablet app"
 (cd Surfaces && npm ci --silent && npm run build --silent)
 
 echo "• Building Swift ($CONFIG)"
-swift build -c "$CONFIG" --product SonicFlow
-swift build -c "$CONFIG" --product sonicflow-cli
-BIN="$(swift build -c "$CONFIG" --show-bin-path)"
+# UNIVERSAL=1 builds for Apple silicon and Intel, one after the other, and joins them below.
+# Each gets a build folder of its own: Swift 6.4 puts both in the same one otherwise, and the second replaces the first.
+BINS=()
+if [ -n "${UNIVERSAL:-}" ]; then
+  for ARCH in arm64 x86_64; do
+    FLAGS="-c $CONFIG --triple $ARCH-apple-macosx14.0 --scratch-path .build/$ARCH"
+    for PRODUCT in SonicFlow sonicflow-cli; do swift build $FLAGS --product "$PRODUCT"; done
+    BINS+=("$(swift build $FLAGS --show-bin-path)")
+  done
+else
+  for PRODUCT in SonicFlow sonicflow-cli; do swift build -c "$CONFIG" --product "$PRODUCT"; done
+  BINS+=("$(swift build -c "$CONFIG" --show-bin-path)")
+fi
+BIN="${BINS[0]}"
 
 echo "• Assembling $OUT"
 rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
-cp "$BIN/SonicFlow" "$OUT/Contents/MacOS/SonicFlow"
 # The command line tool rides along beside the app, so it finds the same resource bundles. It's what
 # `claude mcp add sonicflow -- /Applications/SonicFlow.app/Contents/MacOS/sonicflow-cli mcp` runs.
-cp "$BIN/sonicflow-cli" "$OUT/Contents/MacOS/sonicflow-cli"
+for PRODUCT in SonicFlow sonicflow-cli; do
+  if [ "${#BINS[@]}" -gt 1 ]; then
+    lipo -create "${BINS[0]}/$PRODUCT" "${BINS[1]}/$PRODUCT" -output "$OUT/Contents/MacOS/$PRODUCT"
+  else
+    cp "$BIN/$PRODUCT" "$OUT/Contents/MacOS/$PRODUCT"
+  fi
+done
 cp App/Info.plist "$OUT/Contents/Info.plist"
 VERSION="$(sed -n 's/.*version = "\(.*\)".*/\1/p' Engine/Library.swift | head -1)"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$OUT/Contents/Info.plist"
