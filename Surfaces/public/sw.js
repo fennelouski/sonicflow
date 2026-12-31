@@ -1,6 +1,7 @@
 // Caches the remote's shell so it opens instantly. Live state always comes from the Mac over WebSocket.
-const CACHE = 'sonicflow-remote-v1';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg'];
+const CACHE = 'sonicflow-remote-v2';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg',
+  ...['antenna', 'decks', 'fader', 'gear', 'laptop', 'lock', 'phone', 'search'].map((a) => `art/${a}.png`)];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))));
 self.addEventListener('fetch', (e) => {

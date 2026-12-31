@@ -660,6 +660,7 @@ extension Workspace: SurfaceBackend {
     }
 
     public func run(commandID: String, device: PairedDevice) {
+        lock.lock(); recentRuns["pending:" + commandID] = ["commandID": .string(commandID)]; lock.unlock()
         run(commandID: commandID, trigger: "Surface: \(device.name)")
     }
 
@@ -771,6 +772,7 @@ extension Workspace: SurfaceBackend {
         guard !t.isEmpty else { return }
         engine.setState(SurfaceItem.faderStateKey(surfaceID: surfaceID, itemID: itemID), .string(t))
         guard let id = item.commandID, !id.isEmpty else { return }
+        lock.lock(); recentRuns["pending:" + id] = ["surfaceID": .string(surfaceID), "itemID": .string(itemID)]; lock.unlock()
         run(commandID: id, trigger: "Surface: \(device.name)", inputs: surfaceInputs(surfaceID, ["surfaceText": .string(t)]))
     }
 
@@ -781,6 +783,7 @@ extension Workspace: SurfaceBackend {
         guard let item, item.kind == .list, let list = item.list, !list.commandID.isEmpty else { return }
         let items = list.items(in: engine.state)
         guard row >= 0, row < items.count else { return }
+        lock.lock(); recentRuns["pending:" + list.commandID] = ["surfaceID": .string(surfaceID), "itemID": .string(itemID), "row": .number(Double(row))]; lock.unlock()
         run(commandID: list.commandID, trigger: "Surface: \(device.name)", inputs: surfaceInputs(surfaceID, items[row].inputs))
     }
 
@@ -810,7 +813,11 @@ extension Workspace: SurfaceBackend {
     public func transport(_ action: String, device: PairedDevice) {
         // A library command with this ID wins, so studios can map transport to anything.
         let custom = "transport.\(action)"
-        lock.lock(); let hasCustom = library.command(custom) != nil; lock.unlock()
+        lock.lock()
+        let hasCustom = library.command(custom) != nil
+        // The phone's transport key shows how it ended.
+        if hasCustom || transportKeys[action] != nil { recentRuns["pending:" + custom] = ["transport": .string(action)] }
+        lock.unlock()
         if hasCustom { run(commandID: custom, trigger: "Surface: \(device.name)"); return }
         guard let keys = transportKeys[action] else { return }
         let cmd = Command(id: custom, name: action == "rtz" ? "Return to start" : action.capitalized,
@@ -822,5 +829,18 @@ extension Workspace: SurfaceBackend {
     public func search(_ query: String) -> [SearchResult] {
         lock.lock(); defer { lock.unlock() }
         return library.search(query)
+    }
+
+    /// The icon of the first deck key that runs the command, or one for a script or a macro, as in the Mac's Library.
+    public func icon(forCommand id: String) -> CommandIcon? {
+        lock.lock()
+        let key = library.sortedDecks.lazy.flatMap(\.buttons).first {
+            $0.icon?.hasPrefix("sf:") == true && $0.commandID.map { CommandRef($0).commandID } == CommandRef(id).commandID
+        }
+        let script = library.command(id)?.kind.isScript == true
+        lock.unlock()
+        let name = key?.icon ?? (script ? "sf:curlybraces" : "sf:list.bullet")
+        let hue = SymbolHue.of(name)
+        return CommandIcon(name: name, picture: iconDataURL(name), tile: [hue.top, hue.bottom])
     }
 }

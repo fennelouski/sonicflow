@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Phone and tablet control surfaces served by the SonicFlow Mac app over local Wi-Fi.",
   "scripts": {
-    "build": "tsc -p . && cp public/* dist/",
+    "build": "tsc -p . && cp public/* dist/ && mkdir -p dist/art && cd ../third_party/art && cp antenna.png decks.png fader.png gear.png laptop.png lock.png phone.png search.png LICENSE ../../Surfaces/dist/art/",
     "check": "tsc -p . --noEmit"
   },
   "devDependencies": {
