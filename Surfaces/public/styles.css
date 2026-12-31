@@ -32,13 +32,14 @@ a { color: var(--accent); }
      text-decoration: none; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .b { transition: transform .3s var(--spring), filter .2s ease-in-out, opacity .2s ease-in-out; }
 .b:active { filter: brightness(1.25); transform: scale(.95); }
-.b:disabled { opacity: .45; cursor: default; }
+.b:disabled { opacity: .7; filter: saturate(.25); cursor: default; }
 /* Where a keyboard or a switch is. */
 :is(.b, .i, .switch, .toast):focus-visible, .layout .fader:focus-visible, .layout .xy:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 .art { display: block; flex: 0 0 auto; object-fit: contain; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .3)); }
 .c .b:not(.p) { background-color: var(--raised); }
 .danger { color: var(--error); }
 .p { background-color: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+::placeholder { color: var(--muted); opacity: .8; }
 .i { font: inherit; min-height: 44px; padding: 0 12px; border-radius: var(--radius); border: 1px solid var(--border);
      background: var(--bg); color: var(--text); width: 100%; }
 .f { display: flex; gap: 12px; align-items: center; }
@@ -104,6 +105,8 @@ header.top { padding: 16px 16px 12px; }
 .tapped { animation: tap .45s var(--tap, 0ms) both; }
 @keyframes tap { 0% { transform: none; filter: none; animation-timing-function: ease-in-out; } 18% { transform: scale(.9); filter: brightness(1.35); animation-timing-function: var(--spring); } 100% { transform: none; filter: none; } }
 @property --at { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.run { position: relative; }
+.run.running::before { background: conic-gradient(from var(--at), transparent 50%, var(--on-accent)), rgb(16 23 29 / .25); }
 .running::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 3px; pointer-events: none;
   background: conic-gradient(from var(--at), transparent 50%, var(--accent)), rgb(16 23 29 / .75);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
@@ -136,16 +139,16 @@ header.top { padding: 16px 16px 12px; }
 .toast.again { animation: nudge .34s var(--spring) both; }
 @keyframes nudge { 30% { transform: scale(1.03); } }
 .asking { animation: shake .45s ease-in-out both; }
-/* Out of reach of the Mac: the keys dim, and a press shakes. */
-:is(.grid, .layout .canvas, .transport) { transition: opacity .2s ease-in-out; }
-.away :is(.grid, .layout .canvas, .transport) { opacity: .45; }
+/* Out of reach of the Mac: keys and controls go gray, but can still be read. One that's pressed lights up, shakes and shows a cross. */
+:is(.grid .b, .transport .b, .layout .li:not(.list), .list .row) { transition: transform .3s var(--spring), filter .2s ease-in-out, opacity .2s ease-in-out; }
+.away :is(.grid .b:not(.empty), .transport .b, .layout .li:not(.list, :has(.flash-er)), .list .row):not(.flash-er) { opacity: .7; filter: saturate(.25); }
 @media (prefers-reduced-motion: reduce) {
   .b, .switch::before, .thumb, .dot, .more-tab svg, .room svg { transition: none !important; } .b:active { transform: none; }
   .flash-er, .toast.again, .trying i, .hero::before { animation: none; }
   /* Brighter or fading, but nothing travels. */
   .tapped, .asking, .problem { animation-name: brighten; } .toast, .entering { animation-name: appear !important; } .toast.leaving { animation-name: vanish !important; }
   @keyframes brighten { 20% { filter: brightness(1.35); } } @keyframes appear { from { opacity: 0; } } @keyframes vanish { to { opacity: 0; } }
-  .running::before { animation: none; background: var(--accent); }
+  .running::before { animation: none; background: var(--accent); } .run.running::before { background: var(--on-accent); }
   :is(.flash-ok, .flash-er)::after, :is(.flash-ok, .flash-er) .tile::after { animation-name: glow !important; }
   @keyframes glow { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 1; } }
 }

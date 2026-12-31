@@ -39,9 +39,10 @@ struct SurfaceScreen: View {
                             .background { if on { Color.clear.lit(Capsule(), up: true).matchedGeometryEffect(id: "chosen", in: bar) } }
                             .contentShape(Capsule())
                     }
-                    .buttonStyle(PressStyle()).accessibilityAddTraits(on ? .isSelected : [])
+                    .buttonStyle(PressStyle()).accessibilityLabel("\(name) preset").accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
+            .dims()
             .padding(.horizontal)
             .animation(.move.unless(still), value: view.preset)
         }
@@ -53,17 +54,18 @@ struct SurfaceScreen: View {
         switch it.kind {
         case "group":
             RoundedRectangle(cornerRadius: look.cardCorner).strokeBorder(Color(hex: it.color) ?? look.border)
-                .overlay(alignment: .topLeading) { Text(it.label).font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: it.textColor) ?? look.muted).padding(8) }
+                .overlay(alignment: .topLeading) { Text(it.label).sized(13).foregroundStyle(Color(hex: it.textColor) ?? look.muted).padding(8) }
+                .dims()
                 .allowsHitTesting(false)
         case "label":
-            Text(it.label).font(.system(size: 15, weight: .semibold)).minimumScaleFactor(0.6).foregroundStyle(ink)
+            Text(it.label).sized(15).minimumScaleFactor(0.6).foregroundStyle(ink)
                 .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(hex: it.color) ?? .clear, in: RoundedRectangle(cornerRadius: look.cardCorner))
-                .allowsHitTesting(false)
+                .dims().allowsHitTesting(false)
         case "image":
             picture(it).foregroundStyle(ink).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(hex: it.color) ?? .clear, in: RoundedRectangle(cornerRadius: look.cardCorner))
-                .allowsHitTesting(false).accessibilityLabel(it.label).accessibilityHidden(it.label.isEmpty)
-        case "fader": FaderControl(surfaceID: view.id, item: it).disabled(!store.isConnected)
-        case "xyPad": PadControl(surfaceID: view.id, item: it).disabled(!store.isConnected)
+                .dims().allowsHitTesting(false).accessibilityLabel(it.label).accessibilityHidden(it.label.isEmpty)
+        case "fader": FaderControl(surfaceID: view.id, item: it)
+        case "xyPad": PadControl(surfaceID: view.id, item: it)
         case "textField": FieldControl(surfaceID: view.id, item: it)
         case "list": ListControl(surfaceID: view.id, item: it)
         case "button":
@@ -106,6 +108,8 @@ struct FaderControl: View {
     let item: SurfaceSnapshot.LayoutItem
     @State private var drag: FaderDrag?
     @State private var sentTotal = 0.0
+    /// Touches while the Mac is out of reach, which shake it.
+    @State private var refusals = 0
     @State private var pacer = SendPacer()
     @GestureState private var touching = false
 
@@ -117,13 +121,14 @@ struct FaderControl: View {
     var body: some View {
         let layout = vertical ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
         layout {
-            Text(item.label).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(item.label).sized(13).lineLimit(1).minimumScaleFactor(0.7)
             track
-            Text(readout).font(.system(size: 13, weight: .medium).monospacedDigit()).foregroundStyle(look.muted).lineLimit(1).minimumScaleFactor(0.7)
+            Text(readout).monospacedDigit().sized(13, .medium).foregroundStyle(look.muted).lineLimit(1).minimumScaleFactor(0.7)
         }
         .foregroundStyle(Color(hex: item.textColor) ?? look.text)
         .padding(8)
         .lit(RoundedRectangle(cornerRadius: look.cardCorner))
+        .dims().modifier(Shake(count: refusals))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.label.isEmpty ? "Fader" : item.label)
         .accessibilityValue(readout)
@@ -158,11 +163,15 @@ struct FaderControl: View {
                 move(to: p)
             })
             // Also runs when iOS takes the touch away, which a gesture's own end doesn't.
-            .onChange(of: touching) { was, now in if was && !now { end() } }
+            .onChange(of: touching) { was, now in
+                if now && !store.isConnected { refusals += 1; store.refuse() }
+                if was && !now { end() }
+            }
         }
     }
 
     private func move(to finger: Double) {
+        guard drag != nil || store.isConnected else { return }
         var d = drag ?? FaderDrag(mode: relative ? .relative : item.touch == "drag" ? .drag : .jump, value: item.value ?? 0)
         if drag == nil { store.touchBegan(); sentTotal = 0 }
         let changed = d.move(to: finger)
@@ -202,6 +211,7 @@ struct PadControl: View {
     let item: SurfaceSnapshot.LayoutItem
     @State private var held: CGPoint?
     @State private var active = false
+    @State private var refusals = 0
     @State private var pacer = SendPacer()
     @GestureState private var touching = false
 
@@ -214,7 +224,7 @@ struct PadControl: View {
                 Spacer()
                 Text("\(Int((point.x * 100).rounded())) · \(Int((point.y * 100).rounded()))").monospacedDigit().foregroundStyle(look.muted)
             }
-            .font(.system(size: 13)).lineLimit(1)
+            .sized(13, .medium).lineLimit(1).minimumScaleFactor(0.7)
             GeometryReader { g in
                 RoundedRectangle(cornerRadius: look.radius).fill(look.well)
                     .overlay { Rectangle().fill(look.border).frame(width: 1) }.overlay { Rectangle().fill(look.border).frame(height: 1) }
@@ -225,16 +235,21 @@ struct PadControl: View {
                     }
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 0).updating($touching) { _, on, _ in on = true }.onChanged { d in
+                        guard active || store.isConnected else { return }
                         if !active { active = true; store.touchBegan() }
                         held = CGPoint(x: min(1, max(0, d.location.x / g.size.width)), y: min(1, max(0, 1 - d.location.y / g.size.height)))
                         pacer { sendNow() }
                     })
-                    .onChange(of: touching) { was, now in if was && !now { end() } }
+                    .onChange(of: touching) { was, now in
+                        if now && !store.isConnected { refusals += 1; store.refuse() }
+                        if was && !now { end() }
+                    }
             }
         }
         .foregroundStyle(Color(hex: item.textColor) ?? look.text)
         .padding(8)
         .lit(RoundedRectangle(cornerRadius: look.cardCorner))
+        .dims().modifier(Shake(count: refusals))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.label.isEmpty ? "XY pad" : item.label)
         .accessibilityValue("Across \(Int(point.x * 100))%, up \(Int(point.y * 100))%")
@@ -247,6 +262,7 @@ struct PadControl: View {
     }
     private func sendNow() { if let held { store.send(.xy(surfaceID: surfaceID, itemID: item.id, x: held.x, y: held.y)) } }
     private func end() {
+        guard active else { return }
         pacer.flush(); sendNow(); active = false; store.touchEnded()
         Task { try? await Task.sleep(for: .milliseconds(400)); if !touching { held = nil } }
     }
@@ -263,10 +279,10 @@ struct FieldControl: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if !item.label.isEmpty { Text(item.label).font(.system(size: 13, weight: .semibold)) }
+            if !item.label.isEmpty { Text(item.label).sized(13).lineLimit(1).accessibilityHidden(true) }
             HStack(spacing: 6) {
-                TextField(item.keyboard == "timecode" ? "00:00:00:00" : "", text: $text)
-                    .focused($typing)
+                TextField("", text: $text, prompt: Text(example).foregroundStyle(look.muted.opacity(0.8)))
+                    .focused($typing).sized(17, .regular)
                     .keyboardType(item.keyboard == "timecode" ? .numberPad : item.keyboard == "number" ? .numbersAndPunctuation : .default)
                     .autocorrectionDisabled().submitLabel(.go).onSubmit(go)
                     .padding(.horizontal, 10).frame(maxHeight: .infinity)
@@ -276,15 +292,19 @@ struct FieldControl: View {
                     .onChange(of: text) { _, now in let c = FieldText.clean(now, keyboard: item.keyboard); if c != now { text = c } }
                     .accessibilityLabel(item.label.isEmpty ? "Text" : item.label)
                 Button(action: go) {
-                    Text("Go").fontWeight(.semibold).padding(.horizontal, 14).frame(maxHeight: .infinity)
+                    Text("Go").sized(17).padding(.horizontal, 14).frame(maxHeight: .infinity)
                         .foregroundStyle(look.onAccent).background(Color(hex: item.color) ?? look.accent, in: RoundedRectangle(cornerRadius: look.radius))
                         .ended(store.flashes[KeyID.surface(surfaceID, item.id)], size: 28).shakes(store.flashes[KeyID.surface(surfaceID, item.id)])
                 }
-                .buttonStyle(PressStyle()).accessibilityLabel("Go: \(item.label.isEmpty ? "send the text" : item.label)")
+                .buttonStyle(PressStyle()).accessibilityLabel("Go").accessibilityHint(item.label.isEmpty ? "Sends the text" : "Sends \(item.label)")
             }
         }
         .foregroundStyle(Color(hex: item.textColor) ?? look.text)
+        .dims(store.flashes[KeyID.surface(surfaceID, item.id)])
     }
+
+    /// What goes in the box, shown until something does.
+    private var example: String { item.keyboard == "timecode" ? "00:00:00:00" : item.keyboard == "number" ? "123" : "" }
 
     private func go() {
         let t = text.trimmingCharacters(in: .whitespaces)
@@ -306,19 +326,19 @@ struct ListControl: View {
         let rows = item.rows ?? []
         ScrollView {
             LazyVStack(spacing: 6) {
-                if rows.isEmpty { Text(item.label.isEmpty ? "Nothing listed yet" : item.label).font(.footnote).foregroundStyle(look.muted).padding() }
+                if rows.isEmpty { Text(item.label.isEmpty ? "Nothing listed yet" : item.label).sized(13, .regular).foregroundStyle(look.muted).padding() }
                 ForEach(rows.indices, id: \.self) { i in
                     let on = rows[i].selected == true, key = KeyID.row(surfaceID, item.id, i)
                     Button { store.tick(); store.send(.row(surfaceID: surfaceID, itemID: item.id, row: i), from: key) } label: {
                         HStack(spacing: 10) { KeyIcon(name: item.icon, tile: true, size: 26).ended((item.icon ?? "").isEmpty ? nil : store.flashes[key], size: 26); Text(rows[i].title).lineLimit(1); Spacer(minLength: 0) }
-                            .font(.system(size: 15, weight: .semibold)).padding(.horizontal, 10).frame(minHeight: 44)
+                            .sized(15).padding(.horizontal, 10).frame(minHeight: 44)
                             .foregroundStyle(on ? look.accent : Color(hex: item.textColor) ?? look.text)
                             // Where the Mac is now: amber, with a bar at its side.
                             .background(on ? look.accent.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: look.radius))
                             .overlay(alignment: .leading) { if on { Capsule().fill(look.accent).frame(width: 4).padding(.vertical, 10) } }
                             .overlay(alignment: .trailing) { if (item.icon ?? "").isEmpty { Color.clear.frame(width: 24, height: 24).ended(store.flashes[key], size: 24).padding(.trailing, 10) } }
                             .lit(RoundedRectangle(cornerRadius: look.radius))
-                            .shakes(store.flashes[key])
+                            .dims(store.flashes[key]).shakes(store.flashes[key])
                             .animation(.fade, value: on)
                     }
                     .buttonStyle(PressStyle()).accessibilityAddTraits(on ? .isSelected : [])

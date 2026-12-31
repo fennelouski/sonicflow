@@ -150,6 +150,23 @@ struct ToneMark: View {
     }
 }
 
+/// A fixed size on a deck or a designed surface, which follows the text size chosen in Settings as far as there's room.
+private struct Sized: ViewModifier {
+    @ScaledMetric(relativeTo: .headline) private var grow = 1.0
+    let size: CGFloat, weight: Font.Weight
+    func body(content: Content) -> some View { content.font(.system(size: size * min(grow, 1.5), weight: weight)) }
+}
+
+/// Out of reach of the Mac, keys and controls go gray, but can still be read. One that's pressed lights up to show its cross.
+private struct Dims: ViewModifier {
+    @Environment(RemoteStore.self) private var store
+    let flash: Bool?
+    func body(content: Content) -> some View {
+        let away = !store.isConnected && flash == nil
+        content.saturation(away ? 0.25 : 1).opacity(away ? 0.7 : 1).animation(.fade, value: away)
+    }
+}
+
 /// How a command ended, over whatever started it: a check or a cross that springs in, and a shake when it failed.
 struct EndedOver: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var still
@@ -188,6 +205,8 @@ struct Shake: ViewModifier {
 }
 
 extension View {
+    func sized(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> some View { modifier(Sized(size: size, weight: weight)) }
+    func dims(_ flash: Bool? = nil) -> some View { modifier(Dims(flash: flash)) }
     func ended(_ flash: Bool?, size: CGFloat) -> some View { modifier(EndedOver(flash: flash, size: size)) }
     /// Shakes when a run started here fails.
     func shakes(_ flash: Bool?) -> some View { modifier(ShakesOnFailure(flash: flash)) }

@@ -46,7 +46,11 @@ struct RootView: View {
                 switch which {
                 case .search: SearchScreen()
                 case .settings: SettingsScreen(pair: { sheet = .pair })
-                case .pair: PairScreen(done: { sheet = nil })
+                case .pair:
+                    NavigationStack {
+                        PairScreen(done: { sheet = nil }).background(look.background).navigationBarTitleDisplayMode(.inline)
+                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { sheet = nil } } }
+                    }
                 }
             }
             .foregroundStyle(look.text)

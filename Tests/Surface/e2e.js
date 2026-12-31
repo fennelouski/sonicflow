@@ -337,7 +337,17 @@ function serve() {
     await page.waitForSelector('.results .row');
     await page.click('.results .row button:has-text("Run")');
     await page.waitForSelector('.results .row.flash-ok .tile');
+    assert.strictEqual(await page.$('.toast'), null, 'the row says it runs, with no message over the results');
+    assert.strictEqual(await page.$('.run.running'), null, 'the light stops when the command ends');
     await shot(page, 'search');
+
+    // With the Mac out of reach, a pressed key lights up among the gray ones, with a cross that can be seen.
+    await page.click('nav.bottom button:has-text("Deck")');
+    await page.evaluate(() => { document.querySelector('main').parentElement.classList.add('away'); });
+    const seen = (sel) => page.waitForFunction((s) => getComputedStyle(document.querySelector(s)).opacity === '0.7', sel);
+    await seen('main.layout .fader');
+    await page.evaluate(() => document.querySelector('main.layout .key').classList.add('flash-er'));
+    assert.strictEqual(await page.$eval('main.layout .key', (e) => { e.style.transition = 'none'; return getComputedStyle(e).opacity; }), '1');
 
     await page.click('nav.bottom button:has-text("Mixer")');
     await page.waitForSelector('text=No mixer connection yet');

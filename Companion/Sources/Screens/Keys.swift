@@ -103,8 +103,9 @@ struct KeyFace: View {
         .overlay { if running { RunningRing(corner: look.cardCorner).transition(.opacity) } }
         .overlay(alignment: .topTrailing) { if (icon ?? "").isEmpty { Color.clear.frame(width: 26, height: 26).ended(flash, size: 26).padding(6) } }
         .animation(.fade, value: running)
-        .overlay(alignment: .topTrailing) { if opens { Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(look.muted).padding(8) } }
+        .overlay(alignment: .topTrailing) { if opens { Image(systemName: "chevron.right").sized(11, .bold).foregroundStyle(look.muted).padding(8) } }
         .contentShape(shape)
+        .dims(flash)
         .shakes(flash)
         .animation(.fade, value: active)
         .animation(.fade, value: failed)

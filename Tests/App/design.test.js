@@ -53,6 +53,19 @@ const page = read('Surfaces/src/app.ts'), shell = read('Surfaces/public/index.ht
 if (/id="app"[^>]*aria-live/.test(shell)) problems.push('Surfaces/public/index.html reads the whole page aloud at each redraw');
 if (/user-scalable=no|maximum-scale/.test(shell)) problems.push('Surfaces/public/index.html stops people from zooming in');
 
+// On a designed surface a fixed size wouldn't follow the text size chosen in Settings; .sized does.
+for (const f of ['SurfaceScreen', 'SearchAndSettings']) if (/\.font\(\.system\(size:/.test(read(`Companion/Sources/Screens/${f}.swift`))) problems.push(`${f}.swift has text of a fixed size: use .sized`);
+// Keys gone gray, out of reach of the Mac, can still be read: 4.5 to 1 on a plain key and on an amber one.
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const light = (c) => c.map((v) => v / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+for (const [where, found] of [['Companion', /away \? 0\.25 : 1\)\.opacity\(away \? ([\d.]+)/.exec(read('Companion/Sources/Screens/Parts.swift'))], ['The phone page', /^\.away .*opacity: ([\d.]+)/m.exec(read('Surfaces/public/styles.css'))]]) {
+  const o = Number(found?.[1]), over = (hex) => rgb(hex).map((v, i) => v * o + rgb('#18212A')[i] * (1 - o));
+  for (const [text, key] of [['#EDF2F5', '#222E39'], ['#141517', '#F2A93B']]) {
+    const [a, b] = [light(over(text)), light(over(key))].sort((x, y) => y - x), ratio = (a + 0.05) / (b + 0.05);
+    if (!(ratio >= 4.5)) problems.push(`${where}: ${text} on ${key} has too little contrast offline, ${ratio.toFixed(1)}`);
+  }
+}
+
 // One set of icons and tile colors everywhere: the copies are the same as the originals.
 const hues = Object.fromEntries([...read('Engine/SymbolHue.swift').matchAll(/case \.(\w+): return "(#\w{6})"/g)].reduce((m, [, name, hex]) => m.set(name, [...(m.get(name) ?? []), hex]), new Map()));
 for (const [where, found] of [['Surfaces/src/app.ts', page.matchAll(/(\w+): \['(#\w{6})', '(#\w{6})'\]/g)],

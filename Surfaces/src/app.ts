@@ -66,6 +66,8 @@ const state = {
   moreDecks: false,
   scanning: false,
   flashes: new Map<string, string>(),
+  /** Commands started from search that haven't ended yet, by their flash key. */
+  running: new Set<string>(),
   /** When each key was last pressed and last flashed, and the toast came: a redraw picks its animation up where it was. */
   since: new Map<string, number>(),
   /** A fader being dragged: snapshots wait until it's let go, so the drag isn't redrawn away. */
@@ -174,16 +176,20 @@ function connect(): void {
   ws.onclose = () => {
     if (socket !== ws) return;
     if (state.connected) say('The Mac went offline.');
-    state.connected = false; render();
+    state.connected = false; state.running.clear(); render();
     if (state.token) setTimeout(connect, Math.min(10000, 500 * 2 ** retry++));
   };
 }
 
+/** The Mac has let this phone in, and can still be reached. */
+const live = (): boolean => state.connected && socket?.readyState === WebSocket.OPEN;
+
 /** Sends now, or says it couldn't: the key that asked, if there is one, shakes. */
 function send(msg: Record<string, unknown>, key?: string): void {
-  if (socket?.readyState === WebSocket.OPEN) { socket.send(JSON.stringify(msg)); return; }
+  if (live()) { socket!.send(JSON.stringify(msg)); return; }
   if (key) flash(key, 'flash-er');
-  toast('Not connected to the Mac yet.', 'er');
+  // Short, since the bar's mark says it too.
+  toast('Not connected to the Mac yet.', 'er', 3000);
 }
 
 function onMessage(m: Record<string, any>): void {
@@ -219,7 +225,7 @@ function onMessage(m: Record<string, any>): void {
       break;
     case 'error':
       if (m.code === 'unpaired') { forget(); state.pairError = m.message; render(); }
-      else toast(m.message, 'er');
+      else { state.running.clear(); toast(m.message, 'er'); }
       break;
   }
 }
@@ -290,14 +296,14 @@ function guessDeviceName(): string {
 
 function tap(): void { if (state.settings.haptic && 'vibrate' in navigator) navigator.vibrate(10); }
 
-function toast(text: string, kind: Tone): void {
+function toast(text: string, kind: Tone, ms = kind === 'er' ? 5000 : 2800): void {
   // The same message again only nudges the one that's up.
   const again = state.toast === text && !state.toastLeaving;
   state.toast = text; state.toastKind = kind; state.toastLeaving = false; state.since.set('toast', Date.now());
   say(text, kind === 'er'); render();
   if (again) document.querySelector('.toast')?.classList.add('again');
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(dismissToast, kind === 'er' ? 5000 : 2800);
+  toastTimer = window.setTimeout(dismissToast, ms);
 }
 
 function dismissToast(): void {
@@ -316,6 +322,7 @@ function say(text: string, urgent = false): void {
 
 function flash(key: string, cls: string): void {
   const now = Date.now();
+  state.running.delete(key);
   state.flashes.set(key, cls); state.since.set(`flash ${key}`, now); render();
   // A failure stays a little longer. A newer flash on the same key has its own end.
   setTimeout(() => { if (state.since.get(`flash ${key}`) === now) { state.flashes.delete(key); render(); } }, cls === 'flash-er' ? 1500 : 950);
@@ -545,7 +552,8 @@ function moreDecksPanel(more: DeckView[]): HTMLElement {
 function tabBar(topDecks: DeckView[], surfaces: SurfaceView[], deck: DeckView | undefined, layout: SurfaceView | undefined, more: DeckView[] = []): HTMLElement {
   const tabs = h('div', { class: 'f tabs', role: 'tablist', 'aria-label': 'Decks and surfaces' });
   if (deck?.parentID) {
-    tabs.append(h('button', { class: 'b', type: 'button', onclick: () => selectDeck(deck.parentID!, true) }, svg(ICONS.back, 16), 'Back'));
+    tabs.append(h('button', { class: 'b', type: 'button', 'aria-label': `Back to ${state.snapshot?.decks.find((d) => d.id === deck.parentID)?.name ?? 'the deck before'}`,
+      onclick: () => selectDeck(deck.parentID!, true) }, svg(ICONS.back, 16), 'Back'));
   }
   const tab = (id: string, name: string, on: boolean, cls = '') =>
     tabs.append(h('button', { class: `b${on ? ' sel' : ''}${cls}`, type: 'button', role: 'tab', 'aria-selected': String(on), onclick: () => selectDeck(id) },
@@ -683,7 +691,7 @@ function textFieldView(v: SurfaceView, it: LayoutItem, place: Record<string, str
   const input = h('input', {
     id: `text-${key}`, type: 'text', enterkeyhint: 'go', autocomplete: 'off', autocapitalize: kb === 'text' ? 'sentences' : 'off', spellcheck: 'false',
     inputmode: kb === 'text' ? 'text' : kb === 'number' ? 'numeric' : 'decimal', maxlength: '200',
-    placeholder: kb === 'timecode' ? '00:00:00:00' : '', 'aria-label': it.label || 'Text',
+    placeholder: kb === 'timecode' ? '00:00:00:00' : kb === 'number' ? '123' : '', 'aria-label': it.label || 'Text',
   }) as HTMLInputElement;
   input.value = state.texts.get(key) ?? '';
   input.addEventListener('input', () => {
@@ -700,7 +708,7 @@ function textFieldView(v: SurfaceView, it: LayoutItem, place: Record<string, str
     const text = input.value.trim();
     // Nothing to send yet: the box asks for it.
     if (!text) { input.focus(); input.classList.remove('asking'); void input.offsetWidth; input.classList.add('asking'); return; }
-    const connected = socket?.readyState === WebSocket.OPEN;
+    const connected = live();
     send({ type: 'text', surfaceID: v.id, itemID: it.id, text }, `${SURFACE}${key}`);
     if (!connected) return; // what was typed stays
     state.texts.delete(key); input.value = '';
@@ -710,7 +718,7 @@ function textFieldView(v: SurfaceView, it: LayoutItem, place: Record<string, str
     class: 'li textfield', style: { ...place, color: it.textColor ?? '' },
     onsubmit: (e: Event) => { e.preventDefault(); go(); },
   }, it.label ? h('label', { class: 'name', for: input.id }, it.label) : null, h('div', { class: 'row' }, input,
-    motion(h('button', { id: `go-${key}`, class: 'b p go', type: 'submit', 'aria-label': `Go: ${it.label || 'send the text'}`, style: { background: it.color ?? '' } }, 'Go'), `${SURFACE}${key}`)));
+    motion(h('button', { id: `go-${key}`, class: 'b p go', type: 'submit', 'aria-description': `Sends ${it.label || 'the text'}`, style: { background: it.color ?? '' } }, 'Go'), `${SURFACE}${key}`)));
   return form;
 }
 
@@ -753,7 +761,7 @@ function xyView(v: SurfaceView, it: LayoutItem, place: Record<string, string>): 
     const r = pad.getBoundingClientRect();
     set((e.clientX - r.left) / r.width, (r.bottom - e.clientY) / r.height);
   };
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); state.dragging = true; el.classList.add('held'); tap(); fromPointer(e); });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); state.dragging = true; el.classList.add('held'); el.classList.toggle('asking', !state.connected); tap(); fromPointer(e); });
   el.addEventListener('pointermove', (e) => { if (state.dragging && el.hasPointerCapture(e.pointerId)) fromPointer(e); });
   const end = () => {
     if (!state.dragging) return;
@@ -877,7 +885,7 @@ function faderView(v: SurfaceView, it: LayoutItem, place: Record<string, string>
     if (starting || !grab) { grab = { at, from: state.faders.get(key) ?? value }; return; }
     set(grab.from + at - grab.at);
   };
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); state.dragging = true; el.classList.add('held'); tap(); fromPointer(e, true); });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); state.dragging = true; el.classList.add('held'); el.classList.toggle('asking', !state.connected); tap(); fromPointer(e, true); });
   el.addEventListener('pointermove', (e) => { if (state.dragging && el.hasPointerCapture(e.pointerId)) fromPointer(e); });
   const end = () => {
     if (!state.dragging) return;
@@ -1008,13 +1016,18 @@ function searchView(): HTMLElement[] {
 function resultRows(): HTMLElement[] {
   if (!state.query) return [emptyState('search', 'Run any command', 'Type part of its name. Letters can skip, so "nvt" finds New vocal track.')];
   if (state.results.length === 0) return [emptyState('search', 'No matches', 'Try fewer letters.')];
-  return state.results.map((r) => motion(h('div', { class: 'row hit' },
+  return state.results.map((r) => { const key = `command:${r.id}`, on = state.running.has(key); return motion(h('div', { class: 'row hit' },
     iconFor(r.icon, true) ?? tileOf('play', 'purple', 34),
     h('div', { class: 'g' }, h('div', { style: { fontWeight: '600' } }, r.title), h('div', { class: 's', style: { fontSize: '13px' } }, r.subtitle)),
-    h('button', { id: `run-${r.id}`, class: 'b p', type: 'button', 'aria-label': `Run ${r.title}`, onclick: () => {
-      if (socket?.readyState === WebSocket.OPEN) toast(`Running ${r.title}`, 'am');
-      send({ type: 'run', commandID: r.id }, `command:${r.id}`);
-    } }, svg(ICONS.play, 14), 'Run')), `command:${r.id}`));
+    // The light goes round it while the command runs, as round a key. The mark on the icon then says how it ended.
+    motion(h('button', { id: `run-${r.id}`, class: 'b p run', type: 'button', 'aria-label': `Run ${r.title}`, 'aria-description': on ? 'Running' : undefined, onclick: () => {
+      if (live()) {
+        state.running.add(key); say(`Running ${r.title}`); render();
+        // The Mac may never say how it ended, such as when it quits.
+        window.setTimeout(() => { if (state.running.delete(key)) render(); }, 60000);
+      }
+      send({ type: 'run', commandID: r.id }, key);
+    } }, svg(ICONS.play, 14), 'Run'), `run ${key}`, on)), key); });
 }
 
 function renderResults(): void {

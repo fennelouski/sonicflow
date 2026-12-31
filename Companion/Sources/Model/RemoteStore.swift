@@ -5,7 +5,7 @@ import SurfaceWire
 
 @MainActor @Observable
 final class RemoteStore {
-    struct Notice: Equatable { var id = UUID(); var text: String; var tone: Tone }
+    struct Notice: Equatable { var id = UUID(); var text: String; var tone: Tone; var seconds: Double }
 
     private(set) var macs: [PairedMac] = []
     private(set) var currentID: String?
@@ -13,6 +13,8 @@ final class RemoteStore {
     private(set) var status = MacConnection.Status.connecting
     /// Keys that just finished, by KeyID; true when the command failed.
     private(set) var flashes: [String: Bool] = [:]
+    /// Commands started from search that haven't ended yet, by KeyID.
+    private(set) var running: Set<String> = []
     @ObservationIgnored private var flashIDs: [String: UUID] = [:]
     private(set) var look = Look.standard
     var notice: Notice? { didSet { expireNotice() } }
@@ -107,6 +109,7 @@ final class RemoteStore {
         if now == .connected, status != .connected { say("Connected to the Mac") }
         if now != .connected, status == .connected { say("The Mac went offline", urgent: true) }
         status = now
+        if now != .connected { running = [] }
     }
 
     func use(_ mac: PairedMac) {
@@ -188,23 +191,38 @@ final class RemoteStore {
     /// Sends now or not at all.
     /// `from` is the key that asked, by KeyID, which shakes when nothing could be sent.
     @discardableResult func send(_ request: RemoteRequest, from key: String? = nil) -> Bool {
-        if demo != nil {
+        if demo != nil, isConnected {
             let events = demo!.answer(request)
             events.forEach(receive)
             return true
         }
         if connection?.send(request) == true { return true }
-        if let key { flash(key, true) }
-        tell("Not connected to the Mac. Nothing was sent.", .failed)
-        buzz(.error)
+        refuse(key)
         return false
+    }
+
+    /// Nothing could be sent. Short, since the message lies over the lowest keys and the mark by the Mac's name says it too.
+    func refuse(_ key: String? = nil) {
+        if let key { flash(key, true) }
+        tell("Not connected to the Mac. Nothing was sent.", .failed, for: 3)
+        buzz(.error)
+    }
+
+    /// Runs a search result. Its row shows that it runs, and how it ended.
+    func run(_ hit: SearchHit) {
+        let key = KeyID.command(hit.id)
+        tick()
+        if isConnected { running.insert(key); say("Running \(hit.title)") }
+        guard send(.run(commandID: hit.id), from: key) else { running.remove(key); return }
+        // The Mac may never say how it ended, such as when it quits.
+        Task { try? await Task.sleep(for: .seconds(60)); running.remove(key) }
     }
 
     private func receive(_ event: RemoteEvent) {
         for effect in remote.receive(event, busy: touches > 0 || isCovered) {
             switch effect {
             case .flash(let key, let failed): flash(key, failed)
-            case .notice(let text, let failed): tell(text, failed ? .failed : .note); if failed { buzz(.error) }
+            case .notice(let text, let failed): tell(text, failed ? .failed : .note); if failed { buzz(.error); running = [] }
             case .forget(let why): if let current { forget(current, because: why) }
             }
         }
@@ -244,6 +262,7 @@ final class RemoteStore {
     private func flash(_ key: String, _ failed: Bool) {
         let id = UUID()
         flashIDs[key] = id
+        running.remove(key)
         withAnimation(.move) { flashes[key] = failed }
         // The message says a failure aloud.
         if !failed { say("Done") }
@@ -255,7 +274,7 @@ final class RemoteStore {
         }
     }
 
-    func tell(_ text: String, _ tone: Tone) { notice = Notice(text: text, tone: tone); say(text, urgent: tone == .failed) }
+    func tell(_ text: String, _ tone: Tone, for seconds: Double? = nil) { notice = Notice(text: text, tone: tone, seconds: seconds ?? (tone == .failed ? 6 : 2.5)); say(text, urgent: tone == .failed) }
 
     /// For VoiceOver. Nothing happens when it's off.
     func say(_ text: String, urgent: Bool = false) {
@@ -267,7 +286,7 @@ final class RemoteStore {
     private func expireNotice() {
         noticeTimer?.cancel()
         guard let shown = notice else { return }
-        noticeTimer = Task { try? await Task.sleep(for: .seconds(shown.tone == .failed ? 6 : 2.5)); if !Task.isCancelled { notice = nil } }
+        noticeTimer = Task { try? await Task.sleep(for: .seconds(shown.seconds)); if !Task.isCancelled { notice = nil } }
     }
 
     func tick() { if prefs.haptics { UIImpactFeedbackGenerator(style: .medium).impactOccurred() } }

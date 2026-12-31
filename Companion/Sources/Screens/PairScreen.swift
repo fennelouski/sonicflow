@@ -16,6 +16,8 @@ struct PairScreen: View {
     @State private var busy = false
     @State private var problem: String?
     @State private var problems = 0
+    @State private var noAddress = 0
+    @State private var noCode = 0
     @Environment(\.accessibilityReduceMotion) private var still
     @FocusState private var field: Field?
     enum Field { case address, code }
@@ -30,7 +32,7 @@ struct PairScreen: View {
         ScrollView {
             VStack(spacing: 20) {
                 VStack(spacing: 10) {
-                    Hero(art: .phone).padding(.top, 28).padding(.bottom, 6)
+                    Hero(art: .phone).padding(.top, done == nil ? 28 : 0).padding(.bottom, 6)
                     Text("Pair with your Mac").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                     Text("In SonicFlow on the Mac, open Devices and press Pair.").foregroundStyle(look.muted)
                 }
@@ -50,7 +52,6 @@ struct PairScreen: View {
                         .accessibilityElement(children: .combine)
                 }
                 if done == nil { Button { store.tick(); store.startDemo() } label: { Label("Look around without a Mac", systemImage: "eyes") }.buttonStyle(MainButtonStyle(quiet: true)) }
-                else { Button("Cancel") { done?() }.buttonStyle(MainButtonStyle(quiet: true)) }
             }
             .padding(24)
             .frame(maxWidth: 480)
@@ -109,13 +110,16 @@ struct PairScreen: View {
     private var form: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("The Mac's address").font(.subheadline.weight(.semibold)).foregroundStyle(look.muted).accessibilityHidden(true)
-            TextField("studio.local", text: $address).focused($field, equals: .address).accessibilityLabel("The Mac's address")
-                .keyboardType(.URL).textContentType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never).modifier(Box())
+            TextField("", text: $address, prompt: hint("studio.local")).focused($field, equals: .address).accessibilityLabel("The Mac's address")
+                .keyboardType(.URL).textContentType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never).modifier(Box()).modifier(Shake(count: noAddress))
             Text("Pairing code").font(.subheadline.weight(.semibold)).foregroundStyle(look.muted).accessibilityHidden(true)
-            TextField("6 digits", text: $code).focused($field, equals: .code).accessibilityLabel("Pairing code, 6 digits").keyboardType(.numberPad).font(.title2.monospacedDigit()).modifier(Box())
-            Button { store.tick(); field = nil; submit() } label: { Label("Pair", systemImage: "link") }.buttonStyle(MainButtonStyle()).disabled(MacAddress(typed: address) == nil || PairingLink.code(code) == nil)
+            TextField("", text: $code, prompt: hint("6 digits")).focused($field, equals: .code).accessibilityLabel("Pairing code, 6 digits").keyboardType(.numberPad).font(.title2.monospacedDigit()).modifier(Box()).modifier(Shake(count: noCode))
+            Button { store.tick(); submit() } label: { Label("Pair", systemImage: "link") }
+                .buttonStyle(MainButtonStyle(ready: MacAddress(typed: address) != nil && PairingLink.code(code) != nil))
         }
     }
+
+    private func hint(_ text: String) -> Text { Text(text).foregroundStyle(look.muted.opacity(0.8)) }
 
     private struct Box: ViewModifier {
         @Environment(\.look) private var look
@@ -136,7 +140,10 @@ struct PairScreen: View {
     }
 
     private func submit() {
-        guard let a = MacAddress(typed: address), let c = PairingLink.code(code) else { return }
+        // What's missing shakes, and is ready to type in.
+        guard let a = MacAddress(typed: address) else { field = .address; noAddress += 1; store.say("Enter the Mac's address"); return }
+        guard let c = PairingLink.code(code) else { field = .code; noCode += 1; store.say("Enter the 6 digits of the pairing code"); return }
+        field = nil
         compare(a, c)
     }
 

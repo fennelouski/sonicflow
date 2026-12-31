@@ -7,19 +7,20 @@ struct ControlScreen: View {
     @Environment(RemoteStore.self) private var store
     @Environment(\.look) private var look
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.dynamicTypeSize) private var textSize
     @Binding var sheet: RootView.Sheet?
+
+    private var macName: String { store.isDemo ? "Demo" : store.current?.name ?? "SonicFlow" }
 
     var body: some View {
         VStack(spacing: 12) {
             header
             if let s = store.remote.snapshot {
                 TabStrip(snapshot: s)
-                // Out of range, the last layout stays up, dimmed. A key pressed then shakes and says why.
+                // Out of range, the last layout stays up, in gray. A key pressed then shakes and says why.
                 ZStack { content(s) }
                     .animation(still ? .fade : .move, value: store.remote.selected)
-                    .opacity(store.isConnected ? 1 : 0.45)
-                    .animation(.fade, value: store.isConnected)
-                if s.transport && store.remote.surface == nil { TransportBar().opacity(store.isConnected ? 1 : 0.45).animation(.fade, value: store.isConnected) }
+                if s.transport && store.remote.surface == nil { TransportBar() }
             } else {
                 waiting.frame(maxHeight: .infinity)
             }
@@ -48,17 +49,20 @@ struct ControlScreen: View {
         } label: {
             HStack(spacing: 8) {
                 ArtIcon(.laptop, size: 24)
-                Text(store.isDemo ? "Demo" : store.current?.name ?? "SonicFlow").fontWeight(.semibold).lineLimit(1)
+                Text(macName).fontWeight(.semibold).lineLimit(textSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
                 Image(systemName: "chevron.down").font(.caption.bold()).foregroundStyle(look.muted)
                 LinkMark(state: store.state)
             }
-            .padding(.leading, 12).padding(.trailing, 9).frame(minHeight: 44)
+            // As in Apple's own bars, larger sizes show the name in the middle of the screen when it's held.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .padding(.leading, 12).padding(.trailing, 9).padding(.vertical, 4).frame(minHeight: 44)
             .lit(Capsule())
             .foregroundStyle(look.text)
         }
         .menuStyle(.button).buttonStyle(PressStyle())
         .accessibilityLabel("Mac: \(store.isDemo ? "Demo" : store.current?.name ?? "none")")
         .accessibilityValue(LinkMark.words(store.state))
+        .accessibilityShowsLargeContentViewer { Label { Text(macName) } icon: { ArtIcon(.laptop, size: 60) } }
     }
 
     private var buttons: some View {
@@ -140,6 +144,7 @@ struct TabStrip: View {
     @Environment(\.look) private var look
     @Environment(\.accessibilityReduceMotion) private var still
     @Namespace private var strip
+    @ScaledMetric(relativeTo: .subheadline) private var tile = 22.0
     let snapshot: SurfaceSnapshot
 
     var body: some View {
@@ -148,7 +153,7 @@ struct TabStrip: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     if let deck = store.remote.deck, let parent = deck.parentID {
-                        tab("Back", on: false, back: true) { store.select(parent) }
+                        tab("Back", spoken: "Back to \(snapshot.decks.first { $0.id == parent }?.name ?? "the deck before")", on: false, back: true) { store.select(parent) }
                         tab(deck.name, on: true) { store.tick() }
                     } else {
                         ForEach(split.tabs) { t in
@@ -166,11 +171,11 @@ struct TabStrip: View {
     }
 
     /// The open one is raised, and the block glides to the next one chosen. A blue tile is a surface, a gray one a deck.
-    private func tab(_ name: String, surface: Bool = false, on: Bool, back: Bool = false, _ action: @escaping () -> Void) -> some View {
+    private func tab(_ name: String, spoken: String? = nil, surface: Bool = false, on: Bool, back: Bool = false, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 7) {
                 if back { Image(systemName: "chevron.left").font(.footnote.bold()) }
-                else { SymbolTile(symbol: surface ? "slider.vertical.3" : "square.grid.3x2.fill", hue: surface ? .blue : .slate, size: 22).opacity(on ? 1 : 0.75) }
+                else { SymbolTile(symbol: surface ? "slider.vertical.3" : "square.grid.3x2.fill", hue: surface ? .blue : .slate, size: min(tile, 40)).opacity(on ? 1 : 0.75) }
                 Text(name)
             }
             .font(.subheadline.weight(.semibold))
@@ -180,6 +185,7 @@ struct TabStrip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
+        .accessibilityLabel(spoken ?? name)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -211,7 +217,7 @@ struct TransportBar: View {
                     SymbolTile(symbol: symbol(t), hue: t == .stop || t == .record ? .red : .green, size: 34).ended(store.flashes[key], size: 32)
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .lit(RoundedRectangle(cornerRadius: look.cardCorner))
-                        .shakes(store.flashes[key])
+                        .dims(store.flashes[key]).shakes(store.flashes[key])
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel(name(t))
