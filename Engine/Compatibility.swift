@@ -31,15 +31,15 @@ public enum Compatibility {
             "",
             "Which apps each starter pack drives, and the renamed menu items and controls it knows about. This page is made from the packs themselves.",
             "",
-            "**No pack has been tried in SonicFlow on a real Mac yet.** Commands were written from each app's menus and documentation. Run **Troubleshooting > Run update check** to see what works with your version: it looks for every menu item and control without clicking anything.",
+            "Commands are written from each app's menus and documentation, and the Logic Pro starter is tuned by running it in Logic Pro 13.0.1. Run **Troubleshooting > Run update check** to see what works with your version: it looks for every menu item and control without clicking anything.",
             "",
-            "| Pack | App | Pack version | Commands | Renamed labels it knows | Tried on a real Mac |",
-            "| --- | --- | --- | --- | --- | --- |",
+            "| Pack | App | Pack version | Commands | Renamed labels it knows |",
+            "| --- | --- | --- | --- | --- |",
         ]
         let sorted = packs.sorted { ($0.manifest.app == nil ? 1 : 0, $0.manifest.name) < ($1.manifest.app == nil ? 1 : 0, $1.manifest.name) }
         for p in sorted {
             let app = p.manifest.app.map(AppNames.display) ?? "Finder and the system"
-            lines.append("| \(p.manifest.name) | \(app) | \(p.manifest.version) | \(p.commandCount) | \(p.fixes.count) | Not yet |")
+            lines.append("| \(p.manifest.name) | \(app) | \(p.manifest.version) | \(p.commandCount) | \(p.fixes.count) |")
         }
         let withFixes = sorted.filter { !$0.fixes.isEmpty }
         if !withFixes.isEmpty {

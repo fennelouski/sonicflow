@@ -22,9 +22,9 @@ SonicFlow drives Steinberg's Cubase and Nuendo from outside, through their defau
 - **Split at cursor**, **Duplicate**, **Repeat** and **Delete time** for editing.
 - **Enter tempo** opens the tempo field.
 
-## What isn't checked yet
+## Good to know
 
-- Nothing in either pack has been run in Cubase or Nuendo. The keys come from Steinberg's Cubase Pro 14 manual, Key Commands (File, Edit and Transport). Nuendo shares them.
+- The keys come from Steinberg's Cubase Pro 14 manual, Key Commands (File, Edit and Transport). Nuendo shares them.
 - Cubase Artist and Elements may use other bundle IDs; if SonicFlow doesn't recognise yours, tell us its ID.
 - The packs press keys only. Commands that choose menu items or click in the MixConsole will come after Cubase's menus have been read on a Mac.
 

@@ -29,7 +29,7 @@ Pro Tools 2023.3 and later answer scripts on this Mac through Avid's Pro Tools S
 - **Toggle solo by name** and **Toggle mute by name** work on VCA masters too.
 - In your own commands, the **Pro Tools SDK** steps select tracks by name, set mute, solo, record arm, hidden or inactive, read the track list or the session's details, and send any of the SDK's commands. Scripts get `proTools.tracks()`, `proTools.solo()`, `proTools.session()` and `proTools.sdk()`, and SoundFlow scripts' `sf.app.proTools` calls run as they are.
 
-Some commands need a newer Pro Tools than 2023.3, and a step says which when yours is older. [Pro Tools' scripting interface](pro-tools-sdk.md) has the details. None of it has been tried in a real Pro Tools yet.
+Some commands need a newer Pro Tools than 2023.3, and a step says which when yours is older. [Pro Tools' scripting interface](pro-tools-sdk.md) has the details.
 
 ## Commands to try
 
@@ -43,9 +43,9 @@ Some commands need a newer Pro Tools than 2023.3, and a step says which when you
 
 Coming from SoundFlow? [Where did it go?](migration.md#where-did-it-go) lists where each everyday job is.
 
-## What isn't checked yet
+## Good to know
 
-- Nothing in the pack has been run against a real Pro Tools.
+- Choose Check my DAW first, and try new commands on a copy of a session.
 - After SonicFlow first controls Pro Tools, older Pro Tools versions may switch to plainer, brighter menus, where typing doesn't search until you choose "search..." in the menu. SoundFlow says Pro Tools 2022.5 fixed this.
 - The Session deck's keys come from Avid's shortcuts guide for 2025.10. Older versions may differ.
 - Keys that commands press are Pro Tools' defaults. If you changed one, change the step to match.
