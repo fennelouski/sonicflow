@@ -1,6 +1,6 @@
 # Requirements and known issues
 
-SonicFlow is pre-release. It builds and passes its tests on a Mac, but hasn't been run with a real DAW yet, so this page lists what it needs and the problems we expect. It will grow once people try it.
+SonicFlow is an early version. It has run on a Mac and driven Logic Pro 13.0.1, but hasn't been run with Pro Tools, Live, Cubase, RX or a real Stream Deck yet, so this page lists what it needs and the problems we expect. It will grow once people try it.
 
 ## What it needs
 
@@ -29,7 +29,7 @@ Setup asks for each one and opens the right page in System Settings. **Troublesh
 
 ### Commands do nothing after an update or a rebuild
 
-macOS ties the Accessibility permission to the app's signature. A new build signed only for your Mac, as `scripts/build-app.sh` does, can look like a different app, so the old permission stops working while System Settings still shows it switched on.
+macOS ties the Accessibility permission to the app's signature. The version you download from the website is signed the same way each time, so an update keeps its permission. Going from a build of your own to the download, or back, needs it again. A new build signed only for your Mac, as `scripts/build-app.sh` does, can look like a different app, so the old permission stops working while System Settings still shows it switched on.
 
 In setup, if Accessibility still says Needed ten seconds after you open System Settings, a **Reset and ask again** button clears SonicFlow's entry and asks again for this copy. Not yet tried on a Mac.
 

@@ -173,6 +173,8 @@ try {
   assert(site.pages['install.html'].includes('href="https://example.org/SonicFlow.dmg"') && !site.pages['install.html'].includes('scripts/build-app.sh &&'), 'the install page starts with the download');
   assert(site.pages['index.html'].includes('open source under the MIT license'));
   assert(site.pages['index.html'].includes('Signed and notarized by Apple'));
+  assert(site.pages['index.html'].includes('Apple silicon and Intel') && !/Pre-release/.test(site.pages['index.html'] + site.pages['switching.html']), 'a release is not called a pre-release');
+  assert(site.pages['features.html'].includes('<a href="install.html">Install it</a>') && !site.pages['features.html'].includes('Xcode 15.3'), 'helping to test starts with the download');
 
   // The renderer escapes HTML and refuses script links.
   import(path.join(root, 'scripts/build-site.mjs')).then(({ markdown }) => {

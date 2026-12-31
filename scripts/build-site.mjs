@@ -116,6 +116,7 @@ export function markdown(src) {
 
 // Three stages: not public yet, source public but no download, released. Claims on the page follow the stage.
 const stage = config.downloadURL ? 'released' : (config.projectURL ? 'source' : 'prerelease');
+const tried = 'It has run on a Mac and driven Logic Pro 13. Pro Tools, Live and a real Stream Deck haven\'t been tried yet.';
 const openSource = Boolean(config.projectURL && config.license);
 const download = {
   released: { href: config.downloadURL, label: 'Download for Mac', nav: 'Install' },
@@ -448,8 +449,9 @@ export function build() {
     LOGIC_COUNT: String(commandCount('logic-pro-starter')), LIVE_COUNT: String(commandCount('ableton-live-starter')),
     SOURCE_ROW: openSource ? `Open, ${esc(config.license)} license` : (config.license ? `${esc(config.license)} license; source published at release` : 'To be published at release; license not chosen yet'),
     FREE_SHORT: openSource ? 'Free and open source.' : 'Free.',
-    STATUS: stage === 'released' ? ''
-      : `Pre-release. It builds and passes its tests on a Mac, but nobody has tried it with a real DAW or Stream Deck yet. <a href="changelog.html">See what's built</a>${siteURL ? ' or <a href="changelog.xml">follow the changelog feed</a>' : ''}.`,
+    RELEASE_STATE: `${stage === 'released' ? 'Early version' : 'Pre-release'}: run on a Mac and in Logic Pro 13, not yet tried with Pro Tools, Live or a Stream Deck`,
+    STATUS: stage === 'released' ? `Early version. ${tried} <a href="docs/known-issues.html">Known issues</a>.`
+      : `Pre-release. ${tried} <a href="changelog.html">See what's built</a>${siteURL ? ' or <a href="changelog.xml">follow the changelog feed</a>' : ''}.`,
     FREE_ANSWER: openSource ? 'The source is open, so you can read it and build it yourself.'
       : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),
@@ -458,7 +460,7 @@ export function build() {
       + (siteURL ? appStructuredData() : ''),
     // Before a release there is no version to download, so the line says where things stand instead.
     DOWNLOAD_DETAILS: esc((stage === 'released'
-      ? [`Version ${version}`, 'macOS 14 or later', config.notarized ? 'Signed and notarized by Apple' : '']
+      ? [`Version ${version}`, 'macOS 14 or later', 'Apple silicon and Intel', config.notarized ? 'Signed and notarized by Apple' : '']
       : stage === 'source' ? ['Free', config.license ? `${config.license} license` : '', 'macOS 14 or later']
         : ['Not released yet', 'will need macOS 14 or later']).filter(Boolean).join(' · ')),
     DECKS: JSON.stringify(storyDecks()).replace(/</g, '\\u003c'),
