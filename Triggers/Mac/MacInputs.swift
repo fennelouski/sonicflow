@@ -434,9 +434,9 @@ public enum ButtonRenderer {
         ]
         var text = NSAttributedString(string: label, attributes: attrs)
         var bounds = text.boundingRect(with: CGSize(width: s * 0.82, height: s), options: [.usesLineFragmentOrigin])
-        if image != nil, bounds.height > s * 0.38 {
+        if image != nil, bounds.height > s * 0.37 {
             // Three lines or more under an icon: smaller, so the end isn't cut off.
-            attrs[.font] = NSFont.systemFont(ofSize: s * 0.115, weight: .semibold)
+            attrs[.font] = NSFont.systemFont(ofSize: s * 0.105, weight: .semibold)
             text = NSAttributedString(string: label, attributes: attrs)
             bounds = text.boundingRect(with: CGSize(width: s * 0.82, height: s), options: [.usesLineFragmentOrigin])
         }
@@ -459,7 +459,8 @@ public enum ButtonRenderer {
             image.draw(in: CGRect(x: (s - w) / 2, y: top, width: w, height: h))
             if !label.isEmpty {
                 // In the middle of the room under the icon, whether it's one line or three.
-                let room = CGRect(x: s * 0.09, y: s * 0.04, width: s * 0.82, height: s * 0.44)
+                // It stays clear of the light that runs round the key.
+                let room = CGRect(x: s * 0.09, y: s * 0.1, width: s * 0.82, height: s * 0.385)
                 let h = min(bounds.height, room.height)
                 text.draw(with: CGRect(x: room.minX, y: room.midY - h / 2, width: room.width, height: h), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
             }

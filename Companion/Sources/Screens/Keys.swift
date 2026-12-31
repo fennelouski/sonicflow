@@ -122,7 +122,7 @@ struct KeyFace: View {
 
     /// The icon, and over it how the command ended, so the label can still be read.
     private func badge(_ size: CGFloat, own: Bool) -> some View {
-        KeyIcon(name: icon, tile: !own, size: size).overlay { if !(icon ?? "").isEmpty { mark(size) } }
+        KeyIcon(name: icon, tile: !own, size: size).overlay { if !(icon ?? "").isEmpty { mark(size * 0.92) } }
     }
 
     @ViewBuilder private func mark(_ size: CGFloat) -> some View {
@@ -203,8 +203,8 @@ struct KeyIcon: View {
 
     /// Drawn here when this iOS has the symbol, or else the Mac's picture of it.
     private func image(_ name: String) -> Image? {
-        // The outlined metronome looks like a warning sign when it's small.
-        let symbol = name == "sf:metronome" ? "metronome.fill" : String(name.dropFirst(3))
+        // The metronome looks like a warning sign when it's small, so a row of beats stands in for it, as on the Mac.
+        let symbol = name == "sf:metronome" ? "music.quarternote.3" : String(name.dropFirst(3))
         if UIImage(systemName: symbol) != nil { return Image(systemName: symbol) }
         return KeyPictures.image(store.remote.snapshot?.icons?[name]).map { Image(uiImage: $0).renderingMode(.template) }
     }

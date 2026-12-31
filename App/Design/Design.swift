@@ -397,7 +397,7 @@ struct PBButtonStyle: ButtonStyle {
                     }
                 }
                 .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.hairline, lineWidth: primary || quiet ? 0 : 1))
-                .opacity(enabled ? 1 : p.isDark ? 0.45 : 0.6)
+                .opacity(enabled ? 1 : p.isDark ? 0.55 : 0.6)
                 .answersPress(configuration.isPressed, radius: p.radius)
                 .contentShape(Rectangle())
         }
