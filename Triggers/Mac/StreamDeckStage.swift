@@ -4,7 +4,7 @@ import Engine
 
 /// What each connected Stream Deck shows, key by key, and how it moves: presses, running commands, how they ended,
 /// and new decks coming in. Dials on a Stream Deck + answer on their part of the touch strip.
-@MainActor
+/// Used from the main thread, as `AppModel` is.
 public final class StreamDeckStage {
     /// What a key shows. Equal contents aren't drawn again.
     public struct Content: Hashable, Sendable {
@@ -29,7 +29,8 @@ public final class StreamDeckStage {
         var sent: Sent?
     }
     private struct Sent: Equatable { var version: Int; var frame: KeyFrame }
-    private final class Screen {
+    /// Only the main thread changes it; its queue only reads `device`.
+    private final class Screen: @unchecked Sendable {
         let device: StreamDeckManager.Device
         /// All pictures go out here, one at a time, so slow USB never holds up the app.
         let queue: DispatchQueue
@@ -186,19 +187,19 @@ public final class StreamDeckStage {
             }
             guard !out.isEmpty else { continue }
             screen.busy = true
-            let device = screen.device
+            let device = screen.device, pictures = out.sorted { $0.spot < $1.spot }
             screen.queue.async {
-                for o in out.sorted(by: { $0.spot < $1.spot }) {
+                for o in pictures {
                     guard let jpeg = ButtonRenderer.jpeg(o.picture, frame: o.frame, rotate180: o.spot < Self.dial && device.model.rotate180) else { continue }
                     if o.spot < Self.dial { device.setImage(key: o.spot, jpeg: jpeg) }
                     else { device.setTouchStrip(jpeg: jpeg, x: (o.spot - Self.dial) * o.picture.width, width: o.picture.width) }
                 }
-                Task { @MainActor in screen.busy = false }
+                DispatchQueue.main.async { screen.busy = false }
             }
         }
         if again {
             guard timer == nil else { return }
-            let t = Timer(timeInterval: 1 / Self.fps, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.draw() } }
+            let t = Timer(timeInterval: 1 / Self.fps, repeats: true) { [weak self] _ in self?.draw() }
             RunLoop.main.add(t, forMode: .common)
             timer = t
         } else {

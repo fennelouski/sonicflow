@@ -56,6 +56,7 @@ struct KeyFace: View {
     private var glow: Color? { icon.flatMap { store.remote.snapshot?.iconTiles?[$0]?.first }.flatMap { Color(hex: $0) } }
 
     var body: some View {
+        let still = still
         let own = Color(hex: color)
         let ink = Color(hex: textColor) ?? (active && own == nil ? look.success : look.text)
         let shape = RoundedRectangle(cornerRadius: look.cardCorner)

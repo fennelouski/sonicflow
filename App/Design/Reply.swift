@@ -141,7 +141,8 @@ private struct TapAnswer: ViewModifier {
     let action: () -> Void
     @State private var presses = 0
     func body(content: Content) -> some View {
-        content
+        let calm = calm
+        return content
             .overlay(Flare(trigger: presses, radius: radius))
             // A click is over before a dip could follow it, so it dips and springs back on its own.
             .keyframeAnimator(initialValue: 1.0, trigger: presses) { view, size in
