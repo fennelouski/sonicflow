@@ -18,12 +18,13 @@ echo "• Building the phone and tablet app"
 
 echo "• Building Swift ($CONFIG)"
 # UNIVERSAL=1 builds for Apple silicon and Intel, one after the other, and joins them below.
-# (Not `swift build --arch arm64 --arch x86_64`: that lays out the resource bundles differently.)
+# Each gets a build folder of its own: Swift 6.4 puts both in the same one otherwise, and the second replaces the first.
 BINS=()
 if [ -n "${UNIVERSAL:-}" ]; then
   for ARCH in arm64 x86_64; do
-    for PRODUCT in SonicFlow sonicflow-cli; do swift build -c "$CONFIG" --triple "$ARCH-apple-macosx14.0" --product "$PRODUCT"; done
-    BINS+=("$(swift build -c "$CONFIG" --triple "$ARCH-apple-macosx14.0" --show-bin-path)")
+    FLAGS="-c $CONFIG --triple $ARCH-apple-macosx14.0 --scratch-path .build/$ARCH"
+    for PRODUCT in SonicFlow sonicflow-cli; do swift build $FLAGS --product "$PRODUCT"; done
+    BINS+=("$(swift build $FLAGS --show-bin-path)")
   done
 else
   for PRODUCT in SonicFlow sonicflow-cli; do swift build -c "$CONFIG" --product "$PRODUCT"; done
