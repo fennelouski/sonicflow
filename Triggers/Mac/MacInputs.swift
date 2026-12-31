@@ -424,22 +424,7 @@ public enum ButtonRenderer {
                 .draw(fromCenter: CGPoint(x: s / 2, y: s * 0.7), radius: 0, toCenter: CGPoint(x: s / 2, y: s * 0.7), radius: s * 0.62, options: [])
         }
         let image = icon.flatMap { iconImage($0, base: iconBase, pointSize: s * (label.isEmpty ? 0.42 : 0.3), color: hue == nil ? fg : .white) }
-        let para = NSMutableParagraphStyle()
-        para.alignment = .center
-        para.lineBreakMode = .byWordWrapping
-        var attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: s * (image == nil ? 0.17 : 0.14), weight: .semibold),
-            .foregroundColor: fg,
-            .paragraphStyle: para,
-        ]
-        var text = NSAttributedString(string: label, attributes: attrs)
-        var bounds = text.boundingRect(with: CGSize(width: s * 0.82, height: s), options: [.usesLineFragmentOrigin])
-        if image != nil, bounds.height > s * 0.37 {
-            // Three lines or more under an icon: smaller, so the end isn't cut off.
-            attrs[.font] = NSFont.systemFont(ofSize: s * 0.105, weight: .semibold)
-            text = NSAttributedString(string: label, attributes: attrs)
-            bounds = text.boundingRect(with: CGSize(width: s * 0.82, height: s), options: [.usesLineFragmentOrigin])
-        }
+        let (text, bounds) = labelText(label, size: s, underIcon: image != nil, color: fg)
         if let image {
             // Icon in the upper part, label underneath; the icon alone is centred.
             var box = label.isEmpty ? s * 0.5 : s * 0.38
@@ -460,7 +445,7 @@ public enum ButtonRenderer {
             if !label.isEmpty {
                 // In the middle of the room under the icon, whether it's one line or three.
                 // It stays clear of the light that runs round the key.
-                let room = CGRect(x: s * 0.09, y: s * 0.1, width: s * 0.82, height: s * 0.385)
+                let room = CGRect(x: s * 0.09, y: s * 0.1, width: s * 0.82, height: labelRoom(s))
                 let h = min(bounds.height, room.height)
                 text.draw(with: CGRect(x: room.minX, y: room.midY - h / 2, width: room.width, height: h), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
             }
@@ -469,6 +454,26 @@ public enum ButtonRenderer {
         }
         NSGraphicsContext.restoreGraphicsState()
         return ctx.makeImage()
+    }
+
+    /// How tall a label under an icon can be before its end is cut off.
+    static func labelRoom(_ s: CGFloat) -> CGFloat { s * 0.385 }
+
+    /// A key's label in the size it's drawn in, and the space it takes.
+    static func labelText(_ label: String, size s: CGFloat, underIcon: Bool, color: NSColor = .white) -> (NSAttributedString, CGRect) {
+        let para = NSMutableParagraphStyle()
+        para.alignment = .center
+        para.lineBreakMode = .byWordWrapping
+        func text(_ part: CGFloat) -> (NSAttributedString, CGRect) {
+            let t = NSAttributedString(string: label, attributes: [
+                .font: NSFont.systemFont(ofSize: s * part, weight: .semibold), .foregroundColor: color, .paragraphStyle: para,
+            ])
+            return (t, t.boundingRect(with: CGSize(width: s * 0.82, height: s), options: [.usesLineFragmentOrigin]))
+        }
+        let full = text(underIcon ? 0.14 : 0.17)
+        // Three lines or more under an icon: smaller, so the end isn't cut off. Line heights are whole pixels, so at 0.105
+        // three lines were too tall for `labelRoom` on 96-pixel keys (Stream Deck XL and Neo).
+        return underIcon && full.1.height > s * 0.37 ? text(0.1) : full
     }
 
     /// An SF Symbol (`sf:mic.fill`) as a square PNG for phones: black in the alpha channel, so the page can use
