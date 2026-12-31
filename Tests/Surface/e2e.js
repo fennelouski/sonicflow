@@ -184,6 +184,17 @@ function serve() {
     await page.waitForSelector('.grid button.failed:has-text("Print mix")');
     await shot(page, 'deck-failed');
 
+    // The focus stays on a key when the Mac's answer redraws the page, for keyboards and screen readers.
+    await page.focus('.grid button:has-text("Print mix")');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.grid button.flash-er:has-text("Print mix")');
+    assert.match(await page.evaluate(() => document.activeElement.textContent), /Print mix/);
+    // A screen reader hears why it stopped, in a line of its own rather than the whole page.
+    await page.waitForFunction(() => /Print mix: /.test(document.querySelector('#say-now').textContent));
+    // A transport key shows how it ended, too.
+    await page.click('.transport [aria-label="Play"]');
+    await page.waitForSelector('.transport .flash-er[aria-label="Play"], .transport .flash-ok[aria-label="Play"]');
+
     await page.click('.tabs button:has-text("Icons")');
     await page.waitForSelector('.grid button:has-text("Logo") img.ic');
     assert.match(await page.getAttribute('.grid button:has-text("Logo") img.ic', 'src'), /^data:image\/png;base64,/);
@@ -325,6 +336,7 @@ function serve() {
     await page.fill('#q', 'hello');
     await page.waitForSelector('.results .row');
     await page.click('.results .row button:has-text("Run")');
+    await page.waitForSelector('.results .row.flash-ok .tile');
     await shot(page, 'search');
 
     await page.click('nav.bottom button:has-text("Mixer")');

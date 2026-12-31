@@ -8,6 +8,8 @@ struct Look: Equatable {
     var smallCorner: CGFloat { radius * 0.625 }
     var cardCorner: CGFloat { radius * 1.5 }
     var bodyCorner: CGFloat { radius * 3 }
+    /// An icon's tile, by its size.
+    static let tileCorner: CGFloat = 0.28
 
     static let standard = Look(theme: [:])
 
@@ -40,6 +42,11 @@ extension Animation {
     static let press = Animation.spring(response: 0.25, dampingFraction: 0.6)
     static let move = Animation.spring(response: 0.34, dampingFraction: 0.74)
     static let fade = Animation.easeInOut(duration: 0.2)
+    /// Waiting for something, slowly in and out.
+    static let breathe = Animation.easeInOut(duration: 0.9).repeatForever(autoreverses: true)
+
+    /// Nothing travels or grows when the device is asked to reduce motion.
+    func unless(_ calm: Bool) -> Animation? { calm ? nil : self }
 }
 
 /// The app's main button.
@@ -52,7 +59,12 @@ struct MainButtonStyle: ButtonStyle {
         configuration.label.fontWeight(.semibold)
             .frame(maxWidth: .infinity, minHeight: 50)
             .foregroundStyle(quiet ? look.text : look.onAccent)
-            .background(quiet ? look.surface : look.accent, in: RoundedRectangle(cornerRadius: look.cardCorner))
+            .background {
+                let shape = RoundedRectangle(cornerRadius: look.radius)
+                shape.fill(quiet ? look.surface : look.accent)
+                if quiet { shape.fill(look.text.opacity(0.13)) }
+                shape.fill(LinearGradient(colors: [.white.opacity(quiet ? 0.08 : 0.18), .clear], startPoint: .top, endPoint: .bottom))
+            }
             .opacity(on ? 1 : 0.5)
             .brightness(configuration.isPressed ? 0.12 : 0)
             .scaleEffect(configuration.isPressed && !still ? 0.96 : 1)

@@ -3,6 +3,7 @@
 //   node Tests/App/design.test.js
 // - Corners come from the palette's four sizes (App/Design/Design.swift, Companion/Sources/Model/Look.swift).
 // - Movement uses the three shared animations: .press, .move and .fade (App/Design/Motion.swift).
+// - The phone page (Surfaces) keeps to the same corners, colors and icons, and screen readers aren't read the whole page.
 // - A button that's only a picture has a name for VoiceOver and Voice Control.
 const fs = require('fs');
 const path = require('path');
@@ -39,5 +40,34 @@ for (const file of files) {
   });
 }
 
+// The phone page: corners by size or round, movement by the shared spring or an even ease.
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+read('Surfaces/public/styles.css').split('\n').forEach((line, i) => {
+  const say = (what) => problems.push(`Surfaces/public/styles.css:${i + 1} ${what}\n    ${line.trim().slice(0, 140)}`);
+  for (const [, value] of line.matchAll(/border-radius: ([^;}]+)/g)) {
+    if (!/^(var\(--(radius|corner-[scb])\)|50%|99px|28%|inherit|0 99px 99px 0)$/.test(value.trim())) say('uses a corner size of its own');
+  }
+  if (/(transition|animation(-timing-function)?): [^;}]*(\bease\b(?!-in-out)|ease-in\b(?!-out)|ease-out\b)/.test(line)) say('uses timing of its own');
+});
+const page = read('Surfaces/src/app.ts'), shell = read('Surfaces/public/index.html');
+if (/id="app"[^>]*aria-live/.test(shell)) problems.push('Surfaces/public/index.html reads the whole page aloud at each redraw');
+if (/user-scalable=no|maximum-scale/.test(shell)) problems.push('Surfaces/public/index.html stops people from zooming in');
+
+// One set of icons and tile colors everywhere: the copies are the same as the originals.
+const hues = Object.fromEntries([...read('Engine/SymbolHue.swift').matchAll(/case \.(\w+): return "(#\w{6})"/g)].reduce((m, [, name, hex]) => m.set(name, [...(m.get(name) ?? []), hex]), new Map()));
+for (const [where, found] of [['Surfaces/src/app.ts', page.matchAll(/(\w+): \['(#\w{6})', '(#\w{6})'\]/g)],
+  ['Companion/Sources/Screens/Parts.swift', read('Companion/Sources/Screens/Parts.swift').matchAll(/case \.(\w+): \("(#\w{6})", "(#\w{6})"\)/g)]]) {
+  const all = [...found];
+  assert.ok(all.length >= 7, `${where} has its tile colors`);
+  for (const [, name, top, bottom] of all) if (hues[name]?.join() !== [top, bottom].join()) problems.push(`${where} has its own ${name}: ${top}, ${bottom}`);
+}
+const same = (file, name) => fs.existsSync(path.join(root, file)) && fs.readFileSync(path.join(root, file)).equals(fs.readFileSync(path.join(root, 'third_party/art', `${name}.png`)));
+for (const name of read('Companion/Sources/Screens/Parts.swift').match(/enum Art: [^{]+\{\s*case ([^\n]+)/)[1].split(', ')) {
+  if (!same(`Companion/Sources/Assets.xcassets/Art/${name}.imageset/${name}.png`, name)) problems.push(`Companion's ${name} icon is missing or differs from third_party/art`);
+}
+for (const name of page.match(/const ART = \[([^\]]+)\]/)[1].replace(/['\s]/g, '').split(',')) {
+  if (!read('Surfaces/package.json').includes(`${name}.png`) || !read('Surfaces/public/sw.js').includes(`'${name}'`)) problems.push(`Surfaces leaves out the ${name} icon`);
+}
+
 assert.strictEqual(problems.length, 0, `\n${problems.join('\n')}`);
-console.log(`design: ${files.length} files keep to the shared corners, movement and names`);
+console.log(`design: ${files.length} files and the phone page keep to the shared corners, movement and names`);

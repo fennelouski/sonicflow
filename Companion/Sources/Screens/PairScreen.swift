@@ -15,6 +15,10 @@ struct PairScreen: View {
     @State private var code = ""
     @State private var busy = false
     @State private var problem: String?
+    @State private var problems = 0
+    @Environment(\.accessibilityReduceMotion) private var still
+    @FocusState private var field: Field?
+    enum Field { case address, code }
     /// A certificate to compare by eye, when the QR code didn't vouch for it.
     @State private var check: Check?
 
@@ -26,32 +30,45 @@ struct PairScreen: View {
         ScrollView {
             VStack(spacing: 20) {
                 VStack(spacing: 10) {
-                    Image(systemName: "square.grid.3x3.square").font(.system(size: 52)).foregroundStyle(look.accent).padding(.top, 36)
-                    Text("Pair with your Mac").font(.largeTitle.bold())
+                    Hero(art: .phone).padding(.top, 28).padding(.bottom, 6)
+                    Text("Pair with your Mac").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                     Text("In SonicFlow on the Mac, open Devices and press Pair.").foregroundStyle(look.muted)
                 }
                 .multilineTextAlignment(.center)
 
-                if hasCamera { Button { problem = nil; scanning = true } label: { Label("Scan the QR code", systemImage: "qrcode.viewfinder") }.buttonStyle(MainButtonStyle()) }
+                if hasCamera { Button { store.tick(); problem = nil; scanning = true } label: { Label("Scan the QR code", systemImage: "qrcode.viewfinder") }.buttonStyle(MainButtonStyle()) }
 
                 nearby
 
-                if typing || !hasCamera { form } else { Button("Enter an address instead") { typing = true }.frame(minHeight: 44) }
+                if typing || !hasCamera { form.transition(still ? .opacity : .move(edge: .top).combined(with: .opacity)) } else {
+                    Button { store.tick(); typing = true; field = .address } label: { Label("Enter an address instead", systemImage: "keyboard") }.buttonStyle(MainButtonStyle(quiet: true))
+                }
 
                 if let problem {
-                    Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(look.error).font(.subheadline).transition(.opacity)
+                    HStack(spacing: 12) { ToneMark(tone: .failed); Text(problem).font(.subheadline).foregroundStyle(look.error).frame(maxWidth: .infinity, alignment: .leading) }
+                        .modifier(Shake(count: problems)).transition(.opacity)
+                        .accessibilityElement(children: .combine)
                 }
-                if done == nil { Button("Look around without a Mac") { store.startDemo() }.frame(minHeight: 44).foregroundStyle(look.muted) }
-                else { Button("Cancel") { done?() }.frame(minHeight: 44) }
+                if done == nil { Button { store.tick(); store.startDemo() } label: { Label("Look around without a Mac", systemImage: "eyes") }.buttonStyle(MainButtonStyle(quiet: true)) }
+                else { Button("Cancel") { done?() }.buttonStyle(MainButtonStyle(quiet: true)) }
             }
             .padding(24)
             .frame(maxWidth: 480)
             .frame(maxWidth: .infinity)
+            .animation(still ? .fade : .move, value: typing)
             .animation(.fade, value: problem)
         }
         .disabled(busy)
-        .overlay { if busy { ProgressView("Pairing…").padding(28).background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner)) } }
-        .fullScreenCover(isPresented: $scanning) { Scanner { scanned($0) } cancel: { scanning = false } }
+        .overlay {
+            ZStack {
+                if busy {
+                    ProgressView("Pairing…").padding(28).lit(RoundedRectangle(cornerRadius: look.cardCorner), up: true).shadow(color: .black.opacity(0.4), radius: 12, y: 4)
+                        .transition(still ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
+                }
+            }
+            .animation(still ? .fade : .move, value: busy)
+        }
+        .fullScreenCover(isPresented: $scanning) { Scanner { PairingLink($0) != nil } done: { scanned($0) } cancel: { scanning = false } }
         .alert("Is this your Mac?", isPresented: Binding(get: { check != nil }, set: { if !$0 { check = nil } }), presenting: check) { c in
             Button("It matches") { pair(c.address, c.code, c.certificate, c.name) }
             Button("Cancel", role: .cancel) {}
@@ -62,43 +79,48 @@ struct PairScreen: View {
 
     private var nearby: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack { Text("Macs on this network").font(.headline); Spacer(); if store.browser.macs.isEmpty && !store.browser.blocked { ProgressView() } }.padding(.bottom, 6)
+            HStack { Text("Macs on this network").font(.headline).accessibilityAddTraits(.isHeader); Spacer(); if store.browser.macs.isEmpty && !store.browser.blocked { ProgressView().accessibilityLabel("Looking") } }.padding(.bottom, 6)
             if store.browser.blocked {
                 Text("SonicFlow can't see your network. Turn on Local Network for it in Settings.").font(.subheadline).foregroundStyle(look.muted)
-                Button("Open Settings") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }.frame(minHeight: 44)
+                Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: { Label("Open Settings", systemImage: "gear") }
+                    .buttonStyle(MainButtonStyle(quiet: true)).padding(.top, 10)
             } else if store.browser.macs.isEmpty {
                 Text("Looking… The Mac needs Phones and tablets turned on, under Devices.").font(.subheadline).foregroundStyle(look.muted)
             }
             ForEach(store.browser.macs) { m in
-                Button { withAnimation(.move) { chosen = m; address = m.address.display; typing = true } } label: {
-                    HStack {
-                        Image(systemName: "desktopcomputer").foregroundStyle(look.accent)
+                Button { store.tick(); chosen = m; address = m.address.display; typing = true; field = .code } label: {
+                    HStack(spacing: 12) {
+                        ArtIcon(.laptop, size: 32)
                         Text(m.name).foregroundStyle(look.text)
                         Spacer()
-                        Image(systemName: chosen == m ? "checkmark" : "chevron.right").foregroundStyle(look.muted)
+                        if chosen == m { ToneMark(tone: .done, size: 22) } else { Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(look.muted) }
                     }
-                    .frame(minHeight: 48).contentShape(Rectangle())
+                    .frame(minHeight: 52).contentShape(Rectangle())
                 }
-                .buttonStyle(PressStyle())
+                .buttonStyle(PressStyle()).accessibilityAddTraits(chosen == m ? .isSelected : [])
             }
         }
+        .animation(still ? .fade : .move, value: store.browser.macs)
+        .animation(still ? .fade : .move, value: chosen)
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
+        .lit(RoundedRectangle(cornerRadius: look.cardCorner))
     }
 
     private var form: some View {
-        VStack(spacing: 12) {
-            TextField("Address, such as studio.local", text: $address)
+        VStack(alignment: .leading, spacing: 12) {
+            Text("The Mac's address").font(.subheadline.weight(.semibold)).foregroundStyle(look.muted).accessibilityHidden(true)
+            TextField("studio.local", text: $address).focused($field, equals: .address).accessibilityLabel("The Mac's address")
                 .keyboardType(.URL).textContentType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never).modifier(Box())
-            TextField("6-digit code", text: $code).keyboardType(.numberPad).font(.title2.monospacedDigit()).modifier(Box())
-            Button("Pair") { submit() }.buttonStyle(MainButtonStyle()).disabled(MacAddress(typed: address) == nil || PairingLink.code(code) == nil)
+            Text("Pairing code").font(.subheadline.weight(.semibold)).foregroundStyle(look.muted).accessibilityHidden(true)
+            TextField("6 digits", text: $code).focused($field, equals: .code).accessibilityLabel("Pairing code, 6 digits").keyboardType(.numberPad).font(.title2.monospacedDigit()).modifier(Box())
+            Button { store.tick(); field = nil; submit() } label: { Label("Pair", systemImage: "link") }.buttonStyle(MainButtonStyle()).disabled(MacAddress(typed: address) == nil || PairingLink.code(code) == nil)
         }
     }
 
     private struct Box: ViewModifier {
         @Environment(\.look) private var look
         func body(content: Content) -> some View {
-            content.padding(.horizontal, 14).frame(minHeight: 50).background(look.well, in: RoundedRectangle(cornerRadius: look.cardCorner))
+            content.padding(.horizontal, 14).frame(minHeight: 50).background(look.well, in: RoundedRectangle(cornerRadius: look.radius))
         }
     }
 
@@ -131,30 +153,54 @@ struct PairScreen: View {
 
     private func run(_ work: @escaping @MainActor () async throws -> Void) {
         busy = true; problem = nil
-        Task { do { try await work() } catch { problem = error.localizedDescription }; busy = false }
+        Task { do { try await work() } catch { problem = error.localizedDescription; problems += 1; store.say(error.localizedDescription, urgent: true) }; busy = false }
     }
 }
 
 private struct Scanner: View {
     @Environment(\.look) private var look
-    let found: (String) -> Void
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(RemoteStore.self) private var store
+    /// Whether what the camera reads is a pairing code.
+    let isOurs: (String) -> Bool
+    let done: (String) -> Void
     let cancel: () -> Void
     @State private var denied = false
+    @State private var got = false
+    @State private var strangers = 0
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             if denied {
-                ContentUnavailableView("The camera is off", systemImage: "camera.fill", description: Text("Allow the camera for SonicFlow in Settings, or enter the Mac's address."))
+                EmptyScreen(art: .phone, title: "The camera is off", text: "Allow the camera for SonicFlow in Settings, or enter the Mac's address.")
             } else {
-                CameraView(found: found).ignoresSafeArea()
-                RoundedRectangle(cornerRadius: look.bodyCorner).strokeBorder(look.accent, lineWidth: 4).frame(width: 250, height: 250)
-                Text("Point at the QR code on the Mac").font(.headline).padding(12).background(.black.opacity(0.6), in: Capsule()).offset(y: 170)
+                CameraView(found: read).ignoresSafeArea()
+                // Amber while it looks, green with a check when it has the code. Another app's code makes it shake.
+                RoundedRectangle(cornerRadius: look.bodyCorner).strokeBorder(got ? look.success : look.accent, lineWidth: got ? 6 : 4).frame(width: 250, height: 250)
+                    .scaleEffect(got && !still ? 0.9 : 1).ended(got ? false : nil, size: 72).modifier(Shake(count: strangers)).accessibilityHidden(true)
+                Text(got ? "Got it" : strangers > 0 ? "That isn't a SonicFlow code" : "Point at the QR code on the Mac").font(.headline).padding(.horizontal, 16).padding(.vertical, 12).background(.black.opacity(0.6), in: Capsule()).offset(y: 170)
             }
         }
         .foregroundStyle(.white)
-        .overlay(alignment: .topTrailing) { Button("Cancel", action: cancel).fontWeight(.semibold).frame(minHeight: 44).padding(.horizontal, 24) }
+        .overlay(alignment: .topTrailing) { 
+            Button(action: cancel) { Text("Cancel").fontWeight(.semibold).padding(.horizontal, 18).frame(minHeight: 44).background(.black.opacity(0.6), in: Capsule()) }
+                .buttonStyle(PressStyle()).padding(.horizontal, 16)
+        }
         .task { denied = !(await AVCaptureDevice.requestAccess(for: .video)) }
+    }
+
+    private func read(_ text: String) {
+        guard !got else { return }
+        store.tick()
+        guard isOurs(text) else {
+            withAnimation(.fade) { strangers += 1 }
+            store.say("That isn't a SonicFlow code")
+            return
+        }
+        withAnimation(.move) { got = true }
+        store.say("Got it")
+        Task { try? await Task.sleep(for: .milliseconds(450)); done(text) }
     }
 }
 

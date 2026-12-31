@@ -30,7 +30,7 @@ struct DeckGrid: View {
 
     private func key(_ b: SurfaceSnapshot.Button) -> some View {
         Button {
-            if let sub = b.opensDeck { store.select(sub) } else { store.tick(); store.send(.press(deckID: deck.id, position: b.position)) }
+            if let sub = b.opensDeck { store.select(sub) } else { store.tick(); store.send(.press(deckID: deck.id, position: b.position), from: KeyID.deck(deck.id, b.position)) }
         } label: {
             KeyFace(label: b.label, icon: b.icon, color: b.color, textColor: b.textColor, active: b.active, failed: b.failed ?? false,
                     running: b.running ?? false, opens: b.opensDeck != nil, linesUp: true, flash: store.flashes[KeyID.deck(deck.id, b.position)])
@@ -42,21 +42,20 @@ struct DeckGrid: View {
 /// How a key looks, on a deck or a designed surface.
 struct KeyFace: View {
     @Environment(\.look) private var look
-    @Environment(\.accessibilityReduceMotion) private var still
     var label: String, icon: String?, color: String?, textColor: String?
     var active = false, failed = false, running = false, opens = false
     /// Keeps the icons of a row level, whatever the length of their labels.
     var linesUp = false
     /// Just finished: false for worked, true for failed.
     var flash: Bool?
-    @State private var shakes = 0
+    /// Labels follow the text size chosen in Settings, as far as the key has room.
+    @ScaledMetric(relativeTo: .headline) private var grow = 1.0
     @Environment(RemoteStore.self) private var store
 
     /// The color of the icon's tile.
     private var glow: Color? { icon.flatMap { store.remote.snapshot?.iconTiles?[$0]?.first }.flatMap { Color(hex: $0) } }
 
     var body: some View {
-        let still = still
         let own = Color(hex: color)
         let ink = Color(hex: textColor) ?? (active && own == nil ? look.success : look.text)
         let shape = RoundedRectangle(cornerRadius: look.cardCorner)
@@ -80,7 +79,7 @@ struct KeyFace: View {
                 let layout = stacked ? AnyLayout(VStackLayout(spacing: 3)) : AnyLayout(HStackLayout(spacing: 7))
                 layout {
                     badge(stacked ? 24 : 26, own: own != nil)
-                    Text(label).font(.system(size: stacked ? 13 : 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(label).font(.system(size: (stacked ? 13 : 15) * min(grow, 1.5), weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .padding(.horizontal, 6)
                 .frame(width: space.size.width, height: space.size.height)
@@ -102,36 +101,34 @@ struct KeyFace: View {
         }
         .overlay { if !running { shape.strokeBorder(failed ? look.error : active ? look.success : .clear, lineWidth: 2) } }
         .overlay { if running { RunningRing(corner: look.cardCorner).transition(.opacity) } }
-        .overlay(alignment: .topTrailing) { if (icon ?? "").isEmpty { mark(26).padding(6) } }
+        .overlay(alignment: .topTrailing) { if (icon ?? "").isEmpty { Color.clear.frame(width: 26, height: 26).ended(flash, size: 26).padding(6) } }
         .animation(.fade, value: running)
         .overlay(alignment: .topTrailing) { if opens { Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(look.muted).padding(8) } }
         .contentShape(shape)
-        .keyframeAnimator(initialValue: 0.0, trigger: shakes) { key, x in
-            key.offset(x: still ? 0 : x)
-        } keyframes: { _ in
-            KeyframeTrack {
-                CubicKeyframe(7, duration: 0.07); CubicKeyframe(-6, duration: 0.09); CubicKeyframe(4, duration: 0.09)
-                SpringKeyframe(0, duration: 0.3, spring: Spring(response: 0.25, dampingRatio: 0.5))
-            }
-        }
-        .onChange(of: flash) { _, now in if now == true { shakes += 1 } }
+        .shakes(flash)
+        .animation(.fade, value: active)
+        .animation(.fade, value: failed)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label.isEmpty ? "Key" : label)
+        .accessibilityLabel(label.isEmpty ? Self.spoken(icon) : label)
         .accessibilityValue(running ? "Running" : failed ? "Failed just now" : active ? "On" : "")
+        .accessibilityHint(opens ? "Opens a deck" : "")
+    }
+
+    /// A key with only a picture is called what it shows: "speaker slash" for sf:speaker.slash.fill.
+    private static func spoken(_ icon: String?) -> String {
+        guard let icon, !icon.isEmpty else { return "Key" }
+        guard icon.hasPrefix("sf:") else { return icon.contains("/") ? "Key" : icon }
+        return icon.dropFirst(3).split(separator: ".").filter { !["fill", "circle", "square"].contains($0) }.joined(separator: " ")
     }
 
     /// The icon, and over it how the command ended, so the label can still be read.
     private func badge(_ size: CGFloat, own: Bool) -> some View {
-        KeyIcon(name: icon, tile: !own, size: size).overlay { if !(icon ?? "").isEmpty { mark(size * 0.92) } }
-    }
-
-    @ViewBuilder private func mark(_ size: CGFloat) -> some View {
-        if let flash { EndMark(failed: flash, size: size).transition(still ? .opacity : .scale(scale: 0.4).combined(with: .opacity)) }
+        KeyIcon(name: icon, tile: !own, size: size).ended((icon ?? "").isEmpty ? nil : flash, size: size * 0.92)
     }
 
     private func caption(_ side: CGFloat) -> some View {
-        Text(label).font(.system(size: min(max(side * 0.11, 15), 22), weight: .semibold))
-            .lineLimit(3).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+        Text(label).font(.system(size: min(max(side * 0.11, 15), 22) * min(grow, 1.5), weight: .semibold))
+            .lineLimit(3).minimumScaleFactor(0.6).multilineTextAlignment(.center)
     }
 }
 
@@ -157,21 +154,6 @@ private struct RunningRing: View {
     }
 }
 
-/// How the command ended: a green check or a red cross, over the key for a moment.
-private struct EndMark: View {
-    @Environment(\.look) private var look
-    let failed: Bool
-    let size: CGFloat
-    var body: some View {
-        Image(systemName: failed ? "xmark" : "checkmark").font(.system(size: size * 0.46, weight: .heavy)).foregroundStyle(look.well)
-            .frame(width: size, height: size).background(failed ? look.error : look.success, in: Circle())
-            // A dark rim, so it stands off a key of any color.
-            .background(Circle().fill(look.well).padding(-2))
-            .shadow(color: .black.opacity(0.4), radius: 8, y: 2)
-            .accessibilityHidden(true)
-    }
-}
-
 /// An SF Symbol on its color tile, a picture from the Mac's library, or an emoji.
 struct KeyIcon: View {
     @Environment(RemoteStore.self) private var store
@@ -180,6 +162,9 @@ struct KeyIcon: View {
     var size: CGFloat = 34
     /// The most room a picture gets. Symbols keep to their tile.
     var picture: CGFloat?
+    /// Icons that aren't on a key come with their own colors and picture, such as a search result's.
+    var colors: [String]?
+    var drawing: String?
 
     var body: some View {
         if let name, !name.isEmpty {
@@ -192,11 +177,11 @@ struct KeyIcon: View {
 
     @ViewBuilder private func symbol(_ name: String) -> some View {
         let glyph = image(name)
-        let colors = store.remote.snapshot?.iconTiles?[name]?.compactMap { Color(hex: $0) } ?? []
+        let colors = (colors ?? store.remote.snapshot?.iconTiles?[name])?.compactMap { Color(hex: $0) } ?? []
         if let glyph {
             if tile && colors.count == 2 {
                 glyph.resizable().scaledToFit().padding(size * 0.22).frame(width: size, height: size).foregroundStyle(.white)
-                    .background(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: size * 0.28))
+                    .modifier(TileBack(colors: colors, size: size))
             } else { glyph.resizable().scaledToFit().frame(width: size * 0.75, height: size * 0.75) }
         }
     }
@@ -206,7 +191,7 @@ struct KeyIcon: View {
         // The metronome looks like a warning sign when it's small, so a row of beats stands in for it, as on the Mac.
         let symbol = name == "sf:metronome" ? "music.quarternote.3" : String(name.dropFirst(3))
         if UIImage(systemName: symbol) != nil { return Image(systemName: symbol) }
-        return KeyPictures.image(store.remote.snapshot?.icons?[name]).map { Image(uiImage: $0).renderingMode(.template) }
+        return KeyPictures.image(drawing ?? store.remote.snapshot?.icons?[name]).map { Image(uiImage: $0).renderingMode(.template) }
     }
 }
 

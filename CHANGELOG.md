@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The iPhone and iPad app and the phone page follow the same design rules as the Mac app.** Decks, search, settings and Macs have color icons, empty screens show a large icon and what to do, and the open deck is a raised block. Green with a check means connected or done, amber means trying or now, red with a cross means offline or failed.
+- **Everything you press on a phone answers.** Transport keys, rows of a list, Go and commands run from search show a check or a cross when the Mac has finished, as deck keys do. Pressed while the Mac is out of reach, they shake and say why. Faders and pads grow under your finger, switches and menus spring, and a new deck slides in.
+- **Better with VoiceOver on phones.** Each thing that changes is said once instead of the whole page being read again, an XY pad works as two sliders on the phone page, keys with only a picture have a name, and the focus stays where it was when the Mac answers. You can also zoom in on the phone page.
+- Fixed: a text field on a designed page was very low, and Bank on the mixer looked like a button.
+- Fixed: a deck folder's Back key said "No command" on the Mac, and the shadow beside a deck ended in a line in light mode.
 - **Stream Deck keys move.** A key dips as you press it and springs back when you let go. An amber light runs round it while its command works, then a green check, a red cross with a shake, an amber exclamation mark or a gray square shows how it ended, however the command was started. A new deck comes in from the key you pressed. On a Stream Deck +, the part of the strip above a dial answers it. With Reduce Motion on, the light and marks stay and nothing moves. Not yet tried on a real Stream Deck.
 - **A polished look.** Cards, buttons and keys are lit from above, each screen has a wash of its icon's color, decks look like hardware with keys lit from within, and empty screens show a large icon and what to do. Checkboxes and pop-ups match the rest, and scroll bars hide until you scroll.
 - **One meaning for each color, with a shape beside it.** Amber is what's happening now, green is on or done, red has failed. Keys that turned green while their command ran are now amber, also in decks you already have. Steps keep their own icon and get a check or a cross on it.
