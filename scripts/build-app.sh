@@ -16,17 +16,32 @@ echo "• Building the phone and tablet app"
 (cd Surfaces && npm ci --silent && npm run build --silent)
 
 echo "• Building Swift ($CONFIG)"
-swift build -c "$CONFIG" --product SonicFlow
-swift build -c "$CONFIG" --product sonicflow-cli
-BIN="$(swift build -c "$CONFIG" --show-bin-path)"
+# Use separate SwiftPM scratch roots: cross-architecture products must never overwrite one another.
+BINS=()
+if [ "${UNIVERSAL:-0}" = 1 ]; then
+  for ARCH in arm64 x86_64; do
+    for PRODUCT in SonicFlow sonicflow-cli; do
+      swift build -c "$CONFIG" --triple "$ARCH-apple-macosx14.0" --scratch-path ".build/$ARCH" --product "$PRODUCT"
+    done
+    BINS+=("$(swift build -c "$CONFIG" --triple "$ARCH-apple-macosx14.0" --scratch-path ".build/$ARCH" --show-bin-path)")
+  done
+else
+  for PRODUCT in SonicFlow sonicflow-cli; do swift build -c "$CONFIG" --product "$PRODUCT"; done
+  BINS+=("$(swift build -c "$CONFIG" --show-bin-path)")
+fi
+BIN="${BINS[0]}"
 
 echo "• Assembling $OUT"
 rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
-cp "$BIN/SonicFlow" "$OUT/Contents/MacOS/SonicFlow"
-# The command line tool rides along beside the app, so it finds the same resource bundles. It's what
-# `claude mcp add sonicflow -- /Applications/SonicFlow.app/Contents/MacOS/sonicflow-cli mcp` runs.
-cp "$BIN/sonicflow-cli" "$OUT/Contents/MacOS/sonicflow-cli"
+# The command-line helper ships alongside the app; both require both slices in the release.
+for PRODUCT in SonicFlow sonicflow-cli; do
+  if [ "${UNIVERSAL:-0}" = 1 ]; then
+    lipo -create "${BINS[0]}/$PRODUCT" "${BINS[1]}/$PRODUCT" -output "$OUT/Contents/MacOS/$PRODUCT"
+  else
+    cp "$BIN/$PRODUCT" "$OUT/Contents/MacOS/$PRODUCT"
+  fi
+done
 cp App/Info.plist "$OUT/Contents/Info.plist"
 VERSION="$(sed -n 's/.*version = "\(.*\)".*/\1/p' Engine/Library.swift | head -1)"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$OUT/Contents/Info.plist"
@@ -46,6 +61,10 @@ mkdir -p "$RES/Art"
 cp third_party/art/*.png third_party/art/LICENSE "$RES/Art/"
 # SwiftPM resource bundles (built-in themes and the like).
 for b in "$BIN"/*.bundle; do [ -e "$b" ] && cp -R "$b" "$RES/"; done
+
+if [ "${UNIVERSAL:-0}" = 1 ]; then
+  python3 scripts/verify-release-architectures.py "$OUT"
+fi
 
 echo "• Signing"
 # Hardened runtime with the Apple Events entitlement; a secure timestamp when signing for distribution (notarization needs it).

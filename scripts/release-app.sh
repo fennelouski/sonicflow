@@ -23,12 +23,14 @@ if [ -z "$SIGN_ID" ]; then
   exit 1
 fi
 echo "• Signing as: $SIGN_ID"
-SIGN_ID="$SIGN_ID" scripts/build-app.sh
+UNIVERSAL=1 SIGN_ID="$SIGN_ID" scripts/build-app.sh
 
 APP=build/SonicFlow.app
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 ZIP="build/SonicFlow-$VERSION.zip"
 
+# Validate actual packaged Mach-O files before notary submission.
+python3 scripts/verify-release-architectures.py "$APP" > "build/SonicFlow-$VERSION-pre-notary-architecture.json"
 echo "• Sending to Apple's notary service (usually a few minutes)"
 rm -f "$ZIP"
 ditto -c -k --keepParent "$APP" "$ZIP"
@@ -39,6 +41,10 @@ xcrun stapler staple "$APP"
 rm -f "$ZIP"
 ditto -c -k --keepParent "$APP" "$ZIP"
 
+# Verify the actual final downloadable ZIP, not just the source .app.
+CHECK="$(mktemp -d)"; trap 'rm -rf "$CHECK"' EXIT
+ditto -x -k "$ZIP" "$CHECK"
+python3 scripts/verify-release-architectures.py "$CHECK/SonicFlow.app" --compare "$APP" --zip "$ZIP" > "build/SonicFlow-$VERSION-architecture.json"
 echo "• Checking Gatekeeper accepts it"
 spctl --assess --type execute --verbose "$APP"
 codesign --display --entitlements - "$APP" | grep -q automation.apple-events
