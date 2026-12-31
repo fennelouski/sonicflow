@@ -98,6 +98,7 @@ video.scan { width: 100%; border-radius: 10px; background: #000; }
 .layout .key.short .tile { width: 26px; height: 26px; margin: 0; border-radius: 8px; }
 .layout .key.short .tile .ic.sym { width: 16px; height: 16px; }
 .layout .key.short > .ic { margin: 0; flex: 0 0 auto; }
+.layout .key.short.stack { flex-direction: column; gap: 3px; padding: 4px 6px; }
 .layout .key.short > .ic.sym, .layout .key.short > .ic.img { width: 20px; height: 20px; }
 .layout .key .opens { position: absolute; top: 4px; right: 8px; font-size: 18px; color: var(--muted); }
 .layout .key.failed { box-shadow: inset 0 0 0 2px var(--error); }
