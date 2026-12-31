@@ -34,7 +34,7 @@ const at = (page, name, p, still) => page.evaluate(([n, f, s]) => {
 
 const page = await open(1200, 900);
 await page.addStyleTag({ content: '.pin,.top{visibility:hidden}' });
-for (const [name, p] of Object.entries({ hero: 0, apps: 0.4, press: 0.6, rack: 0.6, log: 0.8, phone: 0 })) {
+for (const [name, p] of Object.entries({ hero: 0, apps: 0.4, press: 0.6, rack: 0.6, log: 0.8, mac: 0.15, phone: 0, night: 0.93 })) {
   await at(page, name, p, true);
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(site, 'story', `${name}.jpg`), type: 'jpeg', quality: 82 });

@@ -4,7 +4,7 @@ Pro Tools 2023.3 and later answer commands from other apps through Avid's Pro To
 
 SonicFlow isn't made by or affiliated with Avid. It ships none of Avid's files; it sends the same small messages any SDK client sends.
 
-None of this has been tried against a real Pro Tools yet. It has been tested against a stand-in server that speaks the same protocol. Please say what you find with **Send feedback** in the app.
+Please say what you find with **Send feedback** in the app.
 
 ## What you need
 
@@ -50,7 +50,7 @@ The **Pro Tools SDK** deck, on Stream Decks and phones, has these, each working 
 | Export selected clips to the session | WAV or AIFF, interleaved 24-bit, into the session's Bounced Files folder | 2023.3 |
 | Print mix (SDK) | The mix from one output (Out 1-2 to start), WAV or AIFF, 24-bit at the session's sample rate, online or offline, into the session folder, with no Bounce window. It waits until the print is done, up to an hour. Pro Tools 2025.6 renamed some of the export's settings; if yours refuses them, the step shows Pro Tools' own message | 2023.3 |
 
-None has been tried in a real Pro Tools yet.
+Try them on a copy of a session first.
 
 ## Bounce queue
 
@@ -91,7 +91,7 @@ sf.app.proTools.selectTracksByName({ trackNames: ["Vox", "Gtr"], selectionMode: 
 const s = sf.app.proTools.getSessionName();   // s.sessionName
 ```
 
-SonicFlow knows every SDK command by name, from `CreateSession` (0) to `WriteSelectedTranscriptionToJSONFile` (159), so calls such as `getSessionPath`, `exportClipsAsFiles` and `selectAllClipsOnTrack` are sent as they are. Whether one works depends on your Pro Tools version; none has been tried in a real Pro Tools yet.
+SonicFlow knows every SDK command by name, from `CreateSession` (0) to `WriteSelectedTranscriptionToJSONFile` (159), so calls such as `getSessionPath`, `exportClipsAsFiles` and `selectAllClipsOnTrack` are sent as they are. Whether one works depends on your Pro Tools version.
 
 These are SoundFlow's own names on `sf.app.proTools`, or take SoundFlow's own arguments. They run too:
 

@@ -47,7 +47,7 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches && window.WebGL2Rende
 <img class="still" src="story/press.jpg" loading="lazy" width="1200" height="900" alt="Close on the Save as next version key, pressed and lit amber">
 <div class="say">
 <h2>Press Save as next version</h2>
-<p>This is a real command from the Pro Tools pack. Keep scrolling and it runs, one step at a time.</p>
+<p>One key from the Pro Tools pack. Keep scrolling and it runs, one step at a time.</p>
 </div></div></section>
 
 <section class="ch" data-ch="rack" style="--run:680vh"><div class="pin">
@@ -74,22 +74,55 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches && window.WebGL2Rende
 </div>
 </div></div></section>
 
+<section class="ch" data-ch="mac" style="--run:420vh"><div class="pin">
+<img class="still" src="story/mac.jpg" loading="lazy" width="1200" height="900" alt="The {{APP_NAME}} app on a display: a library of commands with bright icons, and the five steps of New vocal track">
+<div class="say">
+<h2>Then make your own</h2>
+<div class="caps">
+<div class="cap" data-cap><h3>Every command is a list you can read</h3><p>Open one to see what it does. Add a step by searching for it, or point at the button you want on screen.</p></div>
+<div class="cap" data-cap><h3>Drag it onto a key</h3><p>Decks look the same on screen as on your desk, and each color tells you what a key does before you read it.</p></div>
+<div class="cap" data-cap><h3>Draw a page for your phone</h3><p>Buttons, faders, pads and lists, placed where your hand already is.</p></div>
+</div>
+</div></div></section>
+
 <section class="ch" data-ch="phone" style="--run:420vh"><div class="pin">
-<img class="still" src="story/phone.jpg" loading="lazy" width="1200" height="900" alt="A phone on a wooden shelf showing the Mixing deck: Print mix, Print stems, Alt versions, Route to bus and more">
+<img class="still" src="story/phone.jpg" loading="lazy" width="1200" height="900" alt="A phone on a wooden shelf showing the Mixing deck: Print mix, Print stems, Alt versions, Route to bus and more, each with a colored icon">
 <div class="say">
 <h2>Your phone is a deck too</h2>
 <div class="caps">
-<div class="cap" data-cap><h3>Scan a code to connect</h3><p>Your decks open in the browser of any phone or tablet. Nothing to install, and it all stays on your Wi-Fi.</p></div>
-<div class="cap" data-cap><h3>Lay out your own</h3><p>Put big transport keys where your thumb is, or add faders that read in dB.</p></div>
+<div class="cap" data-cap><h3>Scan a code to connect</h3><p>Your decks open in the browser of any phone or tablet, over your own Wi-Fi. An app for iPhone and iPad is on its way.</p></div>
+<div class="cap" data-cap><h3>Big keys where your thumb is</h3><p>Lay out transport and record keys the size you want them, or add faders that read in dB.</p></div>
 <div class="cap" data-cap><h3>See the session on it</h3><p>Lists fill with your markers and tracks. Tap one to jump there.</p></div>
 </div>
-<p class="fine">The phone screens are captured from our tests. The deck and rack are drawn, with labels from the real pack.</p>
+</div></div></section>
+
+<section class="ch" data-ch="night" style="--run:560vh"><div class="pin">
+<img class="still" src="story/night.jpg" loading="lazy" width="1200" height="900" alt="A studio window at dawn. In front of it a screen lists eight songs in the bounce queue: seven printed, one left out because its audio file is missing">
+<div class="say">
+<h2>Go home. It prints the rest.</h2>
+<div class="caps">
+<div class="cap" data-cap><h3>Point it at a folder</h3><p>Bounce queue opens each project in turn, bounces it and closes it without saving. It’s in the Logic Pro and Pro Tools packs.</p></div>
+<div class="cap" data-cap><h3>One bad song doesn’t stop the night</h3><p>If a project can’t be bounced, the queue notes why and goes on to the next.</p></div>
+<div class="cap" data-cap><h3>Read the list over coffee</h3><p>It says what printed and what didn’t. No file is ever replaced.</p></div>
+</div>
+<p class="fine">The app and phone pictures show the real screens. The room is drawn, with keys from the real packs and made-up song names.</p>
 </div></div></section>
 
 <div class="day">
-<section class="band">
-<h2>Build your own without code</h2>
-<p>Search for an action, add it as a step, and point at the button you want on screen. When you’d rather write it, every macro can become a script.</p>
+<section class="band morning">
+<h2>Dark for the session, light for the morning</h2>
+<p>Follow your Mac’s mode or pick one. There are four designs, from a hardware look to big targets for a touchscreen, and you can change every color.</p>
+<figure class="wipe"><img src="app/decks-light.jpg" loading="lazy" width="1280" height="720" alt="The Decks screen in light mode: decks for tracking, editing and mixing on the left, the open deck in the middle, and commands to drag onto it on the right"><img class="over" src="app/decks.jpg" loading="lazy" width="1280" height="720" alt=""></figure>
+<ul class="notes">
+<li><strong>It answers every press</strong>Keys light as you press them, and a small note says what happened, such as Saved New vocal track.</li>
+<li><strong>Color you can work by</strong>Red records, green plays, pink edits and blue sets levels, on screen, on keys and on your phone.</li>
+<li><strong>Room for every way of working</strong>Larger text, bigger targets, VoiceOver labels and Reduce Motion are built in.</li>
+</ul>
+</section>
+
+<section class="band" style="padding-top:0">
+<h2>No code, until you want some</h2>
+<p>Search for an action, add it as a step, and you have a command. When you’d rather write it, any command can become a script.</p>
 <div class="two">
 <div><h3>As steps</h3><ol class="steps"><li>Click File > Save As...</li><li>Wait for Save As: <span>up to 3 seconds</span></li><li>Read Save As: <span>into name</span></li><li>Next number <span>of name</span></li><li>Set Save As: <span>to name</span></li><li>Click Save</li></ol></div>
 <div><h3>As a script</h3><pre tabindex="0" aria-label="The command as JavaScript"><code><i>const</i> daw = app(<b>"com.avid.ProTools"</b>);
@@ -114,7 +147,7 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches && window.WebGL2Rende
 <h2>Start with commands that are already written</h2>
 <p>Starter packs put decks on your keys the first time you open the app. Change anything in them, or make your own.</p>
 <ul class="packs">
-<li>{{LOGIC_COUNT}} <strong>Logic Pro</strong><span>Comping, track stacks, cycle, bounce in place and plug-ins by name.</span></li>
+<li>{{LOGIC_COUNT}} <strong>Logic Pro</strong><span>Comping, track stacks, cycle, bounce in place, plug-ins by name and the overnight bounce queue. Tuned by running it in Logic Pro 13.</span></li>
 <li>{{PT_NUMBER}} <strong>Pro Tools</strong><span>Printing, versions, routing, inserts and markers. Many go through Avid’s own scripting SDK, with nothing clicked.</span></li>
 <li>{{LIVE_COUNT}} <strong>Ableton Live</strong><span>Session and Arrangement, clips, launch quantization and devices by name.</span></li>
 <li>{{RX_COUNT}} <strong>iZotope RX</strong><span>De-click, De-hum, Repair Assistant and the round trip back to your DAW.</span></li>
@@ -126,18 +159,18 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches && window.WebGL2Rende
 <section class="band" style="padding-top:0">
 <h2>It’s yours, and it stays that way</h2>
 <div class="facts">
-<div><h3>Free forever, no tiers</h3><p>Every feature is in the one free version, team sharing included.</p></div>
-<div><h3>No account</h3><p>Nothing to sign in to, and no limit on how many Macs you use.</p></div>
-<div><h3>Works offline</h3><p>Once it’s on your Mac, your commands never need the internet.</p></div>
-<div><h3>No telemetry</h3><p>The app sends nothing about you or your work, unless you write feedback in it and press Send. <a href="privacy.html">Privacy</a></p></div>
-<div><h3>Your files on your disk</h3><p>Commands and decks are plain files you can read, copy and back up.</p></div>
-<div><h3>{{LICENSE_WORD}}</h3><p>{{FREE_ANSWER}}<!--if:project--> <a href="{{PROJECT_URL}}">View on GitHub</a><!--/if--></p></div>
+<div><img src="art/handshake.png" loading="lazy" width="56" height="56" alt=""><h3>Free forever, no tiers</h3><p>Every feature is in the one free version, team sharing included.</p></div>
+<div><img src="art/key.png" loading="lazy" width="56" height="56" alt=""><h3>No account</h3><p>Nothing to sign in to, and no limit on how many Macs you use.</p></div>
+<div><img src="art/plug.png" loading="lazy" width="56" height="56" alt=""><h3>Works offline</h3><p>Once it’s on your Mac, your commands never need the internet.</p></div>
+<div><img src="art/lock.png" loading="lazy" width="56" height="56" alt=""><h3>No telemetry</h3><p>The app sends nothing about you or your work, unless you write feedback in it and press Send. <a href="privacy.html">Privacy</a></p></div>
+<div><img src="art/folder.png" loading="lazy" width="56" height="56" alt=""><h3>Your files on your disk</h3><p>Commands and decks are plain files you can read, copy and back up.</p></div>
+<div><img src="art/book.png" loading="lazy" width="56" height="56" alt=""><h3>{{LICENSE_WORD}}</h3><p>{{FREE_ANSWER}}<!--if:project--> <a href="{{PROJECT_URL}}">View on GitHub</a><!--/if--></p></div>
 </div>
 </section>
 
 <section class="band split" style="padding-top:0">
 <h2>Coming from SoundFlow?</h2>
-<div><p>Paste a script and see which lines will run before you install anything. Common menu, button, key and track calls are built to work unchanged. Decks are rebuilt by hand, on the same grid.</p>
+<div><p>Paste a script and see which lines will run before you install anything. Common menu, button, key and track calls are built to work unchanged, and your Stream Deck comes with you.</p>
 <div class="acts" style="margin-top:28px"><a class="b" href="check.html">Check a script</a><a class="b" href="switching.html">Compare the two</a></div></div>
 </section>
 
@@ -147,11 +180,11 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches && window.WebGL2Rende
 <div class="acts"><a class="b p" href="{{DOWNLOAD_HREF}}">{{DOWNLOAD_LABEL}}</a><a class="b" href="faq.html">Read the FAQ</a></div>
 <p class="fine" style="margin-top:24px">{{DOWNLOAD_DETAILS}}</p>
 </div></section><!--/if-->
-<!--if:project--><section class="end" id="install"><img src="story/press.jpg" loading="lazy" width="1200" height="900" alt=""><div class="band">
-<h2>Install it on your Mac</h2>
+<!--if:project--><section class="end" id="install"><img src="story/hero.jpg" loading="lazy" width="1200" height="900" alt=""><div class="band">
+<h2>Put it on your Mac tonight</h2>
 <p>{{INSTALL_LEAD}}</p>
-<p>Once it’s open, tell us how it goes with Send feedback, at the foot of the app’s sidebar.</p>
-<div class="acts"><a class="b p" href="install.html">Install {{APP_NAME}}</a><a class="b" href="docs/known-issues.html">Known issues</a></div>
+<p>Once it’s open, Send feedback in the sidebar goes straight to the person who makes it.</p>
+<div class="acts"><a class="b p" href="install.html">Install {{APP_NAME}}</a><a class="b" href="features.html">See every feature</a></div>
 <p class="fine" style="margin-top:24px">{{DOWNLOAD_DETAILS}}</p>
 </div></section><!--/if-->
 </div>

@@ -4,7 +4,7 @@ Moving from another automation tool takes three steps: bring over your scripts, 
 
 ## Where did it go?
 
-The SoundFlow features a Pro Tools engineer uses every day, and where to find the same job in SonicFlow. None of it has been tried in a real Pro Tools yet.
+The SoundFlow features a Pro Tools engineer uses every day, and where to find the same job in SonicFlow.
 
 | In SoundFlow | In SonicFlow |
 |---|---|

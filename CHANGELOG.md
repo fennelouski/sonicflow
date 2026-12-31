@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: short keys on a phone page cut off their label. A key with little height now shows its icon beside the label instead of above it.
+- Website: the home page shows the app's own screens, its colored keys and a night of bouncing; the features page is rebuilt around real screenshots, and the wording is up to date.
 - **Bounce queue for Logic Pro.** Choose a folder of projects, read the list and say yes. SonicFlow opens each project, bounces it with the settings Logic's Bounce window has into a Bounces folder next to it, and closes it without saving. It won't start while a project is open, never replaces a file, and leaves out projects with an autosaved version. A project with missing audio is named and left out, and the rest still print. Run in Logic Pro 13.0.1 with short queues; other versions, real-time bounces, MP3 and M4A haven't been tried. New steps: Plan Logic bounces and Run Logic bounce queue. (Logic Pro starter 1.14.1)
 - **Fixed: Insert plug-in for Logic said it had worked when it hadn't.** It now stops with a message when Logic's plug-in search doesn't open, or has no plug-in by that name. (Logic Pro starter 1.13.1)
 - **Logic Pro starter 1.13.0, tried in Logic Pro 13.0.1.** Logic keeps your keys when you update it, so on a Mac that had an older Logic some commands pressed another command's key. 31 commands now choose Logic's menu item, and track zoom, Clear or recall solo and Loop regions, which have none, press the key your Logic has saved. Fixed: Create folder stack, Insert plug-in, Load patch by name and Save track as patch. Time signature stops on Logic 13, where its key can turn every track off.

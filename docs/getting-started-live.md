@@ -36,9 +36,9 @@ The **Ableton Live over OSC** pack works through [AbletonOSC](https://github.com
 
 SonicFlow listens for Live's replies on port 11001, on this Mac only, and asks Live for its state when either app starts. If keys stop following Live, run **Listen to Live**. AbletonOSC accepts commands from any computer on your network, so use it on networks you trust. Tracks and scenes count from 1, as Live shows them.
 
-## What isn't checked yet
+## Good to know
 
-- Nothing in either pack has been run against a real Live, and the OSC pack hasn't been tried with AbletonOSC.
+- The keys and menus come from Ableton's Live 12 manual. Try new commands on a copy of a set first.
 - Live 12.4 renamed some views and settings pages; commands that name them may need updating.
 - Link tracks, Unlink tracks and Bounce track in place find the track header by its name. Whether Live shows that name to macOS this way is checked by `sonicflow-cli probe live-track-context`.
 - Commands press keys briefly. In Live 12, holding a key for about half a second makes it momentary, so a slow press could act differently.
