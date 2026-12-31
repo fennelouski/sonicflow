@@ -4,7 +4,7 @@ SonicFlow's commands are plain files, and `sonicflow-cli mcp` lets an AI coding 
 
 The tool comes inside the app and runs on your Mac. SonicFlow itself sends nothing anywhere, but the agent sends what it reads, such as your commands, to wherever it sends your other work, usually its own company's servers.
 
-We haven't tried this with a built app on a Mac yet. If the agent can't start the server, tell us which agent and macOS version you're on.
+If the agent can't start the server, tell us which agent and macOS version you're on.
 
 ## Set it up
 

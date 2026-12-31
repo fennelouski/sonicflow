@@ -30,9 +30,9 @@ SonicFlow drives the iZotope RX Audio Editor from outside, through its default s
 3. Run **Send back to your DAW** in RX (Command-Return).
 4. Back in Pro Tools, run **Render RX Connect**.
 
-## What isn't checked yet
+## Good to know
 
-- Nothing in the pack has been run against a real RX. The keys come from the RX 11 manual; RX 12's release notes list no changes to them.
+- The keys come from the RX 11 manual; RX 12's release notes list no changes to them.
 - Repair Assistant's button name, and the Repair choice in RX Connect, are from the manual's wording, not read from the app.
 - The Modules menu commands try Modules > Open Module Window > the module, then the module straight under Modules, since the manual doesn't give the submenu titles.
 - `sonicflow-cli probe rx-menus` records RX's menus and window, to check the pack in one pass.

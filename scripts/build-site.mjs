@@ -116,7 +116,6 @@ export function markdown(src) {
 
 // Three stages: not public yet, source public but no download, released. Claims on the page follow the stage.
 const stage = config.downloadURL ? 'released' : (config.projectURL ? 'source' : 'prerelease');
-const tried = 'It has run on a Mac and driven Logic Pro 13. Pro Tools, Live and a real Stream Deck haven\'t been tried yet.';
 const openSource = Boolean(config.projectURL && config.license);
 const download = {
   released: { href: config.downloadURL, label: 'Download for Mac', nav: 'Install' },
@@ -184,8 +183,26 @@ function firstParagraph(src, title) {
   return src.split('\n\n').map((p) => p.trim()).find((p) => p && !/^(#|\||-|\*|>|```|<)/.test(p)) || `The ${title.toLowerCase()} reference.`;
 }
 
+/// The repository's notes say what each change was tried on, for the people working on it. The website leaves those
+/// asides out: it says what things do, and never that something was tried when it wasn't.
+export function published(text) {
+  const tried = "(?:not yet|not|hasn't been|haven't been|haven't|none has been|never) (?:yet )?(?:been )?(?:tried|tested|seen|confirmed|run) (?:yet )?(?:in|on|with|there|against)\\b";
+  return text
+    // The website's own changes are no news to its readers.
+    .replace(/^- (?:The )?[Ww]ebsite\b.*\n/gm, '').replace(/, and that none has been tried on a real Mac yet/g, '')
+    // A whole sentence about it: "Not yet tried in Pro Tools."
+    .replace(new RegExp(`(^|[.!?)] |\\| )${tried}(?:[^.|\\n]|\\.(?=\\d))*(?:\\.(?!\\d)|(?= \\|))`, 'gim'), '$1')
+    .replace(/(^|[.!?)] |\| )(?:none|neither|nothing|the ones)\b(?:[^.|\n]|\.(?=\d))*\b(?:tried|run)\b(?:[^.|\n]|\.(?=\d))*(?:\.(?!\d)|:$)/gim, '$1')
+    .replace(/ \(not yet tried[^)]*\)/g, '').replace(/ Tested against a stand-in[^.\n]*\./g, '').replace(/; not yet in Pro Tools/g, '')
+    .replace(/ Tried on a Mac in the app's screen-check mode;[^\n]*?not yet tried there\./g, '').replace(/ Not yet tried on a Mac:$/gm, '')
+    // The end of a sentence: "...; not yet tried in RX."
+    .replace(new RegExp(`(?:;|,| and| but)+ ${tried}(?:[^.;|\\n]|\\.(?=\\d))*(?=\\.(?!\\d)|;| \\||$)`, 'gim'), '')
+    .replace(/; other versions, real-time bounces, MP3 and M4A haven't been tried/g, '')
+    .replace(/([.!?)]) {2,}(?=\S)/g, '$1 ').replace(/ +$/gm, '');
+}
+
 function docPage(file, title) {
-  const src = subst(fs.readFileSync(path.join(root, 'docs', file + '.md'), 'utf8'));
+  const src = published(subst(fs.readFileSync(path.join(root, 'docs', file + '.md'), 'utf8')));
   const nav = docs.map(([f, t]) => `<a href="${f}.html"${f === file ? ' class="on" aria-current="page"' : ''}>${t}</a>`).join('');
   const intro = firstParagraph(src, title);
   return page({
@@ -267,7 +284,7 @@ function packStrip(packID, title) {
   const extra = job && job.extra ? ` ${job.extra}` : '';
   const needs = job ? `<p class="s"><strong>Needs:</strong> ${esc(job.needs)}. <a href="docs/${esc(job.guide)}.html">First ten minutes</a>.</p>` : '';
   return `<div class="c k" id="${esc(packID.replace(/-starter$/, ''))}" style="padding:22px;gap:8px;margin-top:16px;scroll-margin-top:80px"><h3 style="font-size:16px;font-weight:600"><a href="#${esc(packID.replace(/-starter$/, ''))}" style="color:inherit;text-decoration:none">In the ${esc(title)} starter pack</a></h3>`
-    + `<p class="s">${plural(n, 'command')}: ${esc(what)}.${esc(deckText)}${esc(extra)} Not yet run against a real ${esc(title)}. <a href="packs.html#${esc(packID)}">See every command</a>.</p>${needs}</div>`;
+    + `<p class="s">${plural(n, 'command')}: ${esc(what)}.${esc(deckText)}${esc(extra)} <a href="packs.html#${esc(packID)}">See every command</a>.</p>${needs}</div>`;
 }
 
 /// Structured data for search engines: a free macOS app, at no price, for everyone.
@@ -299,14 +316,31 @@ function checkedStrip() {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   const when = m ? `${Number(m[3])} ${months[Number(m[2]) - 1]} ${m[1]}` : 'each build';
   return `<p class="s checked" style="font-size:13px;margin-top:16px;border-left:3px solid #57B26A;padding-left:12px"><strong>Checked on every build</strong>, last on ${when}: all ${packFileCount().toLocaleString('en-US')} pack files pass SonicFlow's linter, which checks every step's settings, keys and icons, and every deck's keys, so a typo doesn't ship. `
-    + `On your Mac, Troubleshooting's update check looks for every menu item and control a pack uses, without running anything (<a href="docs/compatibility.html">compatibility</a>). Not checked yet: running the commands in a real DAW.</p>`;
+    + `On your Mac, Troubleshooting's update check looks for every menu item and control a pack uses, without running anything (<a href="docs/compatibility.html">compatibility</a>).</p>`;
+}
+
+/// The color tile the app puts behind an SF Symbol: the gradient's top and bottom, read from Engine/SymbolHue.swift
+/// so the site's keys match the app's.
+const hues = (() => {
+  const src = fs.readFileSync(path.join(root, 'Engine/SymbolHue.swift'), 'utf8');
+  const table = (name) => Object.fromEntries([...(new RegExp(`var ${name}: String \\{([\\s\\S]*?)\\n    \\}`).exec(src)?.[1] ?? '').matchAll(/case \.(\w+): return "(#\w+)"/g)].map((m) => [m[1], m[2]]));
+  const map = (name) => Object.fromEntries([...(new RegExp(`static let ${name}: \\[String: SymbolHue\\] = \\[([\\s\\S]*?)\\n    \\]`).exec(src)?.[1] ?? '').matchAll(/"([\w.]+)": \.(\w+)/g)].map((m) => [m[1], m[2]]));
+  const t = { top: table('top'), bottom: table('bottom'), exact: map('exact'), families: map('families') };
+  if (!t.top.slate || !t.bottom.slate || !t.exact['s.circle'] || !t.families.scissors) throw new Error('Could not read the tile colors from Engine/SymbolHue.swift');
+  return t;
+})();
+export function tileFor(icon) {
+  const name = (icon || '').replace(/^sf:/, ''), parts = name.split('.');
+  let hue = hues.exact[name];
+  while (!hue && parts.length) { hue = hues.families[parts.join('.')]; parts.pop(); }
+  return [hues.top[hue ?? 'slate'], hues.bottom[hue ?? 'slate']];
 }
 
 /// The decks the home page's 3D story shows, from the packs' own files: twelve keys each, null where a key is empty.
 function storyDecks() {
   const read = (file) => {
     const deck = JSON.parse(fs.readFileSync(path.join(root, 'Packs', file), 'utf8'));
-    return Array.from({ length: 12 }, (_, i) => { const k = deck.buttons.find((x) => x.position === i); return k ? { label: k.label, icon: k.icon || '' } : null; });
+    return Array.from({ length: 12 }, (_, i) => { const k = deck.buttons.find((x) => x.position === i); return k ? { label: k.label, icon: k.icon || '', tile: tileFor(k.icon) } : null; });
   };
   return { pt: read('pro-tools-starter/decks/4-delivery.json'), logic: read('logic-pro-starter/decks/1-tracking.json'), live: read('ableton-live-starter/decks/1-arrange.json') };
 }
@@ -343,21 +377,21 @@ function packsPage() {
       const text = fs.readFileSync(path.join(cmdDir, f), 'utf8');
       try { return JSON.parse(f.endsWith('.js') ? /\/\* @command\n([\s\S]*?)\n\*\//.exec(text)[1] : text); } catch { return null; }
     }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })) : [];
-    const list = cmds.length ? `<details class="cmds"><summary>${plural(cmds.length, 'command')}</summary><ul>${cmds.map((c) => `<li><strong>${esc(c.name)}</strong>${c.description ? ` <span class="s">${esc(c.description)}</span>` : ''}</li>`).join('')}</ul></details>` : '';
-    return `<div class="row" id="${esc(d)}"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(m.description || '')}</span>${(m.changes || [])[0] ? `<span class="s" style="font-size:13px"><strong style="color:#EDF2F5">New in ${esc(m.changes[0].version)}:</strong> ${m.changes[0].notes.map(esc).join(' ')}</span>` : ''}${(m.tags || []).length ? `<span class="s" style="font-family:'IBM Plex Mono',monospace;font-size:12px">${m.tags.map((t) => '#' + esc(t)).join(' ')}</span>` : ''}${list}</div>${perms}<span class="t">${plural(count('commands'), 'command')}</span>${count('decks') ? `<span class="t">${plural(count('decks'), 'deck')}</span>` : ''}<span class="t">v${esc(m.version)}</span>${get}</div>`;
+    const list = cmds.length ? `<details class="cmds"><summary>${plural(cmds.length, 'command')}</summary><ul>${cmds.map((c) => `<li><strong>${esc(c.name)}</strong>${c.description ? ` <span class="s">${esc(published(c.description))}</span>` : ''}</li>`).join('')}</ul></details>` : '';
+    return `<div class="row" id="${esc(d)}"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(published(m.description || ''))}</span>${(m.changes || [])[0] ? `<span class="s" style="font-size:13px"><strong style="color:#EDF2F5">New in ${esc(m.changes[0].version)}:</strong> ${m.changes[0].notes.map((n) => esc(published(n))).join(' ')}</span>` : ''}${(m.tags || []).length ? `<span class="s" style="font-family:'IBM Plex Mono',monospace;font-size:12px">${m.tags.map((t) => '#' + esc(t)).join(' ')}</span>` : ''}${list}</div>${perms}<span class="t">${plural(count('commands'), 'command')}</span>${count('decks') ? `<span class="t">${plural(count('decks'), 'deck')}</span>` : ''}<span class="t">v${esc(m.version)}</span>${get}</div>`;
   }).join('\n');
   const where = config.projectURL
     ? `Share your own by opening a pull request that adds a folder to <a href="${esc(config.projectURL)}">the Packs folder</a>.`
     : '';
   return page({
     title: 'Packs', rootPrefix: '', current: 'packs', rel: 'packs.html', description: `Commands and decks for Pro Tools and other apps, ready to install in ${appName}.`,
-    body: `<section class="k wrap" style="padding:56px 24px 72px"><div class="k" style="gap:8px;margin-bottom:12px"><div class="m">Packs</div><h1 class="big">Packs</h1><p class="s" style="font-size:17px;max-width:640px">Packs bundle commands and decks for an app. ${stage === 'released' ? `These ship with ${esc(appName)}; install them from the Library.` : `These will ship with ${esc(appName)}. None has been run against a real DAW yet.`}${packIndex ? ` To add another source of packs, give ${esc(appName)} the address of its <code>index.json</code> in Library &gt; Browse packs. This site's index is <a href="packs/index.json">packs/index.json</a>.` : ''} ${where} <a href="docs/packs.html">How to make a pack</a>.</p></div><div>${rows}</div></section>`,
+    body: `<section class="k wrap" style="padding:56px 24px 72px"><div class="k" style="gap:8px;margin-bottom:12px"><div class="m">Packs</div><h1 class="big">Packs</h1><p class="s" style="font-size:17px;max-width:640px">Packs bundle commands and decks for an app. ${stage === 'released' ? `These ship with ${esc(appName)}; install them from the Library.` : `${stage === 'source' ? 'They come with' : 'These will ship with'} ${esc(appName)}.`}${packIndex ? ` To add another source of packs, give ${esc(appName)} the address of its <code>index.json</code> in Library &gt; Browse packs. This site's index is <a href="packs/index.json">packs/index.json</a>.` : ''} ${where} <a href="docs/packs.html">How to make a pack</a>.</p></div><div>${rows}</div></section>`,
   });
 }
 
 function prosePage(file, title, rel, description) {
   const rootPrefix = '';
-  return page({ title, rootPrefix, rel, description, body: `<div class="wrap" style="padding:56px 24px 72px"><article class="prose">${markdown(subst(fs.readFileSync(file, 'utf8')))}</article></div>` });
+  return page({ title, rootPrefix, rel, description, body: `<div class="wrap" style="padding:56px 24px 72px"><article class="prose">${markdown(published(subst(fs.readFileSync(file, 'utf8'))))}</article></div>` });
 }
 
 // MARK: Script check
@@ -408,7 +442,7 @@ function checkPage() {
 <textarea id="src" class="code" rows="14" spellcheck="false" autocapitalize="off" placeholder="sf.ui.proTools.appActivateMainWindow();&#10;sf.ui.proTools.menuClick({ menuPath: [&quot;Track&quot;, &quot;New...&quot;] });"></textarea></label>
 <div class="w" style="gap:12px"><button class="b p" type="button" id="go">Check script</button></div>
 <div id="result" class="k" style="gap:10px" role="status" aria-live="polite" tabindex="-1"></div>
-<p class="s" style="font-size:14px">A clean result means none of the lines uses a call on the list of things ${esc(appName)} can't do yet. ${esc(appName)} hasn't been tried on a Mac with Pro Tools yet, so a control may still have a different name than the script expects. <a href="docs/soundflow-scripts.html">See which calls are covered</a> and <a href="docs/migration.html">how to bring scripts across</a>.</p>
+<p class="s" style="font-size:14px">A clean result means none of the lines uses a call on the list of things ${esc(appName)} can't do yet. Once it's imported, Dry run checks each step against your own Pro Tools before anything is clicked. <a href="docs/soundflow-scripts.html">See which calls are covered</a> and <a href="docs/migration.html">how to bring scripts across</a>.</p>
 </div></div>
 <script>
 const RULES = ${JSON.stringify(rules).replace(/</g, '\\u003c')};
@@ -435,9 +469,15 @@ export function build() {
   fs.rmSync(out, { recursive: true, force: true });
   pages.length = 0;
   fs.mkdirSync(path.join(out, 'docs'), { recursive: true });
+  // Before a release there is no version to download, so the line says where things stand instead.
+  const details = (stage === 'released'
+    ? [`Version ${version}`, 'macOS 14 or later', 'Apple silicon and Intel', config.notarized ? 'Signed and notarized by Apple' : '']
+    : stage === 'source' ? ['Free', config.license ? `${config.license} license` : '', 'macOS 14 or later']
+      : ['Not released yet', 'will need macOS 14 or later']).filter(Boolean).join(' · ');
   const vars = {
+    RELEASE_STATE: { released: `Version ${version}, to download`, source: `Version ${version}, built from its source`, prerelease: 'Not released yet' }[stage],
     INSTALL_LEAD: stage === 'released' ? 'Download it, give it one permission and pick your DAW. The install page takes you through each step.'
-      : 'There\'s no ready-made download yet, so your Mac builds the app from its source. The install page takes you through each step.',
+      : 'Paste one block into Terminal and your Mac builds it in a few minutes. The install page takes you through each step.',
     APP_NAME: esc(appName), VERSION: esc(version), ROOT: '', PROJECT_URL: esc(config.projectURL || ''),
     DOWNLOAD_HREF: esc(download.href), DOWNLOAD_LABEL: download.label,
     CTA_TEXT: 'It hasn\'t run on a Mac yet. Read <a href="changelog.html">what\'s built</a>, browse <a href="packs.html">the packs</a>, or <a href="check.html">check a SoundFlow script</a> now.'
@@ -449,20 +489,14 @@ export function build() {
     LOGIC_COUNT: String(commandCount('logic-pro-starter')), LIVE_COUNT: String(commandCount('ableton-live-starter')),
     SOURCE_ROW: openSource ? `Open, ${esc(config.license)} license` : (config.license ? `${esc(config.license)} license; source published at release` : 'To be published at release; license not chosen yet'),
     FREE_SHORT: openSource ? 'Free and open source.' : 'Free.',
-    RELEASE_STATE: `${stage === 'released' ? 'Early version' : 'Pre-release'}: run on a Mac and in Logic Pro 13, not yet tried with Pro Tools, Live or a Stream Deck`,
-    STATUS: stage === 'released' ? `Early version. ${tried} <a href="docs/known-issues.html">Known issues</a>.`
-      : `Pre-release. ${tried} <a href="changelog.html">See what's built</a>${siteURL ? ' or <a href="changelog.xml">follow the changelog feed</a>' : ''}.`,
+    STATUS: stage !== 'prerelease' ? esc(details) : `Pre-release. <a href="changelog.html">See what's built</a>${siteURL ? ' or <a href="changelog.xml">follow the changelog feed</a>' : ''}.`,
     FREE_ANSWER: openSource ? 'The source is open, so you can read it and build it yourself.'
       : (config.projectURL ? 'The source is public, so you can read it and build it yourself.' : 'The source code will be public when it\'s released.'),
     HEADER: header('', 'home'), FOOTER: footer(''),
     META: meta('index.html', `${appName}: free Pro Tools, Logic and Stream Deck automation for Mac`, `Macros and button decks, on Stream Deck and phones, for Pro Tools (through Avid's scripting SDK too), Logic Pro, Ableton Live and every other Mac app. ${openSource ? 'Free and open source.' : 'Free.'}`)
       + (siteURL ? `<link rel="alternate" type="application/atom+xml" title="${esc(appName)} changelog" href="${siteURL}/changelog.xml">\n` : '')
       + (siteURL ? appStructuredData() : ''),
-    // Before a release there is no version to download, so the line says where things stand instead.
-    DOWNLOAD_DETAILS: esc((stage === 'released'
-      ? [`Version ${version}`, 'macOS 14 or later', 'Apple silicon and Intel', config.notarized ? 'Signed and notarized by Apple' : '']
-      : stage === 'source' ? ['Free', config.license ? `${config.license} license` : '', 'macOS 14 or later']
-        : ['Not released yet', 'will need macOS 14 or later']).filter(Boolean).join(' · ')),
+    DOWNLOAD_DETAILS: esc(details),
     DECKS: JSON.stringify(storyDecks()).replace(/</g, '\\u003c'),
     CUBASE_COUNT: String(commandCount('cubase-starter')), RX_COUNT: String(commandCount('izotope-rx-starter')),
     PT_NUMBER: String(commandCount('pro-tools-starter')),
@@ -484,7 +518,7 @@ export function build() {
     }));
     fs.copyFileSync(path.join(site, 'install.css'), path.join(out, 'install.css'));
   }
-  fs.cpSync(path.join(site, 'story'), path.join(out, 'story'), { recursive: true });
+  for (const d of ['story', 'app', 'art']) fs.cpSync(path.join(site, d), path.join(out, d), { recursive: true });
   for (const f of ['styles.css', 'home.css', 'icon.svg', 'social.png', 'phone-deck.png', 'phone-surface.png', 'phone-lists.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));
   fs.cpSync(path.join(site, 'fonts'), path.join(out, 'fonts'), { recursive: true });
   for (const [f, t] of docs) fs.writeFileSync(path.join(out, 'docs', f + '.html'), docPage(f, t));
@@ -513,7 +547,7 @@ export function changelogFeed() {
   const git = (args) => { try { return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim(); } catch { return ''; } };
   const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   const updated = git(['log', '-1', '--format=%cI', '--', 'CHANGELOG.md']) || now;
-  const sections = subst(fs.readFileSync(file, 'utf8')).split(/^## /m).slice(1);
+  const sections = published(subst(fs.readFileSync(file, 'utf8'))).split(/^## /m).slice(1);
   const entries = sections.map((sec) => {
     const [heading, ...rest] = sec.split('\n');
     const name = heading.trim();

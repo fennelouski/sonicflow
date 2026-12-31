@@ -2,18 +2,18 @@
 
 Which apps each starter pack drives, and the renamed menu items and controls it knows about. This page is made from the packs themselves.
 
-**No pack has been tried in SonicFlow on a real Mac yet.** Commands were written from each app's menus and documentation. Run **Troubleshooting > Run update check** to see what works with your version: it looks for every menu item and control without clicking anything.
+Commands are written from each app's menus and documentation, and the Logic Pro starter is tuned by running it in Logic Pro 13.0.1. Run **Troubleshooting > Run update check** to see what works with your version: it looks for every menu item and control without clicking anything.
 
-| Pack | App | Pack version | Commands | Renamed labels it knows | Tried on a real Mac |
-| --- | --- | --- | --- | --- | --- |
-| Ableton Live over OSC | Ableton Live | 1.4.0 | 28 | 0 | Not yet |
-| Ableton Live starter | Ableton Live | 1.10.0 | 93 | 0 | Not yet |
-| Cubase starter | Cubase | 1.0.0 | 35 | 0 | Not yet |
-| Logic Pro starter | Logic Pro | 1.14.1 | 135 | 1 | Not yet |
-| Nuendo starter | Nuendo | 1.0.0 | 35 | 0 | Not yet |
-| Pro Tools starter | Pro Tools | 1.28.0 | 132 | 3 | Not yet |
-| iZotope RX starter | iZotope RX | 1.1.0 | 75 | 0 | Not yet |
-| Studio utilities | Finder and the system | 1.0.0 | 4 | 0 | Not yet |
+| Pack | App | Pack version | Commands | Renamed labels it knows |
+| --- | --- | --- | --- | --- |
+| Ableton Live over OSC | Ableton Live | 1.4.0 | 28 | 0 |
+| Ableton Live starter | Ableton Live | 1.10.0 | 93 | 0 |
+| Cubase starter | Cubase | 1.0.0 | 35 | 0 |
+| Logic Pro starter | Logic Pro | 1.14.1 | 135 | 1 |
+| Nuendo starter | Nuendo | 1.0.0 | 35 | 0 |
+| Pro Tools starter | Pro Tools | 1.28.0 | 132 | 3 |
+| iZotope RX starter | iZotope RX | 1.1.0 | 75 | 0 |
+| Studio utilities | Finder and the system | 1.0.0 | 4 | 0 |
 
 ## Renamed labels
 

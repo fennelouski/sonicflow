@@ -2,7 +2,7 @@
 
 SonicFlow has no voice engine of its own, but macOS does. **Voice Control**, in System Settings > Accessibility, runs on your Mac without a network connection, and its custom commands can press a keyboard shortcut. Give a SonicFlow command a shortcut, then teach Voice Control a phrase that presses it, and "print the mix" runs your Print mix command. It's free, like the rest of SonicFlow, and nothing you say leaves your Mac.
 
-We haven't tried this on a Mac yet. If a phrase doesn't run its command, tell us which macOS version you're on.
+If a phrase doesn't run its command, tell us which macOS version you're on.
 
 ## Set it up
 

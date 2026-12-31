@@ -460,7 +460,7 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
     default: {
       const flashCls = state.flashes.get(`${SURFACE}${v.id}:${it.id}`) ?? '';
       return h('button', {
-        id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}`, type: 'button', 'aria-pressed': it.active ? 'true' : undefined,
+        id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}${it.icon && it.height < 80 ? ' short' : ''}`, type: 'button', 'aria-pressed': it.active ? 'true' : undefined,
         'aria-description': it.failed ? 'Failed just now' : undefined,
         style: { ...place, fontSize: keyFontSize(it.label, it.width), background: it.color ?? '', borderColor: it.failed ? 'var(--error)' : it.active ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (it.active && !it.color ? 'var(--ok)' : '') },
         'aria-haspopup': it.opens ? 'true' : undefined,

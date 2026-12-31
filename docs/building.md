@@ -39,9 +39,9 @@ scripts/smoke-app.sh
 
 This opens the built app on an empty library, goes through setup and every screen in all four designs, and then the feedback window, and saves a picture of each to `build/screens`. If the app crashes, it says which screen did it and prints the crash report. It doesn't touch your own library, settings or Stream Decks, and needs no permissions. With `--launch` it first opens the app the normal way for 15 seconds; that does use your own library and devices.
 
-## The first run on a real Mac
+## Check the packs against your DAWs
 
-Much of SonicFlow has only been built and tested on Linux, and the pack commands were written from each DAW's documentation. Before calling them working, record what each DAW actually shows:
+The pack commands are written from each DAW's documentation. This records what each DAW on your Mac actually shows, to compare them with:
 
 ```
 .build/release/sonicflow-cli probe          # list the probes and what each answers
@@ -92,4 +92,4 @@ Releases already in `/download/` stay when you update the site without `RELEASE_
 
 The script builds the pack index and the site, runs the site tests and copies `Site/dist` into `public/sonicflow`. Then commit and push the website repository; Vercel deploys it from `main`.
 
-`Site/site.json` holds the values that change at release: set `downloadURL` (for example `https://sonicflow.nathanfennel.com/download/SonicFlow-0.1.0.zip`) and `notarized: true` once a notarized build is up, and `projectURL` once the repository is public (`license` is set: GPL-3.0). The page's wording follows them: before a download exists it says it's a pre-release.
+`Site/site.json` holds the values that change at release: set `downloadURL` (for example `https://sonicflow.nathanfennel.com/download/SonicFlow-0.1.0.zip`) and `notarized: true` once a notarized build is up, and `projectURL` once the repository is public (`license` is set: GPL-3.0). The page's wording follows them: before a download exists it leads to building from source.

@@ -1,8 +1,9 @@
-// The scroll story on the home page: a button deck, a rack, a run log and a phone in one tall room.
+// The scroll story on the home page: a button deck, a rack, a run log, the app, a phone and a window in one tall room.
 // Scroll position is the only input: every pose, lamp and screen is worked out from it, so scrolling
 // back up runs the command backwards. Nothing here is needed to read the page; without WebGL, or with
 // reduced motion, the page shows still pictures of the same scenes (Site/story/*.jpg).
 import * as THREE from './three.module.min.js';
+import { ICONS } from './icons.js';
 
 const root = document.documentElement;
 const canvas = document.getElementById('stage');
@@ -31,30 +32,6 @@ function surface(w, h, draw) {
   return { t, paint };
 }
 
-// Line icons on a 24 grid, by the SF Symbol each deck key names.
-const ICONS = {
-  'square.and.arrow.up': 'M12 15V4M8 7.500l4-3.500 4 3.500M6 11v9h12v-9',
-  'square.and.arrow.down': 'M12 3v11M8 10.500l4 3.500 4-3.500M6 11v9h12v-9',
-  'square.and.arrow.down.on.square': 'M13 2v9M9.500 8l3.500 3 3.500-3M8 9v8h11V9M5 12v9h11',
-  'square.stack': 'M5 10h14v10H5zM7 7h10M9 4h6',
-  'square.on.square': 'M4 9h11v11H4zM9 5h11v11',
-  'doc.on.doc': 'M8 3h7l4 4v10H8zM5 7v14h10',
-  'rectangle.2.swap': 'M4 5h7v9H4zM13 10h7v9h-7zM14 5h4v3M10 19H6v-3',
-  playpause: 'M4 5l9 7-9 7zM16 5v14M20 5v14',
-  waveform: 'M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4',
-  pianokeys: 'M4 5h16v14H4zM9.300 5v14M14.600 5v14M9.300 5v8M14.600 5v8',
-  'record.circle': 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 15.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7z',
-  repeat: 'M5 11V9a3 3 0 013-3h11M16 3l3 3-3 3M19 13v2a3 3 0 01-3 3H5M8 21l-3-3 3-3',
-  metronome: 'M9 3h6l4 18H5zM12 15l6-9M7 15h10',
-  timer: 'M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l3 2M10 2h4',
-  flag: 'M6 21V4h11l-2 4 2 4H6',
-  's.circle': 'M12 21a9 9 0 100-18 9 9 0 000 18zM14.500 9.500c-.5-1-1.500-1.500-2.500-1.500-1.500 0-2.500.8-2.500 2s1 1.700 2.500 2 2.500.8 2.500 2-1 2-2.500 2-2-.5-2.500-1.500',
-  'speaker.slash': 'M4 10v4h3l5 4V6l-5 4zM16 9l5 6M21 9l-5 6',
-  'plus.square.on.square': 'M4 9h11v11H4zM9 5h11v11M9.500 12v5M7 14.500h5',
-  scissors: 'M7 9a3 3 0 100-6 3 3 0 000 6zM7 21a3 3 0 100-6 3 3 0 000 6zM9 8l11 9M9 16l11-9',
-  'rectangle.compress.vertical': 'M4 12h16M12 3v6M9 6.500L12 9l3-2.500M12 21v-6M9 17.500l3-2.500 3 2.500',
-  'arrow.uturn.backward': 'M9 5L4 10l5 5M4 10h10a5 5 0 010 10h-3',
-};
 
 function wrapLabel(g, text, max) {
   const lines = [''];
@@ -65,19 +42,32 @@ function wrapLabel(g, text, max) {
   return lines;
 }
 
-function keyFace(key, bg, ink) {
+/** A key as the app draws it: the symbol on its color tile, the label under it. A lit key drops the tile. */
+function keyFace(key, bg, ink, lit = false) {
   const s = surface(256, 256, (g, w, h) => {
-    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    const back = g.createLinearGradient(0, 0, 0, h);
+    back.addColorStop(0, bg); back.addColorStop(1, lit ? bg : '#1C2831');
+    g.fillStyle = back; g.fillRect(0, 0, w, h);
     if (!key) return;
     const d = ICONS[(key.icon || '').replace('sf:', '')];
-    g.font = font(COND, 38);
-    const lines = wrapLabel(g, key.label, 220);
-    const lh = 40, top = d ? 158 - (lines.length - 1) * 14 : 128 - (lines.length - 1) * 20;
+    g.font = font(COND, 37);
+    const lines = wrapLabel(g, key.label, 228), lh = 38;
+    const size = 104, y = lines.length > 2 ? 14 : lines.length > 1 ? 26 : 40;
     if (d) {
-      g.save(); g.translate(86, lines.length > 2 ? 18 : 34); g.scale(3.5, 3.5);
-      g.strokeStyle = ink; g.lineWidth = 1.7; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(d)); g.restore();
+      if (!lit && key.tile) {
+        const t = g.createLinearGradient(0, y, 0, y + size);
+        t.addColorStop(0, key.tile[0]); t.addColorStop(1, key.tile[1]);
+        g.fillStyle = t; g.beginPath(); g.roundRect(128 - size / 2, y, size, size, 29); g.fill();
+        const shine = g.createLinearGradient(0, y, 0, y + size / 2);
+        shine.addColorStop(0, 'rgba(255,255,255,.45)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
+        g.strokeStyle = shine; g.lineWidth = 3; g.beginPath(); g.roundRect(128 - size / 2 + 1.5, y + 1.5, size - 3, size - 3, 28); g.stroke();
+      }
+      const k = lit ? 3.5 : 2.6;
+      g.save(); g.translate(128 - 12 * k, y + size / 2 - 12 * k); g.scale(k, k);
+      g.strokeStyle = lit ? ink : '#fff'; g.lineWidth = 1.9; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(d)); g.restore();
     }
     g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const top = d ? y + size + 28 : 128 - (lines.length - 1) * 19;
     lines.forEach((l, i) => g.fillText(l, 128, top + i * lh));
   });
   s.paint();
@@ -112,7 +102,7 @@ function face(w, h, r) {
 
 const UNIT_TOP = -7.6, UNIT_GAP = 1.42, W = 6.6, H = 1.34;
 const unitY = (i) => UNIT_TOP - i * UNIT_GAP;
-const LOG_Y = unitY(5) - 2.62, PHONE_Y = LOG_Y - 8.4;
+const LOG_Y = unitY(5) - 2.62, MAC_Y = LOG_Y - 7.7, PHONE_Y = MAC_Y - 9.2, NIGHT_Y = PHONE_Y - 9.4;
 
 function start() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -180,7 +170,7 @@ function start() {
   }
 
   // Slatted diffuser wall, running the full height of the room.
-  const top = 14, bottom = PHONE_Y - 14, tall = top - bottom;
+  const top = 14, bottom = NIGHT_Y - 14, tall = top - bottom;
   add(new THREE.PlaneGeometry(70, tall), M.wall, 0, (top + bottom) / 2, -3.4, scene, false);
   {
     const n = 78, slats = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, tall, 1), M.slat, n), m = new THREE.Matrix4();
@@ -213,7 +203,7 @@ function start() {
   const faces = sets.map((d, n) => (n === 3 ? null : d.map((k) => keyFace(k, '#26343F', INK))));
   faces[3] = faces[0];
   const HOT = DECKS.pt.findIndex((k) => k && k.label === 'Save as next version');
-  const hotFace = keyFace(DECKS.pt[HOT], AMBER, '#141517'), okFace = keyFace(DECKS.pt[HOT], '#17443C', TEAL);
+  const hotFace = keyFace(DECKS.pt[HOT], AMBER, '#141517', true), okFace = keyFace(DECKS.pt[HOT], '#17443C', TEAL, true);
   const keys = Array.from({ length: 12 }, (_, i) => {
     const col = i % 4, row = Math.floor(i / 4), g = new THREE.Group();
     g.position.set((col - 1.5) * 1.15, (1 - row) * 1.15, 0.26);
@@ -392,6 +382,29 @@ function start() {
   });
   add(face(4.9, 3.02, 0.08), std('#040607', 0.2, 0, { emissive: '#ffffff', emissiveMap: log.t, emissiveIntensity: 1.05 }), 0.32, LOG_Y, 0.102, scene, false);
 
+  // MARK: The app, on a display. Real pictures of its screens (Site/app/*.jpg).
+
+  const loader = new THREE.TextureLoader();
+  const picture = (src) => {
+    const t = loader.load(src, () => { dirty = true; });
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
+    return t;
+  };
+  const MW = 7.6, MH = MW * 9 / 16;
+  add(slab(15, 0.34, 3.6, 0.04, 0.03), M.wood, 0, MAC_Y - 3.42, 1.5);
+  const mac = new THREE.Group();
+  mac.position.set(0, MAC_Y, 0.6); scene.add(mac);
+  add(slab(MW + 0.3, MH + 0.3, 0.26, 0.2, 0.05), std('#8E9AA3', 0.32, 0.9), 0, 0, 0, mac);
+  add(face(MW + 0.22, MH + 0.22, 0.16), M.glass, 0, 0, 0.004, mac, false);
+  add(slab(1.7, 1.3, 0.14, 0.06, 0.03), std('#8E9AA3', 0.32, 0.9), 0, -MH / 2 - 0.55, -0.3, mac);
+  add(new THREE.BoxGeometry(2.3, 0.07, 1.5), std('#8E9AA3', 0.32, 0.9), 0, -3.21, 0.2, mac);
+  const screens = ['app/library.jpg', 'app/decks.jpg', 'app/surfaces.jpg'].map((src, i) => {
+    const mat = new THREE.MeshBasicMaterial({ map: picture(src), transparent: true, opacity: i ? 0 : 1, toneMapped: false, fog: false });
+    const m = add(face(MW, MH, 0.1), mat, 0, 0, 0.01 + i * 0.004, mac, false);
+    m.receiveShadow = false; m.renderOrder = i;
+    return mat;
+  });
+
   // MARK: Phone
 
   add(slab(13, 0.34, 3.6, 0.04, 0.03), M.wood, 0, PHONE_Y - 3.02, 1.5);
@@ -399,15 +412,86 @@ function start() {
   phone.position.set(0, PHONE_Y, 0.4); phone.rotation.x = -0.1; scene.add(phone);
   add(slab(2.72, 5.62, 0.3, 0.42, 0.06), std('#9AA6AF', 0.3, 0.9), 0, 0, 0, phone);
   add(face(2.62, 5.52, 0.38), M.glass, 0, 0, 0.004, phone, false);
-  const loader = new THREE.TextureLoader();
   const shots = ['phone-deck.png', 'phone-surface.png', 'phone-lists.png'].map((src, i) => {
-    const t = loader.load(src, () => { dirty = true; });
-    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: i ? 0 : 1, toneMapped: false });
+    const mat = new THREE.MeshBasicMaterial({ map: picture(src), transparent: true, opacity: i ? 0 : 1, toneMapped: false });
     const m = add(face(2.46, 5.32, 0.3), mat, 0, 0, 0.008 + i * 0.004, phone, false);
     m.receiveShadow = false; m.renderOrder = i;
     return mat;
   });
+
+  // MARK: Night. A window from midnight to morning, a clock, and the bounce queue working down its list.
+
+  const sky = new THREE.ShaderMaterial({
+    uniforms: { t: { value: 0 } },
+    vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 v; uniform float t;
+      float h1(float x){ return fract(sin(x * 91.7) * 4373.5); }
+      float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+      void main(){
+        vec3 nt = mix(vec3(.075,.10,.19), vec3(.02,.03,.075), v.y);
+        vec3 dn = mix(vec3(1.,.57,.30), vec3(.20,.26,.50), smoothstep(.12, .85, v.y));
+        vec3 dy = mix(vec3(1.,.90,.74), vec3(.45,.70,.90), smoothstep(.1, .95, v.y));
+        vec3 c = mix(nt, dn, smoothstep(.35, .74, t)); c = mix(c, dy, smoothstep(.74, 1., t));
+        vec2 g = v * vec2(64., 40.), id = floor(g), f = fract(g) - .5;
+        float r = h2(id); c += step(.962, r) * smoothstep(.16, .0, length(f + (vec2(h2(id + 3.), h2(id + 7.)) - .5) * .6)) * (1. - smoothstep(.3, .62, t)) * smoothstep(.3, .6, v.y) * (.4 + r * .5);
+        vec2 sun = vec2(.66, mix(-.12, .47, smoothstep(.55, 1., t))); float d = length((v - sun) * vec2(1.72, 1.));
+        c += vec3(1., .62, .28) * exp(-d * 5.) * smoothstep(.45, .85, t) * .8; c = mix(c, vec3(1., .965, .86), smoothstep(.066, .058, d));
+        for (int k = 0; k < 2; k++) {
+          float s = float(k), n = 15. + s * 8., b = floor(v.x * n + s * .4), top = (.27 - s * .09) + h1(b + s * 17.) * (.17 - s * .05);
+          if (v.y < top) {
+            vec3 far = mix(vec3(.045,.06,.115), vec3(.42,.34,.42), smoothstep(.45, .9, t)), near = mix(vec3(.022,.03,.06), vec3(.20,.20,.28), smoothstep(.45, .9, t));
+            c = mix(far, near, s);
+            vec2 w = vec2(fract(v.x * n + s * .4) * 5., v.y * 64.), wi = floor(w), wf = fract(w);
+            float on = step(.80 + t * .35, h2(wi + b * 13. + s * 5.)) * step(.22, wf.x) * step(wf.x, .74) * step(.25, wf.y) * step(wf.y, .72) * step(.6, wi.x) * step(wi.x, 3.5);
+            c = mix(c, vec3(1., .76, .42), on * .85);
+          }
+        }
+        gl_FragColor = vec4(c, 1.);
+      }`,
+  });
+  const WW = 9.4, WH = 5.5, WY = NIGHT_Y + 1.15;
+  add(new THREE.PlaneGeometry(WW, WH), sky, 0, WY, -1.92, scene, false).receiveShadow = false;
+  for (const s of [-1, 1]) {
+    add(slab(0.3, WH + 0.6, 0.5, 0.04, 0.03), M.wood, s * (WW / 2 + 0.12), WY, -1.6);
+    add(slab(0.13, WH, 0.24, 0.03, 0.02), M.wood, s * WW / 6, WY, -1.72);
+    add(slab(WW + 0.54, 0.3, 0.5, 0.04, 0.03), M.wood, 0, WY + s * (WH / 2 + 0.12), -1.6);
+  }
+  add(slab(15, 0.34, 3.6, 0.04, 0.03), M.wood, 0, NIGHT_Y - 2.86, 1.5);
+  const SONGS = ['Harbour lights', 'Low tide', 'Paper moon', 'Second hand', 'Glasshouse', 'North window', 'Slow burn', 'Last train'];
+  const queue = surface(1280, 1040, (g, w, h, n, part) => {
+    g.fillStyle = '#0B1115'; g.fillRect(0, 0, w, h);
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    const done = Math.min(n, 8), over = n >= 8, bad = 2;
+    g.fillStyle = INK; g.font = font(COND, 74); g.fillText('Bounce queue', 64, 84);
+    g.fillStyle = over ? TEAL : AMBER; g.textAlign = 'right'; g.fillText(over ? '7 printed, 1 left out' : `${done + 1} of 8`, w - 64, 84); g.textAlign = 'left';
+    g.fillStyle = '#26333D'; g.beginPath(); g.roundRect(64, 142, w - 128, 10, 5); g.fill();
+    g.fillStyle = over ? TEAL : AMBER; g.beginPath(); g.roundRect(64, 142, Math.max(10, (w - 128) * Math.min(1, (done + part) / 8)), 10, 5); g.fill();
+    SONGS.forEach((s, i) => {
+      const y = 218 + i * 100, st = i < done ? (i === bad ? 'bad' : 'ok') : i === done && !over ? 'run' : 'idle';
+      if (st === 'run') { g.fillStyle = '#1C2831'; g.beginPath(); g.roundRect(40, y - 46, w - 80, 92, 18); g.fill(); }
+      g.beginPath(); g.arc(92, y, 20, 0, 7); g.fillStyle = { ok: TEAL, bad: RED, run: AMBER, idle: '#33424E' }[st]; g.fill();
+      if (st === 'ok') { g.strokeStyle = '#0B1115'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(83, y + 1); g.lineTo(90, y + 8); g.lineTo(102, y - 7); g.stroke(); }
+      g.font = font(COND, 56); g.fillStyle = st === 'idle' ? '#7C8D9A' : INK; g.fillText(s, 142, y + 3);
+      g.textAlign = 'right'; g.font = font(COND, 44); g.fillStyle = { ok: MUTE, bad: '#FF9B8C', run: AMBER, idle: '#5C6C78' }[st];
+      g.fillText({ ok: 'Printed', bad: 'Audio file missing', run: 'Bouncing', idle: 'Waiting' }[st], w - 72, y + 3); g.textAlign = 'left';
+    });
+  });
+  queue.paint(0, 0);
+  const board = new THREE.Group();
+  board.position.set(-0.75, NIGHT_Y - 0.62, 0.7); board.rotation.x = -0.08; scene.add(board);
+  add(slab(5, 4.1, 0.24, 0.2, 0.05), M.body, 0, 0, 0, board);
+  add(face(4.74, 3.85, 0.12), std('#040607', 0.25, 0, { emissive: '#ffffff', emissiveMap: queue.t, emissiveIntensity: 1.05 }), 0, 0, 0.004, board, false);
+  const clock = surface(512, 230, (g, w, h, text) => {
+    g.fillStyle = '#0A0D0F'; g.fillRect(0, 0, w, h);
+    g.font = font(MONO, 150); g.fillStyle = '#FFB44A'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 8, w - 40);
+  });
+  clock.paint('23:50');
+  const alarm = new THREE.Group();
+  alarm.position.set(3.05, NIGHT_Y - 2.12, 1.5); alarm.rotation.y = -0.22; scene.add(alarm);
+  add(slab(1.94, 1.08, 0.7, 0.2, 0.06), std('#6B2F24', 0.5), 0, 0, 0, alarm);
+  add(face(1.64, 0.74, 0.08), std('#040607', 0.2, 0, { emissive: '#ffffff', emissiveMap: clock.t, emissiveIntensity: 1.2 }), 0, 0, 0.004, alarm, false);
+  const sunlight = new THREE.DirectionalLight('#FFC489', 0);
+  scene.add(sunlight, sunlight.target);
 
   // MARK: Poses. Where the camera looks at the start and end of each chapter, and how much of the scene must fit.
 
@@ -418,11 +502,13 @@ function start() {
     press: [{ x: hot.x + 0.35, y: hot.y + 0.15, w: 2.7, h: 2.3, yaw: 0.42, pitch: 0.3 }, { x: hot.x + 0.35, y: hot.y - 0.3, w: 3.4, h: 3, yaw: 0.3, pitch: 0.2 }],
     rack: [{ x: 0, y: unitY(0) - 0.3, w: 6.9, h: 3.6, yaw: -0.24, pitch: 0.06 }, { x: 0, y: unitY(5) + 0.2, w: 6.9, h: 3.6, yaw: 0.16, pitch: 0.06 }],
     log: [{ x: 0, y: LOG_Y, w: 6.9, h: 4.2, yaw: 0.12, pitch: 0.03 }, { x: 0.2, y: LOG_Y, w: 6, h: 3.8, yaw: -0.05, pitch: 0 }],
+    mac: [{ x: 0, y: MAC_Y - 0.35, w: 7.7, h: 5.2, yaw: -0.34, pitch: 0.08 }, { x: 0, y: MAC_Y - 0.25, w: 7.4, h: 4.8, yaw: 0.2, pitch: 0.03 }],
     phone: [{ x: 0, y: PHONE_Y - 0.1, w: 3.8, h: 6.3, yaw: -0.42, pitch: 0.08 }, { x: 0, y: PHONE_Y - 0.1, w: 3.7, h: 6.2, yaw: 0.3, pitch: 0.04 }],
+    night: [{ x: 0.1, y: NIGHT_Y + 0.2, w: 8, h: 6.6, yaw: 0.24, pitch: 0.02 }, { x: 0, y: NIGHT_Y + 0.45, w: 8.9, h: 7, yaw: -0.12, pitch: 0.05 }],
   };
   const chapters = sections.map((el) => ({ el, name: el.dataset.ch, caps: [...el.querySelectorAll('[data-cap]')], on: -1 }));
 
-  let vw = 1, vh = 1, wide = true, stops = [], shown = -1, dirty = true, last = 0;
+  let vw = 1, vh = 1, wide = true, stops = [], shown = -1, queued = '', told = '', dirty = true, last = 0;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
   function layout() {
@@ -467,6 +553,13 @@ function start() {
     camera.setViewOffset(vw, vh, wide && !still ? -vw * 0.225 : 0, wide ? 0 : vh * p.up, vw, vh);
     key.position.set(p.x - 6, p.y + 9, 13); key.target.position.set(p.x, p.y, 0);
     warm.position.set(p.x + 8, p.y + 5.5, 3.2); warm.target.position.set(p.x - 1, p.y - 2, -3);
+
+    // Night to morning: the room's own light drops away, then the sun comes in.
+    const near = ramp(y, by.night.top - innerHeight * 0.9, by.night.top), morning = ramp(P.night, 0.55, 1);
+    key.intensity = lerp(2.3, lerp(0.5, 3.4, morning), near); warm.intensity = lerp(150, lerp(46, 90, morning), near);
+    scene.environmentIntensity = lerp(0.55, lerp(0.26, 1.25, morning), near);
+    sunlight.intensity = near * morning * 4.2;
+    sunlight.position.set(6, NIGHT_Y + 5, 7); sunlight.target.position.set(-1, NIGHT_Y - 2, 0);
 
     // Deck: keys sink, change and rise in a wave as the app in front changes.
     const swaps = [0.16, 0.46, 0.76];
@@ -523,6 +616,18 @@ function start() {
     const sig = fail ? 99 : n;
     if (sig !== shown) { shown = sig; log.paint(fail ? 'fail' : 'ok', n); }
     setCap(by.log, fail ? 1 : 0);
+
+    // The app: three of its screens.
+    screens[1].opacity = ramp(P.mac, 0.31, 0.36); screens[2].opacity = ramp(P.mac, 0.65, 0.7);
+    setCap(by.mac, P.mac > 0.675 ? 2 : P.mac > 0.335 ? 1 : 0);
+
+    // The queue works down its list while the clock runs from 23:50 to 07:10.
+    sky.uniforms.t.value = P.night;
+    const q = clamp((P.night - 0.04) / 0.74) * 8, qs = Math.floor(q) + '/' + Math.floor((q % 1) * 12);
+    if (qs !== queued) { queued = qs; queue.paint(Math.floor(q), Math.floor((q % 1) * 12) / 12); }
+    const min = 1430 + Math.floor(P.night * 88) * 5, hhmm = `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+    if (hhmm !== told) { told = hhmm; clock.paint(hhmm); }
+    setCap(by.night, P.night > 0.74 ? 2 : P.night > 0.3 ? 1 : 0);
 
     // Phone: three real captures of the phone page.
     shots[1].opacity = ramp(P.phone, 0.3, 0.37); shots[2].opacity = ramp(P.phone, 0.64, 0.71);
