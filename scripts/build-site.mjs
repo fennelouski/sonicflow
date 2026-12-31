@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { ICONS } from '../Site/story/icons.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const site = path.join(root, 'Site');
@@ -143,9 +144,43 @@ function footer(rootPrefix) {
 </div></footer>`;
 }
 
+/// An icon tile as the app draws one: the line icon on its symbol's color. Decoration, so a screen reader skips it.
+function tile(name) {
+  const d = ICONS[name];
+  if (!d) throw new Error(`No line icon for ${name}: add it to Site/story/icons.js`);
+  const [top, bottom] = tileFor(name);
+  return `<span class="tile" style="--t:${top};--u:${bottom}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></span>`;
+}
+const keyBody = (label, icon) => `<span class="in">${tile(icon)}<span class="lb">${esc(label)}</span></span>`;
+const keyHue = (icon) => `--t:${tileFor(icon)[0]}`;
+
+/// A starter pack's deck, drawn from its own file.
+function deckPicture(packID, file) {
+  const deck = JSON.parse(fs.readFileSync(path.join(root, 'Packs', packID, 'decks', file), 'utf8'));
+  const at = (i) => deck.buttons.find((b) => b.position === i), icon = (b) => (b.icon || '').replace(/^sf:/, '');
+  const keys = Array.from({ length: deck.rows * deck.columns }, (_, i) => { const b = at(i); return b ? `<span class="dk" style="${keyHue(icon(b))}">${keyBody(b.label, icon(b))}</span>` : '<span class="dk empty"></span>'; });
+  const labels = deck.buttons.slice().sort((a, b) => a.position - b.position).map((b) => b.label).join(', ');
+  return `<div class="deck" style="--cols:${deck.columns}" role="img" aria-label="${esc(`The ${deck.name} deck: ${labels}`)}">${keys.join('')}</div>`;
+}
+
+/// A pack's first deck as a thumbnail, the way the app's Decks list shows it: one dot of color a key.
+function miniDeck(dir) {
+  const decks = path.join(dir, 'decks');
+  if (!fs.existsSync(decks)) return '';
+  const deck = JSON.parse(fs.readFileSync(path.join(decks, fs.readdirSync(decks).filter((f) => f.endsWith('.json')).sort()[0]), 'utf8'));
+  const dots = Array.from({ length: Math.min(4, deck.rows) * deck.columns }, (_, i) => { const b = deck.buttons.find((x) => x.position === i); return b ? `<i style="background:${tileFor(b.icon)[0]}"></i>` : '<i></i>'; });
+  return `<span class="mini" style="grid-template-columns:repeat(${deck.columns},8px)" aria-hidden="true">${dots.join('')}</span>`;
+}
+
+/// Keys to press on the home page, with the packs' own names. One stops, to show what that looks like.
+const TRY_KEYS = [['New vocal track', 'mic'], ['Print mix', 'square.and.arrow.up'], ['Loop on', 'repeat'], ['Marker', 'flag'],
+  ['Consolidate clip', 'rectangle.compress.vertical'], ['Play or stop', 'playpause'], ['Send to RX', 'wand.and.stars', "It couldn't find the menu item RX Connect."], ['Save as next version', 'square.and.arrow.down']];
+const tryKeys = () => TRY_KEYS.map(([label, icon, why]) => `<button type="button" class="dk" style="${keyHue(icon)}"${why ? ` data-why="${esc(why)}"` : ''}>${keyBody(label, icon)}</button>`).join('');
+
 function fill(template, vars) {
   // <!--if:project--> needs a repository; <!--if:source--> and the like need that stage.
   let s = template.replace(/<!--if:(project|prerelease|source|released)-->([\s\S]*?)<!--\/if-->/g, (_, when, inner) => ((when === 'project' ? config.projectURL : when === stage) ? inner : ''));
+  s = s.replace(/\{\{TILE:([\w.]+)\}\}/g, (_, name) => tile(name));
   for (const [k, v] of Object.entries(vars)) s = s.split(`{{${k}}}`).join(v);
   const left = s.match(/\{\{[A-Z_]+\}\}/);
   if (left) throw new Error(`Unfilled placeholder ${left[0]}`);
@@ -171,6 +206,7 @@ ${body}
 </main>
 ${footer(rootPrefix)}
 </div>
+<script src="${rootPrefix}site.js"></script>
 </body>
 </html>
 `;
@@ -211,13 +247,17 @@ function docPage(file, title) {
   });
 }
 
+const DOC_ICONS = { 'user-guide': 'book', 'getting-started-pro-tools': 'waveform', 'getting-started-logic': 'pianokeys', 'getting-started-live': 'square.grid.3x3', 'getting-started-rx': 'bandage', 'getting-started-cubase': 'waveform.path',
+  'voice-control': 'mic', 'ai-agents': 'wand.and.stars', 'pro-tools-sdk': 'bolt', 'known-issues': 'magnifyingglass', compatibility: 'checkmark', migration: 'square.and.arrow.down', 'command-format': 'list.bullet', 'script-api': 'curlybraces',
+  'soundflow-scripts': 'doc.on.doc', actions: 'cursorarrow.click', packs: 'shippingbox', themes: 'paintpalette', shortcuts: 'keyboard', building: 'desktopcomputer' };
+
 function docsIndex() {
   const cards = docs.map(([f, t]) => {
     const src = fs.readFileSync(path.join(root, 'docs', f + '.md'), 'utf8');
     const first = firstParagraph(src, t);
     const summary = first.replace(/`/g, '').replace(/\*\*/g, '').split(/(?<=\.)\s/)[0];
     // "../docs/" so the links also work when the index is served at /docs, without a trailing slash.
-    return `<a class="c k" href="../docs/${f}.html" style="flex:1 1 300px;padding:22px;gap:8px;text-decoration:none;color:#EDF2F5"><h2>${t}</h2><p class="s">${inline(subst(summary))}</p></a>`;
+    return `<a class="c doccard" href="../docs/${f}.html">${tile(DOC_ICONS[f] || 'book')}<h2>${t}</h2><p class="s">${inline(subst(summary))}</p></a>`;
   }).join('\n');
   return page({
     title: 'Docs', rootPrefix: '../', current: 'docs', rel: 'docs/index.html', description: `How to use ${appName}: macros, scripts, decks, triggers, packs and themes.`,
@@ -270,6 +310,8 @@ const PACK_JOBS = {
   },
 };
 
+const PACK_DECK = { 'pro-tools-starter': '1-tracking.json', 'logic-pro-starter': '1-tracking.json', 'ableton-live-starter': '1-arrange.json', 'cubase-starter': '1-essentials.json', 'izotope-rx-starter': '1-repair.json' };
+
 /// A card for a DAW starter pack other than Pro Tools (which has a hand-written one): what it does by job, its decks and what it needs.
 function packStrip(packID, title) {
   const dir = path.join(root, 'Packs', packID);
@@ -282,9 +324,11 @@ function packStrip(packID, title) {
   const what = job ? job.jobs : 'commands for its menus and keys';
   const deckText = decks.length ? ` ${decks.length === 1 ? 'Deck' : 'Decks'}: ${decks.join(', ')}.` : '';
   const extra = job && job.extra ? ` ${job.extra}` : '';
-  const needs = job ? `<p class="s"><strong>Needs:</strong> ${esc(job.needs)}. <a href="docs/${esc(job.guide)}.html">First ten minutes</a>.</p>` : '';
-  return `<div class="c k" id="${esc(packID.replace(/-starter$/, ''))}" style="padding:22px;gap:8px;margin-top:16px;scroll-margin-top:80px"><h3 style="font-size:16px;font-weight:600"><a href="#${esc(packID.replace(/-starter$/, ''))}" style="color:inherit;text-decoration:none">In the ${esc(title)} starter pack</a></h3>`
-    + `<p class="s">${plural(n, 'command')}: ${esc(what)}.${esc(deckText)}${esc(extra)} <a href="packs.html#${esc(packID)}">See every command</a>.</p>${needs}</div>`;
+  const needs = job ? `<p class="s"><strong>Needs:</strong> ${esc(job.needs)}. <a href="docs/${esc(job.guide)}.html">First ten minutes<span class="vh"> with ${esc(title)}</span></a>.</p>` : '';
+  const id = esc(packID.replace(/-starter$/, ''));
+  return `<div class="c pack" id="${id}">${deckPicture(packID, PACK_DECK[packID])}<div class="k"><h3><a href="#${id}">${esc(title)}</a></h3>`
+    + `<p class="s">${plural(n, 'command')}${decks.length > 1 ? ` and ${plural(decks.length, 'deck')}` : ''}. <a href="packs.html#${esc(packID)}">See every command<span class="vh"> for ${esc(title)}</span></a>.</p>${needs}`
+    + `<details class="cmds"><summary>What it covers<span class="vh"> in the ${esc(title)} pack</span></summary><p class="s">${esc(what[0].toUpperCase() + what.slice(1))}.${esc(deckText)}${esc(extra)}</p></details></div></div>`;
 }
 
 /// Structured data for search engines: a free macOS app, at no price, for everyone.
@@ -315,8 +359,8 @@ function checkedStrip() {
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   const when = m ? `${Number(m[3])} ${months[Number(m[2]) - 1]} ${m[1]}` : 'each build';
-  return `<p class="s checked" style="font-size:13px;margin-top:16px;border-left:3px solid #57B26A;padding-left:12px"><strong>Checked on every build</strong>, last on ${when}: all ${packFileCount().toLocaleString('en-US')} pack files pass SonicFlow's linter, which checks every step's settings, keys and icons, and every deck's keys, so a typo doesn't ship. `
-    + `On your Mac, Troubleshooting's update check looks for every menu item and control a pack uses, without running anything (<a href="docs/compatibility.html">compatibility</a>).</p>`;
+  return `<p class="s checked"><span class="mark" aria-hidden="true"></span><span><strong>Checked on every build</strong>, last on ${when}: all ${packFileCount().toLocaleString('en-US')} pack files pass SonicFlow's linter, which checks every step's settings, keys and icons, and every deck's keys, so a typo doesn't ship. `
+    + `On your Mac, Troubleshooting's update check looks for every menu item and control a pack uses, without running anything (<a href="docs/compatibility.html">compatibility</a>).</span></p>`;
 }
 
 /// The color tile the app puts behind an SF Symbol: the gradient's top and bottom, read from Engine/SymbolHue.swift
@@ -370,15 +414,15 @@ function packsPage() {
     const count = (sub) => (fs.existsSync(path.join(dir, d, sub)) ? fs.readdirSync(path.join(dir, d, sub)).filter((f) => /\.(json|js)$/.test(f)).length : 0);
     const perms = (m.permissions || []).map((p) => `<span class="t">${esc(p)}</span>`).join(' ');
     const entry = packIndex && packIndex.packs.find((e) => e.id === m.id);
-    const get = entry ? `<a class="b" href="packs/${esc(entry.url)}" download>Download</a>` : '';
+    const get = entry ? `<a class="b" href="packs/${esc(entry.url)}" download>Download<span class="vh"> ${esc(m.name)}</span></a>` : '';
     // Every command in the pack, read from its files: JSON macros, and scripts with a JSON header.
     const cmdDir = path.join(dir, d, 'commands');
     const cmds = fs.existsSync(cmdDir) ? fs.readdirSync(cmdDir).sort().map((f) => {
       const text = fs.readFileSync(path.join(cmdDir, f), 'utf8');
       try { return JSON.parse(f.endsWith('.js') ? /\/\* @command\n([\s\S]*?)\n\*\//.exec(text)[1] : text); } catch { return null; }
     }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })) : [];
-    const list = cmds.length ? `<details class="cmds"><summary>${plural(cmds.length, 'command')}</summary><ul>${cmds.map((c) => `<li><strong>${esc(c.name)}</strong>${c.description ? ` <span class="s">${esc(published(c.description))}</span>` : ''}</li>`).join('')}</ul></details>` : '';
-    return `<div class="row" id="${esc(d)}"><div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(published(m.description || ''))}</span>${(m.changes || [])[0] ? `<span class="s" style="font-size:13px"><strong style="color:#EDF2F5">New in ${esc(m.changes[0].version)}:</strong> ${m.changes[0].notes.map((n) => esc(published(n))).join(' ')}</span>` : ''}${(m.tags || []).length ? `<span class="s" style="font-family:'IBM Plex Mono',monospace;font-size:12px">${m.tags.map((t) => '#' + esc(t)).join(' ')}</span>` : ''}${list}</div>${perms}<span class="t">${plural(count('commands'), 'command')}</span>${count('decks') ? `<span class="t">${plural(count('decks'), 'deck')}</span>` : ''}<span class="t">v${esc(m.version)}</span>${get}</div>`;
+    const list = cmds.length ? `<details class="cmds"><summary>${plural(cmds.length, 'command')}<span class="vh"> in ${esc(m.name)}</span></summary><ul>${cmds.map((c) => `<li><strong>${esc(c.name)}</strong>${c.description ? ` <span class="s">${esc(published(c.description))}</span>` : ''}</li>`).join('')}</ul></details>` : '';
+    return `<div class="row" id="${esc(d)}">${miniDeck(path.join(dir, d))}<div class="k g" style="gap:2px"><strong>${esc(m.name)}</strong><span class="s">${esc(published(m.description || ''))}</span>${(m.changes || [])[0] ? `<span class="s" style="font-size:13px"><strong style="color:#EDF2F5">New in ${esc(m.changes[0].version)}:</strong> ${m.changes[0].notes.map((n) => esc(published(n))).join(' ')}</span>` : ''}${(m.tags || []).length ? `<span class="s" style="font-family:'IBM Plex Mono',monospace;font-size:12px">${m.tags.map((t) => '#' + esc(t)).join(' ')}</span>` : ''}${list}</div>${perms}<span class="t">${plural(count('commands'), 'command')}</span>${count('decks') ? `<span class="t">${plural(count('decks'), 'deck')}</span>` : ''}<span class="t">v${esc(m.version)}</span>${get}</div>`;
   }).join('\n');
   const where = config.projectURL
     ? `Share your own by opening a pull request that adds a folder to <a href="${esc(config.projectURL)}">the Packs folder</a>.`
@@ -450,12 +494,12 @@ ${checkScript.toString()}
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 document.getElementById('go').addEventListener('click', () => {
   const src = document.getElementById('src').value, box = document.getElementById('result');
-  if (!src.trim()) { box.innerHTML = '<p>Paste a script first.</p>'; return; }
+  if (!src.trim()) { box.innerHTML = '<p><span class="mark fix pop" aria-hidden="true"></span>Paste a script first.</p>'; document.getElementById('src').focus(); return; }
   const found = checkScript(RULES, src);
   const hint = new RegExp(RULES.looks).test(src) ? '' : "<p class=\\"s\\">This doesn't look like a SoundFlow script: it has no sf.ui, sf.keyboard or sf.wait calls.</p>";
   box.innerHTML = hint + (found.length
-    ? '<p><strong>' + found.length + (found.length === 1 ? ' line needs' : ' lines need') + ' a change.</strong></p><ul class="checklist">' + found.map((f) => '<li><span class="m">Line ' + f.line + '</span> ' + esc(f.note) + '</li>').join('') + '</ul>'
-    : '<p><strong>No lines on the list of things ' + ${JSON.stringify(appName)} + " can't run yet.</strong></p>");
+    ? '<p><span class="mark fix pop" aria-hidden="true"></span><strong>' + found.length + (found.length === 1 ? ' line needs' : ' lines need') + ' a change.</strong></p><ul class="checklist">' + found.map((f) => '<li class="pop"><span class="mark fix" aria-hidden="true"></span><span class="m">Line ' + f.line + '</span> ' + esc(f.note) + '</li>').join('') + '</ul>'
+    : '<p><span class="mark pop" aria-hidden="true"></span><strong>No lines on the list of things ' + ${JSON.stringify(appName)} + " can't run yet.</strong></p>");
   box.focus();
 });
 </script>`;
@@ -496,7 +540,8 @@ export function build() {
     META: meta('index.html', `${appName}: free Pro Tools, Logic and Stream Deck automation for Mac`, `Macros and button decks, on Stream Deck and phones, for Pro Tools (through Avid's scripting SDK too), Logic Pro, Ableton Live and every other Mac app. ${openSource ? 'Free and open source.' : 'Free.'}`)
       + (siteURL ? `<link rel="alternate" type="application/atom+xml" title="${esc(appName)} changelog" href="${siteURL}/changelog.xml">\n` : '')
       + (siteURL ? appStructuredData() : ''),
-    DOWNLOAD_DETAILS: esc(details),
+    DOWNLOAD_DETAILS: esc(details), TRY_KEYS: tryKeys(), PT_DECK: deckPicture('pro-tools-starter', PACK_DECK['pro-tools-starter']),
+    TRY_HOME: `<button type="button" class="dk" id="try" style="${keyHue('folder')}">${keyBody('Open my home folder', 'folder')}</button>`,
     DECKS: JSON.stringify(storyDecks()).replace(/</g, '\\u003c'),
     CUBASE_COUNT: String(commandCount('cubase-starter')), RX_COUNT: String(commandCount('izotope-rx-starter')),
     PT_NUMBER: String(commandCount('pro-tools-starter')),
@@ -519,7 +564,7 @@ export function build() {
     fs.copyFileSync(path.join(site, 'install.css'), path.join(out, 'install.css'));
   }
   for (const d of ['story', 'app', 'art']) fs.cpSync(path.join(site, d), path.join(out, d), { recursive: true });
-  for (const f of ['styles.css', 'home.css', 'icon.svg', 'social.png', 'phone-deck.png', 'phone-surface.png', 'phone-lists.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));
+  for (const f of ['styles.css', 'site.js', 'home.css', 'icon.svg', 'social.png', 'phone-deck.png', 'phone-surface.png', 'phone-lists.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));
   fs.cpSync(path.join(site, 'fonts'), path.join(out, 'fonts'), { recursive: true });
   for (const [f, t] of docs) fs.writeFileSync(path.join(out, 'docs', f + '.html'), docPage(f, t));
   fs.writeFileSync(path.join(out, 'docs', 'index.html'), docsIndex());

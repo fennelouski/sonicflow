@@ -1,5 +1,5 @@
 // Line icons on a 24 grid, by the SF Symbol each deck key names. Browsers can't draw SF Symbols, so the story
-// and scripts/phone-shots.mjs use these.
+// and scripts/phone-shots.mjs use these, and scripts/build-site.mjs for the icon tiles and keys on the other pages.
 export const ICONS = {
   'square.and.arrow.up': 'M12 15V4M8 7.500l4-3.500 4 3.500M6 11v9h12v-9',
   'square.and.arrow.down': 'M12 3v11M8 10.500l4 3.500 4-3.500M6 11v9h12v-9',
@@ -13,7 +13,7 @@ export const ICONS = {
   pianokeys: 'M4 5h16v14H4zM9.300 5v14M14.600 5v14M9.300 5v8M14.600 5v8',
   'record.circle': 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 15.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7z',
   repeat: 'M5 11V9a3 3 0 013-3h11M16 3l3 3-3 3M19 13v2a3 3 0 01-3 3H5M8 21l-3-3 3-3',
-  metronome: 'M9 3h6l4 18H5zM12 15l6-9M7 15h10',
+  metronome: 'M7.500 18V9M7.500 18a1.800 1.500 0 11-3.600 0 1.800 1.500 0 013.600 0M13.500 15V6M13.500 15a1.800 1.500 0 11-3.600 0 1.800 1.500 0 013.600 0M19.500 18V9M19.500 18a1.800 1.500 0 11-3.600 0 1.800 1.500 0 013.600 0',
   timer: 'M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l3 2M10 2h4',
   flag: 'M6 21V4h11l-2 4 2 4H6',
   's.circle': 'M12 21a9 9 0 100-18 9 9 0 000 18zM14.500 9.500c-.5-1-1.500-1.500-2.500-1.500-1.500 0-2.500.8-2.500 2s1 1.700 2.500 2 2.500.8 2.500 2-1 2-2.500 2-2-.5-2.500-1.500',
@@ -38,4 +38,22 @@ export const ICONS = {
   headphones: 'M4 15v-3a8 8 0 0116 0v3M4 14h3.500v6H5a1 1 0 01-1-1zM20 14h-3.500v6H19a1 1 0 001-1z',
   'wand.and.stars': 'M4 20L15 9M17 3v4M15 5h4M20 11v3M18.500 12.500h3M9 4v3M7.500 5.500h3',
   'slider.vertical.3': 'M6 4v16M12 4v16M18 4v16M4 9h4M10 15h4M16 8h4',
+  'stop.fill': 'M6 6h12v12H6z', 'arrow.left.and.right': 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4',
+  'speaker.wave.2': 'M4 10v4h3l5 4V6l-5 4zM15.500 9.500a4 4 0 010 5M18 7a8 8 0 010 10',
+  'waveform.badge.minus': 'M4 10v4M8 6v12M12 3v11M16 7v5M14 19h7', 'waveform.circle': 'M12 21a9 9 0 100-18 9 9 0 000 18zM8 11v2M10.700 9v6M13.300 7.500v9M16 10.500v3',
+  'person.wave.2': 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM3 20a6 6 0 0112 0M16.500 6a4 4 0 010 5M19 4a8 8 0 010 9',
+  ear: 'M7 10a5 5 0 0110 0c0 4-4 4-4 7a3 3 0 01-5.500 1.500M10 10.500a2 2 0 014 0c0 1.500-1.500 1.500-1.500 3',
+  'eye.slash': 'M3 12c2-4 5.500-6 9-6s7 2 9 6c-2 4-5.500 6-9 6s-7-2-9-6zM12 14.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM5 20L19 4',
+  // For the site's own pages, not on any key.
+  'filemenu.and.selection': 'M3 5h18v14H3zM3 9.500h18M7 13h6', clock: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3.500 2', 'character.cursor.ibeam': 'M3 18l4.500-12L12 18M4.500 14h6M17 5v14M15 4c1 0 2 .3 2 1 0-.7 1-1 2-1M15 20c1 0 2-.3 2-1 0 .7 1 1 2 1',
+  'cursorarrow.click': 'M10 10l10 4-4.500 1.500L14 20zM8.500 3v3M3 8.500h3M4.500 4.500l2 2M12.500 4.500l-1.500 2', number: 'M9 4L7 20M17 4l-2 16M4 9h16M4 15h16', eye: 'M3 12c2-4 5.500-6 9-6s7 2 9 6c-2 4-5.500 6-9 6s-7-2-9-6zM12 14.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5z',
+  play: 'M7 4.500l12 7.500-12 7.500z', keyboard: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M18 10h.01M8 14h8',
+  folder: 'M3 6h6l2 2.500h10V19H3z', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3', key: 'M8 19a4 4 0 100-8 4 4 0 000 8zM11 12.500L19.500 4M16 7.500l3 3',
+  'person.2': 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20a6.500 6.500 0 0113 0M16 4.500a3.500 3.500 0 010 6.200M18 14.500a6.500 6.500 0 013.500 5.500',
+  bubble: 'M4 5h16v11h-8l-4.500 4V16H4z', gearshape: 'M12 15.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100',
+  curlybraces: 'M9 4C6.500 4 7 7 7 9s-1 3-2.500 3C6 12 7 13 7 15s-.5 5 2 5M15 4c2.500 0 2 3 2 5s1 3 2.500 3C18 12 17 13 17 15s.5 5-2 5',
+  desktopcomputer: 'M3 5h18v11H3zM12 16v4M8 20h8', trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6',
+  gift: 'M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-5 0-5-4-3-4s3 4 3 4 1-4 3-4 2 4-3 4', book: 'M12 6c-2-1.500-5-2-8-1.500V19c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V4.500C17 4 14 4.500 12 6zM12 6v14.500',
+  'magnifyingglass': 'M10.500 17a6.500 6.500 0 100-13 6.500 6.500 0 000 13zM15.500 15.500L21 21', checkmark: 'M5 13l5 5L19 7', iphone: 'M7 3h10v18H7zM11 18h2',
+  shippingbox: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', 'square.grid.3x3': 'M4 5h4v4H4zM10 5h4v4h-4zM16 5h4v4h-4zM4 14h4v4H4zM10 14h4v4h-4zM16 14h4v4h-4z',
 };

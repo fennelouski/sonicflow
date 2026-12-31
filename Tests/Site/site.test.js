@@ -34,6 +34,27 @@ function checkLinks({ out, pages }) {
   }
 }
 
+/** The app's design rules (Tests/App/design.test.js), for the website: one family of corners, springs for what moves and
+    an ease for what fades, marks with a shape, and a name for everything a screen reader reaches. */
+function design({ pages }) {
+  const css = ['styles', 'home', 'install'].map((f) => fs.readFileSync(path.join(root, `Site/${f}.css`), 'utf8')).join('\n');
+  for (const [, r] of css.matchAll(/border-radius:([^;}]+)/g)) assert(/^(?:(?:var\(--(?:corner(?:-[scb])?|tile|pill)\)|50%|inherit|0) ?)+$/.test(r), `corner outside the family: ${r}`);
+  for (const [, t] of css.matchAll(/[{;]transition:([^;}]+)/g)) for (const part of t.split(/,(?![^(]*\))/)) {
+    if (/transition-|content-visibility|^none/.test(part)) continue;
+    assert(/ease-in-out|var\(--(?:spring|ease)\)/.test(part), `no easing: ${part}`);
+    if (/^(?:transform|left)\b/.test(part)) assert(part.includes('var(--spring)'), `moves without a spring: ${part}`);
+  }
+  assert(css.includes('prefers-reduced-motion:reduce') && css.includes(':focus-visible'), 'Reduce Motion and keyboard focus');
+  for (const [rel, html] of Object.entries(pages)) {
+    assert(html.includes('site.js'), `${rel} answers a press`);
+    assert(!/style="[^"]*border(?:-left|-radius)?:/.test(html), `${rel} draws its own border or corner`);
+    for (const [img] of html.matchAll(/<img [^>]*>/g)) assert(/ alt="/.test(img), `${rel}: a picture without alt text: ${img}`);
+    for (const [, inner] of html.matchAll(/<(?:button|summary)[^>]*>([\s\S]*?)<\/(?:button|summary)>/g)) assert(inner.replace(/<[^>]+>/g, '').trim(), `${rel}: a control without a name`);
+    const names = [...html.matchAll(/<(?:button|summary)[^>]*>([\s\S]*?)<\/(?:button|summary)>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
+    assert.strictEqual(new Set(names).size, names.length, `${rel}: two controls share a name`);
+  }
+}
+
 try {
   // Before release: no repository, download or license yet.
   let site = build({ projectURL: '', downloadURL: '', license: '' });
@@ -49,7 +70,7 @@ try {
   assert(!index.includes('open source under'), 'no open-source claim without a repository');
   assert(!site.pages['install.html'] && !index.includes('install.html'), 'nothing to install before the source is public');
   assert(site.pages['packs.html'].includes('<title>Packs ·'), 'packs page title');
-  assert(/<summary>\d+ commands<\/summary>/.test(site.pages['packs.html']) && site.pages['packs.html'].includes('<strong>Open insert 1</strong>'), 'packs page lists every command, scripts included');
+  assert(/<summary>\d+ commands</.test(site.pages['packs.html']) && site.pages['packs.html'].includes('<strong>Open insert 1</strong>'), 'packs page lists every command, scripts included');
   // The script check carries the app's import rules and gives the same answers.
   {
     const html = site.pages['check.html'];
@@ -189,6 +210,7 @@ try {
     const html = markdown('Hi <b>x</b> [a](javascript:alert(1)) `<i>`\n\n| a | b |\n|---|---|\n| <x> | y |');
     assert(!html.includes('<b>') && !html.includes('<x>') && !html.includes('javascript:'), html);
     assert(html.includes('<code>&lt;i&gt;</code>'));
+    design(site);
     console.log('site tests passed');
   }).catch((e) => { console.error(e); process.exitCode = 1; });
 } finally {
