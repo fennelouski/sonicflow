@@ -482,34 +482,45 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
     default: {
       const flashCls = state.flashes.get(`${SURFACE}${v.id}:${it.id}`) ?? '';
       const itemKey = `${SURFACE}${v.id}:${it.id}`, on = it.active === true && !it.running;
-      // A low key stacks a small icon and one line; a lower one has its icon beside the label, which takes 33 points
-      // of the label's room.
-      const low = !it.icon || it.height >= 80 ? '' : it.height >= 54 ? ' short stack' : ' short';
-      const room = it.width - (low === ' short' ? 33 : 0);
+      const fit = keyFit(it.label, Boolean(it.icon), it.width, it.height);
       const key: HTMLButtonElement = h('button', {
-        id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}${low}`, type: 'button', 'aria-pressed': on ? 'true' : undefined,
+        id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}${fit.cls}`, type: 'button', 'aria-pressed': on ? 'true' : undefined,
         'aria-description': it.running ? 'Running' : it.failed ? 'Failed just now' : undefined,
-        style: { ...place, fontSize: keyFontSize(it.label, room, low === ' short stack' ? 13 : 15), backgroundColor: it.color ?? '', borderColor: it.failed ? 'var(--error)' : on ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (on && !it.color ? 'var(--ok)' : '') },
+        style: { ...place, fontSize: fit.size, backgroundColor: it.color ?? '', borderColor: it.failed ? 'var(--error)' : on ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (on && !it.color ? 'var(--ok)' : '') },
         'aria-haspopup': it.opens ? 'true' : undefined,
         onclick: () => { press(key, itemKey); if (it.opens) selectDeck(it.opens); else send({ type: 'pressItem', surfaceID: v.id, itemID: it.id }); },
-      }, iconFor(it.icon, !it.color), it.label, it.opens ? h('span', { class: 'opens', 'aria-hidden': 'true' }, '›') : null);
+      }, iconFor(fit.icon ? it.icon : undefined, !it.color), it.label, it.opens ? h('span', { class: 'opens', 'aria-hidden': 'true' }, '›') : null);
       return motion(key, itemKey, it.running === true);
     }
   }
 }
 
-/** A smaller font for a key whose longest word wouldn't fit its width, so "Metronome" isn't split over two
- * lines on a narrow phone key. Measured in the page's own font; down to 11 points, past which the word breaks. */
+/** How a key's label and icon fit it. The font shrinks when the longest word is wider than the key, so "Metronome"
+ * isn't split over two lines; measured in the page's own font, down to 11 points, past which the word breaks. */
 let measurer: CanvasRenderingContext2D | null = null;
-function keyFontSize(label: string | undefined, width: number, size = 15): string {
+function keyFit(label: string | undefined, icon: boolean, width: number, height: number): { size: string; cls: string; icon: boolean } {
   const words = (label ?? '').split(/\s+/).filter(Boolean);
-  if (!words.length) return '';
   measurer ??= document.createElement('canvas').getContext('2d');
-  if (!measurer) return '';
-  measurer.font = `600 ${size}px ${getComputedStyle(document.querySelector(".r") ?? document.body).fontFamily}`;
-  const widest = Math.max(...words.map((w) => measurer!.measureText(w).width));
+  if (!words.length || !measurer) return { size: '', cls: '', icon };
+  measurer.font = `600 15px ${getComputedStyle(document.querySelector(".r") ?? document.body).fontFamily}`;
+  const wide = (t: string) => measurer!.measureText(t).width;
+  const widest = Math.max(...words.map(wide));
+  const fit = (room: number) => widest <= room ? 15 : Math.floor((15 * room / widest) * 2) / 2;
+  const px = (size: number) => size === 15 ? '' : `${Math.max(11, size)}px`;
   const room = width - 14; // 6 points of padding and a 1-point border each side
-  return widest <= room ? (size === 15 ? '' : `${size}px`) : `${Math.max(11, Math.floor((size * room / widest) * 2) / 2)}px`;
+  if (!icon || height >= 80) return { size: px(fit(room)), cls: '', icon };
+  // A short key has no room for the usual icon over its label.
+  const size = Math.min(13, Math.max(11, fit(room)));
+  let lines = 1, line = '';
+  for (const w of words) {
+    const next = line ? `${line} ${w}` : w;
+    if (line && wide(next) * size / 15 > room) { lines++; line = w; } else line = next;
+  }
+  const over = 24 + 3 + lines * size * 1.1 <= height - 10; // a smaller icon over it, with 4 points of padding
+  if (over) return { size: `${size}px`, cls: ' short stack', icon };
+  // Lower still, it sits beside the label: a 26-point tile and a 7-point gap. With room for neither, the label alone.
+  const beside = fit(room - 33);
+  return beside >= 11 ? { size: px(beside), cls: ' short', icon } : { size: `${size}px`, cls: '', icon: false };
 }
 
 /** Where each list was scrolled to, so a new snapshot redrawing it doesn't jump back to the top. */
