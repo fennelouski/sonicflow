@@ -22,7 +22,7 @@ struct TroubleshootingScreen: View {
     }
 
     var body: some View {
-        Page(eyebrow: nil, title: "Troubleshooting", art: .stethoscope) {
+        Page(eyebrow: nil, title: "Troubleshooting", art: .stethoscope, subtitle: Screen.troubleshooting.purpose) {
             Button("Copy diagnostic report") { copyReport() }.buttonStyle(.pb)
             Button("Run all checks") { checksTick += 1; model.permissionsTick += 1; model.syncNow(); model.did("Ran every check again") }.buttonStyle(.pbPrimary)
         } content: {
@@ -84,8 +84,8 @@ struct TroubleshootingScreen: View {
                 }
                 // One height, with a Fix button or without.
                 .padding(.horizontal, 12).frame(height: p.controlHeight + 16)
-                .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.hairline))
+                .background(RaisedFill(top: p.surfaceTop, fill: p.surface, radius: p.cardCorner, lift: .high))
+                .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.hairline))
             }
         }
     }
@@ -117,10 +117,10 @@ struct TroubleshootingScreen: View {
             HStack {
                 SectionTitle("Recent runs", art: .clock)
                 Spacer()
-                Picker("Filter", selection: $filter) { ForEach(RunFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-                    .labelsHidden().frame(width: 100)
+                PBPicker("Filter", current: filter.rawValue, selection: $filter) { ForEach(RunFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                    .frame(width: 100 * p.textScale)
             }.padding(.bottom, 8)
-            if runs.isEmpty { Row { ArtIcon(.clock, size: 26); Muted("No runs yet.") } }
+            if runs.isEmpty { EmptyRow(.clock, "No runs yet. Each one shows here with its steps, so you can see where it stopped.") }
             ForEach(Array(runs)) { r in
                 Button { selectedRunID = r.id } label: {
                     Row(selected: selectedRunID == r.id) {
@@ -129,7 +129,7 @@ struct TroubleshootingScreen: View {
                             Muted("\(r.headline) · \(r.startedAt.formatted(.relative(presentation: .named)))", size: 12)
                         }
                         Spacer()
-                        Tag(statusText(r.status, dry: r.dryRun), statusKind(r.status))
+                        Tag(r.status, dry: r.dryRun)
                     }.contentShape(Rectangle())
                 }.buttonStyle(.pbPlain)
             }
@@ -212,7 +212,7 @@ struct RunDetail: View {
             HStack {
                 Text("\(run.commandName) \(run.headline.prefix(1).lowercased() + run.headline.dropFirst())").font(p.ui(16, .semibold)).foregroundStyle(p.text)
                 Spacer()
-                Tag(statusText(run.status, dry: run.dryRun), statusKind(run.status)).fixedSize()
+                Tag(run.status, dry: run.dryRun).fixedSize()
             }
             if let f = run.failure { Text(f.message).font(p.ui(14)).foregroundStyle(p.text) }
             Muted([run.trigger.map { "From \($0)" }, "\(run.durationMs) ms", run.startedAt.formatted(date: .abbreviated, time: .standard)].compactMap { $0 }.joined(separator: " · "), size: 12)

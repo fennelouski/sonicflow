@@ -18,12 +18,16 @@ struct ThemedField: NSViewRepresentable {
     var onSubmit: (() -> Void)?
     /// Keys such as the arrows and Escape, as the selectors AppKit gives them. Return true for the ones you handle.
     var onKey: ((Selector) -> Bool)?
+    /// What VoiceOver and Voice Control call it. The hint, unless that's only an example.
+    var name: String?
 
     init(_ hint: String, text: Binding<String>, size: CGFloat = 13, weight: NSFont.Weight = .regular, mono: Bool = false,
          focused: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil, onKey: ((Selector) -> Bool)? = nil) {
         self.hint = hint; _text = text; self.size = size; self.weight = weight; self.mono = mono
         self.focused = focused; self.onSubmit = onSubmit; self.onKey = onKey
     }
+
+    func named(_ name: String) -> ThemedField { var f = self; f.name = name; return f }
 
     /// Tells when it gets the insertion point; the delegate only hears of the first change to the text.
     final class Field: NSTextField {
@@ -157,7 +161,9 @@ struct ThemedField: NSViewRepresentable {
         if field.textColor != color { field.textColor = color }
         let placeholder = NSAttributedString(string: hint, attributes: [.font: font, .foregroundColor: NSColor(p.muted)])
         if field.placeholderAttributedString != placeholder { field.placeholderAttributedString = placeholder }
-        field.setAccessibilityLabel(hint)
+        // The cell is what VoiceOver meets.
+        field.cell?.setAccessibilityLabel(name ?? hint)
+        field.setAccessibilityLabel(name ?? hint)
         let enabled = context.environment.isEnabled
         if field.isEnabled != enabled { field.isEnabled = enabled }
 

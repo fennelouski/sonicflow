@@ -35,14 +35,13 @@ struct DecksScreen: View {
                 if let deck = draft {
                     editor(deck, compact: compact).frame(maxWidth: .infinity)
                 } else {
-                    VStack(spacing: 12) {
-                        Muted("Choose a deck, or make a new one.")
+                    EmptyState(art: .decks, title: "No deck chosen", text: "Choose one from the list, or make a new one. Decks show on a Stream Deck, on phones and in a window of their own.") {
                         Button("New deck") { newDeck() }.buttonStyle(.pbPrimary)
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
         }
-        .background(p.background)
+        .washed(.blue, over: p.background)
         .onAppear { if draft == nil { select(model.selectedDeckID.flatMap(model.library.deck) ?? decks.first) } }
         // Every change to the deck being edited, from the grid or the inspector, can be undone.
         .onChange(of: draft) { old, new in
@@ -65,9 +64,8 @@ struct DecksScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(Deck.outline(decks), id: \.deck.id) { row in deckRow(row.deck, indent: row.depth) }
                 }.padding(.horizontal, 10).padding(.bottom, 12)
-            }
+            }.fadedFoot()
         }
-        .background(p.background)
     }
 
     func deckRow(_ d: Deck, indent: Int) -> some View {
@@ -82,7 +80,7 @@ struct DecksScreen: View {
                 Spacer(minLength: 0)
             }
             .padding(.leading, 10 + CGFloat(indent) * 16).padding(.trailing, 10).padding(.vertical, 7 * p.spacing)
-            .background(on ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
+            .selectedBlock(on)
             .contentShape(Rectangle())
         }.buttonStyle(.pbPlain)
         .contextMenu {
@@ -141,6 +139,7 @@ struct DecksScreen: View {
                         }
                     }
                     Muted("Drag a command onto a key, or one key onto another to swap them. Right-click a key to run, copy or duplicate it.", size: 12.5)
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, 28).padding(.top, 14).padding(.bottom, 28)
             }
@@ -173,7 +172,7 @@ struct DecksScreen: View {
 
     func layerName(_ deck: Deck) -> String {
         guard let item = model.library.decks[deck.id] else { return "New deck" }
-        return "\(item.layer)"
+        return model.layerName(item.layer)
     }
 
     func settings(_ deck: Binding<Deck>) -> some View {
@@ -200,14 +199,14 @@ struct DecksScreen: View {
                 }
                 if deck.wrappedValue.app != nil {
                     field("Only in windows named") {
-                        PBTextField("Any window, or such as Mix: *", text: Binding(get: { deck.wrappedValue.window ?? "" }, set: { deck.wrappedValue.window = $0.isEmpty ? nil : $0 }))
+                        PBTextField("Any window, or such as Mix: *", text: Binding(get: { deck.wrappedValue.window ?? "" }, set: { deck.wrappedValue.window = $0.isEmpty ? nil : $0 })).named("Window title this deck is for")
                     }
                 }
                 field("Opens from") {
-                    Picker("Opens from", selection: deck.parentID) {
+                    PBPicker("Opens from", current: deck.wrappedValue.parentID.map { id in decks.first { $0.id == id }?.name ?? id } ?? "Top level", selection: deck.parentID) {
                         Text("Top level").tag(String?.none)
                         ForEach(decks.filter { $0.id != deck.wrappedValue.id && $0.parentID == nil }) { d in Text(d.name).tag(Optional(d.id)) }
-                    }.labelsHidden()
+                    }
                 }
                 field("Free keys") {
                     Button(deck.wrappedValue.list == nil ? "Fill from a list…" : "From \(deck.wrappedValue.list!.stateKey.isEmpty ? "a list" : deck.wrappedValue.list!.stateKey)…") { showList = true }
@@ -260,9 +259,7 @@ struct DecksScreen: View {
         }
         .environment(\.palette, hardware)
         .padding(22)
-        .background(RoundedRectangle(cornerRadius: 26).fill(hardware.well)
-            .shadow(color: .black.opacity(p.isDark ? 0.35 : 0.22), radius: 22, y: 12))
-        .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(hardware.hairline))
+        .background(DeckBody(radius: p.bodyCorner, shadow: p.isDark ? 0.5 : 0.3).environment(\.palette, hardware))
         .frame(maxWidth: CGFloat(max(deck.wrappedValue.columns, 4)) * 122 + 44)
     }
 
@@ -279,7 +276,8 @@ struct DecksScreen: View {
                         commandName: deck.button(at: pos)?.commandID.flatMap { model.library.displayName($0) })
                     .opacity(fromList ? 0.6 : 1)
                     .help(fromList ? "From the list in \(deck.list?.stateKey ?? ""): put a key of your own here to replace it." : "")
-                    .onPress(radius: 12) { selectedPosition = pos; selectedDial = nil }
+                    .accessibilityValue("Row \(pos / deck.columns + 1), column \(pos % deck.columns + 1)\(now?.color == base?.color ? "" : ", lit")")
+                    .onPress(radius: p.cardCorner) { selectedPosition = pos; selectedDial = nil }
                     .onDrag { NSItemProvider(object: "\(pos)" as NSString) }
                     .onDrop(of: [.text], isTargeted: nil) { providers in
                         providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
@@ -306,6 +304,18 @@ struct DecksScreen: View {
         }
         .focusable()
         .focusEffectDisabled()
+        // The keys work from the keyboard: arrows move the selection, whose ring shows where you are.
+        .onMoveCommand { way in
+            let at = selectedPosition ?? 0, column = at % deck.columns
+            guard selectedPosition != nil else { selectedPosition = 0; selectedDial = nil; return }
+            switch way {
+            case .left where column > 0: selectedPosition = at - 1
+            case .right where column < deck.columns - 1: selectedPosition = at + 1
+            case .up where at >= deck.columns: selectedPosition = at - deck.columns
+            case .down where at + deck.columns < deck.capacity: selectedPosition = at + deck.columns
+            default: break
+            }
+        }
         .onCopyCommand { selectedPosition.flatMap { deck.button(at: $0) }.map { [itemProvider(for: $0)] } ?? [] }
         .onPasteCommand(of: [.text]) { providers in
             guard let pos = selectedPosition, let provider = providers.first else { return }
@@ -336,10 +346,10 @@ struct DecksScreen: View {
                     Spacer()
                     if pages > 1 || page > 0 {
                         Button { dialPage = max(0, page - 1); selectedDial = nil } label: { Image(systemName: "chevron.left") }
-                            .buttonStyle(.pbSmall).disabled(page == 0).help("Previous page of dials")
+                            .buttonStyle(.pbSmall).disabled(page == 0).help("Previous page of dials").accessibilityLabel("Previous page of dials")
                         Text("Page \(page + 1) of \(max(pages, page + 1))").font(p.mono(12)).foregroundStyle(p.muted)
                         Button { dialPage = page + 1; selectedDial = nil } label: { Image(systemName: "chevron.right") }
-                            .buttonStyle(.pbSmall).disabled(page + 1 >= pages).help("Next page of dials")
+                            .buttonStyle(.pbSmall).disabled(page + 1 >= pages).help("Next page of dials").accessibilityLabel("Next page of dials")
                     }
                     Button("Add a page") { dialPage = pages; selectedDial = pages * 4 }
                         .buttonStyle(.pbSmall).disabled(page >= pages || d.dials == nil)
@@ -355,14 +365,16 @@ struct DecksScreen: View {
                             Text(dial?.label.isEmpty == false ? dial!.label : "Dial \(slot + 1)")
                                 .font(p.label(13)).foregroundStyle(dial == nil ? p.muted : p.text).lineLimit(1).minimumScaleFactor(0.8)
                                 .padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 30)
-                                .background(p.background, in: RoundedRectangle(cornerRadius: 6))
+                                .background(p.background, in: RoundedRectangle(cornerRadius: p.smallCorner))
                             Knob(on: on)
                             Text((dial?.setCount ?? 0) == 0 ? "Not set" : "\(dial!.setCount) of 5 set")
                                 .font(p.ui(12)).foregroundStyle(p.muted)
                         }
                         .frame(maxWidth: 112)
                         .contentShape(Rectangle())
-                        .onPress(radius: 10) { selectedDial = i; selectedPosition = nil }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                        .onPress(radius: p.cardCorner) { selectedDial = i; selectedPosition = nil }
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -504,7 +516,10 @@ struct DecksScreen: View {
 struct CommandDragList: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
+    /// Room at the sides; none where the panel has its own.
+    var inset: CGFloat
     @State private var query = ""
+    init(inset: CGFloat = 16) { self.inset = inset }
 
     var commands: [Command] {
         let all = model.library.sortedCommands
@@ -522,21 +537,21 @@ struct CommandDragList: View {
                         Hover { h in
                             HStack(spacing: 10) {
                                 IconTile(symbol: AppModel.symbol(for: c, in: symbols), size: 24)
-                                Text(c.name).font(p.ui(13)).foregroundStyle(p.text).lineLimit(1)
+                                Text(c.name).font(p.ui(13)).foregroundStyle(p.text).lineLimit(2)
                                 Spacer(minLength: 0)
                                 Image(systemName: "line.3.horizontal").font(.system(size: 10)).foregroundStyle(h ? p.muted : .clear).accessibilityHidden(true)
                             }
                             .padding(.vertical, 5).padding(.horizontal, 8)
-                            .background(h ? p.raised : .clear, in: RoundedRectangle(cornerRadius: 8))
+                            .background(h ? p.raised : .clear, in: RoundedRectangle(cornerRadius: p.radius))
                             .contentShape(Rectangle())
                         }
                         .onDrag { NSItemProvider(object: (DecksScreen.commandDragPrefix + c.id) as NSString) }
                         .accessibilityHint("Drag onto a deck button")
                     }
-                }
-            }
+                }.padding(.bottom, 12)
+            }.fadedFoot()
         }
-        .padding(.horizontal, 16).padding(.top, 10)
+        .padding(.horizontal, inset).padding(.top, 10)
         .frame(maxHeight: .infinity, alignment: .top)
     }
 }
@@ -561,9 +576,56 @@ struct DeckThumbnail: View {
             }
         }
         .frame(width: 42, height: 30)
-        .background(p.well, in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(p.hairline))
+        .background(p.well, in: RoundedRectangle(cornerRadius: p.smallCorner))
+        .overlay(RoundedRectangle(cornerRadius: p.smallCorner).strokeBorder(p.hairline))
         .accessibilityHidden(true)
+    }
+}
+
+/// The dark body a deck's keys sit in, lit along its top edge.
+struct DeckBody: View {
+    @Environment(\.palette) var p
+    var radius: CGFloat = 26
+    var shadow = 0.5
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius)
+        shape.fill(p.flat ? AnyShapeStyle(p.well) : AnyShapeStyle(LinearGradient(colors: [p.surface, p.well, p.well], startPoint: .top, endPoint: .bottom)))
+            .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(p.flat ? 0 : 0.18), .white.opacity(p.flat ? 0 : 0.04)], startPoint: .top, endPoint: .center)))
+            .overlay(shape.strokeBorder(p.hairline))
+            .compositingGroup()
+            .shadow(color: .black.opacity(shadow), radius: 24, y: 16)
+    }
+}
+
+/// A key's face. With no color of its own it's lit from within by its icon's; an empty one is a hole in the body.
+struct KeyCapFill: View {
+    @Environment(\.palette) var p
+    let color: Color?
+    let icon: String?
+    var empty = false
+    var radius: CGFloat = 12
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius)
+        if p.flat || !p.isDark {
+            shape.fill(color ?? (empty ? p.background.opacity(0.6) : p.isDark ? p.raised : p.surface))
+        } else if empty {
+            shape.fill(p.well.shadow(.inner(color: .black.opacity(0.6), radius: 4, y: 2)))
+                .overlay(shape.strokeBorder(LinearGradient(colors: [.clear, .white.opacity(0.07)], startPoint: .center, endPoint: .bottom)))
+        } else {
+            shape.fill(LinearGradient(colors: [p.raisedTop, p.surface], startPoint: .top, endPoint: .bottom))
+                .overlay {
+                    if let color {
+                        shape.fill(color)
+                        shape.fill(LinearGradient(colors: [.white.opacity(0.14), .clear], startPoint: .top, endPoint: .bottom))
+                    } else if let icon, icon.hasPrefix("sf:") {
+                        let glow = Color(hex: SymbolHue.of(icon).top)
+                        shape.fill(EllipticalGradient(colors: [glow.opacity(0.32), glow.opacity(0)], center: UnitPoint(x: 0.5, y: 0.28), startRadiusFraction: 0, endRadiusFraction: 0.75))
+                    }
+                }
+                .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.18), .clear], startPoint: .top, endPoint: .center)))
+                .compositingGroup()
+                .shadow(color: .black.opacity(0.5), radius: 2, y: 2)
+        }
     }
 }
 
@@ -572,7 +634,8 @@ struct Knob: View {
     @Environment(\.palette) var p
     var on = false
     var body: some View {
-        Circle().fill(p.raised)
+        Circle().fill(LinearGradient(colors: [p.raisedTop, p.surface], startPoint: .top, endPoint: .bottom))
+            .overlay(Circle().strokeBorder(LinearGradient(colors: [p.rim, .clear], startPoint: .top, endPoint: .center)))
             .overlay(Circle().strokeBorder(on ? p.accent : p.hairline, lineWidth: on ? 2 : 1))
             .overlay(alignment: .top) { Capsule().fill(on ? p.accent : p.muted).frame(width: 3, height: 11).padding(.top, 6) }
             .frame(width: 50, height: 50)
@@ -592,7 +655,7 @@ struct DeckKey: View {
 
     var body: some View {
         let bg = button?.color.map { Color(hex: $0) } ?? (button == nil ? p.background.opacity(0.6) : p.isDark ? p.raised : p.surface)
-        let fg = button?.textColor.map { Color(hex: $0) } ?? p.text
+        let fg = button?.ink.map { Color(hex: $0) } ?? p.text
         // Square whatever is on it, or nothing: what's on the key is laid over the square and has no say in its size.
         Color.clear.aspectRatio(1, contentMode: .fit).overlay {
             GeometryReader { g in
@@ -617,20 +680,21 @@ struct DeckKey: View {
                 .frame(width: side, height: g.size.height)
             }
         }
-        .background(bg, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.hairline))
+        .background(KeyCapFill(color: button?.color.map { Color(hex: $0) }, icon: button?.icon, empty: button == nil))
+        .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.hairline))
         // It opens a deck: in the corner, where the label keeps its room.
         .overlay(alignment: .topTrailing) {
             if button?.subDeckID != nil { Image(systemName: "chevron.right.2").font(.system(size: 9, weight: .semibold)).foregroundStyle(fg.opacity(0.7)).padding(7) }
         }
         .shadow(color: lit ? bg.opacity(0.55) : .clear, radius: lit ? 10 : 0)
         // Outside the key, so it shows on a key of any color.
-        .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(selected ? p.accent : .clear, lineWidth: 2).padding(-4))
+        .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(selected ? p.accent : .clear, lineWidth: 2).padding(-4))
+        .animation(.fade, value: selected)
         .contentShape(Rectangle())
         .help(commandName ?? "")
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(button?.label ?? "Empty key")
-        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(button.map { $0.label.isEmpty ? commandName ?? "Key without a label" : $0.label } ?? "Empty key")
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 
@@ -655,7 +719,7 @@ struct DeckIcon: View {
     var size: CGFloat = 24
     var body: some View {
         if name.hasPrefix("sf:") {
-            Image(systemName: String(name.dropFirst(3))).font(.system(size: size * 0.75))
+            Image(systemName: SFSymbols.drawn(String(name.dropFirst(3)))).font(.system(size: size * 0.75))
         } else if name.count <= 2 {
             Text(name).font(.system(size: size * 0.83))
         } else if let img = NSImage(contentsOfFile: name.hasPrefix("/") ? name : base.map { $0.appendingPathComponent(name).path } ?? name) {
@@ -687,7 +751,7 @@ struct ButtonInspector: View {
             VStack(alignment: .leading, spacing: 14) {
                 GroupLabel("Key \(position + 1)")
                 FieldLabel("Label")
-                PBTextField("Label", text: b.label)
+                PBTextField("Label", text: b.label).named("Label")
                 FieldLabel("Does")
                 ChoiceRow(options: Action.allCases, selection: Binding(
                     get: { b.wrappedValue.subDeckID != nil ? .subDeck : .command },
@@ -836,7 +900,7 @@ struct DialInspector: View {
             VStack(alignment: .leading, spacing: 14) {
                 GroupLabel(index >= 4 ? "Dial \(index % 4 + 1), page \(index / 4 + 1)" : "Dial \(index + 1)")
                 FieldLabel("Label on the strip")
-                PBTextField("Vocal level", text: Binding(get: { dial.wrappedValue.label }, set: { var d = dial.wrappedValue; d.label = $0; dial.wrappedValue = d }))
+                PBTextField("Vocal level", text: Binding(get: { dial.wrappedValue.label }, set: { var d = dial.wrappedValue; d.label = $0; dial.wrappedValue = d })).named("Label on the strip")
                 FieldLabel("Turn left")
                 CommandPicker(commandID: ref(\.left)) { title in if dial.wrappedValue.label.isEmpty, let title { var d = dial.wrappedValue; d.label = title; dial.wrappedValue = d } }
                 FieldLabel("Turn right")
@@ -931,7 +995,7 @@ struct StateRulesEditor: View {
             lookRow("On", rule: Binding(get: { pair.on }, set: { var o = pair; o.on = $0; rules = o.rules }))
             lookRow("Off", rule: Binding(get: { pair.off ?? StateRule(key: pair.key, equals: false) }, set: { var o = pair; o.off = $0; rules = o.rules }))
         }
-        .padding(8).background(p.surface, in: RoundedRectangle(cornerRadius: 8))
+        .padding(8).background(p.surface, in: RoundedRectangle(cornerRadius: p.radius))
     }
 
     func lookRow(_ title: String, rule: Binding<StateRule>) -> some View {
@@ -966,7 +1030,7 @@ struct StateRulesEditor: View {
                         Button { rules.remove(at: i) } label: { Image(systemName: "trash") }.buttonStyle(.pbPlain).foregroundStyle(p.muted).accessibilityLabel("Remove rule")
                     }
                 }
-                .padding(8).background(p.surface, in: RoundedRectangle(cornerRadius: 8))
+                .padding(8).background(p.surface, in: RoundedRectangle(cornerRadius: p.radius))
             }
     }
 }
@@ -1011,7 +1075,7 @@ struct DeckListEditor: View {
             }))
             if deck.list != nil {
                 FieldLabel("List in state key")
-                PBTextField("such as live.trackNames", text: list.stateKey, mono: true)
+                PBTextField("such as live.trackNames", text: list.stateKey, mono: true).named("List in state key")
                 Muted("A list of names, or of objects with a title or name: state.set(\"markers\", [\"Verse\", \"Chorus\"]).", size: 12)
                 FieldLabel("Each key runs")
                 CommandPicker(commandID: Binding(get: { list.wrappedValue.commandID.isEmpty ? nil : list.wrappedValue.commandID },
@@ -1027,14 +1091,14 @@ struct DeckListEditor: View {
                 FieldLabel("Light the key named by state key")
                 HStack(spacing: 8) {
                     PBTextField("Optional, such as live.selectedTrack", text: Binding(get: { list.wrappedValue.selectedKey ?? "" },
-                                                                                set: { list.wrappedValue.selectedKey = $0.isEmpty ? nil : $0 }), mono: true)
+                                                                                set: { list.wrappedValue.selectedKey = $0.isEmpty ? nil : $0 }), mono: true).named("Light the key named by state key")
                     ListLitPicker(selectedValue: list.selectedValue, fields: list.wrappedValue.fields(in: model.engine.state)).frame(width: 150)
                 }
                 Muted("Such as the selected track, so its key lights while it's selected.", size: 12)
                 FieldLabel("Icon")
                 IconField(icon: list.icon)
                 FieldLabel("While the list is empty")
-                PBTextField("Nothing listed yet", text: Binding(get: { list.wrappedValue.emptyLabel ?? "" }, set: { list.wrappedValue.emptyLabel = $0.isEmpty ? nil : $0 }))
+                PBTextField("Nothing listed yet", text: Binding(get: { list.wrappedValue.emptyLabel ?? "" }, set: { list.wrappedValue.emptyLabel = $0.isEmpty ? nil : $0 })).named("While the list is empty")
                 let lib = model.library
                 ForEach(deck.listProblems(commandExists: { lib.command($0) != nil }), id: \.self) { line in
                     Label(line, systemImage: "exclamationmark.triangle").font(p.ui(12)).foregroundStyle(p.error)

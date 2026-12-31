@@ -206,8 +206,12 @@ public struct DialPressTracker: Sendable {
 public struct StreamDeckKeyTracker: Sendable {
     var previous: [Bool] = []
     public init() {}
-    public mutating func pressed(_ states: [Bool]) -> [Int] {
+    public mutating func pressed(_ states: [Bool]) -> [Int] { update(states).down }
+
+    /// The keys that went down and came up since the last report.
+    public mutating func update(_ states: [Bool]) -> (down: [Int], up: [Int]) {
         defer { previous = states }
-        return states.indices.filter { states[$0] && !(previous.indices.contains($0) && previous[$0]) }
+        func was(_ i: Int) -> Bool { previous.indices.contains(i) && previous[i] }
+        return (states.indices.filter { states[$0] && !was($0) }, states.indices.filter { !states[$0] && was($0) })
     }
 }

@@ -171,18 +171,15 @@ struct TeamScreen: View {
             .sheet(isPresented: $showJoin) { JoinSheet() }
             .sheet(item: $editingRoom) { room in RoomSheet(room: room, team: team) { tick += 1 } }
         } else {
-            Page(eyebrow: nil, title: "Team", art: .handshake) {
-                Card {
-                    SectionTitle("You're working solo", art: .headphones)
-                    Muted("Everything here works without a team. Create a team library to share commands and decks across Macs, or join one with an invite.")
-                    HStack {
-                        Button("Create a team library") { showCreate = true }.buttonStyle(.pbPrimary)
-                        Button("Join a team") { showJoin = true }.buttonStyle(.pb)
-                    }
+            Page(eyebrow: nil, title: model.library.teams.isEmpty ? "Studio" : "Team", art: .handshake, subtitle: Screen.team.purpose) {
+                HeroCard(art: .headphones, title: "You're working solo",
+                         text: "Everything here works without a team. Create a team library to share commands and decks across Macs, or join one with an invite.") {
+                    Button("Create a team library") { showCreate = true }.buttonStyle(.pbPrimary)
+                    Button("Join a team") { showJoin = true }.buttonStyle(.pb)
                 }
                 Card {
                     SectionTitle("Also for studios", art: .microphone)
-                    Muted("Branding puts your studio's logo and colours in SonicFlow's windows, menu bar and phone surfaces. Sync keeps a team library up to date across Macs.", size: 13)
+                    Muted("Branding puts your studio's logo and colors in SonicFlow's windows, menu bar and phone surfaces. Sync keeps a team library up to date across Macs.", size: 13)
                     HStack {
                         Button("Branding") { model.screen = .branding }.buttonStyle(.pb)
                         Button("Sync") { model.screen = .sync }.buttonStyle(.pb)
@@ -222,7 +219,7 @@ struct TeamScreen: View {
                     }.frame(width: 150, alignment: .leading)
                 }
             }
-            if members.isEmpty { Row { ArtIcon(.handshake, size: 26); Muted("No one has joined yet. Invite someone to start.") } }
+            if members.isEmpty { EmptyRow(.handshake, "No one has joined yet. Invite someone to start.") }
         }
     }
 
@@ -361,7 +358,7 @@ struct InviteSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             PageTitle(eyebrow: team.name, title: "Invite someone")
             FieldLabel("Their name")
-            PBTextField("Name", text: $name)
+            PBTextField("Name", text: $name).named("Their name")
             FieldLabel("Role")
             ChoiceRow(options: TeamConfig.Role.allCases, selection: $role) { $0.rawValue.capitalized }
             if team.method == .sharedFolder {
@@ -418,7 +415,7 @@ struct JoinSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             PageTitle(eyebrow: "Team", title: "Join a team")
             Muted("Paste the invite code you were sent, or open the invite file.")
-            PBTextField("SF1-…", text: $code, mono: true)
+            PBTextField("SF1-…", text: $code, mono: true).named("Invite code")
             if let error { Text(error).font(p.ui(13)).foregroundStyle(p.error) }
             HStack {
                 Button("Cancel") { dismiss() }.buttonStyle(.pb)
@@ -461,7 +458,7 @@ struct CreateTeamSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             PageTitle(eyebrow: "Team", title: "Create a team library")
             FieldLabel("Studio or team name")
-            PBTextField("Name", text: $name)
+            PBTextField("Name", text: $name).named("Studio or team name")
             FieldLabel("How it syncs")
             ChoiceRow(options: [TeamConfig.Method.sharedFolder, .git], selection: $method) { $0 == .git ? "Git" : "Shared folder" }
             if method == .sharedFolder {
@@ -472,7 +469,7 @@ struct CreateTeamSheet: View {
                 }
             } else {
                 Muted("Full history, review and rollback. Use an empty repository on GitHub, GitLab or your own server.", size: 13)
-                PBTextField("git@github.com:studio/library.git", text: $remote, mono: true)
+                PBTextField("git@github.com:studio/library.git", text: $remote, mono: true).named("Repository")
             }
             if let error { Text(error).font(p.ui(13)).foregroundStyle(p.error) }
             HStack {
@@ -511,7 +508,7 @@ struct RoomSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             PageTitle(eyebrow: "Room", title: room.name.isEmpty ? "New room" : room.name)
             FieldLabel("Name")
-            PBTextField("Room A", text: $room.name)
+            PBTextField("Room A", text: $room.name).named("Name")
             FieldLabel("Devices, one per line")
             TextEditor(text: $devices).font(p.mono(13)).frame(height: 70).scrollContentBackground(.hidden)
                 .padding(6).background(p.background, in: RoundedRectangle(cornerRadius: p.radius))

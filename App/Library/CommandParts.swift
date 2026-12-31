@@ -62,8 +62,8 @@ struct ScriptEditor: View {
                            },
                            currentLine: stepper?.pending?.line)
                     .padding(8)
-                    .background(p.surface, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(problem == nil ? p.border : p.error))
+                    .background(p.surface, in: RoundedRectangle(cornerRadius: p.cardCorner))
+                    .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(problem == nil ? p.border : p.error))
                     .onChange(of: source) { _, new in
                         checked = false; markedRun = nil; shownMark = nil; model.tour(.codeChanged)
                         if let stepper { stepper.breakpoints = ScriptBreakpoints.pruned(stepper.breakpoints, lineCount: new.components(separatedBy: "\n").count) }
@@ -269,11 +269,11 @@ struct InputsEditor: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 FieldLabel("Question")
-                                PBTextField("Track name", text: Binding(get: { inputs[i].prompt }, set: { inputs[i].prompt = $0 }))
+                                PBTextField("Track name", text: Binding(get: { inputs[i].prompt }, set: { inputs[i].prompt = $0 })).named("Question")
                             }
                             VStack(alignment: .leading, spacing: 4) {
                                 FieldLabel("Key")
-                                PBTextField("trackName", text: Binding(get: { inputs[i].key }, set: { inputs[i].key = $0 }), mono: true)
+                                PBTextField("trackName", text: Binding(get: { inputs[i].key }, set: { inputs[i].key = $0 }), mono: true).named("Key")
                             }.frame(width: 160)
                         }
                         HStack {
@@ -377,7 +377,7 @@ struct PresetCards: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             FieldLabel("Name")
-                            PBTextField("Backing vocal", text: Binding(get: { presets[i].name }, set: { presets[i].name = $0 })).disabled(readOnly)
+                            PBTextField("Backing vocal", text: Binding(get: { presets[i].name }, set: { presets[i].name = $0 })).named("Name").disabled(readOnly)
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             FieldLabel("Reference")
@@ -395,7 +395,7 @@ struct PresetCards: View {
                             Text(input.prompt).font(p.ui(13)).foregroundStyle(p.text).frame(width: 160, alignment: .leading)
                             PBTextField(input.defaultValue?.stringValue.map { "Ask (default \($0))" } ?? "Ask each time",
                                         text: Binding(get: { presets[i].inputs[input.key]?.stringValue ?? presets[i].inputs[input.key].map { "\($0)" } ?? "" },
-                                                      set: { presets[i].inputs[input.key] = $0.isEmpty ? nil : (input.type == .number ? Double($0).map(JSONValue.number) ?? .string($0) : .string($0)) }))
+                                                      set: { presets[i].inputs[input.key] = $0.isEmpty ? nil : (input.type == .number ? Double($0).map(JSONValue.number) ?? .string($0) : .string($0)) })).named(input.prompt)
                                 .disabled(readOnly)
                         }
                     }
@@ -460,17 +460,17 @@ struct CommandSettings: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     FieldLabel("Description")
-                    PBTextField("What it does", text: Binding(get: { command.summary ?? "" }, set: { command.summary = $0.isEmpty ? nil : $0 }))
+                    PBTextField("What it does", text: Binding(get: { command.summary ?? "" }, set: { command.summary = $0.isEmpty ? nil : $0 })).named("Description")
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     FieldLabel("Tags")
                     PBTextField("tracking, vocals", text: Binding(get: { command.tags.joined(separator: ", ") },
-                                                                set: { command.tags = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }))
+                                                                set: { command.tags = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } })).named("Tags")
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     FieldLabel("Needs app version")
                     PBTextField(">=2024.3", text: Binding(get: { command.requires?.appVersion ?? "" },
-                                                         set: { command.requires = $0.isEmpty ? nil : Requirements(appVersion: $0) }), mono: true)
+                                                         set: { command.requires = $0.isEmpty ? nil : Requirements(appVersion: $0) }), mono: true).named("Needs app version")
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     FieldLabel("If a step fails")
@@ -535,7 +535,7 @@ struct CommandHistory: View {
                     }.padding(8)
                 }
                 .frame(maxHeight: 260)
-                .background(p.background, in: RoundedRectangle(cornerRadius: 6))
+                .background(p.background, in: RoundedRectangle(cornerRadius: p.smallCorner))
             }
             .padding(.vertical, 6)
         } else {
@@ -577,7 +577,7 @@ struct CommandHistory: View {
                                     Text("\(r.startedAt.formatted(date: .abbreviated, time: .standard)) · \(r.trigger ?? "")").font(p.ui(12)).foregroundStyle(p.muted)
                                 }
                                 Spacer()
-                                Tag(statusText(r.status), statusKind(r.status))
+                                Tag(r.status)
                             }
                         }
                         if runs.isEmpty { Row { Muted("Not run yet.", size: 13) } }
@@ -612,7 +612,7 @@ struct RunLogPanel: View {
                             Text(r.headline).font(p.ui(12)).foregroundStyle(p.muted)
                         }
                         Spacer()
-                        Tag(statusText(r.status), statusKind(r.status))
+                        Tag(r.status)
                     }
                     .contentShape(Rectangle())
                     .onPress { model.selectedCommandID = r.commandID }

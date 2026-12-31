@@ -148,7 +148,7 @@ public struct Deck: Codable, Identifiable, Hashable, Sendable {
         b.subDeckID = nil
         b.label = label
         b.stateRules.removeAll { $0.key.hasPrefix("command.") && $0.key.hasSuffix(".running") }
-        b.stateRules.append(StateRule(key: "command.\(commandID).running", equals: .bool(true), color: "#1F3B35", textColor: "#4FD1B5"))
+        b.stateRules.append(StateRule(key: "command.\(commandID).running", equals: .bool(true), color: StateRule.runningColor, textColor: StateRule.runningTextColor))
         set(b)
     }
 
@@ -172,6 +172,18 @@ public struct DeckButton: Codable, Identifiable, Hashable, Sendable {
     /// Hex color such as #22252A.
     public var color: String?
     public var textColor: String?
+    /// The color its text is drawn in: its own, or else dark or light, whichever reads better on its color.
+    /// Nil on a key without a color, which each surface draws in its theme.
+    public var ink: String? { textColor ?? color.flatMap { Self.ink(on: $0) } }
+    public static func ink(on hex: String) -> String? {
+        guard let v = Int(hex.hasPrefix("#") ? String(hex.dropFirst()) : hex, radix: 16), hex.count >= 6 else { return nil }
+        let c = [v >> 16 & 255, v >> 8 & 255, v & 255].map { x -> Double in
+            let s = Double(x) / 255
+            return s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+        }
+        // Mid tones keep light text, as most keys have; dark text starts where light falls below 3 to 1.
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.27 ? "#141517" : "#F2F3F4"
+    }
     /// Rules that change the look from live app state, such as "red while record is armed".
     public var stateRules: [StateRule]
     /// On a key a list deck made: the inputs its command gets, from the list item (see `DeckList`). Not saved by hand.
@@ -205,8 +217,9 @@ public struct DeckButton: Codable, Identifiable, Hashable, Sendable {
     public func resolvedIgnoringFailure(with state: [String: JSONValue]) -> DeckButton {
         var b = self
         for rule in stateRules where rule.matches(state) {
-            if let c = rule.color { b.color = c }
-            if let t = rule.textColor { b.textColor = t }
+            let look = rule.look
+            if let c = look.color { b.color = c }
+            if let t = look.textColor { b.textColor = t }
             if let l = rule.label { b.label = l }
             if let i = rule.icon { b.icon = i }
             break
@@ -244,6 +257,15 @@ public struct StateRule: Codable, Hashable, Sendable {
 
     public init(key: String, equals: JSONValue = true, color: String? = nil, textColor: String? = nil, label: String? = nil, icon: String? = nil) {
         self.key = key; self.equals = equals; self.color = color; self.textColor = textColor; self.label = label; self.icon = icon
+    }
+
+    /// Amber is for what's happening now, as everywhere in the app; green is for on and done.
+    public static let runningColor = "#3B2D14", runningTextColor = "#F2A93B"
+
+    /// The rule's colors. Decks and packs made before amber gave a running command the green of something that's on.
+    var look: (color: String?, textColor: String?) {
+        let isOld = key.hasPrefix("command.") && key.hasSuffix(".running") && color == "#1F3B35"
+        return isOld ? (Self.runningColor, textColor == "#4FD1B5" ? Self.runningTextColor : textColor) : (color, textColor)
     }
 
     public func matches(_ state: [String: JSONValue]) -> Bool {

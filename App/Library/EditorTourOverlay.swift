@@ -26,6 +26,7 @@ extension View {
 struct EditorTourOverlay: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
+    @Environment(\.accessibilityReduceMotion) var calm
     let anchors: [EditorTour.Spot: Anchor<CGRect>]
     let proxy: GeometryProxy
 
@@ -48,7 +49,7 @@ struct EditorTourOverlay: View {
                     .offset(cardOffset(rect))
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
-            .animation(.easeOut(duration: 0.2), value: tour.index)
+            .animation(calm ? .fade : .move, value: tour.index)
         }
     }
 
@@ -90,8 +91,8 @@ struct EditorTourOverlay: View {
         }
         .padding(16)
         .frame(width: cardWidth, alignment: .leading)
-        .background(p.surface, in: RoundedRectangle(cornerRadius: p.radius + 2))
-        .overlay(RoundedRectangle(cornerRadius: p.radius + 2).strokeBorder(p.accent.opacity(0.6)))
+        .background(p.surface, in: RoundedRectangle(cornerRadius: p.cardCorner))
+        .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.accent.opacity(0.6)))
         .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Editor tour, \(tour.progress): \(stop.title)")

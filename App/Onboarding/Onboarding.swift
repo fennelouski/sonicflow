@@ -74,13 +74,13 @@ struct OnboardingFaceplate: View {
                 let on = i < lit
                 Image(systemName: symbol).font(.system(size: 20, weight: .medium)).foregroundStyle(on ? p.onAccent : p.muted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity).aspectRatio(1, contentMode: .fit)
-                    .background(on ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: 12))
+                    .background(KeyCapFill(color: on ? p.accent : nil, icon: nil))
                     .shadow(color: on ? p.accent.opacity(0.4) : .clear, radius: on ? 9 : 0)
             }
         }
         .padding(16)
-        .background(p.well, in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(p.hairline))
+        .background(DeckBody(radius: p.bodyCorner, shadow: 0.35))
+        .environment(\.palette, p)
         .accessibilityHidden(true)
     }
 }
@@ -133,7 +133,7 @@ struct WelcomeStep: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Join a team").font(p.ui(14, .semibold)).foregroundStyle(p.text)
                         HStack {
-                            PBTextField("Paste an invite code", text: $invite, mono: true)
+                            PBTextField("Paste an invite code", text: $invite, mono: true).named("Invite code")
                             Button("Join") { join() }.buttonStyle(.pb).disabled(invite.isEmpty)
                             Button("Open invite file") { openInvite() }.buttonStyle(.pb)
                         }
@@ -548,7 +548,7 @@ struct MakeFirstCommandCard: View {
                     Text("2  Choose \(picked.menuTitle)").font(p.mono(13)).foregroundStyle(p.text)
                 }
                 HStack {
-                    PBTextField(FirstCommand.suggestedName(picked), text: $name)
+                    PBTextField(FirstCommand.suggestedName(picked), text: $name).named("Command name")
                     Button(made == nil ? "Save and run" : "Run again") {
                         if made == nil {
                             let c = FirstCommand.make(picked, name: name)

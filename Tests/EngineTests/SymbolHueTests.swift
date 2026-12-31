@@ -21,6 +21,13 @@ final class SymbolHueTests: XCTestCase {
         XCTAssertEqual(Set(grey), plain)
     }
 
+    func testAKeysTextReadsOnItsColor() {
+        XCTAssertEqual(DeckButton(position: 0, label: "", color: "#F2A93B").ink, "#141517")
+        XCTAssertEqual(DeckButton(position: 0, label: "", color: "#22252A").ink, "#F2F3F4")
+        XCTAssertEqual(DeckButton(position: 0, label: "", color: "#F2A93B", textColor: "#FFFFFF").ink, "#FFFFFF", "its own color wins")
+        XCTAssertNil(DeckButton(position: 0, label: "").ink)
+    }
+
     /// White symbols need 3 to 1 against the tile's lower half, where most of the symbol sits on the darker color.
     func testWhiteReadsOnEveryTile() {
         func luminance(_ hex: String) -> Double {

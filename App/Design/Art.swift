@@ -49,6 +49,21 @@ enum Art: String, CaseIterable {
     }
 }
 
+extension Art {
+    /// The color an icon throws on the panel around it.
+    var hue: SymbolHue {
+        switch self {
+        case .library, .folder, .idea, .handshake, .key, .lock, .flag, .drum: return .amber
+        case .package, .bolt, .megaphone, .tools, .toolbox, .shoe: return .orange
+        case .decks, .sync, .cloud, .search, .laptop, .gear, .keyboard, .outbox, .truck, .antenna, .memo, .fader, .clapper: return .blue
+        case .phone, .keys, .headphones, .wand, .microphone, .robot, .disc, .plug, .score: return .purple
+        case .palette, .scissors, .note: return .pink
+        case .stethoscope, .compass, .puzzle, .book, .history, .speech: return .teal
+        case .rocket, .stop, .target, .clock: return .red
+        }
+    }
+}
+
 /// One of the color icons. It says nothing by itself, so screen readers skip it: the words beside it name the thing.
 struct ArtIcon: View {
     @Environment(\.palette) var p
@@ -61,7 +76,7 @@ struct ArtIcon: View {
         }
         .frame(width: size, height: size)
         // Some are pale: a thin shadow draws their edge on light panels.
-        .shadow(color: .black.opacity(p.isDark ? 0.25 : 0.4), radius: size < 24 ? 0.5 : 1.5, y: size < 24 ? 0.5 : 1)
+        .shadow(color: .black.opacity(p.isDark ? 0.25 : 0.3), radius: size < 24 ? 0.5 : 1, y: size < 24 ? 0.5 : 1)
         .accessibilityHidden(true)
     }
 }
@@ -106,6 +121,26 @@ extension Screen {
         case .settings: return .gear
         case .troubleshooting: return .stethoscope
         case .help: return .idea
+        }
+    }
+}
+
+extension Screen {
+    /// What the screen is for, under its name.
+    var purpose: String {
+        switch self {
+        case .library: return "Everything SonicFlow can run for you."
+        case .packs: return "Ready-made commands and decks for your apps."
+        case .decks: return "Keys for a Stream Deck, a phone or your screen."
+        case .surfaces: return "Phone and tablet layouts of your own."
+        case .triggers: return "Keys, pads and pedals that start your commands."
+        case .team: return "Commands and decks shared across a studio."
+        case .branding: return "Your studio's name, logo and colors."
+        case .sync: return "One library, the same on every Mac."
+        case .connections: return "What's plugged in, paired and open."
+        case .settings: return "How SonicFlow looks and behaves."
+        case .troubleshooting: return "What works, what doesn't, and why."
+        case .help: return "Guides, first steps and answers."
         }
     }
 }

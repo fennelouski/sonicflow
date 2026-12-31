@@ -48,6 +48,9 @@ public enum SFSymbols {
     public static let emoji = ["🎤", "🎧", "🎹", "🎸", "🥁", "🎻", "🎺", "🎷", "🔊", "🔇", "🎚️", "🎛️", "⏺️", "▶️", "⏸️", "⏹️",
                                "✂️", "📁", "💾", "⭐️", "🔥", "✅", "❌", "⚠️", "🔒", "🔁", "🎬", "📝"]
 
+    /// The symbol to draw for a name. The metronome looks like a warning sign when it's small, so a row of beats stands in for it.
+    public static func drawn(_ name: String) -> String { name == "metronome" ? "music.quarternote.3" : name }
+
     /// The closest known name, for "did you mean".
     public static func suggestion(for name: String) -> String? {
         known.map { ($0, ScriptCheck.distance(name, $0)) }.filter { $0.1 <= max(2, name.count / 4) }.min { $0.1 < $1.1 }?.0

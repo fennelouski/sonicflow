@@ -202,10 +202,10 @@ public final class StreamDeckManager: @unchecked Sendable {
             }
         }
 
-        /// Sends a JPEG for the touch strip of a Stream Deck +, sized to the whole strip.
-        public func setTouchStrip(jpeg: Data) {
+        /// Sends a JPEG for a part of the touch strip of a Stream Deck +, as tall as the strip.
+        public func setTouchStrip(jpeg: Data, x: Int, width: Int) {
             guard let size = model.touchStripSize else { return }
-            for r in model.touchStripReports(jpeg: jpeg, width: size.width, height: size.height) {
+            for r in model.touchStripReports(jpeg: jpeg, x: x, width: width, height: size.height) {
                 r.withUnsafeBytes { buf in
                     _ = IOHIDDeviceSetReport(device, kIOHIDReportTypeOutput, CFIndex(buf[0]), buf.bindMemory(to: UInt8.self).baseAddress!, buf.count)
                 }
@@ -223,6 +223,8 @@ public final class StreamDeckManager: @unchecked Sendable {
     public private(set) var devices: [Device] = []
     /// Device serial and key index, zero-based, on press.
     public var onKey: (Device, Int) -> Void = { _, _ in }
+    /// The same, when the key comes back up.
+    public var onKeyUp: (Device, Int) -> Void = { _, _ in }
     /// Device and dial event: turns, presses (on press down only) and touch strip taps.
     public var onDial: (Device, DialEvent) -> Void = { _, _ in }
     public var onChange: ([Device]) -> Void = { _ in }
@@ -274,7 +276,9 @@ public final class StreamDeckManager: @unchecked Sendable {
         guard let d = devices.first(where: { $0.device === device }), let parsed = d.model.parse(report) else { return }
         switch parsed {
         case .keys(let states):
-            for k in d.tracker.pressed(states) { onKey(d, k) }
+            let keys = d.tracker.update(states)
+            for k in keys.down { onKey(d, k) }
+            for k in keys.up { onKeyUp(d, k) }
         case .dialTurn(let dial, let delta):
             onDial(d, .turn(dial: dial, delta: delta))
         case .dialPress(let states):
@@ -398,15 +402,14 @@ public final class XKeysManager: @unchecked Sendable {
 // MARK: Button images
 
 public enum ButtonRenderer {
-    /// Draws a deck button as a JPEG for a Stream Deck key: color, icon and label. Icons follow the deck editor:
+    /// Draws a deck button for a Stream Deck key: color, icon and label. Icons follow the deck editor:
     /// "sf:name" is an SF Symbol, one or two characters are an emoji, anything else is an image file
     /// (relative paths are read from `iconBase`, the library folder).
-    public static func jpeg(label: String, background: String?, textColor: String?, icon: String? = nil, iconBase: URL? = nil,
-                            size: Int, rotate180: Bool) -> Data? {
+    public static func image(label: String, background: String?, textColor: String?, icon: String? = nil, iconBase: URL? = nil,
+                             size: Int) -> CGImage? {
         let s = CGFloat(size)
         guard let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
-        if rotate180 { ctx.translateBy(x: s, y: s); ctx.rotate(by: .pi) }
         ctx.setFillColor(color(background ?? "#22252A"))
         ctx.fill(CGRect(x: 0, y: 0, width: s, height: s))
         let ns = NSGraphicsContext(cgContext: ctx, flipped: false)
@@ -415,23 +418,13 @@ public enum ButtonRenderer {
         let fg = NSColor(cgColor: color(textColor ?? "#F2F3F4")) ?? .white
         // A symbol on a key without a color of its own sits on a tile in the symbol's color, as in the app.
         let hue = background == nil ? icon.flatMap { $0.hasPrefix("sf:") ? SymbolHue.of($0) : nil } : nil
-        let image = icon.flatMap { iconImage($0, base: iconBase, pointSize: s * (label.isEmpty ? 0.42 : 0.3), color: hue == nil ? fg : .white) }
-        let para = NSMutableParagraphStyle()
-        para.alignment = .center
-        para.lineBreakMode = .byWordWrapping
-        var attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: s * (image == nil ? 0.17 : 0.14), weight: .semibold),
-            .foregroundColor: fg,
-            .paragraphStyle: para,
-        ]
-        var text = NSAttributedString(string: label, attributes: attrs)
-        var bounds = text.boundingRect(with: CGSize(width: s * 0.9, height: s), options: [.usesLineFragmentOrigin])
-        if image != nil, bounds.height > s * 0.38 {
-            // Three lines or more under an icon: smaller, so the end isn't cut off.
-            attrs[.font] = NSFont.systemFont(ofSize: s * 0.115, weight: .semibold)
-            text = NSAttributedString(string: label, attributes: attrs)
-            bounds = text.boundingRect(with: CGSize(width: s * 0.9, height: s), options: [.usesLineFragmentOrigin])
+        if let hue, let glow = NSColor(cgColor: color(hue.top)) {
+            // Its icon lights the key from within, as in the app.
+            NSGradient(starting: glow.withAlphaComponent(0.34), ending: glow.withAlphaComponent(0))?
+                .draw(fromCenter: CGPoint(x: s / 2, y: s * 0.7), radius: 0, toCenter: CGPoint(x: s / 2, y: s * 0.7), radius: s * 0.62, options: [])
         }
+        let image = icon.flatMap { iconImage($0, base: iconBase, pointSize: s * (label.isEmpty ? 0.42 : 0.3), color: hue == nil ? fg : .white) }
+        let (text, bounds) = labelText(label, size: s, underIcon: image != nil, color: fg)
         if let image {
             // Icon in the upper part, label underneath; the icon alone is centred.
             var box = label.isEmpty ? s * 0.5 : s * 0.38
@@ -451,16 +444,36 @@ public enum ButtonRenderer {
             image.draw(in: CGRect(x: (s - w) / 2, y: top, width: w, height: h))
             if !label.isEmpty {
                 // In the middle of the room under the icon, whether it's one line or three.
-                let room = CGRect(x: s * 0.05, y: s * 0.04, width: s * 0.9, height: s * 0.44)
+                // It stays clear of the light that runs round the key.
+                let room = CGRect(x: s * 0.09, y: s * 0.1, width: s * 0.82, height: labelRoom(s))
                 let h = min(bounds.height, room.height)
                 text.draw(with: CGRect(x: room.minX, y: room.midY - h / 2, width: room.width, height: h), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
             }
         } else {
-            text.draw(with: CGRect(x: s * 0.05, y: (s - bounds.height) / 2, width: s * 0.9, height: bounds.height), options: [.usesLineFragmentOrigin])
+            text.draw(with: CGRect(x: s * 0.09, y: (s - bounds.height) / 2, width: s * 0.82, height: bounds.height), options: [.usesLineFragmentOrigin])
         }
         NSGraphicsContext.restoreGraphicsState()
-        guard let cg = ctx.makeImage() else { return nil }
-        return NSBitmapImageRep(cgImage: cg).representation(using: .jpeg, properties: [.compressionFactor: 0.9])
+        return ctx.makeImage()
+    }
+
+    /// How tall a label under an icon can be before its end is cut off.
+    static func labelRoom(_ s: CGFloat) -> CGFloat { s * 0.385 }
+
+    /// A key's label in the size it's drawn in, and the space it takes.
+    static func labelText(_ label: String, size s: CGFloat, underIcon: Bool, color: NSColor = .white) -> (NSAttributedString, CGRect) {
+        let para = NSMutableParagraphStyle()
+        para.alignment = .center
+        para.lineBreakMode = .byWordWrapping
+        func text(_ part: CGFloat) -> (NSAttributedString, CGRect) {
+            let t = NSAttributedString(string: label, attributes: [
+                .font: NSFont.systemFont(ofSize: s * part, weight: .semibold), .foregroundColor: color, .paragraphStyle: para,
+            ])
+            return (t, t.boundingRect(with: CGSize(width: s * 0.82, height: s), options: [.usesLineFragmentOrigin]))
+        }
+        let full = text(underIcon ? 0.14 : 0.17)
+        // Three lines or more under an icon: smaller, so the end isn't cut off. Line heights are whole pixels, so at 0.105
+        // three lines were too tall for `labelRoom` on 96-pixel keys (Stream Deck XL and Neo).
+        return underIcon && full.1.height > s * 0.37 ? text(0.1) : full
     }
 
     /// An SF Symbol (`sf:mic.fill`) as a square PNG for phones: black in the alpha channel, so the page can use
@@ -483,7 +496,7 @@ public enum ButtonRenderer {
     static func iconImage(_ name: String, base: URL?, pointSize: CGFloat, color: NSColor) -> NSImage? {
         if name.hasPrefix("sf:") {
             let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold).applying(.init(paletteColors: [color]))
-            return NSImage(systemSymbolName: String(name.dropFirst(3)), accessibilityDescription: nil)?.withSymbolConfiguration(config)
+            return NSImage(systemSymbolName: SFSymbols.drawn(String(name.dropFirst(3))), accessibilityDescription: nil)?.withSymbolConfiguration(config)
         }
         if name.count <= 2 {
             let str = NSAttributedString(string: name, attributes: [.font: NSFont.systemFont(ofSize: pointSize)])
@@ -499,7 +512,7 @@ public enum ButtonRenderer {
 
     /// Draws the touch strip of a Stream Deck +: one panel per dial with its label, divided by thin lines.
     /// With more than one page of dials, dots along the bottom show which page this is.
-    public static func touchStrip(dials: [DeckDial?], width: Int, height: Int, page: Int = 0, pages: Int = 1) -> Data? {
+    public static func touchStripImage(dials: [DeckDial?], width: Int, height: Int, page: Int = 0, pages: Int = 1) -> CGImage? {
         guard !dials.isEmpty, let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                                   space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
         let w = CGFloat(width) / CGFloat(dials.count), h = CGFloat(height)
@@ -510,7 +523,7 @@ public enum ButtonRenderer {
         NSGraphicsContext.current = ns
         for (i, dial) in dials.enumerated() {
             let rect = CGRect(x: CGFloat(i) * w, y: 0, width: w, height: h)
-            if let c = dial?.color { ctx.setFillColor(color(c)); ctx.fill(rect.insetBy(dx: 4, dy: 4)) }
+            if let c = dial?.color { ctx.setFillColor(color(c)); ctx.addPath(CGPath(roundedRect: rect.insetBy(dx: 4, dy: 4), cornerWidth: 14, cornerHeight: 14, transform: nil)); ctx.fillPath() }
             if i > 0 { ctx.setFillColor(color("#33373D")); ctx.fill(CGRect(x: rect.minX, y: 10, width: 1, height: h - 20)) }
             let para = NSMutableParagraphStyle(); para.alignment = .center
             let text = NSAttributedString(string: dial?.label ?? "", attributes: [
@@ -527,8 +540,7 @@ public enum ButtonRenderer {
             }
         }
         NSGraphicsContext.restoreGraphicsState()
-        guard let image = ctx.makeImage() else { return nil }
-        return NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.9])
+        return ctx.makeImage()
     }
 
     static func color(_ hex: String) -> CGColor {

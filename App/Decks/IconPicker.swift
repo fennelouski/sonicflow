@@ -25,7 +25,7 @@ struct IconField: View {
             }
             .buttonStyle(.pbPlain).help("Choose an icon").accessibilityLabel("Choose an icon")
             .popover(isPresented: $open) { IconPicker(icon: $icon, done: { open = false }) }
-            PBTextField(placeholder, text: Binding(get: { icon ?? "" }, set: { icon = $0.isEmpty ? nil : $0 }), mono: true)
+            PBTextField(placeholder, text: Binding(get: { icon ?? "" }, set: { icon = $0.isEmpty ? nil : $0 }), mono: true).named("Icon")
         }
     }
 }

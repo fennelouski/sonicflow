@@ -18,8 +18,8 @@ struct TriggersScreen: View {
     var body: some View {
         let _ = model.libraryVersion
         let conflicts = ConflictChecker.conflicts(in: triggers)
-        Page(eyebrow: nil, title: "Triggers", art: .bolt) {
-            PBTextField("Filter", text: $filter).frame(width: 200)
+        Page(eyebrow: nil, title: "Triggers", art: .bolt, subtitle: Screen.triggers.purpose) {
+            PBTextField("Filter", text: $filter).named("Filter triggers").frame(width: 200)
             Button("Keyboard map") { showingMap = true }.buttonStyle(.pb)
             Button("Learn") { learn() }.buttonStyle(.pb).disabled(model.learning != nil)
             Button("Add trigger") { addTrigger() }
@@ -36,8 +36,9 @@ struct TriggersScreen: View {
                 }
             }
             if !model.hotkeysActive {
-                Card(highlight: p.error) {
-                    HStack {
+                Card(highlight: p.accent) {
+                    HStack(spacing: 12) {
+                        IconTile(symbol: "keyboard")
                         Text("Keyboard triggers need Input Monitoring and Accessibility permission.").font(p.ui(14)).foregroundStyle(p.text)
                         Spacer()
                         Button("Allow") { model.ask(for: .inputMonitoring); model.ask(for: .accessibility) }.buttonStyle(.pbSmall)
@@ -45,8 +46,16 @@ struct TriggersScreen: View {
                     }
                 }
             }
-            shortcutSets
-            table(conflicts)
+            // What to do first comes first; with triggers of your own, packs' suggestions go above them.
+            if !triggers.isEmpty { shortcutSets }
+            if triggers.isEmpty {
+                EmptyState(art: .bolt, title: "No triggers yet", text: "Press Learn, then touch the key, pad or pedal you want to use. Or add one by hand.") {
+                    Button("Learn a key") { learn() }.buttonStyle(.pbPrimary).disabled(model.learning != nil)
+                }
+                shortcutSets
+            } else {
+                table(conflicts)
+            }
             Muted("Triggers stay on this Mac. If two triggers share an input, the one scoped to the front app or window wins.", size: 13)
         }
         .onAppear { triggers = model.library.triggers; pickUpLearned() }
@@ -84,7 +93,14 @@ struct TriggersScreen: View {
                     Row(divider: pack.id != packs.first?.id) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(pack.name).font(p.ui(14, .semibold)).foregroundStyle(p.text)
-                            Muted(review.map { "\($0.shortcut.key): \(model.library.displayName($0.shortcut.commandID) ?? $0.shortcut.commandID)" }.joined(separator: " · "), size: 12)
+                            FlowRows(spacing: 10) {
+                                ForEach(Array(review.enumerated()), id: \.offset) { _, r in
+                                    HStack(spacing: 5) {
+                                        KeyCap(r.shortcut.key)
+                                        Muted(model.library.displayName(r.shortcut.commandID) ?? r.shortcut.commandID, size: 12)
+                                    }.accessibilityElement(children: .combine)
+                                }
+                            }.padding(.vertical, 2)
                             ForEach(Array(review.enumerated()).filter { $0.element.problem != nil || $0.element.warning != nil }, id: \.offset) { _, r in
                                 Text("\(r.shortcut.key): \(r.problem ?? r.warning ?? "")").font(p.ui(12)).foregroundStyle(r.problem != nil ? p.error : p.muted)
                             }
@@ -116,14 +132,14 @@ struct TriggersScreen: View {
                 Spacer().frame(width: 60)
             }.padding(.bottom, 8)
             if shown.isEmpty {
-                Row { Muted(triggers.isEmpty ? "No triggers yet. Add one, or press Learn and touch the key or pad you want to use." : "Nothing matches.") }
+                EmptyRow(.search, "Nothing matches.")
             }
             ForEach(shown) { t in
                 let mine = conflicts.filter { $0.triggerID == t.id }
                 Row {
                     Toggle("", isOn: Binding(get: { t.enabled }, set: { on in
                         if let i = triggers.firstIndex(where: { $0.id == t.id }) { triggers[i].enabled = on; model.saveTriggers(triggers, saying: "\(t.input.displayName) is \(on ? "on" : "off")", on ? .done : .off) }
-                    })).labelsHidden().toggleStyle(.checkbox).frame(width: 30, alignment: .leading)
+                    })).labelsHidden().toggleStyle(.pbCheck).frame(width: 30, alignment: .leading)
                     HStack(spacing: 6) {
                         Tag(t.input.kindName)
                         Text(t.input.displayName).font(p.mono(13)).foregroundStyle(p.text).lineLimit(1)
@@ -212,7 +228,7 @@ struct TriggerEditor: View {
                 AppField(value: Binding(get: { scopeApp }, set: { scopeApp = $0; setScope(scopeKind) }), placeholder: "com.avid.ProTools")
             }
             if scopeKind == .window {
-                PBTextField("Window title, * matches anything: Mix: *", text: Binding(get: { windowPattern }, set: { windowPattern = $0; setScope(.window) }))
+                PBTextField("Window title, * matches anything: Mix: *", text: Binding(get: { windowPattern }, set: { windowPattern = $0; setScope(.window) })).named("Window title")
             }
             }
             let warnings = ConflictChecker.conflicts(in: model.library.triggers.filter { $0.id != trigger.id } + [trigger]).filter { $0.triggerID == trigger.id }
@@ -257,14 +273,14 @@ struct TriggerEditor: View {
             }
             HStack {
                 Text("Or an OSC address").font(p.ui(13)).foregroundStyle(p.muted)
-                PBTextField("/sonicflow/1", text: $oscAddress, mono: true)
+                PBTextField("/sonicflow/1", text: $oscAddress, mono: true).named("OSC address")
                 Button("Use") { trigger.input = .osc(address: oscAddress) }.buttonStyle(.pbSmall)
             }
             if let m = midiInput { midiOptions(m) }
             if case .hotkey(let k) = trigger.input, TypingGuard.isTypingKey(k) {
                 Toggle("Fire while typing in a text field", isOn: Binding(get: { trigger.firesWhileTyping == true },
                                                                           set: { trigger.firesWhileTyping = $0 ? true : nil }))
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(.pbCheck)
                 Muted("\(k.display) types or moves the cursor, so in a search box, a name field or any other text field it types as usual and the command doesn't run. Turn this on to run the command there too.", size: 12)
             }
         }
@@ -281,7 +297,7 @@ struct TriggerEditor: View {
             AppField(value: Binding(get: { e.bundleID }, set: { var n = e; n.bundleID = $0; trigger.input = .appEvent(n) }), placeholder: "com.avid.ProTools")
             ChoiceRow(options: AppEventInput.Kind.allCases, selection: Binding(get: { e.kind }, set: { var n = e; n.kind = $0; trigger.input = .appEvent(n) })) { $0.display.prefix(1).uppercased() + $0.display.dropFirst() }
             if e.kind.isWindow {
-                PBTextField("Window title, * matches anything: Bounce*", text: Binding(get: { e.titlePattern ?? "" }, set: { var n = e; n.titlePattern = $0.isEmpty ? nil : $0; trigger.input = .appEvent(n) }))
+                PBTextField("Window title, * matches anything: Bounce*", text: Binding(get: { e.titlePattern ?? "" }, set: { var n = e; n.titlePattern = $0.isEmpty ? nil : $0; trigger.input = .appEvent(n) })).named("Window title")
                 Muted("Window events need Accessibility permission. SonicFlow checks the app's windows once a second.", size: 12)
             }
         }
@@ -313,7 +329,7 @@ struct TriggerEditor: View {
             ChoiceRow(options: SystemEventInput.Kind.allCases, selection: Binding(get: { e.kind }, set: { var n = e; n.kind = $0; set(n) })) { $0.display }
             if e.kind.isDevice {
                 ChoiceRow(options: SystemEventInput.Device.allCases, selection: Binding(get: { e.device }, set: { var n = e; n.device = $0; set(n) })) { $0.display }
-                PBTextField("Name, * matches anything: Stream Deck XL*", text: Binding(get: { e.namePattern ?? "" }, set: { var n = e; n.namePattern = $0.isEmpty ? nil : $0; set(n) }))
+                PBTextField("Name, * matches anything: Stream Deck XL*", text: Binding(get: { e.namePattern ?? "" }, set: { var n = e; n.namePattern = $0.isEmpty ? nil : $0; set(n) })).named("Device name")
                 let names = connectedNames(e.device)
                 if !names.isEmpty {
                     HStack(spacing: 6) {
@@ -339,7 +355,7 @@ struct TriggerEditor: View {
         let f = fileInput
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                PBTextField("~/Music/Bounces", text: Binding(get: { f.folder }, set: { var n = f; n.folder = $0; trigger.input = .fileAdded(n) }), mono: true)
+                PBTextField("~/Music/Bounces", text: Binding(get: { f.folder }, set: { var n = f; n.folder = $0; trigger.input = .fileAdded(n) }), mono: true).named("Folder")
                 Button("Choose…") {
                     let panel = NSOpenPanel(); panel.canChooseFiles = false; panel.canChooseDirectories = true
                     if panel.runModal() == .OK, let url = panel.url { var n = f; n.folder = url.path; trigger.input = .fileAdded(n) }
@@ -347,7 +363,7 @@ struct TriggerEditor: View {
             }
             HStack {
                 Text("Files named").font(p.ui(13)).foregroundStyle(p.muted)
-                PBTextField("*.wav", text: Binding(get: { f.pattern }, set: { var n = f; n.pattern = $0.isEmpty ? "*" : $0; trigger.input = .fileAdded(n) }), mono: true).frame(width: 160)
+                PBTextField("*.wav", text: Binding(get: { f.pattern }, set: { var n = f; n.pattern = $0.isEmpty ? "*" : $0; trigger.input = .fileAdded(n) }), mono: true).named("File names").frame(width: 160)
             }
             Muted("Runs once the file stops growing, so a bounce in progress doesn't count. The command gets the file's path as {{triggerFile}}.", size: 12)
         }
@@ -358,7 +374,7 @@ struct TriggerEditor: View {
             PBTextField("every day 02:00", text: Binding(get: { scheduleText }, set: { t in
                 scheduleText = t
                 if let sch = Schedule(parsing: t) { trigger.input = .schedule(sch) }
-            }), mono: true)
+            }), mono: true).named("Schedule")
             if let sch = Schedule(parsing: scheduleText) {
                 Text(sch.display).font(p.ui(13)).foregroundStyle(p.ok)
             } else {
@@ -407,7 +423,7 @@ struct TriggerEditor: View {
                     ForEach(1...16, id: \.self) { Text("\($0)").tag($0) }
                 }.labelsHidden().frame(width: 80)
                 Toggle("Only from \(m.source ?? "any controller")", isOn: Binding(get: { m.source != nil }, set: { if !$0 { var c = m; c.source = nil; set(c) } }))
-                    .toggleStyle(.checkbox).disabled(m.source == nil)
+                    .toggleStyle(.pbCheck).disabled(m.source == nil)
             }
             if m.kind != .programChange {
                 ChoiceRow(options: modes, selection: Binding(get: { m.effectiveMode }, set: { var c = m; c.mode = $0 == .press ? nil : $0; set(c) })) { $0.display }
@@ -487,7 +503,7 @@ struct KeyboardMapSheet: View {
             HStack {
                 SectionTitle("Keyboard map", art: .keyboard)
                 Spacer()
-                PBTextField("Which key runs…", text: $query).frame(width: 220)
+                PBTextField("Which key runs…", text: $query).named("Which key runs").frame(width: 220)
                     .accessibilityLabel("Find a shortcut by command name or key")
                 Picker("App", selection: $app) {
                     Text("All apps").tag("")
@@ -565,8 +581,8 @@ struct KeyboardMapSheet: View {
             }
             .padding(4)
             .frame(width: wide, height: 46, alignment: .topLeading)
-            .background(used.isEmpty ? p.surface.opacity(0.5) : p.surface, in: RoundedRectangle(cornerRadius: 5))
-            .overlay(RoundedRectangle(cornerRadius: 5).stroke(stroke, style: StrokeStyle(lineWidth: 1, dash: status == .overrides ? [3, 2] : [])))
+            .background(used.isEmpty ? p.surface.opacity(0.5) : p.surface, in: RoundedRectangle(cornerRadius: p.smallCorner))
+            .overlay(RoundedRectangle(cornerRadius: p.smallCorner).stroke(stroke, style: StrokeStyle(lineWidth: 1, dash: status == .overrides ? [3, 2] : [])))
         }
         .buttonStyle(.pbPlain)
         .disabled(used.isEmpty)

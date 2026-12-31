@@ -39,14 +39,14 @@ struct FeedbackWindow: View {
         }
         .disabled(!writing)
         .overlay { if let state = draft.delivery { delivery(state).transition(.opacity) } }
-        .animation(calm ? nil : .easeOut(duration: 0.3), value: writing)
+        .animation(.fade.unless(calm), value: writing)
         .frame(minWidth: 620, minHeight: 600)
         .background(p.well)
         .overlay {
             if dropping {
                 ZStack {
                     Rectangle().fill(p.well.opacity(0.8))
-                    RoundedRectangle(cornerRadius: 12).strokeBorder(p.accent, lineWidth: 2).padding(6).shadow(color: p.accent, radius: 24)
+                    RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.accent, lineWidth: 2).padding(6).shadow(color: p.accent, radius: 24)
                     Text("Let go to add it").font(p.ui(28)).foregroundStyle(p.text)
                 }
                 .allowsHitTesting(false)
@@ -83,7 +83,7 @@ struct FeedbackWindow: View {
                 .frame(minWidth: geo.size.width, minHeight: geo.size.height)
             }
             .scrollIndicators(.never)
-            .animation(calm ? nil : .spring(response: 0.45, dampingFraction: 0.65), value: draft.attachments.count)
+            .animation(.move.unless(calm), value: draft.attachments.count)
         }
     }
 
@@ -115,7 +115,7 @@ struct FeedbackWindow: View {
                     .disabled(!(draft.canSend || recorder.isRecording) || draft.adding > 0)
             }
             Button { record() } label: { Image(systemName: recorder.isRecording ? "stop.fill" : "mic.fill").font(.system(size: 26, weight: .medium)) }
-                .buttonStyle(DockStyle(size: 76, fill: recorder.isRecording ? p.error : p.accent))
+                .buttonStyle(DockStyle(size: 76, fill: recorder.isRecording ? p.error : p.accentFill))
                 .help(recorder.isRecording ? "Stop" : "Say it, up to 10 minutes").accessibilityLabel(recorder.isRecording ? "Stop recording" : "Record")
         }
         .padding(.horizontal, 32).padding(.bottom, 12)
@@ -156,12 +156,12 @@ struct FeedbackWindow: View {
             case .sent:
                 title("Sent. Thank you.")
                 Muted("Only \(AppInfo.displayName)'s maker can open it.", size: 14)
-                Button { close() } label: { action("Done") }.buttonStyle(DockStyle(fill: p.accent)).keyboardShortcut(.defaultAction)
+                Button { close() } label: { action("Done") }.buttonStyle(DockStyle(fill: p.accentFill)).keyboardShortcut(.defaultAction)
             case .failed(let why):
                 title("It didn't send")
                 Muted("\(why) Everything is still here.", size: 14).multilineTextAlignment(.center)
                 HStack(spacing: 10) {
-                    Button { draft.send() } label: { action("Try again") }.buttonStyle(DockStyle(fill: p.accent)).keyboardShortcut(.defaultAction)
+                    Button { draft.send() } label: { action("Try again") }.buttonStyle(DockStyle(fill: p.accentFill)).keyboardShortcut(.defaultAction)
                     if let zip = draft.packed {
                         ShareLink(item: zip) { action("Share") }.buttonStyle(DockStyle())
                         Button { save(zip) } label: { action("Save") }.buttonStyle(DockStyle())
@@ -242,12 +242,13 @@ private struct DockStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Hover { hovering in
             configuration.label
-                .foregroundStyle(fill == nil ? p.text : p.onAccent)
+                .foregroundStyle(fill == nil ? p.text : p.onAccentFill)
                 .frame(minWidth: size, minHeight: size).frame(height: size)
                 .background(fill ?? (hovering ? p.raised : p.background), in: Capsule())
                 .overlay(Capsule().strokeBorder(p.hairline))
+                .compositingGroup()
                 .shadow(color: (fill ?? .clear).opacity(hovering ? 0.5 : 0.3), radius: size * 0.4)
-                .opacity(enabled ? 1 : 0.35)
+                .opacity(enabled ? 1 : p.isDark ? 0.4 : 0.6)
                 .answersPress(configuration.isPressed, radius: size / 2)
                 .contentShape(Capsule())
         }
@@ -284,8 +285,8 @@ private struct AttachmentTile: View {
         if let image = attachment.thumbnail {
             Image(nsImage: image).resizable().aspectRatio(contentMode: .fill).frame(width: 134, height: Self.height)
                 .overlay(alignment: .bottom) { PictureName((attachment.name as NSString).deletingPathExtension) }
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.border))
+                .clipShape(RoundedRectangle(cornerRadius: p.cardCorner))
+                .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.border))
                 .contentShape(Rectangle())
         } else {
             HStack(spacing: 10) {
@@ -305,8 +306,8 @@ private struct AttachmentTile: View {
                 }
             }
             .padding(.horizontal, 16).frame(height: Self.height)
-            .background(p.background, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.hairline))
+            .background(p.background, in: RoundedRectangle(cornerRadius: p.cardCorner))
+            .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.hairline))
             .contentShape(Rectangle())
         }
     }
@@ -338,7 +339,7 @@ private struct OfferTile: View {
                 }
             }
             .padding(.horizontal, 14).frame(height: 84)
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.controlBorder, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+            .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(p.controlBorder, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
             .contentShape(Rectangle())
         }
         .buttonStyle(.pbPlain)
@@ -402,7 +403,7 @@ struct CrashNotice: View {
                 Button("Not now") { model.crashToReport = nil }.buttonStyle(.pbSmall)
             }
             .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 8)
-            .floatingPanel(p, radius: 12)
+            .floatingPanel(p, radius: p.cardCorner)
             .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
             .padding(.top, 14).padding(.horizontal, 20)
         }
@@ -430,7 +431,7 @@ private struct FeedbackTextField: View {
                          color: NSColor(p.text), caret: NSColor(p.accent), label: "What happened?", onPaste: onPaste)
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
-                    Text(placeholder).font(p.ui(30)).foregroundStyle(p.muted.opacity(0.6)).padding(.leading, 13).padding(.top, 10)
+                    Text(placeholder).font(p.ui(30)).foregroundStyle(p.muted).padding(.leading, 13).padding(.top, 10)
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
             }

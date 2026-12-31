@@ -48,7 +48,7 @@ struct SurfaceScreen: View {
         let ink = Color(hex: it.textColor) ?? look.text
         switch it.kind {
         case "group":
-            RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: it.color) ?? look.border)
+            RoundedRectangle(cornerRadius: look.cardCorner).strokeBorder(Color(hex: it.color) ?? look.border)
                 .overlay(alignment: .topLeading) { Text(it.label).font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: it.textColor) ?? look.muted).padding(8) }
                 .allowsHitTesting(false)
         case "label":
@@ -67,7 +67,7 @@ struct SurfaceScreen: View {
                 if let opens = it.opens { store.select(opens) } else { store.tick(); store.send(.pressItem(surfaceID: view.id, itemID: it.id)) }
             } label: {
                 KeyFace(label: it.label, icon: it.icon, color: it.color, textColor: it.textColor, active: it.active ?? false, failed: it.failed ?? false,
-                        opens: it.opens != nil, flash: store.flashes[KeyID.surface(view.id, it.id)])
+                        running: it.running ?? false, opens: it.opens != nil, flash: store.flashes[KeyID.surface(view.id, it.id)])
             }
             .buttonStyle(PressStyle())
         default: EmptyView() // A kind this version doesn't know.
@@ -118,7 +118,7 @@ struct FaderControl: View {
         }
         .foregroundStyle(Color(hex: item.textColor) ?? look.text)
         .padding(8)
-        .background(look.surface, in: RoundedRectangle(cornerRadius: 12))
+        .background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.label.isEmpty ? "Fader" : item.label)
         .accessibilityValue(readout)
@@ -137,7 +137,7 @@ struct FaderControl: View {
                 Capsule().fill(look.well).frame(width: vertical ? 10 : nil, height: vertical ? nil : 10)
                 if relative { Capsule().fill(look.muted).frame(width: vertical ? 22 : 2, height: vertical ? 2 : 22).frame(maxWidth: .infinity, maxHeight: .infinity) }
                 else { Capsule().fill(Color(hex: item.color) ?? look.accent).frame(width: vertical ? 10 : at + thumb / 2, height: vertical ? at + thumb / 2 : 10) }
-                RoundedRectangle(cornerRadius: 7).fill(touching ? look.text : look.text.opacity(0.85))
+                RoundedRectangle(cornerRadius: look.radius).fill(touching ? look.text : look.text.opacity(0.85))
                     .frame(width: vertical ? min(48, g.size.width) : thumb, height: vertical ? thumb : min(48, g.size.height))
                     .shadow(radius: 3, y: 2)
                     .offset(x: vertical ? 0 : at, y: vertical ? -at : 0)
@@ -177,7 +177,7 @@ struct FaderControl: View {
         if relative || d.value != item.value { sendNow() }
         if item.release == true { store.send(.faderRelease(surfaceID: surfaceID, itemID: item.id, total: relative ? d.total : nil)) }
         store.touchEnded()
-        if relative { d.end(); withAnimation(.spring(duration: 0.3, bounce: 0.3)) { drag = nil } } else {
+        if relative { d.end(); withAnimation(.move) { drag = nil } } else {
             // Keep the value until the Mac sends it back, so the thumb doesn't jump.
             Task { try? await Task.sleep(for: .milliseconds(400)); if !touching { drag = nil } }
         }
@@ -206,11 +206,11 @@ struct PadControl: View {
             }
             .font(.system(size: 13)).lineLimit(1)
             GeometryReader { g in
-                RoundedRectangle(cornerRadius: 10).fill(look.well)
+                RoundedRectangle(cornerRadius: look.cardCorner).fill(look.well)
                     .overlay {
                         Circle().fill(Color(hex: item.color) ?? look.accent).frame(width: 28, height: 28).scaleEffect(touching ? 1.3 : 1)
                             .position(x: point.x * g.size.width, y: (1 - point.y) * g.size.height)
-                            .animation(.snappy(duration: 0.15), value: touching)
+                            .animation(.press, value: touching)
                     }
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 0).updating($touching) { _, on, _ in on = true }.onChanged { d in
@@ -223,7 +223,7 @@ struct PadControl: View {
         }
         .foregroundStyle(Color(hex: item.textColor) ?? look.text)
         .padding(8)
-        .background(look.surface, in: RoundedRectangle(cornerRadius: 12))
+        .background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.label.isEmpty ? "XY pad" : item.label)
         .accessibilityValue("Across \(Int(point.x * 100))%, up \(Int(point.y * 100))%")
@@ -258,12 +258,12 @@ struct FieldControl: View {
                     .keyboardType(item.keyboard == "timecode" ? .numberPad : item.keyboard == "number" ? .numbersAndPunctuation : .default)
                     .autocorrectionDisabled().submitLabel(.go).onSubmit(go)
                     .padding(.horizontal, 10).frame(maxHeight: .infinity)
-                    .background(look.well, in: RoundedRectangle(cornerRadius: 8))
+                    .background(look.well, in: RoundedRectangle(cornerRadius: look.radius))
                     .onChange(of: text) { _, now in let c = FieldText.clean(now, keyboard: item.keyboard); if c != now { text = c } }
                     .accessibilityLabel(item.label.isEmpty ? "Text" : item.label)
                 Button(action: go) {
                     Text("Go").fontWeight(.semibold).padding(.horizontal, 14).frame(maxHeight: .infinity)
-                        .foregroundStyle(look.onAccent).background(Color(hex: item.color) ?? look.accent, in: RoundedRectangle(cornerRadius: 8))
+                        .foregroundStyle(look.onAccent).background(Color(hex: item.color) ?? look.accent, in: RoundedRectangle(cornerRadius: look.radius))
                 }
                 .buttonStyle(PressStyle())
             }
@@ -297,14 +297,14 @@ struct ListControl: View {
                         HStack(spacing: 8) { KeyIcon(name: item.icon, tile: true, size: 24); Text(rows[i].title).lineLimit(1); Spacer(minLength: 0) }
                             .font(.system(size: 15, weight: .semibold)).padding(.horizontal, 10).frame(minHeight: 44)
                             .foregroundStyle(on ? look.accent : Color(hex: item.textColor) ?? look.text)
-                            .background(look.surface, in: RoundedRectangle(cornerRadius: 8))
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(on ? look.accent : .clear, lineWidth: 1.5))
+                            .background(look.surface, in: RoundedRectangle(cornerRadius: look.radius))
+                            .overlay(RoundedRectangle(cornerRadius: look.radius).strokeBorder(on ? look.accent : .clear, lineWidth: 1.5))
                     }
                     .buttonStyle(PressStyle()).accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
             .padding(6)
         }
-        .background(Color(hex: item.color) ?? look.well, in: RoundedRectangle(cornerRadius: 12))
+        .background(Color(hex: item.color) ?? look.well, in: RoundedRectangle(cornerRadius: look.cardCorner))
     }
 }

@@ -36,7 +36,7 @@ public struct DemoMac: Sendable {
             theme: ["background": "#18212A", "surface": "#222E39", "sidebar": "#10171D", "border": "#2C3945", "text": "#EDF2F5", "textMuted": "#A4B1BC",
                     "accent": "#F2A93B", "onAccent": "#141517", "success": "#4FD1B5", "error": "#FF9B8C", "info": "#8CBBFF", "radius": "8px"],
             iconTiles: ["sf:play.fill": tile("#4ADE80", "#15803D"), "sf:record.circle": tile("#F87171", "#B91C1C"), "sf:repeat": tile("#60A5FA", "#1D4ED8"),
-                        "sf:speaker.slash.fill": tile("#FBBF24", "#B45309"), "sf:headphones": tile("#FBBF24", "#B45309"), "sf:metronome": tile("#A78BFA", "#6D28D9"),
+                        "sf:speaker.slash.fill": tile("#FBBF24", "#B45309"), "sf:headphones": tile("#FBBF24", "#B45309"), "sf:metronome": tile("#2DD4BF", "#0F766E"),
                         "sf:flag": tile("#FB923C", "#C2410C"), "sf:scissors": tile("#F472B6", "#BE185D"), "sf:mic.fill": tile("#F87171", "#B91C1C"),
                         "sf:plus": tile("#4ADE80", "#15803D"), "sf:list.bullet": tile("#60A5FA", "#1D4ED8"), "sf:tuningfork": tile("#A78BFA", "#6D28D9")],
             surfaces: [faders])

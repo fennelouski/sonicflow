@@ -32,17 +32,14 @@ struct SurfaceDesignerScreen: View {
                     // Too short for a row or two of items as well: they become a menu, which leaves the height to the canvas.
                     editor(compact: compact, addMenu: compact || geo.size.height < 600 * max(1, p.textScale)).frame(maxWidth: .infinity)
                 } else {
-                    VStack(spacing: 12) {
-                        Muted("Lay out buttons, faders and labels for a phone or tablet. Start blank or from one of your decks.")
-                        HStack {
-                            Button("New surface") { newSurface(nil) }.buttonStyle(.pbPrimary)
-                            newMenu
-                        }
+                    EmptyState(art: .phone, title: "No surfaces yet", text: "Lay out buttons, faders and labels for a phone or tablet. Start blank or from one of your decks.") {
+                        Button("New surface") { newSurface(nil) }.buttonStyle(.pbPrimary)
+                        newMenu
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
         }
-        .background(p.background)
+        .washed(.purple, over: p.background)
         .onAppear { if draft == nil { select(surfaces.first) } }
     }
 
@@ -64,6 +61,7 @@ struct SurfaceDesignerScreen: View {
                 Button("From \(d.name)") { newSurface(d) }
             }
         } label: { Image(systemName: "plus") }
+        .accessibilityLabel("New surface")
     }
 
     /// The list as a menu, for a narrow window.
@@ -93,11 +91,10 @@ struct SurfaceDesignerScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(surfaces) { s in row(s) }
-                }.padding(.horizontal, 10)
-            }
+                }.padding(.horizontal, 10).padding(.bottom, 12)
+            }.fadedFoot()
             Muted("Phones show each surface as a tab beside your decks.", size: 12).padding(20)
         }
-        .background(p.background)
     }
 
     func row(_ s: Surface) -> some View {
@@ -106,13 +103,13 @@ struct SurfaceDesignerScreen: View {
             HStack(spacing: 10) {
                 IconTile(symbol: s.hasLayout ? "slider.vertical.3" : "square.grid.3x2")
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(s.name).font(p.ui(13.5, on ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(1)
+                    Text(s.name).font(p.ui(13.5, on ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     Text(s.hasLayout ? s.device.display : "Deck tabs").font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10).padding(.vertical, 7 * p.spacing)
-            .background(on ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
+            .selectedBlock(on)
             .contentShape(Rectangle())
         }
         .buttonStyle(.pbPlain)
@@ -144,6 +141,13 @@ struct SurfaceDesignerScreen: View {
                     }
                 }
                 FlowRows {
+                    if addMenu {
+                        Menu {
+                            ForEach(SurfaceItem.Kind.allCases, id: \.self) { kind in
+                                Button { add(kind) } label: { Label(kind.display, systemImage: icon(kind)) }
+                            }
+                        } label: { MenuLabel("Add", icon: "plus") }.pbMenu().accessibilityLabel("Add item")
+                    }
                     Menu {
                         ForEach(SurfaceDevice.allCases, id: \.self) { d in
                             Button("\(d.display) (\(d.size.width) × \(d.size.height))") { s.wrappedValue.changeDevice(to: d) }
@@ -152,16 +156,12 @@ struct SurfaceDesignerScreen: View {
                     Button(s.wrappedValue.presets.isEmpty ? "Presets" : "Presets (\(s.wrappedValue.presets.count))") { showPresets = true }.buttonStyle(.pb)
                         .popover(isPresented: $showPresets) { SurfacePresetsEditor(surface: s).environment(\.palette, p) }
                         .help("One layout for several inserts, tracks or sends: phones choose a preset above the layout, and {{key}} in labels and command inputs takes its value.")
-                    Button("Open on a device") { showLink = true }.buttonStyle(.pb)
+                    Button { showLink = true } label: {
+                        // Fewer words where there's less room.
+                        if addMenu { Label("Open", systemImage: "qrcode") } else { Label("Open on a device", systemImage: "qrcode") }
+                    }.buttonStyle(.pb).help("Open on a device").accessibilityLabel("Open on a device")
                         .popover(isPresented: $showLink) { linkPopover }
-                    if addMenu {
-                        Menu {
-                            ForEach(SurfaceItem.Kind.allCases, id: \.self) { kind in
-                                Button { add(kind) } label: { Label(kind.display, systemImage: icon(kind)) }
-                            }
-                        } label: { MenuLabel("Add", icon: "plus") }.pbMenu().accessibilityLabel("Add item")
-                        duplicateItem
-                    }
+                    if addMenu { duplicateItem }
                 }
                 if !addMenu { palette }
                 canvas
@@ -173,9 +173,12 @@ struct SurfaceDesignerScreen: View {
                     SurfaceItemInspector(surface: s, itemID: id) { selectedID = nil }
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
-                        Muted("Add items from above the canvas, or drag a command onto the canvas to make a button for it. Drag an item to move it and its corner to resize. Items snap to an 8-point grid.", size: 13)
-                        Muted("Arrow keys nudge the selected item. Delete removes it.", size: 13)
-                        CommandDragList()
+                        SectionTitle("Drag onto the screen", art: .phone)
+                        CommandDragList(inset: 0)
+                        FlowRows(spacing: 14) {
+                            keyHint("arrow.up.and.down.and.arrow.left.and.right", "Arrow keys", "Move")
+                            keyHint("delete.left", "Delete", "Remove")
+                        }
                     }
                     .padding(20)
                 }
@@ -185,9 +188,20 @@ struct SurfaceDesignerScreen: View {
         }
     }
 
+    /// A key and what it does to the selected item.
+    func keyHint(_ symbol: String, _ key: String, _ does: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 11, weight: .medium)).foregroundStyle(p.muted)
+                .padding(.horizontal, 6).frame(minHeight: 20)
+                .overlay(RoundedRectangle(cornerRadius: p.smallCorner).strokeBorder(p.controlBorder))
+            Text(does).font(p.ui(12)).foregroundStyle(p.muted)
+        }
+        .accessibilityElement().accessibilityLabel("\(key): \(does.lowercased()) the selected item")
+    }
+
     var layerName: String {
         guard let id = draft?.id, let item = model.library.surfaces[id] else { return "New surface" }
-        return "\(item.layer)"
+        return model.layerName(item.layer)
     }
 
     var palette: some View {
@@ -229,16 +243,16 @@ struct SurfaceDesignerScreen: View {
             let k = min(geo.size.width / CGFloat(w), geo.size.height / CGFloat(h), 1.25)
             ZStack(alignment: .topLeading) {
                 // The screen, with grid dots every 16 points.
-                RoundedRectangle(cornerRadius: 18).fill(p.background)
+                RoundedRectangle(cornerRadius: p.bodyCorner).fill(p.background)
                     .overlay(GridDots(step: CGFloat(Surface.grid * 2) * k, color: p.border))
-                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(p.border, lineWidth: 2))
+                    .overlay(RoundedRectangle(cornerRadius: p.bodyCorner).strokeBorder(p.border, lineWidth: 2))
                     .onTapGesture { selectedID = nil } // Quiet: only lets go of the selection.
                 ForEach(surface.drawOrder) { item in
                     itemView(item, k: k)
                 }
             }
             .frame(width: CGFloat(w) * k, height: CGFloat(h) * k)
-            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .clipShape(RoundedRectangle(cornerRadius: p.bodyCorner))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onDrop(of: [.text], isTargeted: nil) { providers, location in
                 providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
@@ -265,9 +279,10 @@ struct SurfaceDesignerScreen: View {
 
     func itemView(_ item: SurfaceItem, k: CGFloat) -> some View {
         let selected = selectedID == item.id
-        // Drawn at the phone's own size and text size, then shrunk whole, so labels fit here as they do there.
+        // Drawn at the phone's own size, then shrunk whole, so labels fit here as they do there. In a small window the
+        // words are a little larger than the phone's, to stay readable.
         var phone = p
-        phone.textScale = 1
+        phone.textScale = min(1.45, max(1, 0.68 / k))
         return SurfaceItemPreview(item: item, surfaceID: draft?.id ?? "", state: model.engine.state, selected: selected)
             .environment(\.palette, phone)
             .frame(width: CGFloat(item.width), height: CGFloat(item.height))
@@ -282,7 +297,8 @@ struct SurfaceDesignerScreen: View {
                 }
             }
             .offset(x: CGFloat(item.x) * k, y: CGFloat(item.y) * k)
-            .onPress(radius: 8) { selectedID = item.id }
+            .help(item.label)
+            .onPress(radius: p.radius) { selectedID = item.id }
             .gesture(DragGesture(minimumDistance: 2).onChanged { g in move(item, g.translation, k: k) }.onEnded { _ in dragStart = nil })
             .contextMenu {
                 if item.kind == .button, let c = item.commandID { Button("Run now") { model.run(c, trigger: "Surface designer") } }
@@ -481,7 +497,7 @@ struct SurfaceItemPreview: View {
                 Text(item.label.isEmpty ? "XY pad" : item.label).font(p.ui(11, .semibold)).foregroundStyle(p.text).lineLimit(1)
                 GeometryReader { g in
                     ZStack(alignment: .topLeading) {
-                        RoundedRectangle(cornerRadius: 6).fill(p.background).overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(p.border))
+                        RoundedRectangle(cornerRadius: p.smallCorner).fill(p.background).overlay(RoundedRectangle(cornerRadius: p.smallCorner).strokeBorder(p.border))
                         Circle().fill(item.color.map { Color(hex: $0) } ?? p.accent).frame(width: 18, height: 18)
                             .offset(x: g.size.width * x - 9, y: g.size.height * (1 - y) - 9)
                     }
@@ -498,10 +514,10 @@ struct SurfaceItemPreview: View {
                     Text(item.keyboard == .timecode ? "00:00:00:00" : item.keyboard == .number ? "123" : "Type here")
                         .font(p.mono(11)).foregroundStyle(p.muted).lineLimit(1)
                         .padding(.horizontal, 6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                        .background(p.background, in: RoundedRectangle(cornerRadius: 6)).overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(p.border))
+                        .background(p.background, in: RoundedRectangle(cornerRadius: p.smallCorner)).overlay(RoundedRectangle(cornerRadius: p.smallCorner).strokeBorder(p.border))
                     Text("Go").font(p.ui(12, .semibold)).foregroundStyle(p.onAccent)
                         .frame(width: 40).frame(maxHeight: .infinity)
-                        .background(item.color.map { Color(hex: $0) } ?? p.accent, in: RoundedRectangle(cornerRadius: 6))
+                        .background(item.color.map { Color(hex: $0) } ?? p.accent, in: RoundedRectangle(cornerRadius: p.smallCorner))
                 }
                 if item.commandID == nil { Text("No command").font(p.label(11)).foregroundStyle(p.error) }
             }
@@ -529,7 +545,7 @@ struct SurfaceItemPreview: View {
                     Text(r.item.title).font(p.ui(13, .semibold)).lineLimit(1)
                         .foregroundStyle(r.selected ? Color(hex: DeckList.selectedTextColor) : p.text)
                         .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-                        .background(r.selected ? Color(hex: DeckList.selectedColor) : p.background, in: RoundedRectangle(cornerRadius: 6))
+                        .background(r.selected ? Color(hex: DeckList.selectedColor) : p.background, in: RoundedRectangle(cornerRadius: p.smallCorner))
                 }
                 Spacer(minLength: 0)
                 if (item.list?.stateKey ?? "").isEmpty || (item.list?.commandID ?? "").isEmpty {
@@ -571,7 +587,7 @@ struct SurfaceItemPreview: View {
             .overlay(outline.strokeBorder(ring, lineWidth: selected ? 2 : 1))
         case .button:
             let b = item.asDeckButton.resolved(with: state)
-            let fg = b.textColor.map { Color(hex: $0) } ?? p.text
+            let fg = b.ink.map { Color(hex: $0) } ?? p.text
             VStack(spacing: 4) {
                 if let icon = b.icon { KeyIcon(name: icon, base: model?.library.root, tile: b.color == nil, size: 28).foregroundStyle(fg) }
                 Text(SurfaceItem.liveText(b.label, state: state)).font(p.label(13)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)
@@ -579,8 +595,8 @@ struct SurfaceItemPreview: View {
                 else if item.commandID == nil { Text("No command").font(p.label(11)).foregroundStyle(p.error) }
             }
             .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(b.color.map { Color(hex: $0) } ?? p.surface, in: outline)
-            .overlay(outline.strokeBorder(ring, lineWidth: selected ? 2 : 1))
+            .background(KeyCapFill(color: b.color.map { Color(hex: $0) }, icon: b.icon, radius: p.cardCorner))
+            .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(selected || !p.isDark ? ring : .clear, lineWidth: selected ? 2 : 1))
         }
     }
 }
@@ -643,7 +659,7 @@ struct SurfaceItemInspector: View {
                     }
                     if it.wrappedValue.kind == .fader && it.wrappedValue.relative != true {
                         FieldLabel("Value key")
-                        PBTextField("surface.\(surface.id).\(it.wrappedValue.id)", text: Binding(get: { it.wrappedValue.valueKey ?? "" }, set: { it.wrappedValue.valueKey = $0.isEmpty ? nil : $0 }), mono: true)
+                        PBTextField("surface.\(surface.id).\(it.wrappedValue.id)", text: Binding(get: { it.wrappedValue.valueKey ?? "" }, set: { it.wrappedValue.valueKey = $0.isEmpty ? nil : $0 }), mono: true).named("Value key")
                         Muted("Optional. The state key that holds the fader's position, from 0 to 1. A script or command that sets it, such as state.set mix.vocal 0.75, moves the fader on every phone.", size: 12)
                     }
                     if it.wrappedValue.kind == .textField {
@@ -807,7 +823,7 @@ struct SurfaceListFields: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             FieldLabel("Rows from state key")
-            PBTextField("such as protools.markers", text: $list.stateKey, mono: true)
+            PBTextField("such as protools.markers", text: $list.stateKey, mono: true).named("Rows from state key")
             Muted("A list of names, or of objects with a title or name, that a script, a State set step or OSC replies keep up to date. The list scrolls on the phone.", size: 12)
             FieldLabel("Tapping a row runs")
             CommandPicker(commandID: Binding(get: { list.commandID.isEmpty ? nil : list.commandID }, set: { list.commandID = $0 ?? "" }))
@@ -824,7 +840,7 @@ struct SurfaceListFields: View {
                                                       var all = list.inputs ?? [:]
                                                       all[input.key] = v.isEmpty ? nil : .string(v)
                                                       list.inputs = all.isEmpty ? nil : all
-                                                  }), mono: true)
+                                                  }), mono: true).named("Its inputs, from the row")
                     }
                 }
                 ForEach(list.unfilledInputs(command).filter { input in !fields.contains(input.key) }, id: \.key) { input in
@@ -834,11 +850,11 @@ struct SurfaceListFields: View {
             }
             FieldLabel("Light the row named by state key")
             HStack(spacing: 8) {
-                PBTextField("Optional, such as protools.selectedTrack", text: Binding(get: { list.selectedKey ?? "" }, set: { list.selectedKey = $0.isEmpty ? nil : $0 }), mono: true)
+                PBTextField("Optional, such as protools.selectedTrack", text: Binding(get: { list.selectedKey ?? "" }, set: { list.selectedKey = $0.isEmpty ? nil : $0 }), mono: true).named("Light the row named by state key")
                 ListLitPicker(selectedValue: $list.selectedValue, fields: fields).frame(width: 140)
             }
             FieldLabel("While the list is empty")
-            PBTextField("Nothing listed yet", text: Binding(get: { list.emptyLabel ?? "" }, set: { list.emptyLabel = $0.isEmpty ? nil : $0 }))
+            PBTextField("Nothing listed yet", text: Binding(get: { list.emptyLabel ?? "" }, set: { list.emptyLabel = $0.isEmpty ? nil : $0 })).named("While the list is empty")
             let items = list.items(in: model.engine.state)
             Muted(items.isEmpty ? "The list is empty right now." : "Now: \(items.prefix(6).map(\.title).joined(separator: ", "))\(items.count > 6 ? " and \(items.count - 6) more" : "").", size: 12)
         }

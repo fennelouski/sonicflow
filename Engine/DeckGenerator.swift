@@ -12,7 +12,7 @@ public enum DeckGenerator {
     }
 
     /// The green that the starter packs' keys light while their command runs.
-    public static let runningColor = "#1F3B35", runningTextColor = "#4FD1B5"
+    public static let runningColor = StateRule.runningColor, runningTextColor = StateRule.runningTextColor
 
     public static func entries(_ commands: [Command]) -> [Entry] {
         commands.map { Entry(commandID: $0.id, label: $0.name, icon: $0.icon) }

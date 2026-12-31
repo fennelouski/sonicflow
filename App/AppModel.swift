@@ -163,6 +163,12 @@ final class AppModel {
     var surfaceURL: String?
     var serverError: String?
     var syncStatus: SyncStatus = .off
+
+    /// Where something is saved, by the name people know: a pack's own name, not its ID.
+    func layerName(_ layer: Layer) -> String {
+        if case .pack(let id) = layer { return library.packs[id]?.manifest.name ?? id }
+        return "\(layer)"
+    }
     var conflicts: [SyncConflict] = []
     var learning: ((TriggerInput) -> Void)?
     var lastLearned: TriggerInput?
@@ -223,6 +229,8 @@ final class AppModel {
     private var midi: MIDIInputMonitor?
     private var appEvents: AppEventMonitor?
     private let streamDeck = StreamDeckManager()
+    /// Draws and moves the keys of every Stream Deck.
+    private let stage = StreamDeckStage()
     private let xkeys = XKeysManager()
     /// X-keys keypads connected now, by model name.
     var keypads: [String] = []
@@ -334,6 +342,7 @@ final class AppModel {
             Task { @MainActor in
                 guard let self else { return }
                 self.streamDecks = devices
+                self.stage.connected(devices)
                 // By model name and serial number, which stay the same when a Stream Deck is renamed in Settings.
                 self.workspace.devicesChanged(.streamDeck, devices: devices.map { (name: $0.model.name, serial: $0.id) })
                 for d in devices { d.setBrightness(StreamDeckSetup.brightness(self.prefs.streamDeckBrightness[d.id])) }
@@ -341,10 +350,20 @@ final class AppModel {
             }
         }
         streamDeck.onKey = { [weak self] device, key in
-            Task { @MainActor in self?.streamDeckPressed(device, key) }
+            Task { @MainActor in
+                // First, so the key answers whatever the press does.
+                self?.stage.press(key, on: device)
+                self?.streamDeckPressed(device, key)
+            }
+        }
+        streamDeck.onKeyUp = { [weak self] device, key in
+            Task { @MainActor in self?.stage.release(key, on: device) }
         }
         streamDeck.onDial = { [weak self] device, event in
-            Task { @MainActor in self?.streamDeckDial(device, event) }
+            Task { @MainActor in
+                self?.stage.answer(event, on: device)
+                self?.streamDeckDial(device, event)
+            }
         }
         streamDeck.start()
         xkeys.onChange = { [weak self] devices in
@@ -572,6 +591,7 @@ final class AppModel {
             running.removeAll { $0.id == r.id }
             running.append(r)
             sessionLog.record(.started, "\(r.commandName)\(r.dryRun ? " (dry run)" : "")\(r.trigger.map { " from \($0)" } ?? "")")
+            if !r.dryRun { stage.started(r.commandID) }
             refreshKeypadLights()
         case .stepStarted(let id, _), .stepFinished(let id, _):
             if let i = running.firstIndex(where: { $0.id == id }) {
@@ -588,6 +608,9 @@ final class AppModel {
             }
             // The failure above stays longer, with what to do about it.
             if r.status != .failed, !r.dryRun { showFinished(r) }
+            if !r.dryRun, !running.contains(where: { $0.commandID == r.commandID && !$0.dryRun }) {
+                stage.ended(r.commandID, r.status == .failed ? .failed : r.status == .passedWithErrors ? .warned : r.status == .passed ? .done : .stopped)
+            }
             refreshKeypadLights()
         case .stateChanged:
             refreshStreamDecks()
@@ -1052,32 +1075,33 @@ final class AppModel {
         let state = engine.state
         for device in streamDecks where device.model.supportsImages {
             if let c = chooser, c.deviceID == device.id {
-                for key in 0..<device.model.keyCount {
-                    let label = c.layout.label(at: key)
+                stage.show((0..<device.model.keyCount).map { key in
+                    guard let label = c.layout.label(at: key) else { return .empty }
                     let isOption: Bool = { if case .option = c.layout.key(at: key) { return true }; return false }()
-                    let jpeg = ButtonRenderer.jpeg(label: label ?? "", background: label == nil ? "#000000" : isOption ? "#22252A" : "#33373D",
-                                                   textColor: isOption ? "#F2F3F4" : "#F2A93B", icon: nil, iconBase: library.root,
-                                                   size: device.model.imageSize, rotate180: device.model.rotate180)
-                    if let jpeg { device.setImage(key: key, jpeg: jpeg) }
-                }
+                    return .init(label: label, background: isOption ? "#22252A" : "#33373D", textColor: isOption ? "#F2F3F4" : "#F2A93B")
+                }, scene: "choose/\(c.layout.prompt)/\(c.layout.page)", iconBase: library.root, on: device)
                 continue
             }
             guard let shown = (deckOnStreamDeck[device.id].flatMap(library.deck)) ?? defaultDeck(for: device) else { continue }
             let deck = shown.expanded(state: state)
-            for key in 0..<device.model.keyCount {
-                // The Back key is where the stored deck has it: a list's keys fill the other free keys.
-                let b = deck.position(forKey: key, deviceColumns: device.model.columns)
-                    .flatMap { $0 == shown.backPosition ? shown.hardwareButton(at: $0) : deck.button(at: $0) }?.resolved(with: state)
-                let jpeg = ButtonRenderer.jpeg(label: b?.label ?? "", background: b?.color ?? (b == nil ? "#000000" : nil), textColor: b?.textColor,
-                                               icon: b?.icon, iconBase: library.root, size: device.model.imageSize, rotate180: device.model.rotate180)
-                if let jpeg { device.setImage(key: key, jpeg: jpeg) }
+            // Keys whose command comes from a trigger instead of the deck.
+            var triggered: [Int: String] = [:]
+            for t in library.triggers where t.enabled {
+                if case .streamDeck(shown.id, let position) = t.input { triggered[position] = t.commandID }
             }
-            if let strip = device.model.touchStripSize,
-               case let page = dialPage(device, deck: shown),
-               let jpeg = ButtonRenderer.touchStrip(dials: (0..<device.model.dials).map { deck.dial($0 + page * device.model.dials) },
-                                                    width: strip.width, height: strip.height,
-                                                    page: page, pages: shown.dialPageCount(dialCount: device.model.dials)) {
-                device.setTouchStrip(jpeg: jpeg)
+            stage.show((0..<device.model.keyCount).map { key in
+                // The Back key is where the stored deck has it: a list's keys fill the other free keys.
+                let position = deck.position(forKey: key, deviceColumns: device.model.columns)
+                let b = position
+                    .flatMap { $0 == shown.backPosition ? shown.hardwareButton(at: $0) : deck.button(at: $0) }?.resolved(with: state)
+                guard let b else { return .empty }
+                return .init(label: b.label, icon: b.icon, background: b.color, textColor: b.ink,
+                             commandID: b.commandID ?? position.flatMap { triggered[$0] })
+            }, scene: "\(shown.id)/\(state[shown.listPageKey]?.intValue ?? 0)", iconBase: library.root, on: device)
+            if device.model.touchStripSize != nil {
+                let page = dialPage(device, deck: shown)
+                stage.showStrip(dials: (0..<device.model.dials).map { deck.dial($0 + page * device.model.dials) },
+                                page: page, pages: shown.dialPageCount(dialCount: device.model.dials), on: device)
             }
         }
     }

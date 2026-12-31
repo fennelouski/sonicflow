@@ -47,10 +47,10 @@ struct PairScreen: View {
             .padding(24)
             .frame(maxWidth: 480)
             .frame(maxWidth: .infinity)
-            .animation(.snappy, value: problem)
+            .animation(.fade, value: problem)
         }
         .disabled(busy)
-        .overlay { if busy { ProgressView("Pairing…").padding(28).background(look.surface, in: RoundedRectangle(cornerRadius: 16)) } }
+        .overlay { if busy { ProgressView("Pairing…").padding(28).background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner)) } }
         .fullScreenCover(isPresented: $scanning) { Scanner { scanned($0) } cancel: { scanning = false } }
         .alert("Is this your Mac?", isPresented: Binding(get: { check != nil }, set: { if !$0 { check = nil } }), presenting: check) { c in
             Button("It matches") { pair(c.address, c.code, c.certificate, c.name) }
@@ -70,7 +70,7 @@ struct PairScreen: View {
                 Text("Looking… The Mac needs Phones and tablets turned on, under Devices.").font(.subheadline).foregroundStyle(look.muted)
             }
             ForEach(store.browser.macs) { m in
-                Button { withAnimation { chosen = m; address = m.address.display; typing = true } } label: {
+                Button { withAnimation(.move) { chosen = m; address = m.address.display; typing = true } } label: {
                     HStack {
                         Image(systemName: "desktopcomputer").foregroundStyle(look.accent)
                         Text(m.name).foregroundStyle(look.text)
@@ -83,7 +83,7 @@ struct PairScreen: View {
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(look.surface, in: RoundedRectangle(cornerRadius: 16))
+        .background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
     }
 
     private var form: some View {
@@ -98,7 +98,7 @@ struct PairScreen: View {
     private struct Box: ViewModifier {
         @Environment(\.look) private var look
         func body(content: Content) -> some View {
-            content.padding(.horizontal, 14).frame(minHeight: 50).background(look.well, in: RoundedRectangle(cornerRadius: 12))
+            content.padding(.horizontal, 14).frame(minHeight: 50).background(look.well, in: RoundedRectangle(cornerRadius: look.cardCorner))
         }
     }
 
@@ -148,7 +148,7 @@ private struct Scanner: View {
                 ContentUnavailableView("The camera is off", systemImage: "camera.fill", description: Text("Allow the camera for SonicFlow in Settings, or enter the Mac's address."))
             } else {
                 CameraView(found: found).ignoresSafeArea()
-                RoundedRectangle(cornerRadius: 28).strokeBorder(look.accent, lineWidth: 4).frame(width: 250, height: 250)
+                RoundedRectangle(cornerRadius: look.bodyCorner).strokeBorder(look.accent, lineWidth: 4).frame(width: 250, height: 250)
                 Text("Point at the QR code on the Mac").font(.headline).padding(12).background(.black.opacity(0.6), in: Capsule()).offset(y: 170)
             }
         }

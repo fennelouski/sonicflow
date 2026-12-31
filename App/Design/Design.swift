@@ -29,10 +29,31 @@ struct Palette: Equatable {
     var accent = Color(hex: "#F2A93B")
     var accentHover = Color(hex: "#FFC466")
     var onAccent = Color(hex: "#141517")
+    /// The accent as a fill, such as the main button. In light themes the accent itself is darkened to read as text;
+    /// a fill keeps the color you chose, with dark or light text on it, whichever reads better.
+    var accentFill = Color(hex: "#F2A93B")
+    var onAccentFill = Color(hex: "#141517")
     var ok = Color(hex: "#4FD1B5")
     var error = Color(hex: "#FF9B8C")
     var info = Color(hex: "#8CBBFF")
+    /// The lighter tone at the top of cards, buttons, selected rows and the accent, as if lit from above.
+    var surfaceTop = Color(hex: "#273440")
+    var raisedTop = Color(hex: "#394856")
+    var selectedTop = Color(hex: "#394856")
+    var accentTop = Color(hex: "#F5B95F")
+    /// The highlight along a raised thing's top edge.
+    var rim = Color.white.opacity(0.1)
+    /// No gradients, washes or highlights: with Increase Contrast.
+    var flat = false
+    /// Corners come in four sizes that grow together with this one, which a team's branding can change: key caps and
+    /// small swatches, controls and rows, cards and deck keys, and whole decks. Pills and circles are the exception:
+    /// they're always a `Capsule` or a `Circle`, so their ends are true half circles at any size.
     var radius: CGFloat = 8
+    var smallCorner: CGFloat { radius * 0.625 }
+    var cardCorner: CGFloat { radius * 1.5 }
+    var bodyCorner: CGFloat { radius * 3 }
+    /// An icon tile's or checkbox's corner, as a part of its side.
+    static let tileCorner: CGFloat = 0.28
     var spacing: CGFloat = 1
     var textScale: CGFloat = 1
     var uiFont = "IBM Plex Sans"
@@ -52,6 +73,9 @@ struct Palette: Equatable {
         background = Color(hex: p.background); surface = Color(hex: p.surface); sidebar = Color(hex: p.sidebar)
         border = Color(hex: p.border); text = Color(hex: p.text); muted = Color(hex: p.textMuted)
         accent = Color(hex: p.accent); accentHover = Color(hex: p.accentHover); onAccent = Color(hex: p.onAccent)
+        let fill = increasedContrast ? p.accent : theme.dark.accent
+        accentFill = Color(hex: fill)
+        onAccentFill = Color(hex: increasedContrast ? p.onAccent : (Contrast.ratio("#141517", fill) ?? 1) >= (Contrast.ratio("#FFFFFF", fill) ?? 0) ? "#141517" : "#FFFFFF")
         ok = Color(hex: p.success); error = Color(hex: p.error); info = Color(hex: p.info)
         let dark = (Contrast.luminance(p.background) ?? 0) < 0.4
         isDark = dark
@@ -60,6 +84,14 @@ struct Palette: Equatable {
         well = Color(hex: dark ? Contrast.mix(p.sidebar, "#000000", 0.3) : p.sidebar)
         field = dark ? well : surface
         hairline = dark && !increasedContrast ? .clear : border
+        flat = increasedContrast
+        let raisedHex = dark ? Contrast.mix(p.surface, p.text, 0.07) : Contrast.mix(p.sidebar, p.text, 0.055)
+        surfaceTop = flat || !dark ? surface : Color(hex: Contrast.mix(p.surface, "#FFFFFF", 0.035))
+        raisedTop = flat ? raised : Color(hex: Contrast.mix(raisedHex, "#FFFFFF", dark ? 0.07 : 0.6))
+        selectedTop = dark ? raisedTop : selected
+        // White text on a light theme's dark accent needs the accent to stay dark.
+        accentTop = flat ? accentFill : Color(hex: Contrast.mix(fill, "#FFFFFF", (Contrast.luminance(fill) ?? 1) < 0.2 ? 0.09 : 0.22))
+        rim = flat || !dark ? .clear : .white.opacity(0.1)
         radius = CGFloat(min(theme.effectiveCornerRadius, 22))
         spacing = CGFloat(theme.spacing)
         self.textScale = textScale * CGFloat(theme.typography.baseSize / 14)
@@ -165,16 +197,22 @@ struct PageTitle: View {
     let eyebrow: String?
     let title: String
     var art: Art?
+    /// What the screen is for, for VoiceOver and under the pointer. The screen itself should show it.
+    var subtitle: String?
+    /// At the head of a page, with room around it.
+    var large = false
     var body: some View {
-        HStack(spacing: 10) {
-            if let art { ArtIcon(art, size: 30 * p.textScale) }
+        HStack(spacing: large ? 14 : 10) {
+            if let art { ArtIcon(art, size: (large ? 40 : 30) * p.textScale) }
             VStack(alignment: .leading, spacing: 2) {
                 if let eyebrow { GroupLabel(eyebrow) }
-                Text(title).font(p.ui(22, .semibold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
+                Text(title).font(p.ui(large ? 25 : 22, large ? .bold : .semibold)).foregroundStyle(p.text).accessibilityAddTraits(.isHeader)
                     // A screen's own name gets smaller type in a narrow column, not a break inside the word.
                     .lineLimit(eyebrow == nil ? 1 : nil).minimumScaleFactor(eyebrow == nil ? 0.6 : 1)
+                    .accessibilityHint(subtitle ?? "")
             }
         }
+        .help(subtitle ?? "")
     }
 }
 
@@ -208,14 +246,25 @@ struct Tag: View {
     @Environment(\.palette) var p
     let text: String
     var kind: TagKind = .plain
-    init(_ text: String, _ kind: TagKind = .plain) { self.text = text; self.kind = kind }
+    /// A shape beside the color, so a state shows without reading it or telling colors apart.
+    var symbol: String?
+    init(_ text: String, _ kind: TagKind = .plain, symbol: String? = nil) {
+        self.text = text; self.kind = kind
+        self.symbol = symbol ?? (kind == .ok ? "checkmark" : kind == .error ? "xmark" : nil)
+    }
+    init(_ status: RunRecord.Status, dry: Bool = false) { self.init(statusText(status, dry: dry), statusKind(status), symbol: statusSymbol(status, dry: dry)) }
     var color: Color {
         switch kind { case .plain: return p.muted; case .ok: return p.ok; case .error: return p.error; case .accent: return p.accent }
     }
     var body: some View {
-        Text(text).font(p.ui(12, .medium)).foregroundStyle(color).lineLimit(1)
-            .padding(.horizontal, 8).padding(.vertical, 2)
-            .background(kind == .plain ? p.raised : p.tint(color), in: Capsule())
+        HStack(spacing: 4) {
+            if let symbol { Image(systemName: symbol).font(.system(size: 8 * p.textScale, weight: .heavy)).accessibilityHidden(true) }
+            Text(text).font(p.ui(12, .medium)).lineLimit(1)
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 8).padding(.vertical, 2)
+        .background(kind == .plain ? p.raised : p.tint(color), in: Capsule())
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -244,7 +293,7 @@ struct KeyCap: View {
     var body: some View {
         Text(text).font(p.mono(11)).foregroundStyle(p.muted).lineLimit(1)
             .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(p.raised, in: RoundedRectangle(cornerRadius: 5))
+            .background(RaisedFill(top: p.raisedTop, fill: p.raised, radius: p.smallCorner))
     }
 }
 
@@ -259,11 +308,11 @@ struct IconTile: View {
     /// Filled with the color, and glowing: happening now.
     var live = false
     var body: some View {
-        Image(systemName: symbol).font(.system(size: size * 0.48, weight: .medium))
+        Image(systemName: SFSymbols.drawn(symbol)).font(.system(size: size * 0.48, weight: .medium))
             .foregroundStyle(live ? p.onAccent : color ?? .white)
             .frame(width: size, height: size)
             .background {
-                let shape = RoundedRectangle(cornerRadius: size * 0.28)
+                let shape = RoundedRectangle(cornerRadius: size * Palette.tileCorner)
                 // An opaque base, so the signal line behind doesn't show through a tint.
                 shape.fill(p.surface)
                 if let color {
@@ -274,7 +323,11 @@ struct IconTile: View {
                     shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center), lineWidth: 1)
                 }
             }
-            .shadow(color: live ? (color ?? .clear).opacity(0.45) : color == nil ? .black.opacity(0.22) : .clear, radius: live ? 9 : 1, y: live ? 0 : 0.5)
+            // Flattened first, so the light falls from the tile and not from the symbol on it as well.
+            .compositingGroup()
+            // A tile throws a little of its own color, as a lit key does.
+            .shadow(color: live ? (color ?? .clear).opacity(0.45) : color == nil ? Color(hex: SymbolHue.of(symbol).bottom).opacity(p.flat ? 0 : p.isDark ? 0.5 : 0.28) : .clear,
+                    radius: live ? 9 : size * (p.isDark ? 0.1 : 0.05), y: live ? 0 : size * 0.06)
             .accessibilityHidden(true)
     }
 }
@@ -290,8 +343,9 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 12 * p.spacing) { content }
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(p.surface, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(highlight ?? p.hairline, lineWidth: highlight == nil ? 1 : 1.5))
+            .background(highlight.map { p.flat ? .clear : $0.opacity(0.07) } ?? .clear, in: RoundedRectangle(cornerRadius: p.cardCorner))
+            .background(RaisedFill(top: p.surfaceTop, fill: p.surface, radius: p.cardCorner, lift: .high, reach: 90))
+            .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(highlight ?? p.hairline, lineWidth: highlight == nil ? 1 : 1.5))
     }
 }
 
@@ -307,7 +361,7 @@ struct Row<Content: View>: View {
             HStack(spacing: 12) { content }
                 .padding(.vertical, 11 * p.spacing)
                 .padding(.horizontal, selected ? 10 : 0)
-                .background(selected ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
+                .selectedBlock(selected)
                 .padding(.horizontal, selected ? -10 : 0)
         }
     }
@@ -330,19 +384,23 @@ struct PBButtonStyle: ButtonStyle {
                 .lineLimit(1)
                 .padding(.horizontal, quiet ? 8 : compact ? 11 : 14)
                 .frame(minHeight: compact ? p.controlHeight - 4 : p.controlHeight)
-                .foregroundStyle(primary ? p.onAccent : quiet && !hovering ? p.muted : p.text)
-                .background(fill(hovering: hovering, pressed: configuration.isPressed), in: RoundedRectangle(cornerRadius: p.radius))
+                .foregroundStyle(primary ? p.onAccentFill : quiet && !hovering ? p.muted : p.text)
+                .background {
+                    if quiet {
+                        RoundedRectangle(cornerRadius: p.radius).fill(hovering || configuration.isPressed ? p.raised : .clear)
+                    } else {
+                        let lit = hovering || configuration.isPressed
+                        RaisedFill(top: primary ? p.accentTop : lit ? p.border : p.raisedTop,
+                                   fill: primary ? (lit ? p.accentTop : p.accentFill) : lit ? p.border : p.raised, radius: p.radius,
+                                   lift: enabled ? .low : .flat, rim: primary && !p.flat ? .white.opacity(p.isDark ? 0.35 : 0.2) : nil,
+                                   glow: primary && enabled && !p.flat ? p.accentFill.opacity(p.isDark ? 0.28 : 0.22) : nil)
+                    }
+                }
                 .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.hairline, lineWidth: primary || quiet ? 0 : 1))
-                .opacity(enabled ? 1 : 0.45)
+                .opacity(enabled ? 1 : p.isDark ? 0.55 : 0.6)
                 .answersPress(configuration.isPressed, radius: p.radius)
                 .contentShape(Rectangle())
         }
-    }
-
-    private func fill(hovering: Bool, pressed: Bool) -> Color {
-        if primary { return hovering || pressed ? p.accentHover : p.accent }
-        if quiet { return hovering || pressed ? p.raised : .clear }
-        return hovering || pressed ? p.border : p.raised
     }
 }
 
@@ -410,6 +468,9 @@ struct PBTextField: View {
     var focused: Binding<Bool>?
     /// Runs on Return.
     var onSubmit: (() -> Void)?
+    /// What VoiceOver calls it. The placeholder, unless that's only an example.
+    private var name: String?
+    func named(_ name: String) -> PBTextField { var f = self; f.name = name; return f }
     @State private var editing = false
     init(_ placeholder: String, text: Binding<String>, mono: Bool = false, icon: String? = nil, focused: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil) {
         self.placeholder = placeholder; _text = text; self.mono = mono; self.icon = icon; self.focused = focused; self.onSubmit = onSubmit
@@ -418,7 +479,7 @@ struct PBTextField: View {
     var body: some View {
         HStack(spacing: 8) {
             if let icon { Image(systemName: icon).font(.system(size: 12, weight: .medium)).foregroundStyle(p.muted).accessibilityHidden(true) }
-            ThemedField(placeholder, text: $text, size: mono ? 12.5 : 13, mono: mono, focused: focused ?? $editing, onSubmit: onSubmit)
+            ThemedField(placeholder, text: $text, size: mono ? 12.5 : 13, mono: mono, focused: focused ?? $editing, onSubmit: onSubmit).named(name ?? placeholder)
         }
         .padding(.horizontal, 10)
         .frame(minHeight: p.controlHeight)
@@ -430,9 +491,10 @@ struct PBTextField: View {
 /// A disclosure row whose arrow follows the theme; the Mac's own is too pale on light panels.
 struct PBDisclosure: DisclosureGroupStyle {
     @Environment(\.palette) var p
+    @Environment(\.accessibilityReduceMotion) var calm
     func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button { withAnimation(.easeOut(duration: 0.15)) { configuration.isExpanded.toggle() } } label: {
+            Button { withAnimation(.move.unless(calm)) { configuration.isExpanded.toggle() } } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
                         .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0)).accessibilityHidden(true)
@@ -477,9 +539,11 @@ struct ChoiceRow<T: Hashable>: View {
     var disabled = false
     /// Stretch to the width given, with equal segments.
     var fills = false
+    /// What the choice is about, which VoiceOver says before the options.
+    var name = ""
 
-    init(options: [T], selection: Binding<T>, disabled: Bool = false, fills: Bool = false, label: @escaping (T) -> String) {
-        self.options = options; _selection = selection; self.disabled = disabled; self.fills = fills; self.label = label
+    init(options: [T], selection: Binding<T>, disabled: Bool = false, fills: Bool = false, name: String = "", label: @escaping (T) -> String) {
+        self.options = options; _selection = selection; self.disabled = disabled; self.fills = fills; self.name = name; self.label = label
     }
 
     var body: some View {
@@ -495,7 +559,7 @@ struct ChoiceRow<T: Hashable>: View {
                             .background {
                                 // One raised block that slides from the old choice to the new one.
                                 if on {
-                                    RoundedRectangle(cornerRadius: max(0, p.radius - 2)).fill(p.selected)
+                                    RaisedFill(top: p.selectedTop, fill: p.selected, radius: max(0, p.radius - 2))
                                         .matchedGeometryEffect(id: "chosen", in: chosen)
                                 }
                             }
@@ -506,12 +570,14 @@ struct ChoiceRow<T: Hashable>: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .animation(calm ? nil : .spring(response: 0.28, dampingFraction: 0.82), value: selection)
+        .animation(.move.unless(calm), value: selection)
         .padding(3)
-        .background(p.well, in: RoundedRectangle(cornerRadius: p.radius + 1))
-        .overlay(RoundedRectangle(cornerRadius: p.radius + 1).strokeBorder(p.hairline))
+        .background(p.well, in: RoundedRectangle(cornerRadius: p.radius))
+        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.hairline))
         .disabled(disabled)
         .opacity(disabled ? 0.45 : 1)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(name)
     }
 }
 
@@ -557,9 +623,11 @@ struct ColorDot: View {
     let title: String
     @Binding var color: Color
     var size: CGFloat = 26
-    init(_ title: String, color: Binding<Color>, size: CGFloat = 26) { self.title = title; _color = color; self.size = size }
+    /// Shows every color instead of the one it has: no custom color is chosen yet.
+    var isOpen = false
+    init(_ title: String, color: Binding<Color>, size: CGFloat = 26, isOpen: Bool = false) { self.title = title; _color = color; self.size = size; self.isOpen = isOpen }
     var body: some View {
-        Circle().fill(color).frame(width: size, height: size)
+        Circle().fill(isOpen ? AnyShapeStyle(AngularGradient(colors: [.red, .orange, .yellow, .green, .blue, .purple, .pink, .red], center: .center)) : AnyShapeStyle(color)).frame(width: size, height: size)
             .overlay(Circle().strokeBorder(p.controlBorder))
             .overlay(ColorPicker(title, selection: $color, supportsOpacity: false).labelsHidden().opacity(0.02))
             .clipShape(Circle())
@@ -594,7 +662,7 @@ struct TabStrip<T: Hashable>: View {
             }
             Spacer(minLength: 0)
         }
-        .animation(calm ? nil : .spring(response: 0.28, dampingFraction: 0.82), value: selection)
+        .animation(.move.unless(calm), value: selection)
         .background(alignment: .bottom) { Rectangle().fill(p.border).frame(height: 1) }
     }
 }
@@ -608,7 +676,8 @@ struct SelectableStyle: ButtonStyle {
             .font(p.ui(13, .medium))
             .padding(.horizontal, 14).frame(minHeight: p.controlHeight + 4)
             .foregroundStyle(p.text)
-            .background(selected ? p.tint(p.accent) : p.surface, in: RoundedRectangle(cornerRadius: p.radius))
+            .background(selected ? p.tint(p.accent) : .clear, in: RoundedRectangle(cornerRadius: p.radius))
+            .background(RaisedFill(top: p.surfaceTop, fill: p.surface, radius: p.radius))
             .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(selected ? p.accent : p.hairline, lineWidth: selected ? 1.5 : 1))
             .answersPress(configuration.isPressed, radius: p.radius)
             .contentShape(Rectangle())
@@ -629,12 +698,11 @@ struct CheckRow: View {
                 if locked { Tag("Locked") }
             }
         }
-        .toggleStyle(.checkbox)
-        .tint(p.accent)
+        .toggleStyle(.pbCheck)
         .disabled(locked)
         .frame(minHeight: 26)
         // Also when it's switched from elsewhere, such as a menu.
-        .background(Flare(trigger: isOn, color: p.accent, radius: 6).padding(.horizontal, -6))
+        .background(Flare(trigger: isOn, color: p.accent, radius: p.smallCorner).padding(.horizontal, -6))
     }
 }
 
@@ -644,13 +712,14 @@ struct Page<Actions: View, Content: View>: View {
     let eyebrow: String?
     let title: String
     var art: Art?
+    var subtitle: String?
     @ViewBuilder var actions: Actions
     @ViewBuilder var content: Content
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20 * p.spacing) {
                 HStack(alignment: .center, spacing: 8) {
-                    PageTitle(eyebrow: eyebrow, title: title, art: art)
+                    PageTitle(eyebrow: eyebrow, title: title, art: art, subtitle: subtitle, large: true)
                     Spacer(minLength: 12)
                     actions
                 }
@@ -660,12 +729,13 @@ struct Page<Actions: View, Content: View>: View {
             .frame(maxWidth: 1180, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(p.background)
+        .fadedFoot()
+        .washed(art?.hue, over: p.background)
     }
 }
 
 extension Page where Actions == EmptyView {
-    init(eyebrow: String?, title: String, art: Art? = nil, @ViewBuilder content: () -> Content) {
-        self.init(eyebrow: eyebrow, title: title, art: art, actions: { EmptyView() }, content: content)
+    init(eyebrow: String?, title: String, art: Art? = nil, subtitle: String? = nil, @ViewBuilder content: () -> Content) {
+        self.init(eyebrow: eyebrow, title: title, art: art, subtitle: subtitle, actions: { EmptyView() }, content: content)
     }
 }

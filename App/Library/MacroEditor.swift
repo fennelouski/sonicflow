@@ -7,6 +7,7 @@ import Actions
 struct StepList: View {
     @Environment(AppModel.self) var model
     @Environment(\.palette) var p
+    @Environment(\.accessibilityReduceMotion) var calm
     @Binding var steps: [Step]
     @Binding var selection: UUID?
     let run: RunRecord?
@@ -27,12 +28,12 @@ struct StepList: View {
                     // The run numbers steps that are on, so a turned-off step earlier doesn't shift the results.
                     let number = steps[..<i].filter { !$0.disabled }.count + 1
                     StepRow(index: i + 1, step: step, record: step.disabled ? nil : record(number),
-                            first: i == 0, last: i == steps.count - 1,
+                            first: i == 0, last: i == steps.count - 1, selected: selection == step.id,
                             above: i > 0 && record(number - 1)?.status == .passed)
                         .tag(step.id)
                         .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
-                        .listRowBackground(RoundedRectangle(cornerRadius: 11).fill(selection == step.id ? p.selected : .clear).padding(.horizontal, 10))
+                        .listRowBackground(Color.clear)
                         .contextMenu {
                             if let runFrom {
                                 Button("Run from here") { runFrom(number) }.disabled(step.disabled)
@@ -51,8 +52,11 @@ struct StepList: View {
                 .onDelete { idx in if !locked { steps.remove(atOffsets: idx); model.did("Deleted the step", .removed) } }
             }
             .listStyle(.plain)
+            .accessibilityLabel("Steps")
             .scrollContentBackground(.hidden)
-            .background(p.background)
+            .fadedFoot()
+            // Steps make room for a new one and close up after a deleted one.
+            .animation(.move.unless(calm), value: steps.map(\.id))
             .onDeleteCommand { if !locked, let s = selection { steps.removeAll { $0.id == s }; model.did("Deleted the step", .removed) } }
             HStack {
                 Button { picking = true } label: { Label("Add step", systemImage: "plus") }
@@ -73,7 +77,6 @@ struct StepList: View {
             }
             .padding(.horizontal, 20).padding(.vertical, 12)
         }
-        .background(p.background)
     }
 }
 
@@ -84,7 +87,7 @@ struct RunSummary: View {
         HStack(spacing: 8) {
             if run.status == .running || run.status == .queued { ProgressView().controlSize(.small) }
             Text(run.headline).font(p.ui(13)).foregroundStyle(p.muted)
-            Tag(statusText(run.status), statusKind(run.status))
+            Tag(run.status)
         }
     }
 }
@@ -113,6 +116,18 @@ func statusText(_ s: StepRecord.Status) -> String {
     }
 }
 
+func statusSymbol(_ s: RunRecord.Status, dry: Bool = false) -> String {
+    if dry && s == .passed { return "eye.fill" }
+    switch s {
+    case .passed: return "checkmark"
+    case .passedWithErrors: return "exclamationmark"
+    case .failed: return "xmark"
+    case .running: return "play.fill"
+    case .queued: return "clock.fill"
+    case .stopped, .cancelled: return "stop.fill"
+    }
+}
+
 func statusKind(_ s: RunRecord.Status) -> TagKind {
     switch s {
     case .passed: return .ok
@@ -126,44 +141,51 @@ func statusKind(_ s: RunRecord.Status) -> TagKind {
 /// got: a passed step turns its stretch green, the one running now glows, and a failed one stops it in red.
 struct StepRow: View {
     @Environment(\.palette) var p
+    @Environment(\.accessibilityReduceMotion) var calm
     let index: Int
     let step: Step
     let record: StepRecord?
     var first = false
     var last = false
+    var selected = false
     /// The step before this one passed, so the line is lit down to here.
     var above = false
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
             node
-            VStack(alignment: .leading, spacing: 2) {
-                Text(StepGlyph.title(step)).font(p.ui(14, .medium)).foregroundStyle(step.disabled ? p.muted : p.text)
-                    .strikethrough(step.disabled).lineLimit(2)
-                HStack(spacing: 6) {
-                    Text(ActionCatalog.spec(step.action)?.title ?? step.action).font(p.ui(12)).foregroundStyle(p.muted)
-                    if step.optional { Tag("Optional") }
-                    if step.retries > 0 { Tag("Retry \(step.retries)×") }
-                    if let s = step.saveAs { Tag("→ \(s)") }
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(StepGlyph.title(step)).font(p.ui(14, .medium)).foregroundStyle(step.disabled ? p.muted : p.text)
+                        .strikethrough(step.disabled).lineLimit(2)
+                    HStack(spacing: 6) {
+                        Text(ActionCatalog.spec(step.action)?.title ?? step.action).font(p.ui(12)).foregroundStyle(p.muted)
+                        if step.optional { Tag("Optional") }
+                        if step.retries > 0 { Tag("Retry \(step.retries)×") }
+                        if let s = step.saveAs { Tag("→ \(s)") }
+                    }
+                    if let m = record?.message, record?.status == .failed {
+                        Text(m).font(p.ui(12)).foregroundStyle(p.error).fixedSize(horizontal: false, vertical: true)
+                    } else if let m = record?.message, record?.status == .dry || record?.status == .skipped {
+                        Text(m).font(p.ui(12)).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
+                    } else if let t = record?.matchedTarget {
+                        Text("Matched \(t)").font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
+                    }
+                    if let note = step.note, !note.isEmpty { Text(note).font(p.ui(12)).italic().foregroundStyle(p.muted) }
+                    let nested = Step.nestedKeys.reduce(0) { $0 + step.nested($1).count }
+                    if nested > 0 { Text("\(nested) steps inside").font(p.ui(12)).foregroundStyle(p.muted) }
                 }
-                if let m = record?.message, record?.status == .failed {
-                    Text(m).font(p.ui(12)).foregroundStyle(p.error).fixedSize(horizontal: false, vertical: true)
-                } else if let m = record?.message, record?.status == .dry || record?.status == .skipped {
-                    Text(m).font(p.ui(12)).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
-                } else if let t = record?.matchedTarget {
-                    Text("Matched \(t)").font(p.ui(12)).foregroundStyle(p.muted).lineLimit(1)
-                }
-                if let note = step.note, !note.isEmpty { Text(note).font(p.ui(12)).italic().foregroundStyle(p.muted) }
-                let nested = Step.nestedKeys.reduce(0) { $0 + step.nested($1).count }
-                if nested > 0 { Text("\(nested) steps inside").font(p.ui(12)).foregroundStyle(p.muted) }
+                Spacer(minLength: 0)
+                if record?.status == .running { Text("Running").font(p.ui(12)).foregroundStyle(p.accent) }
+                else if let r = record, r.durationMs > 0 { Text("\(r.durationMs) ms").font(p.mono(11)).foregroundStyle(p.muted) }
             }
-            .padding(.vertical, 11 * p.spacing)
-            Spacer(minLength: 8)
-            if record?.status == .running { Text("Running").font(p.ui(12)).foregroundStyle(p.accent) }
-            else if let r = record, r.durationMs > 0 { Text("\(r.durationMs) ms").font(p.mono(11)).foregroundStyle(p.muted) }
+            .padding(.horizontal, 14).padding(.vertical, 9 * p.spacing)
+            .frame(minHeight: 50 * p.spacing)
+            .background(RaisedFill(top: selected ? p.selectedTop : p.surfaceTop, fill: selected ? p.selected : p.surface, radius: p.cardCorner))
+            .overlay(RoundedRectangle(cornerRadius: p.cardCorner).strokeBorder(selected ? p.accent : p.hairline, lineWidth: selected ? 1.5 : 1))
+            .padding(.vertical, 4)
         }
         .padding(.leading, 20).padding(.trailing, 24)
-        .frame(minHeight: 58 * p.spacing)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Step \(index). \(StepGlyph.title(step))\(record.map { ", \(statusText($0.status))" } ?? "")")
         .accessibilityValue(record?.message ?? "")
@@ -172,20 +194,45 @@ struct StepRow: View {
     var node: some View {
         ZStack {
             VStack(spacing: 0) {
-                wire(lit: above, shown: !first)
-                wire(lit: record?.status == .passed, shown: !last)
+                wire(lit: above, shown: !first, away: .top)
+                wire(lit: record?.status == .passed, shown: !last, away: .bottom)
             }
             // The list can leave a hairline between rows; run the line over it.
             .padding(.vertical, -2)
-            IconTile(symbol: record?.status == .failed ? "xmark" : StepGlyph.symbol(step.action), size: 30, color: color, live: record?.status == .running)
+            IconTile(symbol: StepGlyph.symbol(step.action), size: 30, color: record?.status == .running ? color : nil, live: record?.status == .running)
                 .opacity(step.disabled ? 0.5 : 1)
+                // How it went, on the corner of the step's own icon.
+                .overlay(alignment: .bottomTrailing) {
+                    if let badge, let color {
+                        Image(systemName: badge).font(.system(size: 8, weight: .heavy)).foregroundStyle(p.isDark ? p.background : .white)
+                            .frame(width: 16, height: 16).background(color, in: Circle())
+                            .overlay(Circle().strokeBorder(p.background, lineWidth: 1.5).padding(-1.5))
+                            .offset(x: 5, y: 5)
+                            .transition(calm ? .opacity : .scale(scale: 0.3).combined(with: .opacity))
+                    }
+                }
+                .scaleEffect(record?.status == .running && !calm ? 1.12 : 1)
         }
         .frame(width: 30)
         .frame(maxHeight: .infinity)
+        .animation(calm ? .fade : .move, value: record?.status)
+        .animation(.fade, value: above)
     }
 
-    func wire(lit: Bool, shown: Bool) -> some View {
-        Rectangle().fill(!shown ? Color.clear : lit ? p.ok : p.border).frame(width: 2).frame(maxHeight: .infinity)
+    var badge: String? {
+        switch record?.status {
+        case .passed?: return "checkmark"
+        case .failed?: return "xmark"
+        case .dry?: return "eye.fill"
+        default: return nil
+        }
+    }
+
+    /// Half of the line between two steps. Unlit, it leaves the step in that step's color and fades toward the next.
+    func wire(lit: Bool, shown: Bool, away: UnitPoint) -> some View {
+        let own = p.flat ? p.border : Color(hex: SymbolHue.of(StepGlyph.symbol(step.action)).top).opacity(0.75)
+        return Rectangle().fill(LinearGradient(colors: !shown ? [.clear] : lit ? [p.ok] : [p.border, own], startPoint: away, endPoint: away == .top ? .bottom : .top))
+            .frame(width: 2).frame(maxHeight: .infinity)
     }
 
     var color: Color? {
@@ -279,7 +326,7 @@ struct ActionPicker: View {
                                         if spec.release != "V1" { Tag(spec.release) }
                                     }
                                     .padding(.vertical, 4).padding(.horizontal, 4).contentShape(Rectangle())
-                                    .background(highlighted == spec.name ? p.selected : .clear, in: RoundedRectangle(cornerRadius: 9))
+                                    .background(highlighted == spec.name ? p.selected : .clear, in: RoundedRectangle(cornerRadius: p.radius))
                                 }
                                 .buttonStyle(.pbPlain)
                                 .disabled(spec.release != "V1")
@@ -395,20 +442,20 @@ struct StepInspector: View {
                 CheckRow("Keep going if this step fails", isOn: Binding(get: { step.optional }, set: { step.optional = $0 }))
                 if !step.optional {
                     FieldLabel("If this fails, say")
-                    PBTextField("Such as: Select a track first", text: Binding(get: { step.json["failMessage"]?.stringValue ?? "" }, set: { step.failMessage = $0 }))
+                    PBTextField("Such as: Select a track first", text: Binding(get: { step.json["failMessage"]?.stringValue ?? "" }, set: { step.failMessage = $0 })).named("If this fails, say")
                 }
                 CheckRow("Turned off", isOn: Binding(get: { step.disabled }, set: { step.disabled = $0 }))
                 FieldLabel("Only on app versions")
-                PBTextField("Every version, or such as <13 or >=12.3", text: Binding(get: { step.appVersions ?? "" }, set: { step.appVersions = $0 }), mono: true)
+                PBTextField("Every version, or such as <13 or >=12.3", text: Binding(get: { step.appVersions ?? "" }, set: { step.appVersions = $0 }), mono: true).named("Only on app versions")
                 if let v = step.appVersions, !VersionRequirement.isValid(v) {
                     Text("Write a range such as <13, >=12.3 or >=12, <12.3.").font(p.ui(12)).foregroundStyle(p.error)
                 }
                 if !(spec?.params.contains { $0.key == "saveAs" } ?? false) {
                     FieldLabel("Save result as")
-                    PBTextField("variable name", text: Binding(get: { step.saveAs ?? "" }, set: { step.saveAs = $0.isEmpty ? nil : $0 }), mono: true)
+                    PBTextField("variable name", text: Binding(get: { step.saveAs ?? "" }, set: { step.saveAs = $0.isEmpty ? nil : $0 }), mono: true).named("Save result as")
                 }
                 FieldLabel("Note")
-                PBTextField("Why this step is here", text: Binding(get: { step.note ?? "" }, set: { step.note = $0.isEmpty ? nil : $0 }))
+                PBTextField("Why this step is here", text: Binding(get: { step.note ?? "" }, set: { step.note = $0.isEmpty ? nil : $0 })).named("Note")
             }
         }
     }
@@ -429,7 +476,7 @@ struct LabeledNumber: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             FieldLabel(label)
-            PBTextField(placeholder, text: Binding(get: { value.map(String.init) ?? "" }, set: { value = Int($0.filter(\.isNumber)) }), mono: true)
+            PBTextField(placeholder, text: Binding(get: { value.map(String.init) ?? "" }, set: { value = Int($0.filter(\.isNumber)) }), mono: true).named(label)
         }
     }
 }
@@ -465,7 +512,7 @@ struct ParamField: View {
         switch param.kind {
         case .text, .file:
             HStack {
-                PBTextField(param.placeholder ?? "", text: text(param.key))
+                PBTextField(param.placeholder ?? "", text: text(param.key)).named(param.label)
                 if param.kind == .file { Button("Choose…") { chooseFile() }.buttonStyle(.pbSmall) }
             }
         case .multiline:
@@ -474,15 +521,17 @@ struct ParamField: View {
                 .scrollContentBackground(.hidden)
                 .padding(8).background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
                 .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.border))
+                .accessibilityLabel(param.label)
         case .number:
             PBTextField(param.placeholder ?? "", text: Binding(get: { text(param.key).wrappedValue },
-                                                               set: { step[param.key] = Double($0).map(JSONValue.number) ?? ($0.isEmpty ? nil : .string($0)) }), mono: true)
+                                                               set: { step[param.key] = Double($0).map(JSONValue.number) ?? ($0.isEmpty ? nil : .string($0)) }), mono: true).named(param.label)
         case .bool:
             CheckRow(param.label, isOn: Binding(get: { step[param.key]?.boolValue ?? false }, set: { step[param.key] = .bool($0) }))
         case .choice(let options):
-            Picker(param.label, selection: Binding(get: { step[param.key]?.stringValue ?? options.first ?? "" }, set: { step[param.key] = .string($0) })) {
+            PBPicker(param.label, current: (step[param.key]?.stringValue ?? options.first ?? "").capitalized,
+                     selection: Binding(get: { step[param.key]?.stringValue ?? options.first ?? "" }, set: { step[param.key] = .string($0) })) {
                 ForEach(options, id: \.self) { Text($0.capitalized).tag($0) }
-            }.labelsHidden()
+            }
         case .keys:
             KeyRecorder(value: text(param.key))
         case .app:
@@ -556,7 +605,7 @@ struct NestedSteps: View {
                 }
                 if editing == s.id, let b = StepInspectorHost.binding(for: s.id, in: $steps) {
                     StepInspector(step: b, commandApp: nil).padding(10)
-                        .background(p.background, in: RoundedRectangle(cornerRadius: 8))
+                        .background(p.background, in: RoundedRectangle(cornerRadius: p.radius))
                 }
             }
             Button { picking = true } label: { Label("Add step", systemImage: "plus") }.buttonStyle(.pbSmall)
@@ -565,7 +614,7 @@ struct NestedSteps: View {
                 }
         }
         .padding(10)
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.border))
+        .overlay(RoundedRectangle(cornerRadius: p.radius).strokeBorder(p.border))
     }
 }
 
@@ -602,7 +651,7 @@ struct KeyRecorder: View {
 
     var body: some View {
         HStack {
-            PBTextField("cmd+shift+n", text: $value, mono: true)
+            PBTextField("cmd+shift+n", text: $value, mono: true).named("Shortcut")
             Button(recording ? "Press keys…" : "Record") { recording ? stop() : start() }.buttonStyle(.pbSmall)
         }
         .onDisappear { stop() }
@@ -672,7 +721,7 @@ struct AppField: View {
                 Spacer()
                 Button(advanced ? "Hide ID" : "Advanced") { advanced.toggle() }.buttonStyle(.pbSmall)
             }
-            if advanced { PBTextField(placeholder, text: $value, mono: true) }
+            if advanced { PBTextField(placeholder, text: $value, mono: true).named("App ID") }
         }
     }
 
@@ -696,7 +745,7 @@ struct MenuPathField: View {
     var body: some View {
         HStack {
             PBTextField("Track > New...", text: Binding(get: { path.joined(separator: " > ") },
-                                                         set: { path = $0.components(separatedBy: ">").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }))
+                                                         set: { path = $0.components(separatedBy: ">").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } })).named("Menu item")
             Button("Browse") { load(); showing = true }.buttonStyle(.pbSmall).disabled(app == nil)
                 .popover(isPresented: $showing) {
                     VStack(alignment: .leading) {
