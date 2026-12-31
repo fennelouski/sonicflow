@@ -30,7 +30,7 @@ body{background:var(--night)}
 .live .ch{padding:0;height:var(--run)}
 .live .ch .still{display:none}
 .live .pin{position:sticky;top:0;height:100vh;height:100svh;padding:88px var(--gut) 40px;display:flex;align-items:center}
-.live .pin::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,17,22,.86),rgba(11,17,22,.62) 34%,transparent 56%)}
+.live .pin::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,17,22,.86),rgba(11,17,22,.62) 34%,transparent 53%)}
 .live .say{max-width:min(31rem,39vw)}
 .live .caps{gap:0}
 .live .cap{grid-area:1/1;opacity:0;transform:translateY(18px);transition:opacity .3s,transform .45s cubic-bezier(.2,.8,.2,1)}
@@ -77,7 +77,7 @@ body{background:var(--night)}
 .packs li{display:grid;grid-template-columns:minmax(0,3.2ch) minmax(0,1fr) minmax(0,1.3fr);gap:0 clamp(16px,3vw,48px);align-items:baseline;border-top:1px solid #C3CED6;padding:18px 0;font-size:clamp(44px,6vw,92px);line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .packs strong{font-size:clamp(20px,2.200vw,34px);letter-spacing:-.015em;line-height:1.15}
 .packs span{font-size:16px;line-height:1.45;font-weight:400;letter-spacing:0;color:var(--daymute)}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:36px clamp(24px,4vw,64px);margin-top:48px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:44px clamp(24px,4vw,64px);margin-top:48px}
 .facts h3{margin-bottom:6px!important}
 .end{background:var(--night);color:var(--ink)}
 .end p{color:var(--mute)}
@@ -94,3 +94,19 @@ body{background:var(--night)}
 .end .band>p{max-width:40ch}
 .end .band>p+p{margin-top:14px}
 @media (max-width:760px){.end>img{position:static;display:block;width:100%;height:auto;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}.end .band{padding-top:24px}}
+
+/* The app in daylight: the dark picture is wiped away as it scrolls through. */
+.band.morning>h2{max-width:19ch}
+.wipe{position:relative;margin:56px 0 0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #C3CED6,0 40px 80px -30px rgba(22,32,42,.45)}
+.wipe img{display:block;width:100%;height:auto}
+.wipe .over{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}
+.wipe::after{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--amber)}
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
+.wipe{view-timeline:--wipe}
+.wipe .over{animation:wipe linear both;animation-timeline:--wipe;animation-range:contain 0% contain 100%}
+.wipe::after{animation:edge linear both;animation-timeline:--wipe;animation-range:contain 0% contain 100%}
+@keyframes wipe{0%{clip-path:inset(0)}100%{clip-path:inset(0 100% 0 0)}}
+@keyframes edge{0%{left:100%}100%{left:0}}}}
+.notes{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:28px clamp(24px,4vw,64px);color:var(--daymute)}
+.notes strong{display:block;margin-bottom:6px;font-size:20px;font-weight:600;color:var(--dayink)}
+.facts img{display:block;margin:0 0 14px -4px}

@@ -138,7 +138,7 @@ try {
   // without WebGL or who asked for less motion, and the deck it draws comes from the packs.
   for (const [, id, page] of index.match(/const moved = \{([^}]*)\}/)[1].matchAll(/'?([\w-]+)'?: '(\w+)'/g)) assert(new RegExp(`id="${id}"`).test(site.pages[`${page}.html`]), `#${id} moved to ${page}.html`);
   const chapters = [...index.matchAll(/data-ch="(\w+)"/g)].map((m) => m[1]);
-  assert.deepStrictEqual(chapters, ['hero', 'apps', 'press', 'rack', 'log', 'phone'], 'story chapters');
+  assert.deepStrictEqual(chapters, ['hero', 'apps', 'press', 'rack', 'log', 'mac', 'phone', 'night'], 'story chapters');
   for (const c of chapters) assert(index.includes(`src="story/${c}.jpg"`) && fs.existsSync(path.join(site.out, `story/${c}.jpg`)), `a still for ${c}`);
   const decks = JSON.parse(/id="decks">(.*?)<\/script>/.exec(index)[1]);
   assert(Object.values(decks).every((d) => d.length === 12) && decks.pt.some((k) => k && k.label === 'Save as next version'), 'the key the story presses is on the deck');
@@ -173,6 +173,16 @@ try {
   assert(site.pages['install.html'].includes('href="https://example.org/SonicFlow.dmg"') && !site.pages['install.html'].includes('scripts/build-app.sh &&'), 'the install page starts with the download');
   assert(site.pages['index.html'].includes('open source under the MIT license'));
   assert(site.pages['index.html'].includes('Signed and notarized by Apple'));
+  assert(site.pages['index.html'].includes('Apple silicon and Intel') && !/Pre-release/.test(site.pages['index.html'] + site.pages['switching.html']), 'a release is not called a pre-release');
+  assert(/<li><strong>Install it<\/strong>Download it[^\n]*<a href="install.html">/.test(site.pages['features.html']) && !site.pages['features.html'].includes('Paste one block'), 'the first ten minutes start with the download');
+
+  // The website leaves out the repository's notes on what hasn't been tried, and keeps what was.
+  import(path.join(root, 'scripts/build-site.mjs')).then(({ published }) => {
+    assert.strictEqual(published('Opens the mixer. Not yet tried in Pro Tools 2026.4. Then stops.'), 'Opens the mixer. Then stops.');
+    assert.strictEqual(published('From the RX 11 manual; not yet tried in RX.'), 'From the RX 11 manual.');
+    assert.strictEqual(published('Tried in Logic Pro 13.0.1. If a file is not in the folder, it stops.'), 'Tried in Logic Pro 13.0.1. If a file is not in the folder, it stops.');
+    for (const [rel, html] of Object.entries(site.pages)) assert(!/not yet (?:been )?(?:tried|tested|run in)|(?:haven't|hasn't) been (?:tried|tested)|nobody has|no one has/i.test(html), `${rel} lists what hasn't been tried`);
+  }).catch((e) => { console.error(e); process.exitCode = 1; });
 
   // The renderer escapes HTML and refuses script links.
   import(path.join(root, 'scripts/build-site.mjs')).then(({ markdown }) => {

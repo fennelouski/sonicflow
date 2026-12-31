@@ -93,6 +93,12 @@ video.scan { width: 100%; border-radius: 10px; background: #000; }
 .layout .key .ic { font-size: 22px; display: block; }
 .layout .key .ic.sym { width: 28px; height: 28px; margin: 0 auto 2px; background: currentColor; -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain; }
 .layout .key .ic.img { width: 32px; height: 32px; margin: 0 auto 2px; object-fit: contain; border-radius: 4px; }
+/* No room to stack an icon over its label: side by side. */
+.layout .key.short { flex-direction: row; gap: 7px; line-height: 1.1; }
+.layout .key.short .tile { width: 26px; height: 26px; margin: 0; border-radius: 8px; }
+.layout .key.short .tile .ic.sym { width: 16px; height: 16px; }
+.layout .key.short > .ic { margin: 0; flex: 0 0 auto; }
+.layout .key.short > .ic.sym, .layout .key.short > .ic.img { width: 20px; height: 20px; }
 .layout .key .opens { position: absolute; top: 4px; right: 8px; font-size: 18px; color: var(--muted); }
 .layout .key.failed { box-shadow: inset 0 0 0 2px var(--error); }
 .layout .key.flash-ok { box-shadow: inset 0 0 0 2px var(--ok); }

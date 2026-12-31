@@ -11,7 +11,7 @@ final class CompatibilityTests: XCTestCase {
         XCTAssertTrue(md.contains("| Pro Tools starter | Pro Tools |"), md)
         XCTAssertTrue(md.contains("| iZotope RX starter | iZotope RX |"), md)
         XCTAssertTrue(md.contains("Logic Pro <12: \u{201C}Bounce or Join\u{201D} is \u{201C}Bounce and Join\u{201D}"), md)
-        XCTAssertTrue(md.contains("Not yet"))
+        XCTAssertTrue(md.contains("tuned by running it in Logic Pro 13.0.1"), md)
         let lastRow = md.components(separatedBy: "\n").filter { $0.hasPrefix("| ") && !$0.hasPrefix("| Pack") && !$0.hasPrefix("| ---") }.last ?? ""
         XCTAssertTrue(lastRow.contains("Finder and the system"), "the pack for no single app goes last")
     }
