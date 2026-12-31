@@ -459,29 +459,44 @@ function layoutItem(v: SurfaceView, it: LayoutItem): HTMLElement {
         style: { ...place, color: it.textColor ?? '', background: it.color ?? '' } }, iconFor(it.icon));
     default: {
       const flashCls = state.flashes.get(`${SURFACE}${v.id}:${it.id}`) ?? '';
+      const fit = keyFit(it.label, Boolean(it.icon), it.width, it.height);
       return h('button', {
-        id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}${it.icon && it.height < 80 ? ' short' : ''}`, type: 'button', 'aria-pressed': it.active ? 'true' : undefined,
+        id: `key-${v.id}:${it.id}`, class: `b li key ${flashCls}${it.failed ? ' failed' : ''}${fit.cls}`, type: 'button', 'aria-pressed': it.active ? 'true' : undefined,
         'aria-description': it.failed ? 'Failed just now' : undefined,
-        style: { ...place, fontSize: keyFontSize(it.label, it.width), background: it.color ?? '', borderColor: it.failed ? 'var(--error)' : it.active ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (it.active && !it.color ? 'var(--ok)' : '') },
+        style: { ...place, fontSize: fit.size, background: it.color ?? '', borderColor: it.failed ? 'var(--error)' : it.active ? 'var(--ok)' : (it.color ?? ''), color: it.textColor ?? (it.active && !it.color ? 'var(--ok)' : '') },
         'aria-haspopup': it.opens ? 'true' : undefined,
         onclick: () => { tap(); if (it.opens) selectDeck(it.opens); else send({ type: 'pressItem', surfaceID: v.id, itemID: it.id }); },
-      }, iconFor(it.icon, !it.color), it.label, it.opens ? h('span', { class: 'opens', 'aria-hidden': 'true' }, '›') : null);
+      }, iconFor(fit.icon ? it.icon : undefined, !it.color), it.label, it.opens ? h('span', { class: 'opens', 'aria-hidden': 'true' }, '›') : null);
     }
   }
 }
 
-/** A smaller font for a key whose longest word wouldn't fit its width, so "Metronome" isn't split over two
- * lines on a narrow phone key. Measured in the page's own font; down to 11 points, past which the word breaks. */
+/** How a key's label and icon fit it. The font shrinks when the longest word is wider than the key, so "Metronome"
+ * isn't split over two lines; measured in the page's own font, down to 11 points, past which the word breaks. */
 let measurer: CanvasRenderingContext2D | null = null;
-function keyFontSize(label: string | undefined, width: number): string {
+function keyFit(label: string | undefined, icon: boolean, width: number, height: number): { size: string; cls: string; icon: boolean } {
   const words = (label ?? '').split(/\s+/).filter(Boolean);
-  if (!words.length) return '';
   measurer ??= document.createElement('canvas').getContext('2d');
-  if (!measurer) return '';
-  measurer.font = `600 15px ${getComputedStyle(document.querySelector(".r") ?? document.body).fontFamily}`;
-  const widest = Math.max(...words.map((w) => measurer!.measureText(w).width));
+  if (!words.length || !measurer) return { size: '', cls: '', icon };
+  measurer.font = `600 16px ${getComputedStyle(document.querySelector(".r") ?? document.body).fontFamily}`;
+  const wide = (t: string) => measurer!.measureText(t).width;
+  const widest = Math.max(...words.map(wide));
+  const fit = (room: number) => widest <= room ? 16 : Math.floor((16 * room / widest) * 2) / 2;
+  const px = (size: number) => size === 16 ? '' : `${Math.max(11, size)}px`;
   const room = width - 14; // 6 points of padding and a 1-point border each side
-  return widest <= room ? '' : `${Math.max(11, Math.floor((15 * room / widest) * 2) / 2)}px`;
+  if (!icon || height >= 80) return { size: px(fit(room)), cls: '', icon };
+  // A short key has no room for the usual icon over its label.
+  const size = Math.min(14, Math.max(11, fit(room)));
+  let lines = 1, line = '';
+  for (const w of words) {
+    const next = line ? `${line} ${w}` : w;
+    if (line && wide(next) * size / 16 > room) { lines++; line = w; } else line = next;
+  }
+  const over = 26 + 3 + lines * size * 1.1 <= height - 10; // a smaller icon over it, with 4 points of padding
+  const beside = fit(room - 33); // or beside it: a 26-point tile and a 7-point gap
+  // Beside on a wide key and over it on a narrow one, so the keys of a row match. With room for neither, the label alone.
+  if (beside >= 13 && (width >= 100 || !over)) return { size: px(beside), cls: ' short', icon };
+  return { size: `${size}px`, cls: ' short stack', icon: over };
 }
 
 /** Where each list was scrolled to, so a new snapshot redrawing it doesn't jump back to the top. */
