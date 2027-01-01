@@ -9,15 +9,15 @@
 <figure><img src="phone-lists.png" loading="lazy" width="240" height="519" alt="The phone page showing two lists: markers such as Intro, Verse 1 and Chorus 1, and tracks with Lead vocal selected"><figcaption>Markers and tracks to tap</figcaption></figure>
 </div>
 <div class="fgrid">
-<div><h3>Print a whole folder overnight</h3><p>Bounce queue opens each Logic Pro project or Pro Tools session in turn, bounces it and closes it without saving. If one can’t be bounced it notes why and goes on, and no file is ever replaced.</p></div>
-<div><h3>Start it from anything</h3><p>A shortcut, a Stream Deck, MIDI, OSC, a foot pedal, a phone, a bounce landing in a folder, a time of night, or your controllers reconnecting.</p></div>
-<div><h3>It answers everything you do</h3><p>Every button and key lights as you press it, a small note says what happened, and lights along the bottom blink as a shortcut, pad or phone press comes in.</p></div>
-<div><h3>Know why it stopped</h3><p>Every run is logged step by step. When something breaks, a plain message names the step and what it was looking for. After a DAW update, one check looks for every menu item your commands use.</p></div>
-<div><h3>Script it when you want to</h3><p>JavaScript with suggestions as you type, typo checks, breakpoints, and a pass or fail beside each line. Any command can become a script, and your AppleScripts import as steps.</p></div>
-<div><h3>Ask your AI coding agent</h3><p>Connect Claude Code, Cursor or another agent to the built-in MCP server and ask for a command in words. It writes, checks and dry-runs it, and can’t press a key or click. <a href="docs/ai-agents.html">How to set it up</a>.</p></div>
-<div><h3>Control any Mac app</h3><p>It clicks menus, buttons and fields through macOS Accessibility. Plug-ins that draw their own controls are reached by their place on screen.</p></div>
-<div><h3>Yours to keep</h3><p>It opens and runs with no internet and no account. Every command, deck and theme is a plain file you can read, copy and back up.</p></div>
-<div><h3>Tell us in the app</h3><p>Send feedback takes a line of text, your voice, pictures or files, and shows you everything it adds before you press Send.</p></div>
+<div>{{TILE:music.note.list}}<h3>Print a whole folder overnight</h3><p>Bounce queue opens each Logic Pro project or Pro Tools session in turn, bounces it and closes it without saving. If one can’t be bounced it notes why and goes on, and no file is ever replaced.</p></div>
+<div>{{TILE:bolt}}<h3>Start it from anything</h3><p>A shortcut, a Stream Deck, MIDI, OSC, a foot pedal, a phone, a bounce landing in a folder, a time of night, or your controllers reconnecting.</p></div>
+<div>{{TILE:checkmark}}<h3>It answers everything you do</h3><p>Every button and key lights as you press it, a small note says what happened, and lights along the bottom blink as a shortcut, pad or phone press comes in.</p></div>
+<div>{{TILE:magnifyingglass}}<h3>Know why it stopped</h3><p>Every run is logged step by step. When something breaks, a plain message names the step and what it was looking for. After a DAW update, one check looks for every menu item your commands use.</p></div>
+<div>{{TILE:curlybraces}}<h3>Script it when you want to</h3><p>JavaScript with suggestions as you type, typo checks, breakpoints, and a pass or fail beside each line. Any command can become a script, and your AppleScripts import as steps.</p></div>
+<div>{{TILE:wand.and.stars}}<h3>Ask your AI coding agent</h3><p>Connect Claude Code, Cursor or another agent to the built-in MCP server and ask for a command in words. It writes, checks and dry-runs it, and can’t press a key or click. <a href="docs/ai-agents.html">How to set it up</a>.</p></div>
+<div>{{TILE:cursorarrow.click}}<h3>Control any Mac app</h3><p>It clicks menus, buttons and fields through macOS Accessibility. Plug-ins that draw their own controls are reached by their place on screen.</p></div>
+<div>{{TILE:folder}}<h3>Yours to keep</h3><p>It opens and runs with no internet and no account. Every command, deck and theme is a plain file you can read, copy and back up.</p></div>
+<div>{{TILE:mic}}<h3>Tell us in the app</h3><p>Send feedback takes a line of text, your voice, pictures or files, and shows you everything it adds before you press Send.</p></div>
 </div>
 </section>
 
@@ -40,22 +40,24 @@
 <section class="k wrap" style="padding:72px 24px 0;gap:0" aria-label="Starter packs">
 <h2 class="big">What’s in each starter pack</h2>
 <p class="s" style="font-size:17px;margin:10px 0 8px;max-width:60ch">Pick your DAW in setup and its pack installs, with decks for your Stream Deck and phone.</p>
-<div class="c k" id="pro-tools" style="padding:22px;gap:8px;margin-top:16px;border-left:3px solid #F2A93B;scroll-margin-top:80px"><h3 style="font-size:16px;font-weight:600"><a href="#pro-tools" style="color:inherit;text-decoration:none">In the Pro Tools starter pack</a></h3><p class="s">{{PT_COUNT}}, by job:</p>
-<ul class="s" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
-<li><strong style="color:#EDF2F5">Through Avid's scripting SDK</strong>, with nothing clicked: toggle solo or mute by name (VCA masters too), unsolo all, unmute all, show all tracks, select tracks by name, loop playback (its key lights at once), add a named marker and go to one by name, rename the selected track, session info, and export selected clips to the session. <a href="docs/pro-tools-sdk.html">How it works</a>.</li>
-<li><strong style="color:#EDF2F5">Delivery:</strong> print the mix and stems, alt versions, save as the next version (Mix v12 becomes Mix v13), and select unused clips.</li>
-<li><strong style="color:#EDF2F5">Tracks and mixing:</strong> new tracks and auxes, sends and routing, mute, solo and record on selected tracks, move tracks to a new folder, freeze, and commit with your settings or up to an insert.</li>
-<li><strong style="color:#EDF2F5">Plug-ins:</strong> put any plug-in on the selected track by name, however your insert menu is organised, open or bypass inserts 1 to 10, copy inserts to other tracks, and AudioSuite reverse and normalize.</li>
-<li><strong style="color:#EDF2F5">Editing:</strong> clip edits and clip gain, markers and memory locations by name (on a deck, a phone list, Next and Previous), loop and click (whose keys light while they're on), zoom and nudge (1 frame, 1 second or 100 ms), edit modes and tools, track height and view, window configurations, and hide floating windows.</li>
+<div class="c pack" id="pro-tools">{{PT_DECK}}<div class="k"><h3><a href="#pro-tools">Pro Tools</a></h3>
+<p class="s">{{PT_COUNT}}, many through Avid’s own scripting SDK with nothing clicked. <a href="packs.html#pro-tools-starter">See every command<span class="vh"> for Pro Tools</span></a>.</p>
+<p class="s"><strong>Needs:</strong> menus in English; Function and Details tool tips on (Settings &gt; Display); Inserts A-E shown in the Edit window for the insert commands. <a href="docs/getting-started-pro-tools.html">First ten minutes<span class="vh"> with Pro Tools</span></a>.</p>
+<details class="cmds"><summary>What it covers<span class="vh"> in the Pro Tools pack</span></summary><div class="k"><ul>
+<li><strong>Through Avid's scripting SDK</strong>, with nothing clicked: toggle solo or mute by name (VCA masters too), unsolo all, unmute all, show all tracks, select tracks by name, loop playback (its key lights at once), add a named marker and go to one by name, rename the selected track, session info, and export selected clips to the session. <a href="docs/pro-tools-sdk.html">How it works</a>.</li>
+<li><strong>Delivery:</strong> print the mix and stems, alt versions, save as the next version (Mix v12 becomes Mix v13), and select unused clips.</li>
+<li><strong>Tracks and mixing:</strong> new tracks and auxes, sends and routing, mute, solo and record on selected tracks, move tracks to a new folder, freeze, and commit with your settings or up to an insert.</li>
+<li><strong>Plug-ins:</strong> put any plug-in on the selected track by name, however your insert menu is organised, open or bypass inserts 1 to 10, copy inserts to other tracks, and AudioSuite reverse and normalize.</li>
+<li><strong>Editing:</strong> clip edits and clip gain, markers and memory locations by name (on a deck, a phone list, Next and Previous), loop and click (whose keys light while they're on), zoom and nudge (1 frame, 1 second or 100 ms), edit modes and tools, track height and view, window configurations, and hide floating windows.</li>
 </ul>
-<p class="s">Decks for tracking, editing, mixing, delivery, inserts, plug-ins, tools, the session, the SDK, the Stream Deck&nbsp;+ and the Stream Deck Pedal, and phone layouts for tracking, inserts, and scrolling lists of the session's markers and tracks. <a href="packs.html">See every command</a>.</p><p class="s"><strong>Needs:</strong> menus in English; Function and Details tool tips on (Settings &gt; Display); Inserts A-E shown in the Edit window for the insert commands. <a href="docs/getting-started-pro-tools.html">First ten minutes</a>.</p></div>
+<p class="s">Decks for tracking, editing, mixing, delivery, inserts, plug-ins, tools, the session, the SDK, the Stream Deck&nbsp;+ and the Stream Deck Pedal, and phone layouts for tracking, inserts, and scrolling lists of the session's markers and tracks.</p></div></details></div></div>
 {{DAW_PACKS}}
 {{CHECKED}}
 </section>
 
 <section id="teams" class="wrap fwrap" style="padding-top:88px">
 <div class="frow flip"><figure><img src="app/settings.jpg" loading="lazy" width="1280" height="720" alt="Appearance settings: four designs, light and dark, accent colors, density, text size, button shape and themes"></figure><div><h2>Make it look like yours</h2><p>Four designs, Console, Studio, Minimal and Touch, each in light or dark. Change every color, font and button, and share a theme as one file.</p><p>A brand kit adds your studio’s name, logo and default decks.</p></div></div>
-<div class="frow"><figure><img src="app/team.jpg" loading="lazy" width="1280" height="720" alt="The Team screen, with buttons to create a team library or join a team"></figure><div><h2>Same commands and decks in every room</h2><p>Share a library through a folder you already use, such as Dropbox, iCloud Drive or a server, or through git. Editors review changes before they reach everyone. No accounts, and no price per seat.</p><p>Shortcuts and MIDI mappings stay on each Mac, because hardware differs by room.</p></div></div>
+<div class="frow"><figure><img src="app/team.jpg" loading="lazy" width="1280" height="720" alt="The Studio screen, with buttons to create a team library or join a team, and what each role can do"></figure><div><h2>Same commands and decks in every room</h2><p>Share a library through a folder you already use, such as Dropbox, iCloud Drive or a server, or through git. Editors review changes before they reach everyone. No accounts, and no price per seat.</p><p>Shortcuts and MIDI mappings stay on each Mac, because hardware differs by room.</p></div></div>
 </section>
 
 <section id="help-test" class="wrap fwrap fsteps">

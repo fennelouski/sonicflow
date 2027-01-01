@@ -27,7 +27,7 @@
 cd sonicflow &amp;&amp;
 scripts/build-app.sh &amp;&amp;
 mv build/SonicFlow.app /Applications/ &amp;&amp;
-open /Applications/SonicFlow.app</code></pre><button class="b" type="button" data-copy hidden>Copy</button></div>
+open /Applications/SonicFlow.app</code></pre><button class="b" type="button" data-copy hidden><span aria-live="polite">Copy</span><span class="vh"> the build commands</span></button></div>
 <div class="out"><p>Terminal shows these as it goes</p><ul><li>Building the phone and tablet app</li><li>Building Swift (release)</li><li>Assembling</li><li>Signing</li><li>Built</li></ul></div></div><svg class="cable" viewBox="0 0 110 170" width="110" height="170" aria-hidden="true"><path d="M74 14C-8 30-8 140 74 156"/><path class="sig" pathLength="1" d="M74 14C-8 30-8 140 74 156"/></svg>
 </li><!--/if-->
 <!--if:released--><li class="unit cream" id="check">
@@ -74,27 +74,27 @@ open /Applications/SonicFlow.app</code></pre><button class="b" type="button" dat
 <div class="pick" data-for="d-rx"><h3>Set first</h3><p>RX Standard or Advanced, with default shortcuts.</p><h3>Then try</h3><p>Repair Assistant, Voice De-noise, Render De-click</p><p><a href="docs/getting-started-rx.html">Getting started with iZotope RX</a></p></div>
 </fieldset></div><svg class="cable" viewBox="0 0 110 170" width="110" height="170" aria-hidden="true"><path d="M74 14C-8 30-8 140 74 156"/><path class="sig" pathLength="1" d="M74 14C-8 30-8 140 74 156"/></svg>
 </li>
-<li class="unit red" id="first">
+<li class="unit go" id="first">
 <div class="jacks" aria-hidden="true"><i class="jack"></i><i class="led"></i></div>
 <div class="say"><h2>Run your first command</h2>
 <p>Setup ends with Open my home folder. It chooses Go, then Home in Finder, the same way commands choose menus in your DAW.</p>
-<p>If a step can’t run, the run log says which one and why. Try the key to see what a good run looks like.</p></div>
-<div class="screen"><div class="first"><button type="button" class="cap3" id="try"><svg class="kic" viewBox="0 0 18 18" aria-hidden="true"><path d="M2.500 5h4.500l1.500 2h7v7.500h-13z"/></svg>Open my home folder</button>
-<ol class="log" id="log" aria-live="polite"><li>Bring Finder to the front</li><li>Choose Go, Home</li><li>Wait 300 ms</li><li>Write to the run log</li></ol></div></div>
+<p>If a step can’t run, the run log says which one and why. Press the key to see a good run.</p></div>
+<div class="screen"><div class="first">{{TRY_HOME}}
+<ol class="log" id="log"><li>Bring Finder to the front</li><li>Choose Go, Home</li><li>Wait 300 ms</li><li>Write to the run log</li></ol></div></div>
 </li>
 </ol>
 <div class="day">
 <section class="band" id="help"><h2>If something’s in the way</h2>
 <div class="fixes">
 <div><h3>Accessibility is on, but nothing happens</h3><p>macOS can hold on to an older copy after a rebuild. Quit {{APP_NAME}}, run this, open it and allow it again.</p></div>
-<div class="term"><pre tabindex="0" aria-label="Command to reset the Accessibility permission"><code>tccutil reset Accessibility com.nathanfennel.SonicFlow</code></pre><button class="b" type="button" data-copy hidden>Copy</button></div>
+<div class="term"><pre tabindex="0" aria-label="Command to reset the Accessibility permission"><code>tccutil reset Accessibility com.nathanfennel.SonicFlow</code></pre><button class="b" type="button" data-copy hidden><span aria-live="polite">Copy</span><span class="vh"> the reset command</span></button></div>
 <div><h3>The Stream Deck isn’t found</h3><p>Only one app can use it at a time. Quit Elgato’s Stream Deck app and SoundFlow, then look on the Devices screen.</p></div><div></div>
 <!--if:source--><div><h3>Get a newer build</h3><p>Quit {{APP_NAME}} first. This replaces the app and leaves your commands and decks alone. You may need to allow Accessibility again.</p></div>
 <div class="term"><pre tabindex="0" aria-label="Commands to update"><code>cd ~/sonicflow &amp;&amp; git pull &amp;&amp;
 scripts/build-app.sh &amp;&amp;
 rm -rf /Applications/SonicFlow.app &amp;&amp;
 mv build/SonicFlow.app /Applications/ &amp;&amp;
-open /Applications/SonicFlow.app</code></pre><button class="b" type="button" data-copy hidden>Copy</button></div><!--/if-->
+open /Applications/SonicFlow.app</code></pre><button class="b" type="button" data-copy hidden><span aria-live="polite">Copy</span><span class="vh"> the update commands</span></button></div><!--/if-->
 <div><h3>Take it off your Mac</h3><p>Quit it and move it from Applications to the Trash. Your commands and decks stay in the folder shown here. Delete that too if you don’t want them.</p></div>
 <div class="term"><pre tabindex="0" aria-label="Library folder"><code>~/Library/Application Support/SonicFlow</code></pre></div>
 </div>
@@ -115,7 +115,7 @@ open /Applications/SonicFlow.app</code></pre><button class="b" type="button" dat
       const line = innerHeight * .72;
       const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
       units.forEach((u) => u.classList.toggle('on', end || u.getBoundingClientRect().top < line - 60));
-      cables.forEach((c) => { const r = c.getBoundingClientRect(); c.style.setProperty('--sig', end ? 1 : Math.min(1, Math.max(0, (line - r.top) / r.height))); });
+      cables.forEach((c) => { const r = c.getBoundingClientRect(); const sig = end ? 1 : Math.min(1, Math.max(0, (line - r.top) / r.height)); c.style.setProperty('--sig', sig); c.classList.toggle('in', sig === 1); });
     };
     const ask = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
     addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); draw();
@@ -124,19 +124,21 @@ open /Applications/SonicFlow.app</code></pre><button class="b" type="button" dat
   // Copy buttons only show where the browser lets a page write to the clipboard.
   if (navigator.clipboard) for (const b of document.querySelectorAll('[data-copy]')) {
     b.hidden = false;
+    const say = b.firstElementChild;
     b.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent + '\n'); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; }
-      setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+      try { await navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent + '\n'); say.innerHTML = '<span class="mark pop" aria-hidden="true"></span>Copied'; } catch { say.innerHTML = '<span class="mark no pop" aria-hidden="true"></span>Select and copy'; }
+      setTimeout(() => { say.textContent = 'Copy'; }, 2000);
     });
   }
 
   // The practice key: lights the steps of the real command one by one.
   const steps = [...document.querySelectorAll('#log li')];
   let timers = [];
-  document.getElementById('try').addEventListener('click', () => {
+  document.getElementById('try').addEventListener('click', (e) => {
     timers.forEach(clearTimeout);
-    steps.forEach((s) => s.classList.remove('ok2'));
-    timers = steps.map((s, i) => setTimeout(() => s.classList.add('ok2'), 250 + i * 380));
+    steps.forEach((s) => s.classList.remove('ok2', 'run2'));
+    runKey(e.currentTarget, 200 + steps.length * 420, true);
+    timers = steps.flatMap((s, i) => [setTimeout(() => s.classList.add('run2'), 200 + i * 420), setTimeout(() => s.classList.replace('run2', 'ok2'), 200 + (i + 1) * 420)]);
   });
 }
 </script>

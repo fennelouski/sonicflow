@@ -44,7 +44,7 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches && window.WebGL2Rende
 </div></div></section>
 
 <section class="ch" data-ch="press" style="--run:230vh"><div class="pin">
-<img class="still" src="story/press.jpg" loading="lazy" width="1200" height="900" alt="Close on the Save as next version key, pressed and lit amber">
+<img class="still" src="story/press.jpg" loading="lazy" width="1200" height="900" alt="Close on the Save as next version key, pressed, with an amber light running round it">
 <div class="say">
 <h2>Press Save as next version</h2>
 <p>One key from the Pro Tools pack. Keep scrolling and it runs, one step at a time.</p>
@@ -113,10 +113,15 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches && window.WebGL2Rende
 <h2>Dark for the session, light for the morning</h2>
 <p>Follow your Mac’s mode or pick one. There are four designs, from a hardware look to big targets for a touchscreen, and you can change every color.</p>
 <figure class="wipe"><img src="app/decks-light.jpg" loading="lazy" width="1280" height="720" alt="The Decks screen in light mode: decks for tracking, editing and mixing on the left, the open deck in the middle, and commands to drag onto it on the right"><img class="over" src="app/decks.jpg" loading="lazy" width="1280" height="720" alt=""></figure>
+<div class="press">
+<div class="deck" data-try style="--cols:4" role="group" aria-label="Keys to press">{{TRY_KEYS}}</div>
+<div><h3>Press one. It answers.</h3>
+<ul><li><span class="mark run"></span>Running</li><li><span class="mark"></span>Done</li><li><span class="mark no"></span>Stopped, and it says why</li></ul>
+<p class="told" role="status">The same on a Stream Deck, your phone and your Mac.</p></div>
+</div>
 <ul class="notes">
-<li><strong>It answers every press</strong>Keys light as you press them, and a small note says what happened, such as Saved New vocal track.</li>
-<li><strong>Color you can work by</strong>Red records, green plays, pink edits and blue sets levels, on screen, on keys and on your phone.</li>
-<li><strong>Room for every way of working</strong>Larger text, bigger targets, VoiceOver labels and Reduce Motion are built in.</li>
+<li><span class="swatch" aria-hidden="true">{{TILE:mic}}{{TILE:play}}{{TILE:scissors}}{{TILE:slider.vertical.3}}</span><strong>Color you can work by</strong>Red records, green plays, pink edits and blue sets levels.</li>
+<li><span class="swatch" aria-hidden="true">{{TILE:speaker.wave.2}}{{TILE:keyboard}}{{TILE:eye}}</span><strong>Room for every way of working</strong>Larger text, bigger targets, VoiceOver labels, keyboard control and Reduce Motion are built in.</li>
 </ul>
 </section>
 
@@ -124,7 +129,7 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches && window.WebGL2Rende
 <h2>No code, until you want some</h2>
 <p>Search for an action, add it as a step, and you have a command. When you’d rather write it, any command can become a script.</p>
 <div class="two">
-<div><h3>As steps</h3><ol class="steps"><li>Click File > Save As...</li><li>Wait for Save As: <span>up to 3 seconds</span></li><li>Read Save As: <span>into name</span></li><li>Next number <span>of name</span></li><li>Set Save As: <span>to name</span></li><li>Click Save</li></ol></div>
+<div><h3>As steps</h3><ol class="steps"><li>{{TILE:filemenu.and.selection}}Click File > Save As...</li><li>{{TILE:clock}}Wait for Save As: <span>up to 3 seconds</span></li><li>{{TILE:eye}}Read Save As: <span>into name</span></li><li>{{TILE:number}}Next number <span>of name</span></li><li>{{TILE:character.cursor.ibeam}}Set Save As: <span>to name</span></li><li>{{TILE:cursorarrow.click}}Click Save</li></ol></div>
 <div><h3>As a script</h3><pre tabindex="0" aria-label="The command as JavaScript"><code><i>const</i> daw = app(<b>"com.avid.ProTools"</b>);
 <i>await</i> daw.menu(<b>"File"</b>, <b>"Save As..."</b>).click();
 
@@ -191,6 +196,7 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches && window.WebGL2Rende
 </main>
 {{FOOTER}}
 </div>
+<script src="site.js"></script>
 <script type="application/json" id="decks">{{DECKS}}</script>
 <script type="module" src="story/story.js" onerror="document.documentElement.classList.remove('live')"></script>
 </body>

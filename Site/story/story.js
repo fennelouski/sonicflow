@@ -10,10 +10,15 @@ const canvas = document.getElementById('stage');
 const sections = [...document.querySelectorAll('[data-ch]')];
 const DECKS = JSON.parse(document.getElementById('decks').textContent);
 
-const AMBER = '#F2A93B', TEAL = '#4FD1B5', RED = '#FF6F5E', INK = '#EDF2F5', MUTE = '#A4B1BC';
+const AMBER = '#F2A93B', TEAL = '#4FD1B5', RED = '#FF9B8C', INK = '#EDF2F5', MUTE = '#A4B1BC';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ramp = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+/** A rise with a little spring at the end, for keys, knobs and needles. */
+const spring = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t === 0 || t === 1 ? t : 1 - Math.exp(-6 * t) * Math.cos(9 * t) * (1 - t); };
+/** How far down a pressed key is: eases down, then springs back up past its rest. */
+const dip = (t, turn = 0.4) => (t <= 0 || t >= 1 ? 0 : t < turn ? ramp(t, 0, turn) : 1 - spring(t, turn, 1));
 
 // MARK: Drawing on surfaces
 
@@ -42,36 +47,66 @@ function wrapLabel(g, text, max) {
   return lines;
 }
 
-/** A key as the app draws it: the symbol on its color tile, the label under it. A lit key drops the tile. */
-function keyFace(key, bg, ink, lit = false) {
-  const s = surface(256, 256, (g, w, h) => {
+/** The mark for how something went, always the same shape and color: a check, a cross, or a light going round. */
+function mark(g, x, y, r, state, at = 0) {
+  g.save(); g.lineCap = g.lineJoin = 'round';
+  if (state === 'run') {
+    g.lineWidth = r * 0.34; g.strokeStyle = 'rgba(242,169,59,.25)'; g.beginPath(); g.arc(x, y, r * 0.8, 0, 7); g.stroke();
+    g.strokeStyle = AMBER; g.beginPath(); g.arc(x, y, r * 0.8, at, at + 2.2); g.stroke();
+  } else if (state === 'idle') {
+    g.lineWidth = r * 0.24; g.strokeStyle = '#4A5965'; g.beginPath(); g.arc(x, y, r * 0.8, 0, 7); g.stroke();
+  } else {
+    g.fillStyle = state === 'ok' ? TEAL : RED; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.strokeStyle = '#10171D'; g.lineWidth = r * 0.3; g.beginPath();
+    if (state === 'ok') { g.moveTo(x - r * 0.44, y + r * 0.04); g.lineTo(x - r * 0.1, y + r * 0.38); g.lineTo(x + r * 0.48, y - r * 0.34); }
+    else { g.moveTo(x - r * 0.36, y - r * 0.36); g.lineTo(x + r * 0.36, y + r * 0.36); g.moveTo(x + r * 0.36, y - r * 0.36); g.lineTo(x - r * 0.36, y + r * 0.36); }
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** A key as the app draws it: the symbol on its color tile with the label under it, lit from above in the tile's color.
+    Paint it 'run' for the amber light going round, or 'ok' for the green check over its symbol. */
+function keyFace(key) {
+  const s = surface(256, 256, (g, w, h, state = '', at = 0) => {
     const back = g.createLinearGradient(0, 0, 0, h);
-    back.addColorStop(0, bg); back.addColorStop(1, lit ? bg : '#1C2831');
+    back.addColorStop(0, '#2E3C48'); back.addColorStop(1, '#1C2831');
     g.fillStyle = back; g.fillRect(0, 0, w, h);
     if (!key) return;
     const d = ICONS[(key.icon || '').replace('sf:', '')];
     g.font = font(COND, 37);
-    const lines = wrapLabel(g, key.label, 228), lh = 38;
-    const size = 104, y = lines.length > 2 ? 14 : lines.length > 1 ? 26 : 40;
+    const lines = wrapLabel(g, key.label, 220), lh = 38;
+    const size = 104, y = lines.length > 2 ? 16 : lines.length > 1 ? 28 : 42;
     if (d) {
-      if (!lit && key.tile) {
+      const hue = g.createRadialGradient(128, y + 40, 0, 128, y + 40, 190);
+      hue.addColorStop(0, key.tile[0] + '70'); hue.addColorStop(1, key.tile[0] + '00');
+      g.fillStyle = hue; g.fillRect(0, 0, w, h);
+      if (state === 'ok') mark(g, 128, y + size / 2, 58, 'ok');
+      else {
         const t = g.createLinearGradient(0, y, 0, y + size);
         t.addColorStop(0, key.tile[0]); t.addColorStop(1, key.tile[1]);
         g.fillStyle = t; g.beginPath(); g.roundRect(128 - size / 2, y, size, size, 29); g.fill();
         const shine = g.createLinearGradient(0, y, 0, y + size / 2);
         shine.addColorStop(0, 'rgba(255,255,255,.45)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
         g.strokeStyle = shine; g.lineWidth = 3; g.beginPath(); g.roundRect(128 - size / 2 + 1.5, y + 1.5, size - 3, size - 3, 28); g.stroke();
+        g.save(); g.translate(128 - 31.2, y + size / 2 - 31.2); g.scale(2.6, 2.6);
+        g.strokeStyle = '#fff'; g.lineWidth = 1.9; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(d)); g.restore();
       }
-      const k = lit ? 3.5 : 2.6;
-      g.save(); g.translate(128 - 12 * k, y + size / 2 - 12 * k); g.scale(k, k);
-      g.strokeStyle = lit ? ink : '#fff'; g.lineWidth = 1.9; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(d)); g.restore();
     }
-    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = INK; g.globalAlpha = state === 'ok' ? 0.75 : 1; g.textAlign = 'center'; g.textBaseline = 'middle';
     const top = d ? y + size + 28 : 128 - (lines.length - 1) * 19;
     lines.forEach((l, i) => g.fillText(l, 128, top + i * lh));
+    g.globalAlpha = 1;
+    if (state === 'run') {
+      const ring = () => { g.beginPath(); g.roundRect(9, 9, w - 18, h - 18, 30); g.stroke(); };
+      g.lineWidth = 15; g.strokeStyle = 'rgba(8,13,16,.75)'; ring();
+      const light = g.createConicGradient(at, 128, 128);
+      light.addColorStop(0, 'rgba(242,169,59,0)'); light.addColorStop(0.36, '#FFC466'); light.addColorStop(0.4, 'rgba(242,169,59,0)'); light.addColorStop(1, 'rgba(242,169,59,0)');
+      g.strokeStyle = light; ring();
+    }
   });
   s.paint();
-  return s.t;
+  return s;
 }
 
 // MARK: Geometry
@@ -196,22 +231,23 @@ function start() {
 
   const deck = new THREE.Group();
   scene.add(deck);
-  add(slab(5.2, 4.25, 0.72, 0.42, 0.07), M.body, 0, 0, 0, deck);
-  add(face(4.72, 3.62, 0.24), M.dark, 0, 0, 0.004, deck, false);
-  const keyGeo = slab(0.98, 0.98, 0.34, 0.17, 0.045), faceGeo = face(0.88, 0.88, 0.13);
+  add(slab(5.2, 4.25, 0.72, 0.38, 0.07), M.body, 0, 0, 0, deck);
+  add(face(4.72, 3.62, 0.26), M.dark, 0, 0, 0.004, deck, false);
+  const keyGeo = slab(0.98, 0.98, 0.34, 0.15, 0.045), faceGeo = face(0.88, 0.88, 0.12);
   const sets = [DECKS.pt, DECKS.logic, DECKS.live, DECKS.pt];
-  const faces = sets.map((d, n) => (n === 3 ? null : d.map((k) => keyFace(k, '#26343F', INK))));
+  const faces = sets.map((d, n) => (n === 3 ? null : d.map((k) => keyFace(k))));
   faces[3] = faces[0];
   const HOT = DECKS.pt.findIndex((k) => k && k.label === 'Save as next version');
-  const hotFace = keyFace(DECKS.pt[HOT], AMBER, '#141517', true), okFace = keyFace(DECKS.pt[HOT], '#17443C', TEAL, true);
+  const hotFace = keyFace(DECKS.pt[HOT]);
+  let hotSig = '';
   const keys = Array.from({ length: 12 }, (_, i) => {
     const col = i % 4, row = Math.floor(i / 4), g = new THREE.Group();
     g.position.set((col - 1.5) * 1.15, (1 - row) * 1.15, 0.26);
     deck.add(g);
     add(keyGeo, std('#1B252D', 0.35, 0.1), 0, 0, 0, g);
-    const mat = std('#05080A', 0.22, 0, { emissive: '#ffffff', emissiveMap: faces[0][i], emissiveIntensity: 0.9 });
-    add(faceGeo, mat, 0, 0, 0.003, g, false);
-    return { g, mat, delay: (col + row) / 5 };
+    const mat = std('#05080A', 0.22, 0, { emissive: '#ffffff', emissiveMap: faces[0][i].t, emissiveIntensity: 0.9 });
+    add(faceGeo, mat, 0, 0, 0.003, g, false).userData.key = i;
+    return { g, mat, delay: (col + row) / 5, at: 0, face: null };
   });
   const glow = new THREE.PointLight(AMBER, 0, 7, 1.6);
   glow.position.set(keys[HOT].g.position.x - 0.2, keys[HOT].g.position.y - 0.35, 1.9);
@@ -249,7 +285,7 @@ function start() {
     { name: 'Read', sub: 'what the field says', plate: '#2F5E92', ink: '#F3F7FA', show: ['', 'Reading', 'Mix v12'] },
     { name: 'Next number', sub: 'v12 becomes v13', plate: '#1B2329', ink: INK, show: ['', 'Mix v12', 'Mix v13'] },
     { name: 'Type', sub: 'and read it back', plate: '#D9DEDC', ink: '#1A242C', show: ['', 'Mix v', 'Mix v13'] },
-    { name: 'Click', sub: 'the Save button', plate: '#7A2F2A', ink: '#FBEFEA', show: ['', 'Save', 'Saved'] },
+    { name: 'Click', sub: 'the Save button', plate: '#155648', ink: '#F0FAF6', show: ['', 'Save', 'Saved'] },
   ];
   const plateGeo = slab(W, H, 0.5, 0.05, 0.02), plateFace = face(W - 0.03, H - 0.03, 0.04);
   const screenGeo = face(2.06, 0.8, 0.07), frameGeo = slab(2.22, 0.96, 0.08, 0.1, 0.03);
@@ -365,14 +401,15 @@ function start() {
     g.textBaseline = 'middle';
     g.fillStyle = INK; g.font = font(COND, 72); g.fillText('Save as next version', 64, 84);
     const failed = mode === 'fail';
-    g.fillStyle = failed ? RED : TEAL; g.textAlign = 'right'; g.fillText(failed ? 'Stopped' : n >= 6 ? 'Done' : 'Running', w - 64, 84); g.textAlign = 'left';
+    const how = failed ? 'bad' : n >= 6 ? 'ok' : 'run', word = { bad: 'Stopped', ok: 'Done', run: 'Running' }[how];
+    g.fillStyle = { bad: RED, ok: TEAL, run: AMBER }[how]; g.textAlign = 'right'; g.fillText(word, w - 64, 84); mark(g, w - 100 - g.measureText(word).width, 80, 24, how, n); g.textAlign = 'left';
     g.fillStyle = '#2C3945'; g.fillRect(64, 142, w - 128, 3);
     STEPS.forEach((s, i) => {
       const y = failed ? (i ? 440 + i * 84 : 212) : 212 + i * 118;
-      const state = failed ? (i ? 'idle' : 'bad') : i < n ? 'ok' : 'idle';
-      g.beginPath(); g.arc(88, y, 15, 0, 7); g.fillStyle = { ok: TEAL, bad: RED, idle: '#3A4853' }[state]; g.fill();
-      if (i < 5 && !(failed && !i)) { g.fillStyle = state === 'ok' && i + 1 < n ? TEAL : '#2C3945'; g.fillRect(85, y + 24, 6, failed ? 36 : 70); }
-      g.font = font(COND, 58); g.fillStyle = state === 'idle' ? '#6F7F8B' : INK; g.fillText(s, 140, y + 3);
+      const state = failed ? (i ? 'idle' : 'bad') : i < n ? 'ok' : i === n ? 'run' : 'idle';
+      mark(g, 88, y, 23, state, n);
+      if (i < 5 && !(failed && !i)) { g.fillStyle = state === 'ok' && i + 1 < n ? TEAL : '#2C3945'; g.fillRect(85, y + 32, 6, failed ? 20 : 54); }
+      g.font = font(COND, 58); g.fillStyle = state === 'idle' ? '#8A99A5' : INK; g.fillText(s, 140, y + 3);
     });
     if (failed) {
       g.fillStyle = '#3A1D1B'; g.beginPath(); g.roundRect(140, 268, w - 204, 156, 20); g.fill();
@@ -468,11 +505,10 @@ function start() {
     g.fillStyle = over ? TEAL : AMBER; g.beginPath(); g.roundRect(64, 142, Math.max(10, (w - 128) * Math.min(1, (done + part) / 8)), 10, 5); g.fill();
     SONGS.forEach((s, i) => {
       const y = 218 + i * 100, st = i < done ? (i === bad ? 'bad' : 'ok') : i === done && !over ? 'run' : 'idle';
-      if (st === 'run') { g.fillStyle = '#1C2831'; g.beginPath(); g.roundRect(40, y - 46, w - 80, 92, 18); g.fill(); }
-      g.beginPath(); g.arc(92, y, 20, 0, 7); g.fillStyle = { ok: TEAL, bad: RED, run: AMBER, idle: '#33424E' }[st]; g.fill();
-      if (st === 'ok') { g.strokeStyle = '#0B1115'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(83, y + 1); g.lineTo(90, y + 8); g.lineTo(102, y - 7); g.stroke(); }
-      g.font = font(COND, 56); g.fillStyle = st === 'idle' ? '#7C8D9A' : INK; g.fillText(s, 142, y + 3);
-      g.textAlign = 'right'; g.font = font(COND, 44); g.fillStyle = { ok: MUTE, bad: '#FF9B8C', run: AMBER, idle: '#5C6C78' }[st];
+      if (st === 'run') { g.fillStyle = '#1C2831'; g.beginPath(); g.roundRect(40, y - 46, w - 80, 92, 24); g.fill(); }
+      mark(g, 92, y, 23, st, part * 12);
+      g.font = font(COND, 56); g.fillStyle = st === 'idle' ? '#A4B1BC' : INK; g.fillText(s, 142, y + 3);
+      g.textAlign = 'right'; g.font = font(COND, 44); g.fillStyle = { ok: MUTE, bad: '#FF9B8C', run: AMBER, idle: '#8A99A5' }[st];
       g.fillText({ ok: 'Printed', bad: 'Audio file missing', run: 'Bouncing', idle: 'Waiting' }[st], w - 72, y + 3); g.textAlign = 'left';
     });
   });
@@ -569,22 +605,35 @@ function start() {
       swaps.forEach((a, n) => {
         const t = clamp((P.apps - a - k.delay * 0.09) / 0.07);
         if (t > 0.5) set = n + 1;
-        if (t > 0 && t < 1) sink = Math.sin(t * Math.PI);
+        if (t > 0 && t < 1) sink = dip(t, 0.5);
       });
-      let map = faces[set][i], bright = 0.9 - sink * 0.88;
+      let map = faces[set][i].t, bright = 0.9 - clamp(sink) * 0.88;
       if (i === HOT && (P.press > 0 || y > by.press.top - innerHeight * 0.5)) {
-        const down = ramp(P.press, 0.34, 0.5) * (1 - ramp(P.press, 0.62, 0.78));
-        sink = Math.max(sink, down);
-        if (P.press > 0.44) { map = hotFace; bright = 1.05; }
-        if (P.rack > 0.98) map = okFace;
+        // Scrolling presses it: down and brighter, up with a spring, then the light runs round it.
+        const down = dip(clamp((P.press - 0.3) / 0.4), 0.45);
+        if (down) sink = down;
+        const state = P.rack > 0.98 ? 'ok' : P.press > 0.46 ? 'run' : '', turn = Math.round((P.press + P.rack) * 60) / 8;
+        if (state + turn !== hotSig) { hotSig = state + turn; hotFace.paint(state, turn); }
+        map = hotFace.t; bright = 0.95 + clamp(down) * 0.7;
+      }
+      // Someone pressed it: it dips, runs and gets its check, like a key on a real deck.
+      if (k.at) {
+        const age = (performance.now() - k.at) / 1000;
+        if (age > 3.2) k.at = 0;
+        else {
+          const down = dip(age / 0.5, 0.25), face = k.face;
+          face.paint(age > 1.6 && age < 2.9 ? 'ok' : age > 0.3 && age <= 1.6 ? 'run' : '', age * 5.2);
+          sink = down; map = face.t; bright = 0.95 + clamp(down) * 0.7; dirty = true;
+        }
       }
       k.g.position.z = 0.26 - sink * 0.2;
       if (k.mat.emissiveMap !== map) k.mat.emissiveMap = map;
       k.mat.emissiveIntensity = bright;
       if (i === 5) now = set;
+      k.set = set;
     });
-    glow.intensity = 6 * ramp(P.press, 0.4, 0.5);
-    keys[HOT].mat.roughness = P.press > 0.44 ? 1 : 0.22; // so the glow doesn't glare on its own key
+    glow.intensity = 3 * ramp(P.press, 0.4, 0.5);
+    keys[HOT].mat.roughness = P.press > 0.3 ? 1 : 0.22; // so the glow doesn't glare on its own key
     setCap(by.apps, now === 3 ? 0 : now);
     lead.value = ramp(P.press, 0.62, 1) * 0.35 + clamp((y - by.press.top - by.press.run) / innerHeight) * 0.65;
 
@@ -603,10 +652,10 @@ function start() {
         u.screen.paint(text, state === 1 ? AMBER : TEAL);
       }
       const q = clamp(t / 0.62);
-      if (u.ctl.knob) u.ctl.knob.rotation.z = lerp(2.2, i ? -0.9 : -0.4, ramp(q, 0, 0.9));
-      if (u.ctl.needle) u.ctl.needle.rotation.z = lerp(0.88, 0.2, q) + (ok ? ramp(t, 0.62, 0.8) * 0.68 : 0);
+      if (u.ctl.knob) u.ctl.knob.rotation.z = lerp(2.2, i ? -0.9 : -0.4, spring(q, 0, 0.95));
+      if (u.ctl.needle) u.ctl.needle.rotation.z = lerp(0.88, 0.2, q) + (ok ? spring(t, 0.62, 0.98) * 0.68 : 0);
       if (u.ctl.caps) u.ctl.caps.forEach((c, k) => { c.position.z = 0.14 - (state === 1 && Math.floor(q * 7) === (k * 5) % 7 ? 0.08 : 0); });
-      if (u.ctl.button) { u.ctl.button.position.z = 0.24 - Math.sin(clamp((t - 0.3) / 0.45) * Math.PI) * 0.15; u.ctl.buttonFace.emissiveIntensity = t > 0.45 && t < 0.8 ? 0.7 : 0; }
+      if (u.ctl.button) { u.ctl.button.position.z = 0.24 - dip((t - 0.3) / 0.5, 0.45) * 0.15; u.ctl.buttonFace.emissiveIntensity = t > 0.45 && t < 0.8 ? 0.7 : 0; }
       hops[i].value = clamp((run - i - 0.6) / 0.42);
     });
     setCap(by.rack, Math.min(5, Math.floor(run)));
@@ -658,6 +707,22 @@ function start() {
   if (matchMedia('(hover:hover) and (pointer:fine)').matches) addEventListener('pointermove', (e) => {
     pointer.tx = (e.clientX / vw - 0.5) * 2; pointer.ty = (e.clientY / vh - 0.5) * 2;
   }, { passive: true });
+  // The deck answers a real press too, while it's in view and nothing else is under the pointer.
+  const ray = new THREE.Raycaster(), spot = new THREE.Vector2();
+  const onKey = (i) => sets[keys[i].set ?? 0][i];
+  const keyAt = (e) => {
+    if (e.target.closest?.('a,button,input,summary') || scrollY > chapters.find((c) => c.name === 'press').top) return null;
+    spot.set((e.clientX / vw) * 2 - 1, 1 - (e.clientY / vh) * 2);
+    ray.setFromCamera(spot, camera);
+    const hit = ray.intersectObjects(keys.map((k) => k.g))[0], k = hit && keys.find((x) => x.g === hit.object.parent);
+    return k && onKey(keys.indexOf(k)) ? k : null;
+  };
+  addEventListener('click', (e) => {
+    const k = keyAt(e);
+    if (!k) return;
+    k.face = keyFace(onKey(keys.indexOf(k))); k.at = performance.now(); dirty = true;
+  });
+  if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', (e) => { document.body.style.cursor = scrollY < stops.at(-1)[0] && keyAt(e) ? 'pointer' : ''; }, { passive: true });
   canvas.addEventListener('webglcontextlost', () => root.classList.remove('live'));
   layout();
   draw(at);
