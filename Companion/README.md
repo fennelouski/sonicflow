@@ -14,7 +14,7 @@ cd Companion
 xcodebuild -scheme SonicFlowRemote -destination 'generic/platform=iOS Simulator' -derivedDataPath build build
 ```
 
-A simulator has no camera. Debug builds take the pairing link as an argument instead, or `-demo` for a made-up Mac:
+A simulator has no camera. Debug builds take the pairing link as an argument instead, or `-demo` for a made-up Mac. Add `-show` and `session`, `faders`, `vocal`, `search`, `settings`, `pair`, `offline`, `connecting` or `wrong` to open that screen:
 
 ```
 .build/debug/sonicflow-cli --library /tmp/sonicflow-test serve --secure --pair     # on the Mac; prints the link

@@ -6,23 +6,23 @@ import SurfaceWire
 struct ControlScreen: View {
     @Environment(RemoteStore.self) private var store
     @Environment(\.look) private var look
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.dynamicTypeSize) private var textSize
     @Binding var sheet: RootView.Sheet?
+
+    private var macName: String { store.isDemo ? "Demo" : store.current?.name ?? "SonicFlow" }
 
     var body: some View {
         VStack(spacing: 12) {
             header
             if let s = store.remote.snapshot {
                 TabStrip(snapshot: s)
-                content(s)
-                    // Out of range, the last layout stays up with its keys off.
-                    .disabled(!store.isConnected)
-                    .opacity(store.isConnected ? 1 : 0.45)
-                    .animation(.fade, value: store.isConnected)
-                if s.transport && store.remote.surface == nil { TransportBar().disabled(!store.isConnected).opacity(store.isConnected ? 1 : 0.45) }
+                // Out of range, the last layout stays up, in gray. A key pressed then shakes and says why.
+                ZStack { content(s) }
+                    .animation(still ? .fade : .move, value: store.remote.selected)
+                if s.transport && store.remote.surface == nil { TransportBar() }
             } else {
-                Spacer()
-                waiting
-                Spacer()
+                waiting.frame(maxHeight: .infinity)
             }
         }
         .padding(.bottom, 8)
@@ -40,7 +40,7 @@ struct ControlScreen: View {
         Menu {
             ForEach(store.macs) { m in
                 Button { store.use(m) } label: {
-                    if m.id == store.currentID && !store.isDemo { Label(m.name, systemImage: "checkmark") } else { Text(m.name) }
+                    if m.id == store.currentID && !store.isDemo { Label(m.name, systemImage: "checkmark") } else { Label(m.name, systemImage: "desktopcomputer") }
                 }
             }
             Divider()
@@ -48,63 +48,82 @@ struct ControlScreen: View {
             if store.isDemo { Button("Leave the demo", systemImage: "xmark") { store.endDemo() } }
         } label: {
             HStack(spacing: 8) {
-                Circle().fill(store.isConnected ? look.success : look.error).frame(width: 9, height: 9)
-                Text(store.isDemo ? "Demo" : store.current?.name ?? "SonicFlow").fontWeight(.semibold).lineLimit(1)
+                ArtIcon(.laptop, size: 24)
+                Text(macName).fontWeight(.semibold).lineLimit(textSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
                 Image(systemName: "chevron.down").font(.caption.bold()).foregroundStyle(look.muted)
+                LinkMark(state: store.state)
             }
-            .padding(.horizontal, 14).frame(minHeight: 44)
-            .background(look.surface, in: Capsule())
+            // As in Apple's own bars, larger sizes show the name in the middle of the screen when it's held.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .padding(.leading, 12).padding(.trailing, 9).padding(.vertical, 4).frame(minHeight: 44)
+            .lit(Capsule())
             .foregroundStyle(look.text)
         }
-        .accessibilityLabel("Mac: \(store.current?.name ?? "Demo"), \(store.isConnected ? "connected" : "offline")")
+        .menuStyle(.button).buttonStyle(PressStyle())
+        .accessibilityLabel("Mac: \(store.isDemo ? "Demo" : store.current?.name ?? "none")")
+        .accessibilityValue(LinkMark.words(store.state))
+        .accessibilityShowsLargeContentViewer { Label { Text(macName) } icon: { ArtIcon(.laptop, size: 60) } }
     }
 
     private var buttons: some View {
         HStack(spacing: 8) {
-            RoundButton(symbol: "magnifyingglass", label: "Search commands") { sheet = .search }
-            RoundButton(symbol: "slider.horizontal.3", label: "Settings") { sheet = .settings }
+            RoundButton(art: .search, label: "Search commands") { sheet = .search }
+            RoundButton(art: .gear, label: "Settings") { sheet = .settings }
         }
     }
 
     @ViewBuilder private func content(_ s: SurfaceSnapshot) -> some View {
-        if let v = store.remote.surface { SurfaceScreen(view: v).id(v.id) }
-        else if let d = store.remote.deck { DeckGrid(deck: d).id(d.id) }
+        if let v = store.remote.surface { SurfaceScreen(view: v).id(v.id).transition(.arriving(still)) }
+        else if let d = store.remote.deck { DeckGrid(deck: d).id(d.id).transition(.arriving(still)) }
         else {
-            ContentUnavailableView("No decks yet", systemImage: "square.grid.3x3.fill", description: Text("Make a deck on the Mac and it shows up here."))
+            EmptyScreen(art: .decks, title: "No decks yet", text: "Make a deck on the Mac and it shows up here.")
                 .frame(maxHeight: .infinity)
         }
     }
 
     @ViewBuilder private var waiting: some View {
-        if store.status == .wrongCertificate {
-            VStack(spacing: 14) {
-                Image(systemName: "lock.trianglebadge.exclamationmark.fill").font(.system(size: 44)).symbolRenderingMode(.multicolor)
-                Text("This isn't the Mac you paired with").font(.title3.bold())
-                Text("It holds a different key. That happens when SonicFlow on the Mac was set up again or replaced its certificate. If that was you, pair again.").foregroundStyle(look.muted)
-                Button("Pair again") { sheet = .pair }.buttonStyle(MainButtonStyle())
+        if store.state == .wrongCertificate {
+            EmptyScreen(art: .lock, title: "This isn't the Mac you paired with",
+                        text: "It holds a different key. That happens when SonicFlow on the Mac was set up again or replaced its certificate. If that was you, pair again.") {
+                Button { sheet = .pair } label: { Label("Pair again", systemImage: "arrow.clockwise") }.buttonStyle(MainButtonStyle()).padding(.top, 8)
             }
-            .multilineTextAlignment(.center).padding(32).frame(maxWidth: 420)
         } else {
-            VStack(spacing: 14) {
-                ProgressView().controlSize(.large)
-                Text("Connecting to \(store.current?.name ?? "the Mac")…").font(.title3.bold())
-                Text("Make sure SonicFlow is open on the Mac, and that both are on the same Wi-Fi.").foregroundStyle(look.muted)
-            }
-            .multilineTextAlignment(.center).padding(32)
+            EmptyScreen(art: .antenna, title: "Connecting to \(store.current?.name ?? "the Mac")…",
+                        text: "Make sure SonicFlow is open on the Mac, and that both are on the same Wi-Fi.", waiting: true)
         }
     }
 }
 
-struct RoundButton: View {
+/// Connected, trying, or gone: three colors and three shapes. The arrows breathe while it tries, and hold still with Reduce Motion on.
+struct LinkMark: View {
     @Environment(\.look) private var look
-    let symbol: String, label: String
+    @Environment(\.accessibilityReduceMotion) private var still
+    let state: MacConnection.Status
+    var body: some View {
+        let trying = state == .connecting
+        Image(systemName: trying ? "arrow.triangle.2.circlepath" : state == .connected ? "checkmark" : "xmark")
+            .font(.system(size: 11, weight: .heavy)).foregroundStyle(look.well)
+            .symbolEffect(.pulse, isActive: trying && !still)
+            .frame(width: 22, height: 22).background(trying ? look.accent : state == .connected ? look.success : look.error, in: Circle())
+            .animation(.fade, value: state)
+            .accessibilityHidden(true)
+    }
+
+    static func words(_ state: MacConnection.Status) -> String {
+        switch state { case .connected: "Connected"; case .connecting: "Connecting"; case .offline: "Offline"; case .wrongCertificate: "Holds a different key" }
+    }
+}
+
+struct RoundButton: View {
+    let art: Art, label: String
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.body.weight(.semibold)).frame(width: 44, height: 44).background(look.surface, in: Circle()).foregroundStyle(look.text)
+            ArtIcon(art, size: 26).frame(width: 46, height: 46).lit(Circle())
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(label)
+        .accessibilityShowsLargeContentViewer { Label { Text(label) } icon: { ArtIcon(art, size: 60) } }
     }
 }
 
@@ -123,6 +142,9 @@ struct PressStyle: ButtonStyle {
 struct TabStrip: View {
     @Environment(RemoteStore.self) private var store
     @Environment(\.look) private var look
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Namespace private var strip
+    @ScaledMetric(relativeTo: .subheadline) private var tile = 22.0
     let snapshot: SurfaceSnapshot
 
     var body: some View {
@@ -131,32 +153,39 @@ struct TabStrip: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     if let deck = store.remote.deck, let parent = deck.parentID {
-                        tab("Back", symbol: "chevron.left", on: false) { store.select(parent) }
-                        tab(deck.name, on: true) {}
+                        tab("Back", spoken: "Back to \(snapshot.decks.first { $0.id == parent }?.name ?? "the deck before")", on: false, back: true) { store.select(parent) }
+                        tab(deck.name, on: true) { store.tick() }
                     } else {
                         ForEach(split.tabs) { t in
-                            tab(t.name, symbol: t.isSurface ? "slider.vertical.3" : nil, on: t.id == store.remote.selected) { store.select(t.id) }.id(t.id)
+                            tab(t.name, surface: t.isSurface, on: t.id == store.remote.selected) { store.select(t.id) }.id(t.id)
                         }
                         if !split.more.isEmpty { more(split.more) }
                     }
                 }
                 .padding(.horizontal)
+                .animation(.move.unless(still), value: store.remote.selected)
             }
-            .onChange(of: store.remote.selected, initial: true) { _, id in withAnimation(.move) { scroll.scrollTo(id, anchor: .center) } }
+            .onChange(of: store.remote.selected, initial: true) { _, id in withAnimation(.move.unless(still)) { scroll.scrollTo(id, anchor: .center) } }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func tab(_ name: String, symbol: String? = nil, on: Bool, _ action: @escaping () -> Void) -> some View {
+    /// The open one is raised, and the block glides to the next one chosen. A blue tile is a surface, a gray one a deck.
+    private func tab(_ name: String, spoken: String? = nil, surface: Bool = false, on: Bool, back: Bool = false, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 6) { if let symbol { Image(systemName: symbol).font(.footnote.bold()) }; Text(name) }
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 14).frame(minHeight: 44)
-                .foregroundStyle(on ? look.accent : look.text)
-                .background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
-                .overlay(RoundedRectangle(cornerRadius: look.cardCorner).strokeBorder(on ? look.accent : .clear, lineWidth: 1.5))
+            HStack(spacing: 7) {
+                if back { Image(systemName: "chevron.left").font(.footnote.bold()) }
+                else { SymbolTile(symbol: surface ? "slider.vertical.3" : "square.grid.3x2.fill", hue: surface ? .blue : .slate, size: min(tile, 40)).opacity(on ? 1 : 0.75) }
+                Text(name)
+            }
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 12).frame(minHeight: 44)
+            .foregroundStyle(on ? look.text : look.muted)
+            .background { if on { Color.clear.lit(RoundedRectangle(cornerRadius: look.radius), up: true).matchedGeometryEffect(id: "open", in: strip) } }
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
+        .accessibilityLabel(spoken ?? name)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -164,12 +193,15 @@ struct TabStrip: View {
         Menu {
             let groups = Dictionary(grouping: tabs) { $0.appName ?? "" }
             ForEach(groups.keys.sorted(), id: \.self) { app in
-                Section(app) { ForEach(groups[app]!) { t in Button(t.name) { store.select(t.id) } } }
+                Section(app) { ForEach(groups[app]!) { t in Button(t.name, systemImage: t.isSurface ? "slider.vertical.3" : "square.grid.3x2") { store.select(t.id) } } }
             }
         } label: {
-            Text("More (\(tabs.count))").font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 44)
-                .foregroundStyle(look.muted).background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
+            HStack(spacing: 6) { Text("More (\(tabs.count))"); Image(systemName: "chevron.down").font(.caption.bold()) }
+                .font(.subheadline.weight(.semibold)).padding(.horizontal, 12).frame(minHeight: 44)
+                .foregroundStyle(look.muted).contentShape(Rectangle())
         }
+        .menuStyle(.button).buttonStyle(PressStyle())
+        .accessibilityLabel("More decks, \(tabs.count)")
     }
 }
 
@@ -179,15 +211,20 @@ struct TransportBar: View {
     var body: some View {
         HStack(spacing: 8) {
             ForEach(RemoteRequest.Transport.allCases, id: \.self) { t in
-                Button { store.tick(); store.send(.transport(t)) } label: {
-                    Image(systemName: symbol(t)).font(.title3).frame(maxWidth: .infinity, minHeight: 52)
-                        .foregroundStyle(t == .record ? look.error : look.text)
-                        .background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
+                let key = KeyID.transport(t.rawValue)
+                Button { store.tick(); store.send(.transport(t), from: key) } label: {
+                    // The same tiles these symbols have on keys: green to play, red to stop or record.
+                    SymbolTile(symbol: symbol(t), hue: t == .stop || t == .record ? .red : .green, size: 34).ended(store.flashes[key], size: 32)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .lit(RoundedRectangle(cornerRadius: look.cardCorner))
+                        .dims(store.flashes[key]).shakes(store.flashes[key])
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel(name(t))
+                .accessibilityShowsLargeContentViewer { Label(name(t), systemImage: symbol(t)) }
             }
         }
+        .accessibilityElement(children: .contain).accessibilityLabel("Transport")
         .padding(.horizontal)
         .frame(maxWidth: 640)
     }

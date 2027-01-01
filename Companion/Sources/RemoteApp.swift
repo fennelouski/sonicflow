@@ -36,8 +36,9 @@ struct RootView: View {
     var body: some View {
         ZStack {
             look.background.ignoresSafeArea()
-            if store.current == nil && !store.isDemo { PairScreen() } else { ControlScreen(sheet: $sheet) }
+            if store.current == nil && !store.isDemo { PairScreen().transition(.opacity) } else { ControlScreen(sheet: $sheet).transition(.opacity) }
         }
+        .animation(.fade, value: store.current == nil && !store.isDemo)
         .foregroundStyle(look.text)
         .overlay(alignment: .bottom) { NoticeView() }
         .sheet(item: $sheet) { which in
@@ -45,7 +46,12 @@ struct RootView: View {
                 switch which {
                 case .search: SearchScreen()
                 case .settings: SettingsScreen(pair: { sheet = .pair })
-                case .pair: PairScreen(done: { sheet = nil })
+                case .pair:
+                    NavigationStack {
+                        PairScreen(done: { sheet = nil }).background(look.background).navigationBarTitleDisplayMode(.inline)
+                            .toolbarBackground(look.background, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
+                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { sheet = nil } } }
+                    }
                 }
             }
             .foregroundStyle(look.text)
@@ -54,6 +60,9 @@ struct RootView: View {
             .tint(look.accent)
             .overlay(alignment: .bottom) { NoticeView() }
         }
+        #if DEBUG
+        .onAppear { sheet = RemoteStore.shown.flatMap(Sheet.init) }
+        #endif
         .onChange(of: sheet) { _, now in store.isCovered = now != nil }
         .onChange(of: store.prefs.keepAwake && store.isConnected, initial: true) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
     }
@@ -69,11 +78,11 @@ struct NoticeView: View {
         ZStack {
             if let n = store.notice {
                 HStack(spacing: 12) {
-                    Image(systemName: n.failed ? "exclamationmark.triangle.fill" : "checkmark.circle.fill").foregroundStyle(n.failed ? look.error : look.success)
+                    ToneMark(tone: n.tone)
                     Text(n.text).font(.subheadline).foregroundStyle(look.text).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(14)
-                .background(look.surface, in: RoundedRectangle(cornerRadius: look.cardCorner))
+                .lit(RoundedRectangle(cornerRadius: look.cardCorner), up: true)
                 .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
                 .padding()
                 // Clear of the transport keys.
@@ -81,7 +90,8 @@ struct NoticeView: View {
                 .frame(maxWidth: 520)
                 .onTapGesture { store.notice = nil }
                 .accessibilityElement(children: .combine)
-                .accessibilityAction(named: "Dismiss") { store.notice = nil }
+                .accessibilityHint("Double tap to dismiss")
+                .accessibilityAction { store.notice = nil }
                 .transition(still ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }

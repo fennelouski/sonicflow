@@ -9,6 +9,8 @@ public protocol SurfaceBackend: AnyObject, Sendable {
     func run(commandID: String, device: PairedDevice)
     func transport(_ action: String, device: PairedDevice)
     func search(_ query: String) -> [SearchResult]
+    /// The icon a command has on the Mac, for its row in a phone's search.
+    func icon(forCommand id: String) -> CommandIcon?
     func pressItem(surfaceID: String, itemID: String, device: PairedDevice)
     func moveFader(surfaceID: String, itemID: String, value: Double, device: PairedDevice)
     /// A relative fader moved by `delta` (-1 to 1) since the phone last said.
@@ -25,7 +27,16 @@ public protocol SurfaceBackend: AnyObject, Sendable {
     func choosePreset(surfaceID: String, name: String, device: PairedDevice)
 }
 
+/// A command's symbol, the Mac's picture of it, and the top and bottom color of its tile.
+public struct CommandIcon: Sendable {
+    public var name: String
+    public var picture: String?
+    public var tile: [String]
+    public init(name: String, picture: String?, tile: [String]) { self.name = name; self.picture = picture; self.tile = tile }
+}
+
 extension SurfaceBackend {
+    public func icon(forCommand id: String) -> CommandIcon? { nil }
     public func pressItem(surfaceID: String, itemID: String, device: PairedDevice) {}
     public func moveFader(surfaceID: String, itemID: String, value: Double, device: PairedDevice) {}
     public func nudgeFader(surfaceID: String, itemID: String, delta: Double, device: PairedDevice) {}
@@ -247,7 +258,15 @@ public final class SurfaceServer: @unchecked Sendable {
         case "search":
             let results = backend.search(msg["query"]?.stringValue ?? "").prefix(30).filter { $0.kind == .command || $0.kind == .preset }
             send(stream, ["type": "searchResults", "query": msg["query"] ?? "",
-                          "results": .array(results.map { ["id": .string($0.id), "title": .string($0.title), "subtitle": .string($0.subtitle)] })])
+                          "results": .array(results.map { r in
+                              var hit: [String: JSONValue] = ["id": .string(r.id), "title": .string(r.title), "subtitle": .string(r.subtitle)]
+                              if let icon = backend.icon(forCommand: r.id) {
+                                  hit["icon"] = .string(icon.name)
+                                  hit["iconTile"] = .array(icon.tile.map { .string($0) })
+                                  if let p = icon.picture { hit["picture"] = .string(p) }
+                              }
+                              return .object(hit)
+                          })])
         case "snapshot":
             if let j = try? JSONBridge.toJSON(backend.snapshot()) { send(stream, ["type": "snapshot", "snapshot": j]) }
         case "mixer":

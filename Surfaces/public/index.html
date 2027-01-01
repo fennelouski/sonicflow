@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#18212A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,7 +14,9 @@
 <link rel="stylesheet" href="custom.css" id="custom-css">
 </head>
 <body>
-<div id="app" class="r" aria-live="polite"></div>
+<div id="app" class="r"></div>
+<div id="say" class="sr" role="status"></div>
+<div id="say-now" class="sr" aria-live="assertive"></div>
 <noscript>Turn on JavaScript to use the remote.</noscript>
 <script src="app.js" defer></script>
 </body>

@@ -47,11 +47,11 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => { console.error(e); process.exitCode = 1; });
-const types = { '.css': 'text/css', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.html': 'text/html' };
+const types = { '.png': 'image/png', '.css': 'text/css', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.html': 'text/html' };
 await page.route('**/*', (r) => {
   const name = new URL(r.request().url()).pathname.slice(1) || 'index.html';
   if (name === 'app.js') return r.fulfill({ contentType: 'text/javascript', body: stripTypeScriptTypes(fs.readFileSync(path.join(root, 'Surfaces/src/app.ts'), 'utf8')) });
-  const file = path.join(pub, path.basename(name));
+  const file = name.startsWith('art/') ? path.join(root, 'third_party', name) : path.join(pub, path.basename(name));
   return fs.existsSync(file) ? r.fulfill({ contentType: types[path.extname(file)] ?? 'application/json', body: fs.readFileSync(file) }) : r.fulfill({ status: 404 });
 });
 await page.routeWebSocket(/.*/, (ws) => { ws.send(JSON.stringify({ type: 'welcome' })); ws.send(JSON.stringify({ type: 'snapshot', snapshot })); });

@@ -272,7 +272,7 @@ struct DecksScreen: View {
                 let fromList = deck.list != nil && deck.button(at: pos) == nil && pos != deck.backPosition
                 let base = fromList ? shown.button(at: pos) : deck.hardwareButton(at: pos)
                 let now = base?.resolved(with: state)
-                DeckKey(button: now, selected: selectedPosition == pos, lit: now?.color != nil && now?.color != base?.color,
+                DeckKey(button: now, selected: selectedPosition == pos, lit: now?.color != nil && now?.color != base?.color, goesBack: pos == deck.backPosition,
                         commandName: deck.button(at: pos)?.commandID.flatMap { model.library.displayName($0) })
                     .opacity(fromList ? 0.6 : 1)
                     .help(fromList ? "From the list in \(deck.list?.stateKey ?? ""): put a key of your own here to replace it." : "")
@@ -593,7 +593,8 @@ struct DeckBody: View {
             .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(p.flat ? 0 : 0.18), .white.opacity(p.flat ? 0 : 0.04)], startPoint: .top, endPoint: .center)))
             .overlay(shape.strokeBorder(p.hairline))
             .compositingGroup()
-            .shadow(color: .black.opacity(shadow), radius: 24, y: 16)
+            // No wider than the room beside the deck, whose scroll view would cut it off in a line.
+            .shadow(color: .black.opacity(shadow), radius: 14, y: 12)
     }
 }
 
@@ -651,6 +652,8 @@ struct DeckKey: View {
     var selected = false
     /// A state rule has it lit right now: it glows in its color.
     var lit = false
+    /// A folder's Back key, which needs no command.
+    var goesBack = false
     var commandName: String?
 
     var body: some View {
@@ -672,7 +675,7 @@ struct DeckKey: View {
                         Text(label).font(p.label(13 * small)).foregroundStyle(fg).multilineTextAlignment(.center).lineLimit(3)
                             .minimumScaleFactor(0.65).frame(maxHeight: .infinity)
                     }
-                    if button != nil, button?.commandID == nil, button?.subDeckID == nil {
+                    if button != nil, !goesBack, button?.commandID == nil, button?.subDeckID == nil {
                         Text("No command").font(p.label(11)).foregroundStyle(p.error).lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }

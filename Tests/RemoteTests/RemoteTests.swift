@@ -168,6 +168,24 @@ final class RemoteTests: XCTestCase {
         XCTAssertTrue(s.select("surface:demo-faders"))
         for e in demo.answer(.fader(surfaceID: "demo-faders", itemID: "f1", value: 0.1)) { _ = s.receive(e) }
         XCTAssertEqual(s.surface?.items.first?.value, 0.1)
+
+        // Everything a person can press in the demo answers, so each control shows how it ended.
+        XCTAssertEqual(s.receive(demo.answer(.transport(.play))[0]), [.flash(key: "transport:play", failed: false)])
+        XCTAssertEqual(s.receive(demo.answer(.run(commandID: "demo-mix 0"))[0]), [.flash(key: "command:demo-mix 0", failed: false)])
+        XCTAssertTrue(s.select("surface:demo-session"))
+        XCTAssertEqual(demo.answer(.row(surfaceID: "demo-session", itemID: "song", row: 4)).flatMap { s.receive($0) }, [.flash(key: "surface:demo-session:song:4", failed: false)])
+        XCTAssertEqual(s.surface?.items.first { $0.id == "song" }?.rows?.map(\.selected), [nil, nil, nil, nil, true, nil])
+        _ = demo.answer(.preset(surfaceID: "demo-session", name: "Film")).map { s.receive($0) }
+        XCTAssertEqual(s.surface?.preset, "Film")
+        // Its tiles have the colors a Mac would send.
+        for (name, colors) in demo.snapshot.iconTiles ?? [:] { XCTAssertEqual(colors, [SymbolHue.of(name).top, SymbolHue.of(name).bottom], name) }
+    }
+
+    func testTheMacSaysWhatEnded() throws {
+        func key(_ json: String) throws -> String? { if case .runFinished(let r) = try RemoteEvent(Data(json.utf8)) { return r.key }; return nil }
+        XCTAssertEqual(try key(#"{"type":"runFinished","name":"Play","status":"passed","transport":"play"}"#), "transport:play")
+        XCTAssertEqual(try key(#"{"type":"runFinished","name":"Go","status":"passed","surfaceID":"s","itemID":"i","row":2}"#), "surface:s:i:2")
+        XCTAssertEqual(try key(#"{"type":"runFinished","name":"Go","status":"failed","commandID":"c"}"#), "command:c")
     }
 
     func testAnUnpairedDeviceIsTold() throws {

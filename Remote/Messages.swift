@@ -50,6 +50,10 @@ public struct SearchHit: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var title: String
     public var subtitle: String
+    /// The command's symbol, such as "sf:scissors", its tile's top and bottom color, and the Mac's picture of it.
+    public var icon: String?
+    public var iconTile: [String]?
+    public var picture: String?
 }
 
 /// What the Mac sends the app.
@@ -79,7 +83,7 @@ public enum RemoteEvent: Equatable, Sendable {
         var type: String
         var snapshot: SurfaceSnapshot?
         var name: String?, status: String?, message: String?, code: String?
-        var deckID: String?, position: Int?, surfaceID: String?, itemID: String?, follow: Bool?
+        var deckID: String?, position: Int?, surfaceID: String?, itemID: String?, row: Int?, commandID: String?, transport: String?, follow: Bool?
         var query: String?, results: [SearchHit]?
     }
 
@@ -92,7 +96,9 @@ public enum RemoteEvent: Equatable, Sendable {
         case "runFinished":
             var key: String?
             if let d = r.deckID, let p = r.position { key = KeyID.deck(d, p) }
-            if let s = r.surfaceID, let i = r.itemID { key = KeyID.surface(s, i) }
+            if let s = r.surfaceID, let i = r.itemID { key = r.row.map { KeyID.row(s, i, $0) } ?? KeyID.surface(s, i) }
+            if let t = r.transport { key = KeyID.transport(t) }
+            if let c = r.commandID { key = KeyID.command(c) }
             self = .runFinished(.init(name: r.name ?? "Command", failed: r.status == "failed", message: r.message, key: key))
         case "showDeck": self = r.deckID.map { .showDeck(id: $0, follow: r.follow ?? false) } ?? .unknown
         case "searchResults": self = .searchResults(query: r.query ?? "", hits: r.results ?? [])
@@ -108,4 +114,8 @@ public enum KeyID {
     public static let surfacePrefix = "surface:"
     public static func deck(_ id: String, _ position: Int) -> String { "\(id):\(position)" }
     public static func surface(_ id: String, _ itemID: String) -> String { "\(surfacePrefix)\(id):\(itemID)" }
+    /// A list's row, a transport key and a command run from search.
+    public static func row(_ id: String, _ itemID: String, _ row: Int) -> String { "\(surface(id, itemID)):\(row)" }
+    public static func transport(_ action: String) -> String { "transport:\(action)" }
+    public static func command(_ id: String) -> String { "command:\(id)" }
 }
